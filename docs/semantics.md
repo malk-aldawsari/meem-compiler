@@ -101,7 +101,7 @@ true true false
 ```ميم
 z = -1
 last = 0
-for z in range(0, 3):
+loop z in range(0, 3):
     last = z * 10
 print(z, " ", last)
 ```
@@ -414,7 +414,7 @@ func twice(n i64) i64:
 
 print(twice(3))
 print(twice(7))
-for z in range(0, 3):
+loop z in range(0, 3):
     closure print("  end of the round ", z)
     if z == 1:
         skip
@@ -450,7 +450,7 @@ q["a"] = 20
 remove(q, "c")
 q["c"] = 10
 print(q)
-for m in q:
+loop m in q:
     print(m, "=", q[m])
 print(copy(q))
 ```

@@ -6,10 +6,10 @@ struct pair:
 
 k = alloc(i32, 10)
 closure free(k)
-for z in range(0, 10):
+loop z in range(0, 10):
     k[z] = i32(z * 1000)
 total = 0
-for q in chunk(k, 2, 5):
+loop q in chunk(k, 2, 5):
     total += q
 print("chunk sum ", total, " length ", len(k), " size ", size_of(i32))
 

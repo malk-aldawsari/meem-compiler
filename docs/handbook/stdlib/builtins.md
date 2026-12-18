@@ -200,9 +200,9 @@ free(sh)
 
 ## `concat`
 
-**الصيغة:** `concat(part, part, ...[, allocator])`
+**الصيغة:** `concat(part, part, ..., allocator)`
 
-builds a new string from single values (strings, integers, fractions, booleans and characters) as '+' joins them, from the allocator if passed and otherwise from the default (0.7.0)
+builds a new string from single values (strings, integers, fractions, booleans and characters) as '+' joins them, from the allocator (since 0.20.0 the allocator is required: '+' is the default-allocator form)
 
 المخصص الأخير اختياري (يُعرف بنوعه): ما تبنيه يُحجز منه، وإلا من الافتراضي.
 
@@ -215,15 +215,22 @@ n = concat("x = ", 3, ", y = ", 4.5)
 print(n)
 ```
 
-```الناتج
-x = 3, y = 4.5
+```خطأ
+رمز الخروج: 2
+--- stdout ---
+--- stderr ---
+
+[semantic error E0564] line 1:5 - 'concat' needs an allocator since 0.20.0: it is the allocator form of a form the language already has
+   1 | n = concat("x = ", 3, ", y = ", 4.5)
+     |     ^~~~~~
+  hint: concat(a, b, m) builds a str from an allocator, and a + b from the default; list_of(q, m) builds a list from an allocator, and [ ... ] from the default.
 ```
 
 ## `contains`
 
 **الصيغة:** `contains(text, part)   or   contains(list, value)   or   contains(map, key)`
 
-does the part appear in the text, or the value in the list, or the key in the map (as has)?
+does the part appear in the text, or the value in the list, or the key in the map?
 
 ```ميم
 print(contains("meem", "y"), " ", contains([1, 2], 3), " ", contains({"a": 1}, "a"))
@@ -321,7 +328,7 @@ has standard input ended (so read_line has no further line to read)?
 
 ```ميم
 lines = 0
-while true:
+loop:
     if eof():
         stop
     x = read_line()
@@ -469,21 +476,6 @@ free(e)
    3 |     print(len(from_c_str(e)))
      |               ^
   hint: the value may be nil: check it first with  if x != nil:  (inside the block it has its own type), or give it a value before using it
-```
-
-## `has`
-
-**الصيغة:** `has(map, key)`
-
-is the key in the map?
-
-```ميم
-q = {"a": 1}
-print(has(q, "a"), " ", has(q, "b"))
-```
-
-```الناتج
-true false
 ```
 
 ## `i16`
@@ -739,18 +731,18 @@ x = 3 [1, 2] true
 
 ## `range`
 
-**الصيغة:** `for i in range(end):   or   range(start, end)   or   range(start, end, step)`
+**الصيغة:** `loop i in range(end):   or   range(start, end)   or   range(start, end, step)`
 
 consecutive numbers for a for loop, from start up to but not including end
 
 **أخطاؤها:**
 
-- 'range' is only used in the head of a 'for' loop
+- 'range' is only used in the head of a 'loop'
 - the bounds of 'range' must be integers but the type '…' was found
 - the step of 'range' cannot be zero
 
 ```ميم
-for z in range(0, 3):
+loop z in range(0, 3):
     print(z)
 ```
 
@@ -964,7 +956,7 @@ func min(a person, b person) bool:
     return a.age < b.age
 n = [person("Alice", 30), person("Mona", 25), person("Sarah", 30)]
 sort_by(n, min)
-for sh in n:
+loop sh in n:
     print(sh.name, " ", sh.age)
 ```
 
@@ -1066,22 +1058,6 @@ print(sub(n, 6), "|", sub(n, 0, 5))
 
 ```الناتج
 world|hello
-```
-
-## `substr`
-
-**الصيغة:** `substr(text, start, end[, allocator])   or   substr(text, start)`
-
-a part of the text from start up to but not including end (counted in characters)
-
-المخصص الأخير اختياري (يُعرف بنوعه): ما تبنيه يُحجز منه، وإلا من الافتراضي.
-
-```ميم
-print(substr("hello world", 0, 5), "|", substr("hello", 2))
-```
-
-```الناتج
-hello|llo
 ```
 
 ## `tracker`

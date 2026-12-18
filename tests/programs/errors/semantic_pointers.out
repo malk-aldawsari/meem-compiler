@@ -138,9 +138,9 @@
      |       ^
   hint: no arithmetic on pointers. Did you mean deref(pointer)?
 
-[semantic error E0074] line 46:25 - 'deref' needs a pointer but the argument is of type 'struct point'
-  46 | print(deref(n).x, deref(deref(n)))
-     |                         ^
+[semantic error E0074] line 46:18 - 'deref' needs a pointer but the argument is of type 'struct point'
+  46 | print(n.x, deref(deref(n)))
+     |                  ^
   hint: a pointer is made with new(value), and its type is pointer[the value's type].
 
 [semantic error E0437] line 47:19 - 'the value' of type 'struct point' is never nil

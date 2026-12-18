@@ -27,7 +27,7 @@ func change() str:
 func two(a str, b str) str:
     return a + "+" + b
 func early(n i64) str:
-    for z in range(0, 10):
+    loop z in range(0, 10):
         monotonic = "round" + str(z)
         closure free(monotonic)
         if z == n:
@@ -48,7 +48,7 @@ func awdy(n i64) str:
 
 // 1) مؤقتات وإعادة إسناد
 a = "a" + str(1)
-for z in range(0, 5):
+loop z in range(0, 5):
     a = a + str(z)
 a = a
 print(a, " ", len("s" + str(9)))
@@ -79,19 +79,19 @@ print(n.first.nickname, " ", zz.second.name)
 m array[str, 3] = ["a" + str(1), "const", pass("b" + str(2))]
 m[1] = m[0] + m[2]
 m[0] = m[0]
-for item in m:
+loop item in m:
     print(item)
 // 7) شروط وحلقات بمؤقتات
 z = 0
-while str(z) != "3":
+loop str(z) != "3":
     z += 1
 if "a" + str(z) == "a3" and pass("f" + str(1)) != "":
     print("true-ish")
-for hh in "text" + str(12):
+loop hh in "text" + str(12):
     if hh == '1':
         stop
 // 8) اختر على نص، وتوقف/تجاوز داخلها
-for k in range(0, 4):
+loop k in range(0, 4):
     match "p" + str(k):
         case "p0":
             skip
@@ -103,7 +103,7 @@ for k in range(0, 4):
 e = new(abn("slot"))
 e.name = e.name + "~"
 deref(e) = abn("fallback")
-print(e.name, " ", deref(e).nickname)
+print(e.name, " ", e.nickname)
 free(e)
 store = new("text" + str(5))
 deref(store) = deref(store) + "!"
@@ -120,14 +120,14 @@ func ytghyr_athnaa_almrwr() str:
     closure free(parent)
     n = parent
     add = ""
-    for hh in n:
+    loop hh in n:
         n = "fallback" + str(2)
         add = add + str(hh) + "/"
     closure free(n)
     return add + n
 print(ytghyr_athnaa_almrwr())
 shared_name_loop = "seen" + str(3)
-for hh in shared_name_loop:
+loop hh in shared_name_loop:
     shared_name_loop = "changed"
     print(hh)
 // 12) '+' على النصوص: الملكية نفسها (مؤقتات، نقل، إلحاق في المكان، إرجاع)

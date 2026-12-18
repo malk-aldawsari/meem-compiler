@@ -20,9 +20,8 @@
 | `match` | — | control | — | match a value:  match expression: |
 | `case` | — | control | — | a branch inside match:  case value:   or   case value or value:   or   case _: |
 | `_` | — | control | — | the default branch in match:  case _: |
-| `while` | — | loop | — | a conditional loop:  while condition: |
-| `for` | — | loop | — | a loop over items:  for item in items: |
-| `in` | — | loop | — | separates the loop variable from the items:  for item in items: |
+| `loop` | — | loop | — | the only loop, in three forms:  loop item in items:   loop condition:   loop:  (no end) |
+| `in` | — | loop | — | separates the loop variable from the items:  loop item in items: |
 | `stop` | — | jump | — | leave the current loop |
 | `skip` | — | jump | — | go on to the loop's next turn |
 | `return` | — | jump | — | return a value from the function:  return value |

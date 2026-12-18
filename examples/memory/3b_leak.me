@@ -1,15 +1,15 @@
-// النسخة التي ننسى فيها «حرر»: الخانات الثلاث تبقى محجوزة حتى نهاية البرنامج.
-// شغّله:  meem 3b_leak.meem --debug-mem   والكاشف يذكر ما لم يُحرَّر وسطر حجزه.
+// The version where 'free' is forgotten: the three cells stay held until the program ends.
+// Run it:  meem 3b_leak.me --debug-mem   and the detector names what was not freed and the line that took it.
 struct node:
     value i64
     taly pointer[node]
 
 head pointer[node] = nil
-for z in range(1, 4):
+loop z in range(1, 4):
     head = new(node(z, head))
 
 total = 0
-while head != nil:
+loop head != nil:
     total += head.value
-    head = head.taly                   // نسينا حرر: الخانة ضاعت ولا اسم يصل إليها
+    head = head.taly                   // 'free' forgotten: the cell is lost and no name reaches it
 print(total)

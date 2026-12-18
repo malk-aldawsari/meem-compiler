@@ -25,10 +25,10 @@
      | ^~~~~~
   hint: name it errors_ or a name that says what is in it.
 
-[syntax error E0433] line 12:8 - 'for' is a reserved word and cannot be a name
-  12 | func f(for i64) i64:
-     |        ^~~
-  hint: name it for_ or a name that says what is in it.
+[syntax error E0433] line 12:8 - 'loop' is a reserved word and cannot be a name
+  12 | func f(loop i64) i64:
+     |        ^~~~
+  hint: name it loop_ or a name that says what is in it.
 
 [syntax error E0433] line 14:7 - 'if' is a reserved word and cannot be a name
   14 | print(if)

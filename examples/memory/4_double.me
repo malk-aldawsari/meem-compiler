@@ -1,8 +1,8 @@
-// التحرير المزدوج: اسمان لخانة واحدة، وكلٌّ منهما يحررها.
-// شغّله:  meem 4_double.meem --debug-mem   والكاشف يوقف البرنامج عند التحرير الثاني.
+// The double free: two names for one cell, and each of them frees it.
+// Run it:  meem 4_double.me --debug-mem   and the detector stops the program at the second free.
 m = new(5)
-n = m                // اسم ثانٍ للخانة نفسها (لا نسخة)
+n = m                // a second name for the same cell (not a copy)
 print(deref(n))
-free(m)               // الخانة عادت؛ «م» صار لاشيء، لكن «ن» ما زال يشير إليها
-free(n)               // خطأ: الخانة محرَّرة من قبل
+free(m)               // the cell came back; 'm' became nil, but 'n' still points at it
+free(n)               // an error: the cell was already freed
 print("not printed")

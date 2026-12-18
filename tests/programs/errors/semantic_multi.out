@@ -31,7 +31,7 @@
 [semantic error E0049] line 9:1 - 'stop' cannot be used outside a loop
    9 | stop
      | ^~~~
-  hint: it is only used inside a 'while' or a 'for' loop.
+  hint: it is only used inside a 'loop'.
 
 [semantic error E0226] line 10:9 - cannot add 'i64' and 'str' with '+': the two types differ and there is no automatic conversion
   10 | print(5 + "five")

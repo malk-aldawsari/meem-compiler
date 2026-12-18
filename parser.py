@@ -504,6 +504,58 @@ class Parser:
         ret_type = self.parse_return_type()
         return func_name_tok, params, ret_type, type_params, type_constraints, type_sites
 
+    def looks_like_old_loop(self, word):
+        """رأس حلقة 0.19 ('for س in ص:' أو 'while شرط:') لا اسمٌ عادي بهذا الاسم."""
+        nxt = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
+        if nxt is None:
+            return False
+        if word == "for":
+            if nxt.type == TOKEN_IDENT or (nxt.type == TOKEN_OP and nxt.value == "("):
+                save = self.pos
+                self.pos += 1
+                has_in = self.loop_has_in()
+                self.pos = save
+                return has_in
+            return False
+        # while: السطر ينتهي بنقطتين في المستوى الأعلى (وليس 'while = 5' ونحوه)
+        depth = 0
+        for tok in self.tokens[self.pos + 1:]:
+            if tok.type in (TOKEN_NEWLINE, TOKEN_INDENT, TOKEN_DEDENT):
+                return False
+            if (tok.type == TOKEN_OP and tok.value in ("(", "[")) or (tok.type == TOKEN_PUNCT and tok.value == "["):
+                depth += 1
+            elif (tok.type == TOKEN_OP and tok.value in (")", "]")) or (tok.type == TOKEN_PUNCT and tok.value == "]"):
+                depth -= 1
+            elif depth == 0 and tok.type == TOKEN_PUNCT and tok.value == ":":
+                return True
+            elif depth == 0 and tok.type == TOKEN_PUNCT and tok.value in ("=", ","):
+                return False
+        return False
+
+    def loop_has_in(self):
+        """رأس الحلقة من موضعه الحالي: أفيه 'in' في المستوى الأعلى قبل ':' التي تُنهي السطر؟
+
+        بها يفترق  loop عنصر in عناصر:  عن  loop شرط:  بلا تراجع. والعمق يمنع أن تُحسب 'in'
+        داخل قوسين (ولا 'in' في اللغة إلا هنا، فلا حاجة إلى أكثر).
+        """
+        depth = 0
+        for tok in self.tokens[self.pos:]:
+            if tok.type == TOKEN_NEWLINE or tok.type == TOKEN_INDENT or tok.type == TOKEN_DEDENT:
+                return False
+            if tok.type == TOKEN_OP and tok.value in ("(", "["):
+                depth += 1
+            elif tok.type == TOKEN_PUNCT and tok.value == "[":
+                depth += 1
+            elif tok.type == TOKEN_OP and tok.value in (")", "]"):
+                depth -= 1
+            elif tok.type == TOKEN_PUNCT and tok.value == "]":
+                depth -= 1
+            elif depth == 0 and tok.type == TOKEN_PUNCT and tok.value == ":":
+                return False
+            elif depth == 0 and tok.type == TOKEN_IDENT and tok.value == "in":
+                return True
+        return False
+
     def is_punct(self, value):
         tok = self.peek()
         return bool(tok and tok.type == TOKEN_PUNCT and tok.value == value)
@@ -1141,38 +1193,55 @@ class Parser:
 
             return SwitchNode(expr, cases, line=t_switch.line, column=t_switch.column)
 
-        # حلقة طالما
-        if tok.type == TOKEN_IDENT and tok.value == "while":
-            t_while = self.consume(TOKEN_IDENT, "while")
+        # 0.20.0: for و while حُذفتا. تشخيص مهاجر لمن يكتب الصيغة القديمة (وهما اسمان عاديان في غير رأس حلقة)
+        if tok.type == TOKEN_IDENT and tok.value in ("for", "while") and self.looks_like_old_loop(tok.value):
+            raise self.error(
+                f"'{tok.value}' was removed in 0.20.0: the only loop is 'loop'",
+                tok,
+                hint=("loop item in items:   loop condition:   loop:  (a loop with no end). "
+                      "scripts/migrate_0_20.py converts a program written for 0.19."),
+            )
+
+        # الحلقة الوحيدة (0.20.0، البند 2): loop:  و loop شرط:  و loop عنصر in عناصر:
+        if tok.type == TOKEN_IDENT and tok.value == "loop":
+            loop_hint = ("the three forms are:  loop item in items:   loop condition:   loop:  "
+                         "(a loop with no end)")
+            t_loop = self.consume(TOKEN_IDENT, "loop")
+
+            # loop:  — بلا نهاية (تكافئ شرطاً صادقاً دائماً)
+            if self.is_punct(":"):
+                self.consume(TOKEN_PUNCT, ":")
+                body = self.parse_block("the 'loop'")
+                condition = BoolNode(True, line=t_loop.line, column=t_loop.column)
+                return WhileNode(condition, body, line=t_loop.line, column=t_loop.column)
+
+            # loop عنصر in عناصر:  — تُفرَّق عن الشرط بوجود 'in' في المستوى الأعلى قبل ':'
+            if self.loop_has_in():
+                unpack = None
+                if self.is_op("("):
+                    # loop (س, ص) in مواضع: (0.14.0) العنصر صف يُفكّ في أول الجسم
+                    self.consume(TOKEN_OP, "(")
+                    unpack = self.destructure_targets("a name in the loop item's destructuring")
+                    self.consume(TOKEN_OP, ")", hint="the form is:  loop (x, y) in items:")
+                    hidden = f"·item{t_loop.line}_{t_loop.column}"   # «·» لا تكتبه يد: لا يصطدم باسم في البرنامج
+                    item_tok = Token(TOKEN_IDENT, hidden, line=t_loop.line, column=t_loop.column)
+                else:
+                    item_tok = self.binding(self.name(what="a variable name after 'loop'", hint=loop_hint))
+                self.consume(TOKEN_IDENT, "in", hint=loop_hint)
+                iterable_expr = self.parse_expression()
+                self.consume(TOKEN_PUNCT, ":", hint="did you forget the ':' at the end of the loop's line?")
+
+                body = self.parse_block("the 'loop'")
+                if unpack is not None:
+                    body = [DestructureNode(unpack, VarNode(item_tok.value, line=t_loop.line, column=t_loop.column),
+                                            line=t_loop.line, column=t_loop.column)] + body
+                return ForInNode(item_tok.value, iterable_expr, body, line=t_loop.line, column=t_loop.column)
+
+            # loop شرط:
             condition = self.parse_expression()
             self.consume(TOKEN_PUNCT, ":", hint="did you forget the ':' at the end of the loop's line?")
-
-            body = self.parse_block("the 'while' loop")
-            return WhileNode(condition, body, line=t_while.line, column=t_while.column)
-
-        # حلقة لكل
-        if tok.type == TOKEN_IDENT and tok.value == "for":
-            for_hint = "the form is:  for item in items:"
-            t_for = self.consume(TOKEN_IDENT, "for")
-            unpack = None
-            if self.is_op("("):
-                # لكل (س, ص) في مواضع: (0.14.0) العنصر صف يُفكّ في أول الجسم
-                self.consume(TOKEN_OP, "(")
-                unpack = self.destructure_targets("a name in the loop item's destructuring")
-                self.consume(TOKEN_OP, ")", hint="the form is:  for (x, y) in items:")
-                hidden = f"·item{t_for.line}_{t_for.column}"        # «·» لا تكتبه يد: لا يصطدم باسم في البرنامج
-                item_tok = Token(TOKEN_IDENT, hidden, line=t_for.line, column=t_for.column)
-            else:
-                item_tok = self.binding(self.name(what="a variable name after 'for'", hint=for_hint))
-            self.consume(TOKEN_IDENT, "in", hint=for_hint)
-            iterable_expr = self.parse_expression()
-            self.consume(TOKEN_PUNCT, ":", hint="did you forget the ':' at the end of the loop's line?")
-
-            body = self.parse_block("the 'for' loop")
-            if unpack is not None:
-                body = [DestructureNode(unpack, VarNode(item_tok.value, line=t_for.line, column=t_for.column),
-                                        line=t_for.line, column=t_for.column)] + body
-            return ForInNode(item_tok.value, iterable_expr, body, line=t_for.line, column=t_for.column)
+            body = self.parse_block("the 'loop'")
+            return WhileNode(condition, body, line=t_loop.line, column=t_loop.column)
 
         # تفكيك صف (0.14.0): خ, ب = قسم(7, 2)
         if self.starts_destructure():

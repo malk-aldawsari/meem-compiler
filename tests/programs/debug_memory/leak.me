@@ -5,7 +5,7 @@ struct node:
 func make(q i64) pointer[i64]:
     return new(q)
 head pointer[node] = nil
-for z in range(5):
+loop z in range(5):
     head = new(node(z, head))
 a = make(1)
 b = make(2)

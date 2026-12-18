@@ -244,7 +244,7 @@ class CliTests(unittest.TestCase):
             self.skipTest("لا رابط على هذا الجهاز")
         source = self.write("project/calc.me", (
             'func fyb(n i64) i64:\n    if n < 2:\n        return n\n    return fyb(n - 1) + fyb(n - 2)\n'
-            'q map[str, i64] = {}\nfor z in range(0, 50):\n    q["m" + str(z)] = fyb(z % 15)\n'
+            'q map[str, i64] = {}\nloop z in range(0, 50):\n    q["m" + str(z)] = fyb(z % 15)\n'
             'print(q["m49"], " ", len(q), " ", 7 / 2, " ", 1.0 / 3.0)\nx = [1, 2]\nprint(x[5])\n'))
         direct = self.meem(source)
         self.assertEqual(direct[0], 3)                      # خطأ الحدود يبقى خطأ تشغيل برسالته

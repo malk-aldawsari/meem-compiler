@@ -11,9 +11,9 @@ func total_stage(count_points i64) i64:
     x = arena(system)
     closure reset(x)
     total = 0
-    for z in range(0, count_points):
+    loop z in range(0, count_points):
         n = make(z, x)
-        total += deref(n).y
+        total += n.y
     return total
 
 print("sum ", total_stage(1000))
@@ -38,7 +38,7 @@ reset(k)
 
 // المعامل الأخير من النوع مخصص يجوز تركه: الافتراضي
 d = make(7)
-print("from the default ", deref(d).x, " ", deref(d).y)
+print("from the default ", d.x, " ", d.y)
 free(d)
 h = new(9, default)
 free(h, default)

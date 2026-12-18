@@ -12,7 +12,7 @@ q list[func(i64) i64] = [twice, square]
 print(q[0](5), " ", q[1](5))
 z = op("double", twice)
 print(z.name, " ", z.f(7))
-for d in q:
+loop d in q:
     print(d(3))
 func pick(i i64) func(i64) i64:
     if i == 0:

@@ -1,21 +1,19 @@
-tree { value: 1, children: [tree { value: 2, children: [] }, tree { value: 3, children: [tree { value: 4, children: [tree { value: 6, children: [] }] }, tree { value: 5, children: [] }] }] }
-number: 6  depth: 4  sum: 21
-3 3 3
-7 8 4 40
-folder { name: home, contents: {images: folder { name: images, contents: {trip: folder { name: trip, contents: {} }} }} }
-true 1
-section { name: geometry, employees: [employee { name: Alice, sections: [section { name: search, employees: [] }] }] }
-country { name: Egypt, cities: [city { name: Cairo, districts: {m: district { name: Maadi, twins: [country { name: twin, cities: [] }] }} }] }
-1 2
-40
-tree { value: 39, children: [tree { value: 38, children: [tree { value: 37, children: [tree { value: 36, children: [tree { value: 35, children: [tree { value: 34, children: [tree { value: 33, children: [tree { value: 32, children: [tree { value: 31, children: [tree { value: 30, children: [tree { value: 29, children: [tree { value: 28, children: [tree { value: 27, children: [tree { value: 26, children: [tree { value: 25, children: [tree { value: 24, children: [tree { value: 23, children: [tree { value: 22, children: [tree { value: 21, children: [tree { value: 20, children: [tree { value: 19, children: [tree { value: 18, children: [tree { value: 17, children: [tree { value: 16, children: [tree { value: 15, children: [tree { value: 14, children: [tree { value: 13, children: [tree { value: 12, children: [tree { value: 11, children: [tree { value: 10, children: [tree { value: 9, children: [tree { value: 8, children: [tree { value: 7, children: [tree { value: 6, children: [tree { value: 5, children: [tree { value: 4, children: [tree { value: 3, children: [tree { value: 2, children: [tree { value: 1, children: [tree { value: 0, children: [] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }] }
-tree { value: 1, children: [tree { value: 9, children: [tree { value: 8, children: [] }, tree { value: 7, children: [] }] }, tree { value: 9, children: [tree { value: 8, children: [] }, tree { value: 7, children: [] }] }] }
-1 1
-tree { value: 1, children: [tree { value: 1, children: [...] }] }
-[tree { value: 1, children: [...] }]
-tree { value: 1, children: [tree { value: 1, children: [...] }, tree { value: 2, children: [tree { value: 2, children: [...] }, tree { value: 1, children: [...] }, tree { value: 2, children: [...] }, tree { value: 1, children: [...] }] }, tree { value: 1, children: [...] }, tree { value: 2, children: [tree { value: 2, children: [...] }, tree { value: 1, children: [...] }, tree { value: 2, children: [...] }, tree { value: 1, children: [...] }] }] }
-folder { name: loop, contents: {myself: folder { name: loop, contents: {...} }} }
 --- stderr ---
-[runtime error E0340] line 116:8 - a cyclic structure is not copied (a container holding itself, or nesting deeper than 100000 levels)
-  copy = copy(circle)
---- exit: 3 ---
+
+[syntax error E0433] line 111:1 - 'loop' is a reserved word and cannot be a name
+ 111 | loop = folder("loop")
+     | ^~~~
+  hint: name it loop_ or a name that says what is in it.
+
+[syntax error E0026] line 112:5 - a token that is not valid in this place: '.'
+ 112 | loop.contents["myself"] = loop
+     |     ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0433] line 113:7 - 'loop' is a reserved word and cannot be a name
+ 113 | print(loop)
+     |       ^~~~
+  hint: name it loop_ or a name that says what is in it.
+
+could not finish: 3 errors found.
+--- exit: 2 ---

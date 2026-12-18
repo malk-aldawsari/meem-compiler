@@ -643,7 +643,7 @@ print(math.format_int(123456, 3, true))
 
 ```ميم
 import math
-for z in [7, 42, 1234]:
+loop z in [7, 42, 1234]:
     print("[", math.format_int(z, 4, false), "] ", math.format_int(z, 4, true))
 ```
 

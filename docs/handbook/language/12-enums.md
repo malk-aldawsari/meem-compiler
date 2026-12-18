@@ -10,7 +10,7 @@
 | `i64(l)` | رقم العضو |
 | `color(n)` | العضو برقمه: `!color`، وخارج الأعضاء `error.OutOfRange` |
 | `match l:` | بلا `case _` يجب أن يُذكر كل عضو (خطأ ترجمة يسمّي الناقص)؛ ودالة كل فروع `match` المكتملة فيها `return` لا تُحذَّر |
-| `for l in color:` | الأعضاء بترتيب تعريفها (منذ 0.8.0) |
+| `loop l in color:` | الأعضاء بترتيب تعريفها (منذ 0.8.0) |
 | مفتاح قاموس | `map[color, i64]` و`{color.red: 1}` (منذ 0.8.0) |
 | في وحدة مستوردة | `color` وحده إن لم يتكرر في وحدتين، و`module.color.red` دائماً؛ و`private enum` لا يُصدَّر (منذ 0.8.0) |
 
@@ -30,7 +30,7 @@ func next(a Signal) Signal:
             return Signal.red
 
 a = Signal.red
-for step in range(0, 4):
+loop step in range(0, 4):
     print(step, ": ", a, " (", i64(a), ")")
     a = next(a)
 value, err = Signal(1)
@@ -50,7 +50,7 @@ print(value, " ", value2)
 yellow red
 ```
 
-`for` على التعداد ومفتاح القاموس منه (منذ 0.8.0):
+`loop` على التعداد ومفتاح القاموس منه (منذ 0.8.0):
 
 ```ميم
 enum day:
@@ -59,7 +59,7 @@ enum day:
     two
 
 hours map[day, i64] = {}
-for i in day:
+loop i in day:
     hours[i] = 8 - i64(i)
 print(hours, " ", hours[day.one])
 ```
@@ -70,7 +70,7 @@ print(hours, " ", hours[day.one])
 
 
 
-**قيم الأعضاء وعرض التعداد** (منذ 0.14.0). `enum name: u8` يحدد عرضه (نوع صحيح بحجمه؛ بلا عرض `i32`)، و`aladw = 5` قيمته (عدد صحيح حرفي، سالب أو سداسي)؛ والعضو بلا قيمة موضعه، أو السابق + 1 بعد عضو بقيمة (كـ C). التعداد يُخزَّن بقيمة عضوه: `i64(l)` القيمة، و`color(n)` بالقيمة، و`for` بترتيب التعريف، وهو حقل في `cstruct` (الملفات الثنائية وC).
+**قيم الأعضاء وعرض التعداد** (منذ 0.14.0). `enum name: u8` يحدد عرضه (نوع صحيح بحجمه؛ بلا عرض `i32`)، و`aladw = 5` قيمته (عدد صحيح حرفي، سالب أو سداسي)؛ والعضو بلا قيمة موضعه، أو السابق + 1 بعد عضو بقيمة (كـ C). التعداد يُخزَّن بقيمة عضوه: `i64(l)` القيمة، و`color(n)` بالقيمة، و`loop` بترتيب التعريف، وهو حقل في `cstruct` (الملفات الثنائية وC).
 
 ```ميم
 enum state: u16
@@ -86,7 +86,7 @@ value, err = state(500)
 if err != nil:
     value = state.done
 print(hh, " ", i64(hh), " ", size_of(state), " ", value)
-for a in dir:
+loop a in dir:
     print(a, " = ", i64(a))
 ```
 

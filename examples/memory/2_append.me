@@ -1,12 +1,13 @@
-// الإلحاق في المكان (0.7.0): «ن += ذيل» يكتب بعد آخر النص في مخزنه نفسه ما دام النص ينتهي حيث ينتهي المخزن،
-// والمخزن يتضاعف حين يمتلئ: عشرون ألف إلحاق في مخازن قليلة. شغّله:  meem 2_append.meem --debug-mem
-n = "" + str(0)                 // نص في مخزن جديد (النص الحرفي لا يُلحق به)
-for z in range(0, 20000):
+// Appending in place (0.7.0): 'n += tail' writes past the end of the string inside its own buffer, as long as
+// the string ends where the buffer ends; the buffer doubles when it fills, so twenty thousand appends use few
+// buffers. Run it:  meem 2_append.me --debug-mem
+n = "" + str(0)                 // a string in a fresh buffer (a literal is never appended to)
+loop z in range(0, 20000):
     n += "a"
 print(len(n))
 
-// اسم آخر يرى النص كما كان: الإلحاق بعده لا يُكتب داخل ما يراه، والنص الأقدم يبقى كما هو
+// another name sees the string as it was: a later append is not written inside what it sees
 image = n
 n += "!"
 print(len(image), " ", len(n))
-free(n)                         // المخزن يعود (و«صورة» التي فيه لا تُستعمل بعدها)
+free(n)                         // the buffer comes back (and 'image', which lives in it, is not used after this)

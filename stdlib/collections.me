@@ -46,23 +46,23 @@ func queue_of[T](items list[T]) Queue[T]:
 /// example: set_len(set_of([3, 1, 3]))  ←  2
 func set_of[T impl Hashable](items list[T]) Set[T]:
     table map[T, bool] = {}
-    for item in items:
+    loop item in items:
         table[item] = true
     return Set(table)
 
 /// Puts `item` on top of the stack.
 /// usage: s = new(stack_of([1]))  then  push(s, 2)  and its top becomes 2
 func push[T](s pointer[Stack[T]], item T) void:
-    append(deref(s).items, item)
+    append(s.items, item)
 
 /// Takes the top of the stack and returns it, or nil when the stack is empty.
 /// usage: s = new(stack_of([1, 2]))  then  pop(s)  gives 2  (nil when it is empty)
 func pop[T](s pointer[Stack[T]]) T?:
-    last = len(deref(s).items) - 1
+    last = len(s.items) - 1
     if last < 0:
         return nil
-    value = deref(s).items[last]
-    remove(deref(s).items, last)
+    value = s.items[last]
+    remove(s.items, last)
     return value
 
 /// The top of the stack without taking it, or nil.
@@ -86,15 +86,15 @@ func free_stack[T](s Stack[T]) void:
 /// Puts `item` at the back of the queue.
 /// usage: q = new(queue_of([1]))  then  push_back(q, 2)  and its back becomes 2
 func push_back[T](q pointer[Queue[T]], item T) void:
-    append(deref(q).items, item)
+    append(q.items, item)
 
 /// Takes the front of the queue and returns it, or nil when the queue is empty.
 /// usage: q = new(queue_of([1, 2]))  then  pop_front(q)  gives 1  (nil when it is empty)
 func pop_front[T](q pointer[Queue[T]]) T?:
-    if len(deref(q).items) == 0:
+    if len(q.items) == 0:
         return nil
-    value = deref(q).items[0]
-    remove(deref(q).items, 0)
+    value = q.items[0]
+    remove(q.items, 0)
     return value
 
 /// How many items the queue holds.
@@ -111,18 +111,18 @@ func free_queue[T](q Queue[T]) void:
 /// Adds `item` to the set (what is already there is not repeated).
 /// usage: s = new(set_of([1]))  then  set_add(s, 2)  and its length becomes 2
 func set_add[T impl Hashable](s pointer[Set[T]], item T) void:
-    deref(s).table[item] = true
+    s.table[item] = true
 
 /// Is `item` in the set?
 /// example: set_has(set_of([1, 2]), 2)  ←  true
 func set_has[T impl Hashable](s Set[T], item T) bool:
-    return has(s.table, item)
+    return contains(s.table, item)
 
 /// Removes `item` if it is there; returns whether it was.
 /// usage: s = new(set_of([1]))  then  set_remove(s, 1)  gives true
 func set_remove[T impl Hashable](s pointer[Set[T]], item T) bool:
-    if has(deref(s).table, item):
-        remove(deref(s).table, item)
+    if contains(s.table, item):
+        remove(s.table, item)
         return true
     return false
 

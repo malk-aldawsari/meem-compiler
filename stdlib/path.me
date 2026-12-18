@@ -13,7 +13,7 @@ no_default
 private func _last_separator(p str) i64:
     at = -1
     index = 0
-    for c in p:
+    loop c in p:
         if c == '/':
             at = index
         index += 1
@@ -68,7 +68,7 @@ func extension(p str) str?:
         name = ""
     at = -1
     index = 0
-    for c in name:
+    loop c in name:
         if c == '.':
             at = index
         index += 1

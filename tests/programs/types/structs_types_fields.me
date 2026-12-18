@@ -46,7 +46,7 @@ print(w_.site, " ", m)
 
 // الهياكل في القوائم والقواميس: قائمة فارغة من نوع هيكل صارت ممكنة
 points list[point] = []
-for z in range(3):
+loop z in range(3):
     append(points, point(z, z * z))
 points[1].y = 50
 print(points, " ", len(points))
@@ -55,7 +55,7 @@ team["leader"] = a
 team["leader"].health -= 30
 print(team["leader"].health, " ", a.health)
 total = 0
-for n in points:
+loop n in points:
     total += n.x + n.y
 print("sum: ", total)
 
@@ -78,7 +78,7 @@ print(strongest(b, d).name, " ", beginner("Nora").health)
 zz point = point(3, 4)
 func grid(size i64) list[point]:
     result list[point] = []
-    for z in range(size):
+    loop z in range(size):
         append(result, point(z, 0))
     return result
 print(zz, " ", grid(2))

@@ -264,7 +264,7 @@ class Gen:
         if c < 0.78 and self.vars["dict"]:
             v = r.choice(self.vars["dict"])
             k, pk = self.int_e(1)
-            return f"has({v}, {k})", f"({pk} in {v})"
+            return f"contains({v}, {k})", f"({pk} in {v})"
         if c < 0.84:
             a, pa = self.float_e(1)
             b, pb = self.float_e(1)
@@ -316,9 +316,9 @@ class Gen:
             s, ps = self.str_e(d - 1)
             a, pa = self.int_e(1)
             if r.random() < 0.5:
-                return f"substr({s}, {a}{self.arena()})", f"cut({ps}, {pa})"
+                return f"copy(sub({s}, {a}){self.arena()})", f"cut({ps}, {pa})"
             b, pb = self.int_e(1)
-            return f"substr({s}, {a}, {b}{self.arena()})", f"cut({ps}, {pa}, {pb})"
+            return f"copy(sub({s}, {a}, {b}){self.arena()})", f"cut({ps}, {pa}, {pb})"
         if c < 0.82:
             s, ps = self.str_e(d - 1)
             old = r.choice([w for w in WORDS + SEPS if w])
@@ -563,10 +563,10 @@ class Gen:
                 e, pe = self.int_e(2)
                 self.emit(ind, f"{v}[{k}] = {e}", f"{v}[{pk}] = {pe}")
             elif c < 0.75:
-                self.emit(ind, f"if has({v}, {k}):", f"if {pk} in {v}:")
+                self.emit(ind, f"if contains({v}, {k}):", f"if {pk} in {v}:")
                 self.emit(ind + 1, f"remove({v}, {k})", f"del {v}[{pk}]")
             else:
-                self.emit(ind, f"if has({v}, {k}):", f"if {pk} in {v}:")
+                self.emit(ind, f"if contains({v}, {k}):", f"if {pk} in {v}:")
                 self.emit(ind + 1, f"print({v}[{k}])", f"out({v}[{pk}])")
 
     def block(self, ind, depth, in_loop=False):
@@ -596,12 +596,12 @@ class Gen:
             a, b = r.randint(-3, 3), r.randint(-2, 6)
             form = r.random()
             if form < 0.4:
-                self.emit(ind, f"for {v} in range({max(b, 0)}):", f"for {v} in rng(0, {max(b, 0)}):")
+                self.emit(ind, f"loop {v} in range({max(b, 0)}):", f"for {v} in rng(0, {max(b, 0)}):")
             elif form < 0.7:
-                self.emit(ind, f"for {v} in range(({a}), ({b})):", f"for {v} in rng({a}, {b}):")
+                self.emit(ind, f"loop {v} in range(({a}), ({b})):", f"for {v} in rng({a}, {b}):")
             else:
                 s = r.choice([1, 2, 3, -1, -2])
-                self.emit(ind, f"for {v} in range(({a}), ({b}), ({s})):", f"for {v} in rng({a}, {b}, {s}):")
+                self.emit(ind, f"loop {v} in range(({a}), ({b}), ({s})):", f"for {v} in rng({a}, {b}, {s}):")
             self.vars["int"].append(v)
             self.block(ind + 1, depth - 1, True)
             if r.random() < 0.3:
@@ -614,7 +614,7 @@ class Gen:
             kind = r.choice([k for k in ("list", "dict") if self.vars[k]])
             src = r.choice(self.vars[kind])
             v = self.name("jj")
-            self.emit(ind, f"for {v} in {src}:", f"for {v} in {src}:" if kind == "list" else f"for {v} in list({src}.keys()):")
+            self.emit(ind, f"loop {v} in {src}:", f"for {v} in {src}:" if kind == "list" else f"for {v} in list({src}.keys()):")
             self.vars["int"].append(v)
             self.block(ind + 1, depth - 1, True)
             self.vars["int"].remove(v)
@@ -622,7 +622,7 @@ class Gen:
             v = self.name("tt")
             n = r.randint(1, 5)
             self.emit(ind, f"{v} = 0", f"{v} = 0")
-            self.emit(ind, f"while {v} < {n}:", f"while {v} < {n}:")
+            self.emit(ind, f"loop {v} < {n}:", f"while {v} < {n}:")
             self.emit(ind + 1, f"{v} += 1", f"{v} += 1")
             self.vars["int"].append(v)
             self.counters.add(v)
@@ -673,7 +673,7 @@ class Gen:
         for lang, py in (
             (f"func {fname}(q list[i64], zz i64) list[i64]:", f"def {fname}(q, zz):"),
             ("    result list[i64] = []", "    result = []"),
-            ("    for z in q:", "    for z in q:"),
+            ("    loop z in q:", "    for z in q:"),
             (f"        append(result, (z {op} zz))", f"        result.append({f}(z, zz))"),
             ("    return result", "    return result"),
         ):
@@ -738,18 +738,18 @@ class Gen:
                     self.emit(1, f"{lst}[{i}] = {e}", f"{lst}[{i}] = {pe}")
                 elif c < 0.5:
                     n = r.choice([1, 5, 40, 300])       # يكفي لتحريك مخزن القائمة
-                    self.emit(1, f"for z in range({n}):", f"for z in rng(0, {n}):")
+                    self.emit(1, f"loop z in range({n}):", f"for z in rng(0, {n}):")
                     self.emit(2, f"append({lst}, {e})", f"{lst}.append({pe})")
                 elif c < 0.65:
                     k = r.choice(keys)
                     self.emit(1, f"{dct}[{k}] = {e}", f"{dct}[{k}] = {pe}")
                 elif c < 0.75:
                     k = r.choice(keys)
-                    self.emit(1, f"if has({dct}, {k}):", f"if {k} in {dct}:")
+                    self.emit(1, f"if contains({dct}, {k}):", f"if {k} in {dct}:")
                     self.emit(2, f"remove({dct}, {k})", f"del {dct}[{k}]")
                 elif c < 0.85:
                     n = r.choice([3, 30])               # مفاتيح جديدة تكبّر مخزن القاموس
-                    self.emit(1, f"for z in range({n}):", f"for z in rng(0, {n}):")
+                    self.emit(1, f"loop z in range({n}):", f"for z in rng(0, {n}):")
                     key = self.join_text([('"m"', True), ("z", False)])
                     self.emit(2, f'{dct}[{key}] = {e}', f'{dct}[cat("m", z)] = {pe}')
                 else:
@@ -807,7 +807,7 @@ class Gen:
                     target = r.choice(list("abcmXyabc ,9"))
                     self.emit(0, f"{count} = 0", f"{count} = 0")
                     self.emit(0, f'{built} = ""', f'{built} = ""')
-                    self.emit(0, f"for {letter} in {text}:", f"for {letter} in {ptext}:")
+                    self.emit(0, f"loop {letter} in {text}:", f"for {letter} in {ptext}:")
                     self.emit(1, f"if {letter} == '{target}':", f"if {letter} == '{target}':")
                     self.emit(2, f"{count} += 1", f"{count} += 1")
                     if r.random() < 0.3:
@@ -861,13 +861,13 @@ class Gen:
                     high = low + r.choice([1, 3, 7, 8, 9, 15, 16, 17, 33, 70])
                     lang_key, py_key = key(i)
                     if c < 0.45:
-                        self.emit(0, f"for {i} in range({low}, {high}):", f"for {i} in rng({low}, {high}):")
+                        self.emit(0, f"loop {i} in range({low}, {high}):", f"for {i} in rng({low}, {high}):")
                         add = r.randint(0, 9)
                         self.emit(1, f"{d}[{lang_key}] = {i} + {add}", f"{d}[{py_key}] = {i} + {add}")
                     elif c < 0.85:
                         every = r.choice([1, 2, 3])
-                        self.emit(0, f"for {i} in range({low}, {high}):", f"for {i} in rng({low}, {high}):")
-                        self.emit(1, f"if {i} % {every} == 0 and has({d}, {lang_key}):",
+                        self.emit(0, f"loop {i} in range({low}, {high}):", f"for {i} in rng({low}, {high}):")
+                        self.emit(1, f"if {i} % {every} == 0 and contains({d}, {lang_key}):",
                                   f"if {i} % {every} == 0 and {py_key} in {d}:")
                         self.emit(2, f"remove({d}, {lang_key})", f"del {d}[{py_key}]")
                     else:
@@ -875,7 +875,7 @@ class Gen:
                         self.emit(0, f"{copy} = copy({d})", f"{copy} = deep({d})")
                         self.emit(0, f"print({copy})", f"out({copy})")
                     self.emit(0, f"print(len({d}))", f"out(len({d}))")
-                self.emit(0, f"for {k} in {d}:", f"for {k} in list({d}):")
+                self.emit(0, f"loop {k} in {d}:", f"for {k} in list({d}):")
                 self.emit(1, f'print({k}, "=", {d}[{k}])', f'out({k}, "=", {d}[{k}])')
                 self.emit(0, f"print({d})", f"out({d})")
         finally:
@@ -986,7 +986,7 @@ class Gen:
                 elif c < 0.80:
                     if in_list and all(st[0] != "Pending" and (st[0] == "Empty" or ("Alive", st[1]) in state.values())
                                        for st in in_list):
-                        self.emit(0, f"for z in {plist}:", f"for z in {plist}:")
+                        self.emit(0, f"loop z in {plist}:", f"for z in {plist}:")
                         self.emit(1, "if z != nil:", "if z is not None:")
                         self.emit(2, "deref(z) += 1", "cell(z).v = add(cell(z).v, 1)")
                     self.emit(0, f"print({plist}, len({plist}))", f"out({plist}, len({plist}))")
@@ -999,7 +999,7 @@ class Gen:
                     k = r.choice([1, 2, 5])
                     self.emit(0, f"{cur} = {head}", f"{cur} = {head}")
                     self.emit(0, f"{total} = 0", f"{total} = 0")
-                    self.emit(0, f"while {cur} != nil:", f"while {cur} is not None:")
+                    self.emit(0, f"loop {cur} != nil:", f"while {cur} is not None:")
                     self.emit(1, f"{total} += {cur}.value", f"{total} = add({total}, cell({cur}).v.value)")
                     self.emit(1, f"{cur}.value -= {k}", f"cell({cur}).v.value = sub(cell({cur}).v.value, {k})")
                     self.emit(1, f"append({cur}.tags, {k})", f"cell({cur}).v.tags.append({k})")
@@ -1042,7 +1042,7 @@ class Gen:
                     self.emit(0, f'{a} map[str, i64] = {{"k": {e}}}', f'{a} = {{"k": {pe}}}')
                     use, kind = f"print(len({b2}))", "use_box"
                 else:
-                    self.emit(0, f'{a} = concat("x", {e})', f'{a} = cat("x", {pe})')
+                    self.emit(0, f'{a} = "x" + str({e})', f'{a} = cat("x", {pe})')
                     use, kind = f'print({b2}, "!")', "use_text"
                 self.emit(0, f"{b2} = {a}", f"{b2} = {a}")
                 self.emit(0, f"print({b2})", f"out({b2})")
@@ -1141,7 +1141,7 @@ class Gen:
         lang.append(f'print({pick}, " ", {label}({pick}), " ", i64({pick}))')
         py.append(f'out({pick}, " ", {label}({pick}), " ", {members!r}.index({pick}))')
         each = self.name("i")
-        lang += [f"{table} map[{enum}, i64] = {{}}", f"for {each} in {enum}:", f"    {table}[{each}] = i64({each}) * {factor}",
+        lang += [f"{table} map[{enum}, i64] = {{}}", f"loop {each} in {enum}:", f"    {table}[{each}] = i64({each}) * {factor}",
                  f'print({table}, " ", {table}[{pick}])']
         py += [f"{table} = {{}}", f"for {each} in {members!r}:", f"    {table}[{each}] = {members!r}.index({each}) * {factor}",
                f'out({table}, " ", {table}[{pick}])']
@@ -1150,11 +1150,11 @@ class Gen:
         stage, piece = self.name("Stage"), self.name("c")
         size, count = r.randint(0, 12), r.randint(1, 4)
         lang += [f"func {stage}(n i64) i64:", "    x = arena(system)", "    closure reset(x)", "    q = list_of([1, 2, 3], x)",
-                 "    for i in range(0, n):", "        append(q, i * 2)", "    total = 0", "    for z in q:",
+                 "    loop i in range(0, n):", "        append(q, i * 2)", "    total = 0", "    loop z in q:",
                  "        total += z", "    return total", f"print({stage}({size}))"]
         py += [f"def {stage}(n):", "    return 6 + sum(mul(i, 2) for i in rng(0, n))", f"out({stage}({size}))"]
         turn = self.name("i")
-        lang += [f"for {turn} in range(0, {count}):", f'    {piece} = "piece " + str({turn})', f"    closure free({piece})",
+        lang += [f"loop {turn} in range(0, {count}):", f'    {piece} = "piece " + str({turn})', f"    closure free({piece})",
                  f'    print({piece}, " ", len({piece}))']
         py += [f"for {turn} in rng(0, {count}):", f'    {piece} = cat("piece ", {turn})', f'    out({piece}, " ", len({piece}))']
         # صيغ النصوص (0.8.0): \r و\xHH و\uHHHH، وبايثون يقرؤها بالمعنى نفسه
@@ -1176,7 +1176,7 @@ class Gen:
         r = self.qr
         lang, py = [], []
         find = self.name("first_above")
-        lang += [f"func {find}(q list[i64], hh i64) i64?:", "    for z in q:", "        if z > hh:", "            return z",
+        lang += [f"func {find}(q list[i64], hh i64) i64?:", "    loop z in q:", "        if z > hh:", "            return z",
                  "    return nil"]
         py += [f"def {find}(q, hh):", "    return next((z for z in q if z > hh), None)"]
         for _ in range(r.randint(2, 4)):

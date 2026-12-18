@@ -28,7 +28,7 @@ deref(z) *= 7
 deref(k) += 0.5
 deref(m) = !deref(m)
 deref(n) = deref(n) + "!"
-deref(h).x = 10
+h.x = 10
 h.y += 5
 deref(y)[1] = 20
 deref(y)[2] += 1
@@ -98,7 +98,7 @@ record["h"].x = 5
 print(record, " ", h.x, " ", record["new"].y, " ", record["empty"] == nil)
 ptrs = [a, b, nil]
 total = 0
-for water in ptrs:
+loop water in ptrs:
     if water != nil:
         total += deref(water)
 print(total, " ", ptrs)

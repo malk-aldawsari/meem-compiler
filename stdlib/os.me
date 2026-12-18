@@ -131,7 +131,7 @@ func sleep(milliseconds i64) void:
     danger:
         duration = alloc_raw(timespec_c, 1, system)
         duration[0] = timespec_c(milliseconds / 1000, (milliseconds % 1000) * 1000000)
-        while nanosleep_c(duration, duration) != 0:
+        loop nanosleep_c(duration, duration) != 0:
             duration[0] = duration[0]
         free(duration, system)
 

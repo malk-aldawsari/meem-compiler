@@ -1,5 +1,5 @@
 a
 --- stderr ---
-[runtime error E0430] line 3:11 - using the str after it was freed (it was made on line 2 and freed on line 5)
-  for hh in n:
+[runtime error E0430] line 3:12 - using the str after it was freed (it was made on line 2 and freed on line 5)
+  loop hh in n:
 --- exit: 3 ---

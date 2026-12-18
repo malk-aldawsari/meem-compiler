@@ -1,7 +1,7 @@
-// الاستعمال بعد التحرير: قراءة خانة عبر اسم قديم بعد أن حُرّرت.
-// شغّله:  meem 4b_after_free.meem --debug-mem   والكاشف يوقف البرنامج عند القراءة.
+// Use after free: reading a cell through an old name after it was freed.
+// Run it:  meem 4b_after_free.me --debug-mem   and the detector stops the program at the read.
 m = new(5)
 n = m
 free(m)
-print(deref(n))       // خطأ: «ن» يشير إلى خانة حُرّرت
+print(deref(n))       // an error: 'n' points at a freed cell
 print("not printed")

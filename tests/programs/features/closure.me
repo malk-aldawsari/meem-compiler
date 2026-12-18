@@ -11,7 +11,7 @@ func f(n i64) i64:
     return n
 
 func find(q list[i64], target i64) i64:
-    for z in q:
+    loop z in q:
         closure print("  checked ", z)
         if z == target:
             return z
@@ -27,7 +27,7 @@ print(f(2))
 print(find([4, 5, 6], 5))
 print(cell(21))
 
-for z in range(0, 4):
+loop z in range(0, 4):
     closure print("  end of the round ", z)
     if z == 1:
         skip
@@ -36,7 +36,7 @@ for z in range(0, 4):
     print("body ", z)
 
 n = 0
-while n < 2:
+loop n < 2:
     closure n += 1
     print("while ", n)
 
@@ -49,7 +49,7 @@ match n:
 
 // التعبير يُقيَّم عند الخروج، والقيم المُدارة تبقى صحيحة
 texts list[str] = []
-for z in range(0, 3):
+loop z in range(0, 3):
     tt = "round " + str(z)
     closure free(tt)                     // تُنفَّذ بعد التي تليها (بعكس الترتيب): ت حيٌّ حين يُبنى منه ما يُضاف
     closure append(texts, tt + "!")

@@ -5,9 +5,9 @@
      |           ^
   hint: check it first:  if err != nil:  (or  match err:  ) and give 'q' a value in that branch; its value on failure is not readable.
 
-[semantic error E0560] line 22:17 - the container 'd' is read before the error in 'e' is checked
-  22 | for key in keys(d):             // وكذلك القاموس
-     |                 ^
+[semantic error E0560] line 22:18 - the container 'd' is read before the error in 'e' is checked
+  22 | loop key in keys(d):             // وكذلك القاموس
+     |                  ^
   hint: check it first:  if e != nil:  (or  match e:  ) and give 'd' a value in that branch; its value on failure is not readable.
 
 [semantic error E0560] line 28:6 - the container 'third' is read before the error in 'err3' is checked

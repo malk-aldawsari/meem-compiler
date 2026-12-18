@@ -81,7 +81,7 @@ BUILTIN_EXAMPLES = {
     "lower": 'print(lower("MEEM meem"))',
     "concat": 'n = concat("x = ", 3, ", y = ", 4.5)\nprint(n)',
     "sub": 'n = "hello world"\nprint(sub(n, 6), "|", sub(n, 0, 5))',
-    "range": 'for z in range(0, 3):\n    print(z)',
+    "range": 'loop z in range(0, 3):\n    print(z)',
     "arena": 'arena = arena(default)\nclosure reset(arena)\nq = split("a b c", " ", arena)\nprint(q)',
     "tracker": 'k = tracker(default)\nm = new(1, k)\nfree(m, k)\nreset(k)\nprint("no leak")',
     "fixed_buffer": 'danger:\n    raw = alloc(byte, 256)\n    m = fixed_buffer(raw)\n    e = new(7, m)\n    print(deref(e))\n    reset(m)\n    free(raw)',
@@ -104,7 +104,7 @@ BUILTIN_EXAMPLES = {
     "u32": 'print(u32(4000000000))',
     "u64": 'print(u64(9223372036854775807))',
     "f32": 'print(f32(0.1))',
-    "eof": 'lines = 0\nwhile true:\n    if eof():\n        stop\n    x = read_line()\n    lines += 1\nprint("lines: ", lines)',
+    "eof": 'lines = 0\nloop:\n    if eof():\n        stop\n    x = read_line()\n    lines += 1\nprint("lines: ", lines)',
     "find": 'print(find("hello world", "wel"), " ", find([5, 7, 9], 9), " ", find([1], 4))',
     "contains": 'print(contains("meem", "y"), " ", contains([1, 2], 3), " ", contains({"a": 1}, "a"))',
     "trim": 'print("[", trim("  text  \\n"), "]")',
@@ -115,7 +115,7 @@ BUILTIN_EXAMPLES = {
     "reverse": 'q = [1, 2, 3]\nreverse(q)\nprint(q)',
     "sort_by": ('struct person:\n    name str\n    age i64\nfunc min(a person, b person) bool:\n    return a.age < b.age\n'
               'n = [person("Alice", 30), person("Mona", 25), person("Sarah", 30)]\nsort_by(n, min)\n'
-              'for sh in n:\n    print(sh.name, " ", sh.age)'),
+              'loop sh in n:\n    print(sh.name, " ", sh.age)'),
     "keys": 'q = {"a": 1, "b": 2}\nprint(keys(q))',
     "values": 'q = {"a": 1, "b": 2}\nprint(values(q))',
 }
@@ -132,7 +132,7 @@ MODULE_EXAMPLES = {
     ("fs", "file_exists"): ('import fs\nerr = fs.write_file("here.txt", "")\nif err != nil:\n    return err\n'
                           'print(fs.file_exists("here.txt"), " ", fs.file_exists("missing.txt"), " ", fs.file_exists("."))'),
     ("fs", "read_lines"): ('import fs\nerr = fs.write_file("list.txt", "bread\\nmilk\\ndates")\nif err != nil:\n    return err\n'
-                           'value, err = fs.read_lines("list.txt")\nif err != nil:\n    return err\nfor line in value:\n    print("- ", line)'),
+                           'value, err = fs.read_lines("list.txt")\nif err != nil:\n    return err\nloop line in value:\n    print("- ", line)'),
     ("fs", "list_dir"): ('import fs\nerr = fs.create_dir("images")\nif err != nil:\n    return err\nerr = fs.write_file("images/b.png", "")\nif err != nil:\n    return err\n'
                           'err = fs.write_file("images/a.png", "")\nif err != nil:\n    return err\nvalue, err = fs.list_dir("images")\nif err != nil:\n    return err\nprint(value)\n'
                           'x, e = fs.list_dir("images/a.png")\nif e != nil:\n    print("not a directory: ", e)\n    x = [""]'),
@@ -146,7 +146,7 @@ MODULE_EXAMPLES = {
                        '     tt.hour < 24, " ", tt.minute < 60)'),
     ("os", "exit"): 'import os\nprint("before exiting")\nos.exit(4)\nprint("not printed")',
     ("os", "sleep"): ('import os\nstart = os.monotonic()\nos.sleep(50)\nprint(os.monotonic() - start >= 0.05)'),
-    ("math", "format_int"): ('import math\nfor z in [7, 42, 1234]:\n    print("[", math.format_int(z, 4, false), "] ",'
+    ("math", "format_int"): ('import math\nloop z in [7, 42, 1234]:\n    print("[", math.format_int(z, 4, false), "] ",'
                             ' math.format_int(z, 4, true))'),
     ("random", "seed"): ('import random\nrandom.seed(42)\na = random.randint(1, 100)\nrandom.seed(42)\n'
                          'b = random.randint(1, 100)\nprint(a == b)'),
@@ -175,7 +175,7 @@ CATALOG_EXAMPLES = [
     ('نوع غير مسموح في توقيع خارجي', 'extern "c" func length_c(n list[i64]) i64 as "strlen"', "the type 'list[i64]' in the parameter 'n' of the extern function 'length_c': is not passed to C"),
     ('تعريف يحجب اسماً مستورداً (خطأ)', 'import math\nfunc sqrt(x f64) f64:\n    return x\nprint(sqrt(4.0))', "defining the function 'sqrt' here shadows 'sqrt' imported from 'math'"),
     ('حقل هيكل_سي بلا تخطيط C', 'cstruct window:\n    address str', "it has no layout in C"),
-    ('كسر خارج مدى العدد (تشغيل)', 'import math\nx = 1.0\nfor z in range(0, 30):\n    x = x * 10000000000.0\nprint(math.trunc(x))', "cannot convert the fraction 9.999999999999998e+299 to an integer: outside the integer range, or not a number"),
+    ('كسر خارج مدى العدد (تشغيل)', 'import math\nx = 1.0\nloop z in range(0, 30):\n    x = x * 10000000000.0\nprint(math.trunc(x))', "cannot convert the fraction 9.999999999999998e+299 to an integer: outside the integer range, or not a number"),
     ('نص قيمته لاشيء (تشغيل)', 'n = "a" + str(1)\nfree(n)\nprint(len(n))', "a str whose value is nil cannot be used here (was it freed with free?)"),
     ('تجاوز حدود 64 بت (تشغيل)', 'x = 9223372036854775807\nprint(x + 1)', "the type 'i64' overflowed in the operation '+'"),
     ('قيمة حقل من نوع آخر', 'struct person:\n    name str\n    age i64\nsh = person("Sarah", "thirty")', "the value of the field 'age' is of type 'str' but the field in the struct 'person' is of type 'i64'"),
@@ -206,11 +206,11 @@ CATALOG_EXAMPLES = [
     ('مقارنة نوعين مختلفين', 'print(1 == "1")', "cannot compare the different types 'i64' and 'str'"),
     ('عناصر من أنواع مختلفة', 'q = [1, "two", 3]', "every item of the list must be of the same type (expected 'i64' and found 'str')"),
     ('مصفوفة بحجم مخالف', 'm array[i64, 3] = [1, 2]', "the array is declared with size 3 but the value holds 2 items"),
-    ('متغير الحلقة بنوع آخر', 'z = "text"\nfor z in range(0, 3):\n    print(z)', "the loop variable 'z' was defined earlier with the type 'str' and cannot take items of type 'i64'"),
+    ('متغير الحلقة بنوع آخر', 'z = "text"\nloop z in range(0, 3):\n    print(z)', "the loop variable 'z' was defined earlier with the type 'str' and cannot take items of type 'i64'"),
     ('هيكل يحوي نفسه', 'struct node:\n    value i64\n    next node', "holds itself by value in the field"),
     ('دمج على غير قائمة نصوص', 'print(join([1, 2], ","))', "argument number 1 to 'join' must be a list of strings but the type 'list[i64]' was found"),
     ('اضف على غير قائمة', 'n = "text"\nappend(n, "s")', "'append' only works with lists but 'n' is of type 'str'"),
-    ('خطوة مدى صفر', 'for z in range(0, 10, 0):\n    print(z)', "the step of 'range' cannot be zero"),
+    ('خطوة مدى صفر', 'loop z in range(0, 10, 0):\n    print(z)', "the step of 'range' cannot be zero"),
     ('أمر في موضع قيمة', 'x = print("a")', "'print' is a command, not a function that returns a value"),
 ]
 

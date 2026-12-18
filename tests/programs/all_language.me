@@ -60,7 +60,7 @@ func inc() void:
 
 func pairs(hta i64) list[i64]:
     result = [0]
-    for z in range(2, hta, 2):
+    loop z in range(2, hta, 2):
         append(result, z)
     return result
 
@@ -78,7 +78,7 @@ elif age > 18:
     print("adult")
 else:
     print("small")
-if has(ages, "Sarah"): print(ages["Sarah"])
+if contains(ages, "Sarah"): print(ages["Sarah"])
 
 match letter:
     case 'a' or 'b':
@@ -90,15 +90,15 @@ match letter:
 
 // ---- الحلقات
 round = 0
-while true:
+loop:
     round += 1
     if round == 2:
         skip
     if round > 3:
         stop
-for number in numbers:
+loop number in numbers:
     print(number)
-for f in range(len(name)):
+loop f in range(len(name)):
     print(name[f])
 
 // ---- بقية الدوال المدمجة
@@ -116,7 +116,7 @@ if err != nil:
     value2 = 0
 print((value2) + 1, " ", (value) * 2, " ", str(true))
 words = split("apple,banana", ",")
-print(join(words, " + "), " ", substr(name, 0, 2), " ", replace(name, "e", "w"))
+print(join(words, " + "), " ", copy(sub(name, 0, 2)), " ", replace(name, "e", "w"))
 print(upper("abc"), lower("XYZ"))
 
 n = point(3)
@@ -169,7 +169,7 @@ struct color:
     alpha i16 = -1
 danger func total_block(k pointer[i32], n i64) i64:
     total = 0
-    for q in chunk(slice(k, n), 0, n):
+    loop q in chunk(slice(k, n), 0, n):
         total += q
     return total
 block = alloc(i32, 4)
@@ -198,7 +198,7 @@ if err != nil:
     value3 = 0
 print("wrapping: ", wrapping_add(i8(127), i8(1)), " ", wrapping_sub(u8(0), 1), " ", wrapping_mul(u8(16), 16), " ", wrapping(300, byte), " ", value3)
 arena_text = arena(system)
-print("strings: ", concat("a", 1, true, arena_text), " ", sub("hello", 1, 3), " ", substr("hello", 0, 2, arena_text))
+print("strings: ", concat("a", 1, true, arena_text), " ", sub("hello", 1, 3), " ", copy(sub("hello", 0, 2), arena_text))
 reset(arena_text)
 box = list_of([1, 2], arena(system))
 print("containers: ", box, " ", copy({"m": [1]}, system))

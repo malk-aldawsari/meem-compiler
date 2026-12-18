@@ -6,11 +6,11 @@ struct n:
 q = [n()]
 d = {0: n()}
 func grow() i64:
-    for z in range(100000):
+    loop z in range(100000):
         append(q, n(123456))
     return 5
 func grow_map() i64:
-    for z in range(1, 5000):
+    loop z in range(1, 5000):
         d[z] = n(55)
     return 6
 func total(h n, z i64) i64:
@@ -33,7 +33,7 @@ struct y:
     slots list[i64] = [0, 0]
 rows = [y()]
 func grow_rows() i64:
-    for z in range(100000):
+    loop z in range(100000):
         append(rows, y())
     return 1
 table array[i64, 3] = [10, 20, 30]
@@ -41,12 +41,12 @@ struct hh:
     m array[i64, 3] = table
 boxes = [hh()]
 func grow_boxes() i64:
-    for z in range(50000):
+    loop z in range(50000):
         append(boxes, hh())
     return 1
 boxes[0].m[grow_boxes()] = 99
 print("index that calls a function: ", boxes[0].m, " ", boxes[0].m[grow_boxes()])
 total_items = 0
-for z in boxes[0].m:
+loop z in boxes[0].m:
     total_items += z + grow_boxes()
 print("walking an array inside a list: ", total_items)

@@ -72,7 +72,7 @@ TOOLS_CONTRACT_VERSION = 2
 # دور كل كلمة مفتاحية، بأسماء ثابتة لا تُترجم
 KEYWORD_ROLES = {
     "if": "if", "match": "switch", "case": "case", "_": "default_case",
-    "while": "while", "for": "for", "in": "for_in",
+    "loop": "loop", "in": "loop_in",
     "elif": "else_if", "else": "else",
     "danger": "unsafe", "unchecked": "unchecked", "no_default": "no_default",
     "stop": "break", "skip": "continue", "return": "return", "closure": "defer",
@@ -108,9 +108,10 @@ KEYWORDS = [
     Keyword("case", "control",
             "a branch inside match:  case value:   or   case value or value:   or   case _:", opens_block=True),
     Keyword("_", "control", "the default branch in match:  case _:"),
-    Keyword("while", "loop", "a conditional loop:  while condition:", opens_block=True),
-    Keyword("for", "loop", "a loop over items:  for item in items:", opens_block=True),
-    Keyword("in", "loop", "separates the loop variable from the items:  for item in items:"),
+    Keyword("loop", "loop",
+            "the only loop, in three forms:  loop item in items:   loop condition:   loop:  (no end)",
+            opens_block=True),
+    Keyword("in", "loop", "separates the loop variable from the items:  loop item in items:"),
     Keyword("stop", "jump", "leave the current loop"),
     Keyword("skip", "jump", "go on to the loop's next turn"),
     Keyword("return", "jump", "return a value from the function:  return value"),

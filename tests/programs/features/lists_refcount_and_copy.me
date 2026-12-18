@@ -11,7 +11,7 @@ print(len(a), " ", len(b))
 
 // اضف داخل الدالة تظهر عند المستدعي
 func fill(q list, n i64) void:
-    for z in range(n):
+    loop z in range(n):
         append(q, z * 10)
     q[0] = -1
 numbers = [0]
@@ -75,6 +75,6 @@ print(record)
 // نسخة فارغة ونمو كبير
 empty list[i64] = []
 n = copy(empty)
-for z in range(50):
+loop z in range(50):
     append(n, z)
 print(len(empty), " ", len(n), " ", n[49])

@@ -16,7 +16,7 @@
 ```ميم
 func akbr_item(q list) i64:
     max = q[0]
-    for z in q:
+    loop z in q:
         if z > max:
             max = z
     return max

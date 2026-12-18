@@ -10,7 +10,7 @@
 | 2. المتغيرات والحساب | أن تحفظ قيمة باسم وتحسب بها، وتفرّق بين القسمة الصحيحة والكسرية |
 | 3. الإدخال | أن تقرأ سطراً من المستخدم وتحوّله عدداً |
 | 4. الشروط | أن تختار بين طريقين بـ`if` و`else` |
-| 5. الحلقات | أن تكرر بـ`for` و`range` و`while`، وتوقف التكرار بـ`stop` |
+| 5. الحلقات | أن تكرر بـ`loop` و`range`، وتوقف التكرار بـ`stop` |
 | 6. القوائم | أن تضيف إلى قائمة وترتبها وتبحث فيها |
 | 7. القواميس | أن تربط مفتاحاً بقيمة، وتمر على المفاتيح بترتيب إدراجها |
 | 8. الدوال | أن تكتب دالة بمعاملات ونوع إرجاع، وتستدعيها بعد تعريفها |
@@ -107,15 +107,15 @@ passing
 
 ## 5. الحلقات
 
-**الهدف:** أن تكرر بـ`for` و`range` و`while`، وتوقف التكرار بـ`stop`.
+**الهدف:** أن تكرر بـ`loop` و`range`، وتوقف التكرار بـ`stop`.
 
 ```ميم
 total = 0
-for z in range(1, 11):
+loop z in range(1, 11):
     total += z
 print(total)
 n = 1
-while n < 100:
+loop n < 100:
     n *= 2
 print(n)
 ```
@@ -157,7 +157,7 @@ print(grades, " ", len(grades), " ", find(grades, 95))
 ```ميم
 ages = {"Sarah": 30, "Alice": 25}
 ages["Mona"] = 28
-for name in ages:
+loop name in ages:
     print(name, ": ", ages[name])
 print(keys(ages))
 ```
@@ -265,7 +265,7 @@ if err != nil:
 value, err = fs.read_lines("list.txt")
 if err != nil:
     panic("unhandled error: " + error_name(err))
-for purpose in value:
+loop purpose in value:
     print("- ", purpose)
 ```
 
@@ -285,7 +285,7 @@ for purpose in value:
 **الهدف:** أن تعرف أن ما يُحجز يعود عند الخروج، ومتى تكتب `closure free` في الحلقات الطويلة.
 
 ```ميم
-for z in range(0, 3):
+loop z in range(0, 3):
     n = "line " + str(z)
     closure free(n)
     print(n)
@@ -311,7 +311,7 @@ line 2
 
 ```
 a = "x"
-for z in range(0, 1000):
+loop z in range(0, 1000):
     n = "line " + str(z)
 ```
 

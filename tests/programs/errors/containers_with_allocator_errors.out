@@ -1,9 +1,9 @@
 --- stderr ---
 
-[semantic error E0058] line 1:13 - 'list_of' takes a list, not 'i64'
+[semantic error E0564] line 1:5 - 'list_of' needs an allocator since 0.20.0: it is the allocator form of a form the language already has
    1 | q = list_of(5)
-     |             ^
-  hint: like: list_of([1, 2, 3], a); and for a map: copy(the_map, a).
+     |     ^~~~~~~
+  hint: concat(a, b, m) builds a str from an allocator, and a + b from the default; list_of(q, m) builds a list from an allocator, and [ ... ] from the default.
 
 [semantic error E0063] line 2:10 - 'copy' works with lists, maps, structs, arrays and strings but the type 'i64' was found
    2 | d = copy(5, system)

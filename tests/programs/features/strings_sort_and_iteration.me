@@ -1,7 +1,7 @@
 // ترتيب النصوص بنقاط الترميز، لكل على حروف النص، والأرقام الهندية في عدد() و كسر()
 print("ا" < "ب", " ", "مرحبا" < "وداعا", " ", "ب" <= "ب", " ", "abc" > "abd", " ", "" < "ا", " ", "أ" < "ا", " ", "كتاب" >= "كتب")
 count_letters = 0
-for hh in "مَرحبا 👨 ab":
+loop hh in "مَرحبا 👨 ab":
     count_letters += 1
     if hh == ' ':
         skip
@@ -9,10 +9,10 @@ for hh in "مَرحبا 👨 ab":
         stop
     print(hh)
 print(count_letters)
-for hh in "":
+loop hh in "":
     print("لا يُطبع")
 text1 = "سلام"
-for hh in text1:
+loop hh in text1:
     text1 = text1 + "!"
 print(text1)
 value, err = parse("٤٥", i64)
@@ -33,7 +33,7 @@ if err != nil:
 print(value + 1, " ", value2 * 2, " ", value3, " ", value4, " ", value5)
 names = ["موز", "تفاح", "عنب", "برتقال"]
 min = names[0]
-for x in names:
+loop x in names:
     if x < min:
         min = x
 print(min)

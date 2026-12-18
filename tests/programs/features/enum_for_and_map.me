@@ -4,12 +4,12 @@ enum day:
     one
     two
 
-for i in day:
+loop i in day:
     print(i, " ", i64(i))
 
 func count_days() i64:
     n = 0
-    for i in day:
+    loop i in day:
         n += 1
         if i == day.one:
             skip
@@ -18,10 +18,10 @@ print(count_days())
 
 hours = {day.seven: 8, day.two: 6}
 hours[day.one] = 4
-print(hours, " ", hours[day.one], " ", has(hours, day.two))
+print(hours, " ", hours[day.one], " ", contains(hours, day.two))
 remove(hours, day.seven)
 print(keys(hours), " ", values(hours))
-for i in hours:
+loop i in hours:
     print(i, ": ", hours[i])
 m map[day, str] = {}
 print(m[day.seven])

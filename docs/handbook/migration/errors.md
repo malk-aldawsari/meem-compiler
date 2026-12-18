@@ -41,7 +41,7 @@ func sum_of(path str) (i64, error?):
     lines, err = fs.read_lines(path)
     if err != nil:
         return err
-    for line in lines:
+    loop line in lines:
         number, err = parse(line, i64)
         if err != nil:
             number = 0

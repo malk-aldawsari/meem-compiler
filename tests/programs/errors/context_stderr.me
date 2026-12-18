@@ -4,7 +4,7 @@ errors:
     BadNumbers
     SettingsUnavailable
 func read_numbers(path str, lines list[str]) (i64, error?):
-    for f in range(0, len(lines)):
+    loop f in range(0, len(lines)):
         n, e = parse(lines[f], i64)
         if e != nil:
             return error.BadNumbers from e with path, ":", f + 1, " ", true, " ", 1.5

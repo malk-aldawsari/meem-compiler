@@ -58,7 +58,7 @@ print(days)
 // المعاملات ونوع الإرجاع
 func total(q list[i64]) i64:
     m = 0
-    for z in q:
+    loop z in q:
         m += z
     return m
 
@@ -66,21 +66,21 @@ func average(q list[f64]) f64:
     if len(q) == 0:
         return 0.0
     m = 0.0
-    for z in q:
+    loop z in q:
         m += z
     return m / f64(len(q))
 
 func filter(q list[i64], limit i64) list[i64]:
     result list[i64] = []
-    for z in q:
+    loop z in q:
         if z > limit:
             append(result, z)
     return result
 
 func count(words list[str]) map[str, i64]:
     result map[str, i64] = {}
-    for k in words:
-        if has(result, k):
+    loop k in words:
+        if contains(result, k):
             result[k] += 1
         else:
             result[k] = 1
@@ -126,7 +126,7 @@ points list[point] = [point(1, 2)]
 append(points, point(3, 4))
 func total_x(n list[point]) i64:
     m = 0
-    for z in n:
+    loop z in n:
         m += z.x
     return m
 print(total_x(points))

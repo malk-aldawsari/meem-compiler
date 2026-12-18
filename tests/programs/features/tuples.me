@@ -8,14 +8,14 @@ _, b2 = section(17, 5)
 print(b2)
 places list[(x f32, y f32)] = [(1.0, 2.0), (3.5, 0.0)]
 append(places, (5.0, 6.0))
-for (x_axis, y_axis) in places:
+loop (x_axis, y_axis) in places:
     print(x_axis + y_axis)
 print(places)
 free(places)
 func bounds(q list[i64]) (min i64, max i64):
     y = q[0]
     k = q[0]
-    for z in q:
+    loop z in q:
         if z < y:
             y = z
         if z > k:

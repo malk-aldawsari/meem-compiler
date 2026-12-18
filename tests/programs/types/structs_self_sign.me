@@ -6,19 +6,19 @@ func leaf(q i64) tree:
     return tree(q)
 func count(sh tree) i64:
     total = 1
-    for child in sh.children:
+    loop child in sh.children:
         total += count(child)
     return total
 func depth(sh tree) i64:
     deeper = 0
-    for child in sh.children:
+    loop child in sh.children:
         z = depth(child)
         if z > deeper:
             deeper = z
     return deeper + 1
 func total_values(sh tree) i64:
     m = sh.value
-    for child in sh.children:
+    loop child in sh.children:
         m += total_values(child)
     return m
 
@@ -47,7 +47,7 @@ house = folder("home")
 house.contents["images"] = folder("images")
 house.contents["images"].contents["trip"] = folder("trip")
 print(house)
-print(has(house.contents["images"].contents, "trip"), " ", len(house.contents))
+print(contains(house.contents["images"].contents, "trip"), " ", len(house.contents))
 
 // إشارة متبادلة: كل هيكل يذكر الآخر، والثاني معرَّف بعد الأول
 struct section:
@@ -80,7 +80,7 @@ print(len(d.cities[0].districts["m"].twins), " ", len(d2.cities[0].districts["m"
 
 // شجرة عميقة غير دائرية (40 مستوى): تُطبع كاملة
 deep = leaf(0)
-for z in range(1, 40):
+loop z in range(1, 40):
     deep = tree(z, [deep])
 print(depth(deep))
 print(deep)
@@ -101,7 +101,7 @@ print(circle.children)
 // دائرية متفرعة: عقدتان كلٌّ منهما تشير إلى نفسها وإلى الأخرى، مرتين. تنتهي فوراً
 right = tree(1)
 left = tree(2)
-for z in range(2):
+loop z in range(2):
     append(right.children, right)
     append(right.children, left)
     append(left.children, left)

@@ -16,13 +16,13 @@ func adf_lldhyl(q pointer[linked_list], value i64) void:
         q.head = fresh
         return
     current = q.head
-    while current.next != nil:
+    loop current.next != nil:
         current = current.next
     current.next = fresh
 func sweep(q pointer[linked_list]) str:
     result = "["
     current = q.head
-    while current != nil:
+    loop current != nil:
         result = result + str(current.value)
         if current.next != nil:
             result = result + " -> "
@@ -30,7 +30,7 @@ func sweep(q pointer[linked_list]) str:
     return result + "]"
 func find(q pointer[linked_list], value i64) pointer[node]:
     current = q.head
-    while current != nil:
+    loop current != nil:
         if current.value == value:
             return current
         current = current.next
@@ -45,7 +45,7 @@ func ahdhf_value(q pointer[linked_list], value i64) bool:
         q.count_items -= 1
         return true
     prev = q.head
-    while prev.next != nil:
+    loop prev.next != nil:
         if prev.next.value == value:
             target = prev.next
             prev.next = target.next
@@ -57,7 +57,7 @@ func ahdhf_value(q pointer[linked_list], value i64) bool:
 func reverse(q pointer[linked_list]) void:
     prev pointer[node] = nil
     current = q.head
-    while current != nil:
+    loop current != nil:
         next2 = current.next
         current.next = prev
         prev = current
@@ -65,7 +65,7 @@ func reverse(q pointer[linked_list]) void:
     q.head = prev
 func release_all(q pointer[linked_list]) i64:
     freed = 0
-    while q.head != nil:
+    loop q.head != nil:
         next2 = q.head.next
         free(q.head)
         q.head = next2
@@ -75,7 +75,7 @@ func release_all(q pointer[linked_list]) i64:
 
 q = new(linked_list())
 print(sweep(q), " ", q.count_items)
-for z in range(1, 4):
+loop z in range(1, 4):
     adf_lldhyl(q, z * 10)
 adf_llras(q, 5)
 adf_llras(q, 1)

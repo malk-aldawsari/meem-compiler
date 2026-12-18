@@ -1,11 +1,11 @@
 // احذف / يوجد
 ages = {"Adam": 25, "Michael": 30, "Sarah": 22}
-print(has(ages, "Michael"))
-print(has(ages, "Karl"))
+print(contains(ages, "Michael"))
+print(contains(ages, "Karl"))
 remove(ages, "Michael")
 print(ages)
 print(len(ages))
-print(has(ages, "Michael"))
+print(contains(ages, "Michael"))
 ages["Michael"] = 31
 print(ages)
 remove(ages, "Adam")
@@ -17,16 +17,16 @@ ages["new"] = 1
 print(ages)
 
 squares = {1: 1, 2: 4, 3: 9, 4: 16}
-if has(squares, 3):
+if contains(squares, 3):
     remove(squares, 3)
 print(squares)
-print(!has(squares, 3))
+print(!contains(squares, 3))
 
 // عدّ التكرارات بـ يوجد
 counter = {"a": 0}
 remove(counter, "a")
-for word in ["apple", "banana", "apple", "apple"]:
-    if has(counter, word):
+loop word in ["apple", "banana", "apple", "apple"]:
+    if contains(counter, word):
         counter[word] += 1
     else:
         counter[word] = 1
@@ -34,7 +34,7 @@ print(counter)
 
 // الحذف أثناء المرور لا يقرأ خارج العناصر الحالية
 numbers = {1: "a", 2: "b", 3: "c"}
-for m in numbers:
+loop m in numbers:
     print(m)
     if m == 1:
         remove(numbers, 3)

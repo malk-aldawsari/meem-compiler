@@ -166,7 +166,7 @@ class StdModuleTests(unittest.TestCase):
         program = ('import os\n'
                    'start = os.monotonic()\n'
                    'mj = 0\n'
-                   'for z in range(0, 3000000):\n    mj += z % 7\n'
+                   'loop z in range(0, 3000000):\n    mj += z % 7\n'
                    'mda = os.monotonic() - start\n'
                    'print(mda > 0.0, " ", mda < 60.0, " ", mj)\n'
                    'print(os.time())\n')
@@ -182,7 +182,7 @@ class StdModuleTests(unittest.TestCase):
     # ------------------------------------------------------------ الإدخال
     def test_input_ended_tells_an_empty_line_from_the_end(self):
         program = ('count_lines = 0\n'
-                   'while !eof():\n'
+                   'loop !eof():\n'
                    '    line = read_line()\n'
                    '    count_lines += 1\n'
                    '    print("[", line, "]")\n'
@@ -291,7 +291,7 @@ class StdModuleTests(unittest.TestCase):
         for seed in (0, 42, -1, 9223372036854775807):
             with self.subTest(seed=seed):
                 program = (f'import random\nrandom.seed({seed})\n'
-                           'for z in range(0, 200):\n'
+                           'loop z in range(0, 200):\n'
                            '    print(random.randint(1, 6), " ", random.randint(-1000000, 1000000), " ", random.float())\n'
                            'print(random.randint(-9223372036854775807 - 1, 9223372036854775807))\n'
                            'print(random.randint(0, 9223372036854775807), " ", random.randint(7, 7))\n')
@@ -305,7 +305,7 @@ class StdModuleTests(unittest.TestCase):
 
     def test_random_without_a_seed_differs_between_runs_and_stays_in_range(self):
         program = ('import random\n'
-                   'for z in range(0, 2000):\n'
+                   'loop z in range(0, 2000):\n'
                    '    y = random.randint(3, 9)\n    k = random.float()\n'
                    '    if y < 3 or y > 9 or k < 0.0 or k >= 1.0:\n        print("out of range")\n'
                    'print(random.randint(0, 1000000000000))\n')
@@ -349,7 +349,7 @@ class StdModuleTests(unittest.TestCase):
                    'value, err = fs.read_lines("windows.txt")\n'
                    'if err != nil:\n'
                    '    panic("unhandled error: " + error_name(err))\n'
-                   'for line in value:\n'
+                   'loop line in value:\n'
                    '    print(len(line), " ", contains(line, "\\r"))\n'
                    'x = arena(system)\n'
                    'q, err = fs.read_lines("windows.txt", x)\n'
@@ -475,7 +475,7 @@ class StdModuleTests(unittest.TestCase):
     # ------------------------------------------------------------ منذ 0.8.0: نسق_عدد، نص_التاريخ، نم، مسارات
     def test_integer_format_pads_with_spaces_or_zeros_after_the_sign(self):
         program = ('import math\n'
-                   'for z in [42, -7, 0, 123456, -9223372036854775807 - 1]:\n'
+                   'loop z in [42, -7, 0, 123456, -9223372036854775807 - 1]:\n'
                    '    print("[", math.format_int(z, 5, false), "] [", math.format_int(z, 5, true), "]")\n'
                    'x = arena(system)\n'
                    'print(math.format_int(3, 3, true, x))\n'
@@ -506,7 +506,7 @@ class StdModuleTests(unittest.TestCase):
         program = ('import path\n'
                    'print(path.join("data", "log.txt"), " ", path.join("data/", "a"), " ", path.join("", "a"),'
                    ' " ", path.join("b", "/tmp"))\n'
-                   'for m in ["data/2026/log.txt", "log", "b/", "/x.tar.gz", ".bashrc", "a.b/c"]:\n'
+                   'loop m in ["data/2026/log.txt", "log", "b/", "/x.tar.gz", ".bashrc", "a.b/c"]:\n'
                    '    print("[", path.dir_name(m), "] [", path.file_name(m), "] [", path.extension(m), "]")\n')
         # الغياب لاشيء منذ 0.12.0 (كان نصاً فارغاً)
         expected = ("data/log.txt data/a a /tmp\n[data/2026] [log.txt] [.txt]\n[nil] [log] [nil]\n"

@@ -1,18 +1,18 @@
 --- stderr ---
 
-[semantic error E0061] line 6:5 - 'range' is only used in the head of a 'for' loop
+[semantic error E0061] line 6:5 - 'range' is only used in the head of a 'loop'
    6 | x = range(1, 5)
      |     ^~~~~
-  hint: the form is: for i in range(end):   or   range(start, end)   or   range(start, end, step)
+  hint: the form is: loop i in range(end):   or   range(start, end)   or   range(start, end, step)
 
-[semantic error E0190] line 7:16 - the bounds of 'range' must be integers but the type 'str' was found
-   7 | for a in range("a", 3):
-     |                ^
+[semantic error E0190] line 7:17 - the bounds of 'range' must be integers but the type 'str' was found
+   7 | loop a in range("a", 3):
+     |                 ^
 
-[semantic error E0091] line 9:10 - 'range' needs 1 to 3 arguments, got 4 arguments
-   9 | for b in range(1, 2, 3, 4):
-     |          ^~~~~
-  hint: the form is: for i in range(end):   or   range(start, end)   or   range(start, end, step)
+[semantic error E0091] line 9:11 - 'range' needs 1 to 3 arguments, got 4 arguments
+   9 | loop b in range(1, 2, 3, 4):
+     |           ^~~~~
+  hint: the form is: loop i in range(end):   or   range(start, end)   or   range(start, end, step)
 
 [semantic error E0075] line 12:11 - 'f64' converts a number, not 'bool'
   12 | print(f64(true))
@@ -22,11 +22,6 @@
   13 | print(str(q))
      |           ^
   hint: convert the items one by one, or print them with print(...) directly.
-
-[semantic error E0077] line 14:11 - 'has' only works with maps but the type 'list[i64]' was found
-  14 | print(has(q, 1))
-     |           ^
-  hint: 'has' does not work with lists and arrays yet; walk the items with a 'for' loop.
 
 [semantic error E0236] line 15:14 - the map's key should be of type 'str', not 'i64'
   15 | remove(ages, 5)
@@ -80,5 +75,5 @@
      | ^
   hint: use print(...) to show the value, or assign it to a variable.
 
-could not finish: 17 errors found.
+could not finish: 16 errors found.
 --- exit: 2 ---

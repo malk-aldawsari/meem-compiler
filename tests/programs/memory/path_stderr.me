@@ -9,7 +9,7 @@ func verify(n i64) error?:
 // حجز ثم جرّب فاشل: خاتمه_عند_خطأ تعيد القائمة، فلا تسريب
 func child(n i64, m allocator) (list[i64], error?):
     q = list_of([0], m)
-    for z in range(0, n):
+    loop z in range(0, n):
         append(q, z)
         err = verify(z)
         if err != nil:

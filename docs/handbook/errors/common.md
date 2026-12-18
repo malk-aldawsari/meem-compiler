@@ -536,7 +536,7 @@ print([1, 2] == [1, 2])
 a = [1, 2]
 b = [1, 2]
 mtsawytan = len(a) == len(b)
-for f in range(0, len(a)):
+loop f in range(0, len(a)):
     if a[f] != b[f]:
         mtsawytan = false
 print(mtsawytan)

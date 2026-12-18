@@ -10,7 +10,7 @@ struct branch:
 // ---- بالقيمة: اضف يُدخل نسخة من الهيكل
 func count_tree(sh tree) i64:
     z = 1
-    for child in sh.children:
+    loop child in sh.children:
         z += count_tree(child)
     return z
 sqrt = tree("root")
@@ -29,12 +29,12 @@ func gen(parent pointer[branch], name str) pointer[branch]:
     return child
 func count(f pointer[branch]) i64:
     z = 1
-    for child in f.children:
+    loop child in f.children:
         z += count(child)
     return z
 func depth(f pointer[branch]) i64:
     deeper = 0
-    for child in f.children:
+    loop child in f.children:
         z = depth(child)
         if z > deeper:
             deeper = z
@@ -45,11 +45,11 @@ func path(f pointer[branch]) str:
     return path(f.parent) + "/" + f.name
 func draw(f pointer[branch], shift str) void:
     print(shift, f.name, " (", len(f.children), ")")
-    for child in f.children:
+    loop child in f.children:
         draw(child, shift + "  ")
 func release_branch(f pointer[branch]) i64:
     z = 1
-    for child in f.children:
+    loop child in f.children:
         z += release_branch(child)
     free(f)
     return z

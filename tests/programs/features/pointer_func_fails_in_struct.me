@@ -9,7 +9,7 @@ func empty_yfshl(n str) (str, error?):
     return error.fail_stage with n
 func start(stages list[stage], input str) (str, error?):
     n = input
-    for m in stages:
+    loop m in stages:
         n, e = m.run(n)
         if e != nil:
             return error.fail_stage from e with m.name

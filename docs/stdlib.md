@@ -80,7 +80,7 @@ no arguments
 import os
 start = os.monotonic()
 total = 0
-for z in range(0, 100000):
+loop z in range(0, 100000):
     total += z
 mda = os.monotonic() - start
 print(total, " ", mda >= 0.0, " ", os.time() > 1700000000.0)
@@ -176,7 +176,7 @@ print(value)
 value2, err = fs.read_lines("notebook/b.txt")
 if err != nil:
     panic("unhandled error: " + error_name(err))
-for line in value2:
+loop line in value2:
     print("- ", line)
 err = fs.remove_file("notebook/a.txt")
 if err != nil:
@@ -250,7 +250,7 @@ print(random.randint(1, 6), " ", random.randint(1, 6), " ", random.randint(-5, 5
 - **الخوارزمية:** xoshiro256** (Blackman و Vigna، 2018)، حالتها 256 بتاً تُملأ من البذرة بأربع خطوات
   splitmix64. لا تُستعمل `rand` من مكتبة C. اختبار يقارن الناتج بتنفيذ مرجعي مستقل للخوارزميتين.
 - **`randint(from, to)` تشمل الحدّين، و`range(from, to)` لا تشمل النهاية.** `randint(1, 6)` تعطي من 1 إلى 6 (نرد)، و
-  `for z in range(1, 6)` تمرّ من 1 إلى 5. لفهرس عشوائي في قائمة: `randint(0, len(q) - 1)`.
+  `loop z in range(1, 6)` تمرّ من 1 إلى 5. لفهرس عشوائي في قائمة: `randint(0, len(q) - 1)`.
 - `randint` بلا انحياز: ما يقع من السحب في الجزء غير المكتمل من مدى 64 بت يُرفض ويُسحب غيره. تصح لكل مدى،
   ومنه المدى كله. `from` أكبر من `to` خطأ تشغيل.
 - `float` من أعلى 53 بتاً مقسومة على 2^53: كل قيمة مضاعف لـ2^-53.

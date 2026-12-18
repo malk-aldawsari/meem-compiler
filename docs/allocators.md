@@ -3,7 +3,7 @@
 **الحالة:** المرحلتان 1 و2 من 0.7.0 والخطوتان 3 و4 من الترحيل ([manual-memory.md](manual-memory.md)، القرار 13): المخصص وأصنافه والافتراضي،
 والطبقة المنخفضة فوقه ([low-level.md](low-level.md))، **إضافةً بلا حذف**. العدّ المرجعي باقٍ، والنصوص والقوائم
 والقواميس ما زالت تُحجز من الافتراضي ضمناً. ما يأخذ مخصصاً: `new` و`free` و`alloc` و`try_alloc` و`alloc_raw`، ومنذ الخطوة 3 كل مدمجة تبني نصاً
-(`concat` و`substr` وأخواتها، [strings-and-print.md](strings-and-print.md)). (الحاويات في الترحيل.)
+(`concat` و`copy` وأخواتها، [strings-and-print.md](strings-and-print.md)). (الحاويات في الترحيل.)
 
 ## المخصص قيمة
 
@@ -51,7 +51,7 @@
 x = arena(system)
 closure reset(x)
 numbers = list_of([1, 2], x)
-for z in range(3, 6):
+loop z in range(3, 6):
     append(numbers, z)
 tree map[str, list[i64]] = copy({"a": [1]}, x)
 append(tree["a"], 2)
@@ -69,7 +69,7 @@ free(monotonic)
 سطر `no_default` في أول الوحدة (أو العلَم `--no-default-allocator` للبرنامج كله) يضمن لمستعملها
 أن لا شيء فيها يحجز من وراء ظهره. **الوحدات القياسية كلها بهذه الترويسة** (منذ 0.8.0)، واختبار يستدعي كل دالة فيها
 (`tests/test_std_modules.py`). فيه **خطأ ترجمة**: ذكر `default`، وترك وسيط المخصص الأخير (لدالة أو مدمجة تحجز
-أو تحرر: `new` و`alloc` و`free` و`str` و`substr` و`read_line`...)، و`+` و`+=` على نصين غير ثابتين (`"ا" + "ب"` يُطوى فيُقبل)،
+أو تحرر: `new` و`alloc` و`free` و`str` و`copy` و`read_line`...)، و`+` و`+=` على نصين غير ثابتين (`"ا" + "ب"` يُطوى فيُقبل)،
 والقيم الحرفية `[...]` و`{}` إلا وسيطاً لـ`list_of(..., m)` أو `copy(..., m)` فتُبنى في `m` مباشرة. المصفوفة قيمة لا تحجز.
 
 ```ميم
@@ -103,14 +103,14 @@ func total_stage(count_points i64) i64:
     x = arena(system)
     closure reset(x)                 // كل ما حُجز في المرحلة يعود دفعة واحدة
     total = 0
-    for z in range(0, count_points):
-        total += deref(make(z, x)).y
+    loop z in range(0, count_points):
+        total += make(z, x).y
     return total
 
 print(total_stage(1000))
 d = make(7)                       // المخصص متروك: الافتراضي
 closure free(d)
-print(deref(d).y)
+print(d.y)
 ```
 
 ```الناتج

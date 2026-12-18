@@ -170,7 +170,7 @@ func to_number(text str) (i64, error?):
         return err
     return value, nil
 
-for text in ["12", "s", "99999999999999999999"]:
+loop text in ["12", "s", "99999999999999999999"]:
     number, err = to_number(text)
     match err:
         case nil:

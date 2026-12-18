@@ -1,16 +1,18 @@
-// الذاكرة الافتراضية (0.7.0): النصوص والقوائم والقواميس تُحجز من المخصص الافتراضي، وتعود كلها عند خروج البرنامج.
-// من أراد إعادتها أبكر يحررها بـ «حرر»، والأيسر أن يجمع ما يخص مرحلة في ساحة تُعاد دفعة واحدة.
-// شغّله هكذا لترى ما بقي حتى الخروج (معلومة لا خطأ):  meem 1_arena_for_round.meem --debug-mem
+// The default memory (0.7.0): strings, lists and maps are taken from the default allocator and all come back
+// when the program exits. To get them back sooner, call 'free'; easier still, gather one round's memory in an
+// arena and return it in one go.
+// Run it like this to see what was still held at exit (information, not an error):
+//   meem 1_arena_for_round.me --debug-mem
 func abn(number i64, m allocator) map[str, list[str]]:
     names = list_of(["Zack", concat("Aaron", number, m)], m)
-    record map[str, list[str]] = copy({"original": names}, m)       // القاموس والمتغير يمسكان القائمة نفسها
-    record["image"] = copy(names, m)                              // نسخة مستقلة: قائمة ثانية
+    record map[str, list[str]] = copy({"original": names}, m)       // the map and the variable hold the same list
+    record["image"] = copy(names, m)                              // an independent copy: a second list
     return record
 
 total = 0
-for round in range(0, 1000):
-    arena = arena(default)               // كل ما تبنيه الدورة في ساحتها...
-    closure reset(arena)                     // ...ويعود دفعة واحدة في نهاية الدورة
+loop round in range(0, 1000):
+    arena = arena(default)               // everything this round builds goes in its arena...
+    closure reset(arena)                     // ...and comes back in one go at the round's end
     record = abn(round, arena)
     append(record["image"], "new")
     total += len(record["original"]) + len(record["image"])

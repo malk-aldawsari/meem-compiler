@@ -12,9 +12,9 @@ enum dir: i8
     right
 hh = state.NotFound
 print(hh, " ", i64(hh), " ", size_of(state), " ", size_of(color), " ", size_of(dir))
-for l in color:
+loop l in color:
     print(l, "=", i64(l))
-for a in dir:
+loop a in dir:
     print(a, "=", i64(a))
 value, err = state(500)
 if err != nil:

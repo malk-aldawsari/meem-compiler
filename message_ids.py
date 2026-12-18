@@ -68,7 +68,7 @@ MESSAGES = (
     ('E0058', 'semantic', "'list_of' takes a list, not '…'"),
     ('E0059', 'semantic', "'piece' takes a slice but '…' was found"),
     ('E0060', 'semantic', "'fixed_buffer' takes a slice[byte], not '…'"),
-    ('E0061', 'semantic', "'range' is only used in the head of a 'for' loop"),
+    ('E0061', 'semantic', "'range' is only used in the head of a 'loop'"),
     ('E0062', 'semantic', "'from_c_str' takes a c_str (pointer[u8]) but '…' was found"),
     ('E0063', 'semantic', "'copy' works with lists, maps, structs, arrays and strings but the type '…' was found"),
     ('E0064', 'semantic', "'copy' does not work with the type '…'"),
@@ -84,7 +84,7 @@ MESSAGES = (
     ('E0076', 'semantic', "'…' works with lists but the type '…' was found"),
     ('E0077', 'semantic', "'…' only works with maps but the type '…' was found"),
     ('E0078', 'semantic', "'…' works with maps but the type '…' was found"),
-    ('E0079', 'semantic', "'…' is only used in the head of a 'for' loop"),
+    ('E0079', 'semantic', "'…' is only used in the head of a 'loop'"),
     ('E0080', 'semantic', "'…' is private to the module '…' (defined there with 'private')"),
     ('E0081', 'semantic', "'…' on a list whose items are '…' is not supported"),
     ('E0082', 'semantic', "'…' is not a module imported in this file"),
@@ -557,6 +557,11 @@ MESSAGES = (
     ('E0558', 'semantic', "the function '…' may fail, so 'return' names the error too"),
     ('E0559', 'runtime', "the container '…' came from a call that failed: check its error first"),
     ('E0560', 'semantic', "the container '…' is read before the error in '…' is checked"),
+    # 0.20.0: البنود المنفَّذة من docs/design-syntax-2.md
+    ('E0561', 'syntax', "'…' was removed in 0.20.0: the only loop is 'loop'"),
+    ('E0562', 'semantic', "'deref(pointer).field' was removed in 0.20.0: write 'pointer.field'"),
+    ('E0563', 'semantic', "the builtin '…' was removed in 0.20.0: one way for each thing"),
+    ('E0564', 'semantic', "'…' needs an allocator since 0.20.0: it is the allocator form of a form the language already has"),
 )
 
 # رسائل حُذفت من المجمّع: معرّفاتها محجوزة لا تُعاد

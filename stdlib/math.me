@@ -206,7 +206,7 @@ func exp(x f64) f64:
 func gcd(a i64, b i64) i64:
     x = abs_int(a)
     y = abs_int(b)
-    while y != 0:
+    loop y != 0:
         rest = x % y
         x = y
         y = rest
@@ -266,7 +266,7 @@ func format_int(n i64, width i64, zeros bool, a allocator) str:
     if zeros:
         filler = "0"
     padding = concat("", a)
-    for _unused in range(0, missing):
+    loop _unused in range(0, missing):
         previous = padding
         padding = concat(previous, filler, a)
         free(previous, a)

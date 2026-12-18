@@ -21,7 +21,7 @@ func text_box() str:
 // الفهرس يكبّر القائمة التي قُرئت منها الحاوية (يتحرك مخزنها)
 func grows() i64:
     global rows
-    for z in range(0, 200):
+    loop z in range(0, 200):
         append(rows, row([z, z, z]))
     return 2
 

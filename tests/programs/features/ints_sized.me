@@ -30,7 +30,7 @@ if e != nil:
 // الالتفاف الصريح: تجزئة FNV-1a بـ 64 بتاً
 func hash(text_ str) u64:
     hh u64 = 14695981039346656037
-    for r in text_:
+    loop r in text_:
         hh = wrapping_mul(hh ^ u64(r), 1099511628211)
     return hh
 print(hash("a"), " ", wrapping(300, byte), " ", wrapping_add(i8(127), i8(1)), " ", wrapping_sub(u8(0), 1))

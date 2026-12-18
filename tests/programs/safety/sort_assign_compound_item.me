@@ -22,10 +22,10 @@ func clear() i64:
     return 5
 func grow() i64:
     global q, d, points, table
-    for z in range(100000):
+    loop z in range(100000):
         append(q, 7)
         append(points, point())
-    for z in range(3000):
+    loop z in range(3000):
         d["m" + str(z)] = z
         table["m" + str(z)] = point()
     points[0].x = 0
@@ -78,7 +78,7 @@ d["A"] += grow()
 print("map that grew: ", d["A"])
 // الدالة تحذف المفتاح: النتيجة تُعاد إدراجها بالمفتاح
 d["A"] += ahdhf_almftah()
-print("key removed: ", d["A"], " ", has(d, "A"))
+print("key removed: ", d["A"], " ", contains(d, "A"))
 // كسر، وطرف أيمن بلا استدعاء
 fracs[0] += 2
 print("fraction: ", fracs[0])
@@ -95,9 +95,9 @@ func rows2() list[row]:
 func record2() map[str, row]:
     return record
 func scatter() i64:
-    for k in range(100000):
+    loop k in range(100000):
         append(rows, row())
-    for k in range(3000):
+    loop k in range(3000):
         record["m" + str(k)] = row()
     rows[0].m[1] = 0
     rows[0].z = 0

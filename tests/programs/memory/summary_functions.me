@@ -11,7 +11,7 @@ func save(x str) void:
     append(buffer, x)
 buffer list[str] = []
 total = 0
-for z in range(1000):
+loop z in range(1000):
     total += len(greeting(z))
     total += draw("-" + str(z), 3)
     total += len(math.format_float(2.5, 2))

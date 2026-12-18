@@ -9,23 +9,23 @@
      |  ^
   hint: strings are not changed in place; build a new one with replace() or with cut() and '+'.
 
-[semantic error E0177] line 6:14 - argument number 1 to 'substr' must be a str but the type 'i64' was found
-   6 | print(substr(5, 1))
-     |              ^
+[semantic error E0177] line 6:16 - argument number 1 to 'sub' must be a str but the type 'i64' was found
+   6 | print(copy(sub(5, 1)))
+     |                ^
 
-[semantic error E0178] line 7:17 - argument number 2 to 'substr' must be an integer but the type 'str' was found
-   7 | print(substr(x, "1"))
-     |                 ^
+[semantic error E0178] line 7:19 - argument number 2 to 'sub' must be an integer but the type 'str' was found
+   7 | print(copy(sub(x, "1")))
+     |                   ^
 
-[semantic error E0463] line 8:20 - the fraction literal 1.5 where an integer 'i64' is expected
-   8 | print(substr(x, 0, 1.5))
-     |                    ^
+[semantic error E0463] line 8:22 - the fraction literal 1.5 where an integer 'i64' is expected
+   8 | print(copy(sub(x, 0, 1.5)))
+     |                      ^
   hint: write an integer, or convert with a rounding: math.round(...)
 
-[semantic error E0091] line 9:7 - 'substr' needs 2 to 3 arguments, got 1 argument
-   9 | print(substr(x))
-     |       ^~~~~~
-  hint: the form is: substr(text, start, end[, allocator])   or   substr(text, start)
+[semantic error E0091] line 9:12 - 'sub' needs 2 to 3 arguments, got 1 argument
+   9 | print(copy(sub(x)))
+     |            ^~~
+  hint: the form is: sub(text, start, end)   or   sub(text, start)
 
 [semantic error E0177] line 10:16 - argument number 2 to 'split' must be a str but the type 'i64' was found
   10 | print(split(x, 5))
@@ -75,7 +75,7 @@
      |          ^
 
 [semantic error E0274] line 22:1 - this expression does no work as a statement of its own
-  22 | substr(x, 1)
+  22 | copy(sub(x, 1))
      | ^
   hint: use print(...) to show the value, or assign it to a variable.
 

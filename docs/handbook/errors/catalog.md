@@ -289,7 +289,7 @@ cstruct window:
 ```ميم
 import math
 x = 1.0
-for z in range(0, 30):
+loop z in range(0, 30):
     x = x * 10000000000.0
 print(math.trunc(x))
 ```
@@ -843,7 +843,7 @@ m array[i64, 3] = [1, 2]
 
 ```ميم
 z = "text"
-for z in range(0, 3):
+loop z in range(0, 3):
     print(z)
 ```
 
@@ -852,9 +852,9 @@ for z in range(0, 3):
 --- stdout ---
 --- stderr ---
 
-[semantic error E0232] line 2:5 - the loop variable 'z' was defined earlier with the type 'str' and cannot take items of type 'i64'
-   2 | for z in range(0, 3):
-     |     ^
+[semantic error E0232] line 2:6 - the loop variable 'z' was defined earlier with the type 'str' and cannot take items of type 'i64'
+   2 | loop z in range(0, 3):
+     |      ^
   hint: pick another name for the loop variable.
 ```
 
@@ -914,7 +914,7 @@ append(n, "s")
 ### خطوة مدى صفر
 
 ```ميم
-for z in range(0, 10, 0):
+loop z in range(0, 10, 0):
     print(z)
 ```
 
@@ -923,9 +923,9 @@ for z in range(0, 10, 0):
 --- stdout ---
 --- stderr ---
 
-[semantic error E0192] line 1:23 - the step of 'range' cannot be zero
-   1 | for z in range(0, 10, 0):
-     |                       ^
+[semantic error E0192] line 1:24 - the step of 'range' cannot be zero
+   1 | loop z in range(0, 10, 0):
+     |                        ^
   hint: use a positive step to count up, or a negative one to count down.
 ```
 
@@ -986,7 +986,7 @@ x = print("a")
 | `E0023` | the blocks nest deeper than the compiler supports (more than … levels) | 2 | `parser.py (parse_block)` | `tests/programs/safety/blocks_deeper_from_limit.me` |
 | `E0024` | an incomplete expression: expected a value but found … | 2 | `parser.py (parse_primary)` | `tests/programs/errors/syntax_multi.me` |
 | `E0025` | an invalid field definition inside the struct | 2 | `parser.py (parse_struct_field)` | — |
-| `E0026` | a token that is not valid in this place: … | 2 | `parser.py (parse_primary)` | — |
+| `E0026` | a token that is not valid in this place: … | 2 | `parser.py (parse_primary)` | `tests/programs/types/structs_self_sign.me` |
 | `E0027` | an unexpected token … after the end of the statement | 2 | `parser.py (parse_statement)` | — |
 | `E0028` | one member per line: name, or name(field type), or name = value | 2 | `parser.py (_parse_statement)` | — |
 | `E0029` | expected 'case' inside a 'match' block but found … | 2 | `parser.py (_parse_statement)` | — |
@@ -1023,6 +1023,7 @@ x = print("a")
 | `E0548` | the field '…' is repeated in the return type | 2 | `parser.py (parse_return_type)` | — |
 | `E0549` | every field of a tuple has a name | 2 | `parser.py (parse_return_type)` | — |
 | `E0550` | with two values or more every one of them has a name | 2 | `parser.py (parse_return_type)` | — |
+| `E0561` | '…' was removed in 0.20.0: the only loop is 'loop' | 2 | `parser.py (_parse_statement)` | — |
 
 ## semantic
 
@@ -1046,10 +1047,10 @@ x = print("a")
 | `E0055` | 'slice' takes a pointer to a block but '…' was found | 2 | `lowlevel.py (check)` | `tests/programs/errors/layer_low_errors.me` |
 | `E0056` | 'raw_slice' takes a raw_pointer but '…' was found | 2 | `lowlevel.py (check)` | — |
 | `E0057` | 'global' is only used inside functions | 2 | `semantic_analyzer.py (visit_GlobalDeclNode)` | `tests/programs/errors/semantic_batch_a.me` |
-| `E0058` | 'list_of' takes a list, not '…' | 2 | `builtin_funcs.py (check)` | `tests/programs/errors/containers_with_allocator_errors.me` |
+| `E0058` | 'list_of' takes a list, not '…' | 2 | `builtin_funcs.py (check)` | — |
 | `E0059` | 'piece' takes a slice but '…' was found | 2 | `lowlevel.py (check)` | `tests/programs/errors/layer_low_errors.me` |
 | `E0060` | 'fixed_buffer' takes a slice[byte], not '…' | 2 | `allocators.py (check)` | `tests/programs/errors/layer_low_errors.me` |
-| `E0061` | 'range' is only used in the head of a 'for' loop | 2 | `builtin_funcs.py (emit)` | `tests/programs/errors/semantic_builtin.me` |
+| `E0061` | 'range' is only used in the head of a 'loop' | 2 | `builtin_funcs.py (emit)` | `tests/programs/errors/semantic_builtin.me` |
 | `E0062` | 'from_c_str' takes a c_str (pointer[u8]) but '…' was found | 2 | `lowlevel.py (check)` | `tests/programs/errors/str_c_errors.me` |
 | `E0063` | 'copy' works with lists, maps, structs, arrays and strings but the type '…' was found | 2 | `builtin_funcs.py (check)` | `tests/programs/errors/containers_with_allocator_errors.me` |
 | `E0064` | 'copy' does not work with the type '…' | 2 | `builtin_funcs.py (emit)` | — |
@@ -1063,9 +1064,9 @@ x = print("a")
 | `E0074` | '…' needs a pointer but the argument is of type '…' | 2 | `builtin_funcs.py (_require_pointer)` | `tests/programs/errors/semantic_extern.me` |
 | `E0075` | '…' converts a number, not '…' | 2 | `lowlevel.py (check)` | `tests/programs/errors/semantic_builtin.me` |
 | `E0076` | '…' works with lists but the type '…' was found | 2 | `collection_builtins.py (_require_list)` | `tests/programs/errors/semantic_sort_b.me` |
-| `E0077` | '…' only works with maps but the type '…' was found | 2 | `builtin_funcs.py (_check_dict_and_key)` | `tests/programs/errors/semantic_builtin.me` |
+| `E0077` | '…' only works with maps but the type '…' was found | 2 | `builtin_funcs.py (_check_dict_and_key)` | — |
 | `E0078` | '…' works with maps but the type '…' was found | 2 | `collection_builtins.py (check)` | `tests/programs/errors/functions_main_errors.me` |
-| `E0079` | '…' is only used in the head of a 'for' loop | 2 | `semantic_analyzer.py (analyze_builtin)` | — |
+| `E0079` | '…' is only used in the head of a 'loop' | 2 | `semantic_analyzer.py (analyze_builtin)` | — |
 | `E0080` | '…' is private to the module '…' (defined there with 'private') | 2 | `modules.py (qualified)` | `tests/programs/multi/11b_private_error.me` |
 | `E0081` | '…' on a list whose items are '…' is not supported | 2 | `collection_builtins.py (_check_container_search)` | `tests/programs/errors/functions_main_errors.me` |
 | `E0082` | '…' is not a module imported in this file | 2 | `semantic_analyzer.py (visit_CallExprNode)` | `tests/programs/errors/semantic_call_expression.me` |
@@ -1154,7 +1155,7 @@ x = print("a")
 | `E0169` | the module '…' holds no struct named '…' | 2 | `modules.py (type_expr)` | `tests/programs/multi/12b_structs_error.me` |
 | `E0170` | the module '…' is refused by the --no-system option | 2 | `semantic_analyzer.py (check_system_imports)` | — |
 | `E0171` | argument number 1 to 'join' must be a list of strings but the type '…' was found | 2 | `builtin_funcs.py (check)` | `tests/programs/errors/semantic_strings_and_copy.me` |
-| `E0172` | argument number … to 'concat' is of type '…' and is not joined into a str | 2 | `builtin_funcs.py (check)` | `tests/programs/errors/strings_with_allocator_errors.me` |
+| `E0172` | argument number … to 'concat' is of type '…' and is not joined into a str | 2 | `builtin_funcs.py (check)` | — |
 | `E0173` | argument number … to '…' cannot be printed: … | 2 | `semantic_analyzer.py (analyze_joined_arg)` | `tests/programs/errors/semantic_print_args.me` |
 | `E0174` | argument number … to '…' is of type '…' and cannot be put in a message | 2 | `builtin_funcs.py (check)` | `tests/programs/errors/semantic_print_args.me` |
 | `E0175` | argument number … to '…' must be '…', not '…' | 2 | `std_intrinsics.py (_expect)` | — |
@@ -1346,6 +1347,9 @@ x = print("a")
 | `E0557` | the function '…' returns a value and an error | 2 | `semantic_analyzer.py (fallible_return)` | — |
 | `E0558` | the function '…' may fail, so 'return' names the error too | 2 | `semantic_analyzer.py (fallible_return)` | — |
 | `E0560` | the container '…' is read before the error in '…' is checked | 2 | `semantic_analyzer.py (visit_VarNode)` | `tests/programs/errors/errors_container_before_check.me` |
+| `E0562` | 'deref(pointer).field' was removed in 0.20.0: write 'pointer.field' | 2 | `semantic_analyzer.py (_struct_field)` | — |
+| `E0563` | the builtin '…' was removed in 0.20.0: one way for each thing | 2 | `semantic_analyzer.py (visit_FuncCallNode)` | — |
+| `E0564` | '…' needs an allocator since 0.20.0: it is the allocator form of a form the language already has | 2 | `semantic_analyzer.py (analyze_builtin)` | `tests/programs/errors/containers_with_allocator_errors.me` |
 
 ## warning
 
@@ -1447,7 +1451,7 @@ x = print("a")
 | `E0337` | the key '%s' is not in the map | 3 | `codegen.py (emit_missing_key_error)` | `tests/programs/errors/runtime_key_not_AlreadyExists.me` |
 | `E0338` | system and default are not reset: 'reset' is for an arena and a tracker | 3 | `allocators.py (emit)` | `tests/programs/errors/runtime_reset_system.me` |
 | `E0339` | the function '…' ended without returning a value of type '…' (add 'return' on every path) | 3 | `codegen.py (function_instance)` | — |
-| `E0340` | a cyclic structure is not copied (a container holding itself, or nesting deeper than … levels) | 3 | `codegen.py (emit_copy_cycle_error)` | `tests/programs/types/structs_self_sign.me` |
+| `E0340` | a cyclic structure is not copied (a container holding itself, or nesting deeper than … levels) | 3 | `codegen.py (emit_copy_cycle_error)` | — |
 | `E0341` | the type '…' overflowed in the operation '…' | 3 | `codegen.py (int_arith)` | `tests/programs/precision/skip_add.me` |
 | `E0342` | the recursion depth was exceeded: the program's stack filled up (does the function have a stopping case?) | 3 | `target_os.py` | `tests/programs/safety/recursion_no_end.me` |
 | `E0343` | freeing with the default allocator a slot allocated from another one: free it with that one, free(pointer, allocator) | 3 | `codegen.py (emit_free)` | `tests/programs/debug_memory/allocators_owner_last.me` |
@@ -1511,4 +1515,4 @@ x = print("a")
 | `E0534` | a key of type '…' is not in the map | 3 | `codegen.py (emit_missing_key_error)` | — |
 | `E0559` | the container '…' came from a call that failed: check its error first | 3 | `codegen.py (_eval_expr)` | `tests/programs/errors/errors_zero_container.me` |
 
-الرسائل: 534، ولها مثال من البرامج المرجعية: 272.
+الرسائل: 538، ولها مثال من البرامج المرجعية: 270.

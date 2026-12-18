@@ -127,10 +127,10 @@ func read_lines(path str, a allocator) (list[str], error?):
     lines = split(content, "\n", a)
     if len(lines) > 0 and lines[len(lines) - 1] == "":
         remove(lines, len(lines) - 1)
-    for index in range(0, len(lines)):
+    loop index in range(0, len(lines)):
         line = lines[index]
         if ends_with(line, "\r"):
-            lines[index] = substr(line, 0, len(line) - 1, a)
+            lines[index] = copy(sub(line, 0, len(line) - 1), a)
             free(line, a)
     free(content, a)
     return lines, nil
@@ -146,7 +146,7 @@ func list_dir(path str, a allocator) (list[str], error?):
     names = list_of([""], a)
     remove(names, 0)
     entry = readdir_c(dir)
-    while entry != nil:
+    loop entry != nil:
         name = _str_view_c(_pointer_offset(entry, dirent_name_offset))
         if name != "." and name != "..":
             append(names, concat(name, a))
@@ -199,7 +199,7 @@ private func _new_box(handle raw_pointer, standard i32) pointer[_file_box]:
     return new(_file_box(handle, nil, 0, standard), system)
 
 private func _handle(box pointer[_file_box]) raw_pointer:
-    h = deref(box).handle
+    h = box.handle
     if h == nil:
         panic("fs: the file was used after it was closed")
     return h
@@ -264,7 +264,7 @@ func next_line(r Reader, a allocator) (str?, error?):
         return nil
     if n > max_size:
         return error.TooLarge
-    data = deref(box).line_buffer
+    data = box.line_buffer
     if n > 0 and _mem_byte(data, n - 1) == 10:
         n -= 1
         if n > 0 and _mem_byte(data, n - 1) == 13:
@@ -274,9 +274,9 @@ func next_line(r Reader, a allocator) (str?, error?):
     return _str_from_memory(data, n, a), nil
 
 private func _mark_closed(box pointer[_file_box]) void:
-    if deref(box).line_buffer != nil:
-        free_c(deref(box).line_buffer)
-    deref(box) = _file_box(nil, nil, 0, deref(box).standard)
+    if box.line_buffer != nil:
+        free_c(box.line_buffer)
+    deref(box) = _file_box(nil, nil, 0, box.standard)
 
 /// Closes the file. For a reader it does not fail; for a writer it flushes what is left in its
 /// buffer first, so it may fail (error?): write  closure _ = fs.close(w)  or check it before the end.
@@ -286,14 +286,14 @@ private func _mark_closed(box pointer[_file_box]) void:
 func close(r Reader) void:
     box = r._box
     file = _handle(box)
-    if deref(box).standard == 0:
+    if box.standard == 0:
         result = fclose_c(file)
         _mark_closed(box)
 
 private func _close_writer(w Writer) error?:
     box = w._box
     file = _handle(box)
-    if deref(box).standard != 0:
+    if box.standard != 0:
         if fflush_c(file) != 0:
             return _os_last_error()
         return nil

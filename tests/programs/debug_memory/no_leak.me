@@ -3,10 +3,10 @@ struct node:
     value i64
     next pointer[node] = nil
 head pointer[node] = nil
-for z in range(100):
+loop z in range(100):
     head = new(node(z, head))
 total = 0
-while head != nil:
+loop head != nil:
     total += head.value
     next2 = head.next
     free(head)

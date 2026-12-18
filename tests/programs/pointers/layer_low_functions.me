@@ -5,7 +5,7 @@ struct pixel:
     intensity i16 = -5
 
 danger func fill(k pointer[i32], count_items i64) void:
-    for z in range(0, count_items):
+    loop z in range(0, count_items):
         k[z] = i32(z * z)
 
 func total_squares(n i64, m allocator) i64:
@@ -14,13 +14,13 @@ func total_squares(n i64, m allocator) i64:
         k = alloc_raw(i32, n, m)
         closure free(k, m)
         fill(k, n)
-        for q in slice(k, n):
+        loop q in slice(k, n):
             total += q
     return total
 
 func total_slab(sh slice[i32]) i64:
     total = 0
-    for q in sh:
+    loop q in sh:
         total += q
     return total
 

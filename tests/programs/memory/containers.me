@@ -9,7 +9,7 @@ shared_name_shelf = shelf("global" + str(1), ["k" + str(1)])
 
 func make(n i64) list[i64]:
     q list[i64] = []
-    for z in range(0, n):
+    loop z in range(0, n):
         append(q, z * z)
     return q
 func pass(q list[i64]) list[i64]:
@@ -23,14 +23,14 @@ func swap_shared_name() i64:
     return 0
 func sum_of(q list[i64]) i64:
     total = 0
-    for z in q:
+    loop z in q:
         total += z
     return total
 func total_then(q list[i64], ignore i64) i64:
     return sum_of(q)
 func table(n i64) map[str, list[i64]]:
     c map[str, list[i64]] = {}
-    for z in range(0, n):
+    loop z in range(0, n):
         c["m" + str(z)] = make(z + 1)
     return c
 func shelf_jdyd(name str) shelf:
@@ -39,7 +39,7 @@ func shelf_jdyd(name str) shelf:
     r.index[name] = len(r.wrote)
     return r
 func first_even(q list[i64]) list[i64]:
-    for z in q:
+    loop z in q:
         temporary = [z, z + 1]
         if z % 2 == 0:
             return temporary
@@ -47,7 +47,7 @@ func first_even(q list[i64]) list[i64]:
 
 // 1) مؤقتات وإعادة إسناد
 q = [1, 2]
-for round in range(0, 4):
+loop round in range(0, 4):
     q = [round, round + 1]
 q = q
 print(q, " ", len([9, 8, 7]), " ", sum_of(make(5)))
@@ -58,7 +58,7 @@ adf_wahda(pass(make(2)))
 print(q, " ", b, " ", first_even([3, 5, 8, 9]), " ", first_even([1]))
 // 3) عام يُعاد إسناده أثناء تمريره وأثناء المرور عليه
 print(total_then(shared_name_list, swap_shared_name()), " ", shared_name_list)
-for z in shared_name_list:
+loop z in shared_name_list:
     shared_name_list = [z * 10]
     print(z)
 print(shared_name_list)
@@ -97,10 +97,10 @@ free(out)
 // 7) مدمجات تنشئ حاويات
 ajzaa = split("a b c", " ")
 print(join(ajzaa, "+"), " ", len(split("x,y", ",")), " ", copy(grid)[0], " ", copy(c)["new"])
-for sub in split("1-2-3", "-"):
+loop sub in split("1-2-3", "-"):
     if sub == "2":
         skip
     print(sub)
-for key in table(2):
+loop key in table(2):
     print(key)
     stop

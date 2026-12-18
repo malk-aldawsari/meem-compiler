@@ -40,7 +40,7 @@ func write_then_read(path str) (i64, error?):
         return err
     closure fs.close(q)
     count_ = 0
-    while true:
+    loop:
         line, err = fs.next_line(q)
         if err != nil:
             return err

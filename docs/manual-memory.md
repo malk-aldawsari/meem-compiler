@@ -249,7 +249,7 @@ hello meem!
 
 ```ميم
 numbers list[i64] = []
-for z in range(0, 5):
+loop z in range(0, 5):
     append(numbers, z * z)
 print(numbers, " ", len(numbers))
 ```
@@ -273,7 +273,7 @@ ages map[str, i64] = {}
 ages["Zack"] = 30
 ages["Hind"] = 25
 ages["Zack"] += 1
-print(ages, " ", has(ages, "Hind"))
+print(ages, " ", contains(ages, "Hind"))
 ```
 
 ```الناتج
@@ -378,7 +378,7 @@ seasons["the first"] = ["Zack", "Hind"]
 seasons["the second"] = []
 append(seasons["the second"], "Aaron")
 append(seasons["the first"], "Stella")
-for season in seasons:
+loop season in seasons:
     print(season, ": ", seasons[season])
 ```
 

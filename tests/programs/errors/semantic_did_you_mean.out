@@ -93,9 +93,9 @@
   35 | print("a" < 1, 'a' < "a")
      |           ^
 
-[semantic error E0220] line 36:10 - cannot iterate over the type 'i64'
-  36 | for z in 5:
-     |          ^
+[semantic error E0220] line 36:11 - cannot iterate over the type 'i64'
+  36 | loop z in 5:
+     |           ^
   hint: iteration is available for arrays and lists (their items), maps (their keys), strings (their characters) and an enum (its members), and over range(start, end).
 
 could not finish: 20 errors found.

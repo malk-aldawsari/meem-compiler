@@ -56,7 +56,7 @@ print(q, " ", m, " ", n)
 
 ```ميم
 total = 0
-for round in range(0, 3):
+loop round in range(0, 3):
     arena = arena(default)
     closure reset(arena)                      // كل ما بنته الدورة يعود في نهايتها
     words = split(concat("a b c ", round, arena), " ", arena)

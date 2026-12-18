@@ -28,7 +28,7 @@ func closure_order(fail_now bool) error?:
 
 func numbers(n i64) (list[i64], error?):
     q list[i64] = []
-    for z in range(0, n):
+    loop z in range(0, n):
         append(q, z)
     if n > 3:
         free(q)
@@ -59,7 +59,7 @@ if err != nil:
 print(q1, " ", q2)
 free(q1)
 
-for z in range(0, 5):
+loop z in range(0, 5):
     x, e2 = first([])
     if e2 != nil:
         if z == 2:
@@ -73,7 +73,7 @@ func to_number(n str) (i64, error?):
     if err != nil:
         return err
     return value, nil
-for text in ["12", "s", "99999999999999999999"]:
+loop text in ["12", "s", "99999999999999999999"]:
     number, err3 = to_number(text)
     kind = 0
     match err3:

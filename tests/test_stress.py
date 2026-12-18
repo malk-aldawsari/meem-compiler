@@ -59,23 +59,23 @@ class StressTests(unittest.TestCase):
     def test_millions_of_list_elements(self):
         n = 3000000 * SCALE
         code, out, err, _ = self.run_source(
-            f"q list[i64] = []\nfor z in range(0, {n}):\n    append(q, z % 1000)\n"
-            'total = 0\nfor z in q:\n    total += z\nsort(q)\n'
+            f"q list[i64] = []\nloop z in range(0, {n}):\n    append(q, z % 1000)\n"
+            'total = 0\nloop z in q:\n    total += z\nsort(q)\n'
             f"print(len(q), \" \", total, \" \", q[0], \" \", q[{n} - 1])\n")
         self.assertEqual((code, out), (0, f"{n} {(n // 1000) * 499500} 0 999\n"), err)
 
     def test_a_text_of_millions_of_characters_built_by_appending(self):
         n = 2000000 * SCALE
         code, out, err, seconds = self.run_source(
-            f'n = ""\nfor z in range(0, {n}):\n    n = n + "ب"\nprint(len(n), " ", ends_with(n, "بب"))\n')
+            f'n = ""\nloop z in range(0, {n}):\n    n = n + "ب"\nprint(len(n), " ", ends_with(n, "بب"))\n')
         self.assertEqual((code, out), (0, f"{n} true\n"), err)
         self.assertLess(seconds, 60 * SCALE, "الإلحاق في المكان خطّي لا تربيعي")
 
     def test_a_dictionary_of_a_million_keys(self):
         n = 1000000 * SCALE
         code, out, err, _ = self.run_source(
-            f"q map[i64, i64] = {{}}\nfor z in range(0, {n}):\n    q[z] = z * 2\n"
-            f"print(len(q), \" \", q[{n} - 1], \" \", has(q, {n}))\n")
+            f"q map[i64, i64] = {{}}\nloop z in range(0, {n}):\n    q[z] = z * 2\n"
+            f"print(len(q), \" \", q[{n} - 1], \" \", contains(q, {n}))\n")
         self.assertEqual((code, out), (0, f"{n} {(n - 1) * 2} false\n"), err)
 
     # ------------------------------------------------------------ مصدر ضخم
@@ -101,15 +101,15 @@ class StressTests(unittest.TestCase):
     def test_running_out_of_memory_for_text_is_a_clean_runtime_error(self):
         """كشفه فحص البذور المتخطاة (0.8.0): نص لا يتسع له الحد كان يُسقط البرنامج (SIGSEGV)؛ الحاوية كانت تُبلغ."""
         cap = 1200 * 1024 * 1024
-        for name, body in (("join", '    n = n + n\n'), ("concat", '    n = concat(n, n)\n'),
+        for name, body in (("join", '    n = n + n\n'), ("concat", '    n = concat(n, n, default)\n'),
                            ("replace", '    n = replace(n, "a", "aa")\n')):
             for options in ((), ("--debug-mem",)):
                 with self.subTest(how=name, options=options):
-                    code, out, err, _ = self.run_source(f'n = "abcd"\nfor z in range(0, 40):\n{body}print(len(n))\n',
+                    code, out, err, _ = self.run_source(f'n = "abcd"\nloop z in range(0, 40):\n{body}print(len(n))\n',
                                                         *options, memory_cap=cap)
                     self.assertEqual((code, out), (3, ""), err)
                     self.assertIn("out of memory: could not allocate a str's memory", err)
-        code, _, err, _ = self.run_source('q list[i64] = []\nfor z in range(0, 1000000000):\n    append(q, z)\n', memory_cap=cap)
+        code, _, err, _ = self.run_source('q list[i64] = []\nloop z in range(0, 1000000000):\n    append(q, z)\n', memory_cap=cap)
         self.assertEqual(code, 3, err)
         self.assertIn("out of memory", err)
 
@@ -120,7 +120,7 @@ class StressTests(unittest.TestCase):
         for i in range(n):
             prev = f"d{i-1}(x - 1) + " if chain and i else ""
             lines += [f"func d{i}(x i64) i64:", f"    n = x * {i % 7 + 1}", "    if n > 1000000:", "        n = n % 1000",
-                      f"    q list[i64] = [n, x, {i}]", "    closure free(q)", "    for z in q:", "        n += z % 3", f"    return {prev}n % 97", ""]
+                      f"    q list[i64] = [n, x, {i}]", "    closure free(q)", "    loop z in q:", "        n += z % 3", f"    return {prev}n % 97", ""]
         lines.append("total = 0")
         lines += [f"total += d{n-1}(3)"] if chain else [f"total += d{i}({i})" for i in range(n)]
         return "\n".join(lines + ["print(total)"]) + "\n"

@@ -236,7 +236,7 @@ meem --check --json file.me --overlay path=content_file   # ملف مستورَ�
 | `function-pointer` | النوع `func(...) kind`، واسم الدالة قيمة، والاستدعاء العكسي من C (منذ 0.7.0) |
 | `c-string` | النوع `c_str` (مؤشر[طبيعي8]) و`c_str(n[, m])` و`from_c_str(e)`، و`convert` من `raw_pointer` إلى مؤشر (منذ 0.7.0) |
 | `call-expression` | استدعاء تعبير قيمته `func(...)`: `q[0](x)` و`z.f(x)` و`pick(1)(9)` (منذ 0.8.0) |
-| `enum-iteration` | `for l in color:`، ومفتاح القاموس من التعداد، والتعداد في وحدة مستوردة (منذ 0.8.0) |
+| `enum-iteration` | `loop l in color:`، ومفتاح القاموس من التعداد، والتعداد في وحدة مستوردة (منذ 0.8.0) |
 
 إضافة اسم ليست كسراً؛ الأسماء لا تُحذف ولا يتغير معناها ضمن رقم `contract` واحد.
 

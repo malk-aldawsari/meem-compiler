@@ -36,7 +36,7 @@ show_box(z, change_shared_name())
 print(z.its_content == "other5", " ", e == nil)
 // المفتاح نفسه يُحذف وهو ممرَّر
 keys = {"m" + str(1): 1, "m" + str(2): 2}
-for m in keys:
+loop m in keys:
     show(m, str(len(keys)))
     remove(keys, m)
     print(m)

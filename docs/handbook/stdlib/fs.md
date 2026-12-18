@@ -144,7 +144,7 @@ if err != nil:
 value, err = fs.read_lines("list.txt")
 if err != nil:
     return err
-for line in value:
+loop line in value:
     print("- ", line)
 ```
 

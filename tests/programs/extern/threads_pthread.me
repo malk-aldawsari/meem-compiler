@@ -14,7 +14,7 @@ cstruct shared:
 danger func worker(arg raw_pointer) raw_pointer:
     sh = deref(convert(arg, pointer[shared]))
     m = sh.counter
-    for f in range(0, 100000):
+    loop f in range(0, 100000):
         r = lock(sh.lock2)
         m[0] = m[0] + 1
         r2 = open(sh.lock2)

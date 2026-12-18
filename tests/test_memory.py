@@ -25,7 +25,7 @@ INTERNAL = "[internal memory-management error]"
 REPORT_ENV = "MEEM_RC_REPORT"      # مع --debug-mem: يطبع سطر «حُرّرت كلها» أيضاً، لا الباقي وحده
 
 # برنامج يمرّ بكل مصدر لقيمة نص: حرفيّ، دمج، تحويل، قص، تقسيم، دمج قائمة، استبدال، إدخال، قاموس، FFI، نسخ
-ALL_STRING_SOURCES = 'extern func env(name str) str? as "getenv"\nextern func copy_of_c(n str) owned_str as "strdup"\nstruct record:\n    name str\n    tags list[str] = []\na = "literal"\nb = a + " and " + str(12) + str(1.5) + str(true) + str(\'ح\')\nc = substr(b, 1, 4)\najzaa = split("a,b,c", ",")\nd = join(ajzaa, "-")\nh = upper(lower(replace(d, "-", "+")))\nline = read_line()\nif line == nil:\n    line = ""\nq = {"key": a}\nq[c] = h\nx = record(line, ajzaa)\nn = copy(x)\nprint(a, "|", b, "|", c, "|", d, "|", h, "|", line, "|", q["key"], "|", q[c], "|", n.name, "|", n.tags[2])\nprint(env("NO_SUCH_VARIABLE"), "|", copy_of_c("from C"), "|", len(b))\nfor sub in ajzaa:\n    print(sub + "!")\n'
+ALL_STRING_SOURCES = 'extern func env(name str) str? as "getenv"\nextern func copy_of_c(n str) owned_str as "strdup"\nstruct record:\n    name str\n    tags list[str] = []\na = "literal"\nb = a + " and " + str(12) + str(1.5) + str(true) + str(\'ح\')\nc = copy(sub(b, 1, 4))\najzaa = split("a,b,c", ",")\nd = join(ajzaa, "-")\nh = upper(lower(replace(d, "-", "+")))\nline = read_line()\nif line == nil:\n    line = ""\nq = {"key": a}\nq[c] = h\nx = record(line, ajzaa)\nn = copy(x)\nprint(a, "|", b, "|", c, "|", d, "|", h, "|", line, "|", q["key"], "|", q[c], "|", n.name, "|", n.tags[2])\nprint(env("NO_SUCH_VARIABLE"), "|", copy_of_c("from C"), "|", len(b))\nloop sub in ajzaa:\n    print(sub + "!")\n'
 
 
 def run_source(source, *options, stdin=b"", mutate=None, report=False):
@@ -94,7 +94,7 @@ class StringValueTests(unittest.TestCase):
         self.assertIn('@"str_lit_0" = internal constant [', ir_text)
 
     def test_freeing_a_string_returns_its_buffer(self):
-        loop = 'mj = 0\nfor z in range(0, 1000):\n    n = str(z) + "-"\n    mj += len(n)\n{free}print(mj)\n'
+        loop = 'mj = 0\nloop z in range(0, 1000):\n    n = str(z) + "-"\n    mj += len(n)\n{free}print(mj)\n'
         kept = run_source(loop.format(free=""), "--debug-mem")
         freed = run_source(loop.format(free='    free(n)\n'), "--debug-mem")
         self.assertEqual((kept[:2], freed[:2]), ((0, "3890\n"), (0, "3890\n")))
@@ -258,7 +258,7 @@ class ReferenceCountingTests(unittest.TestCase):
         self.assertEqual(default_blocks(err), 2)                # [3] وحدها: رأسها وبياناتها
 
     def test_freed_container_memory_goes_back(self):
-        loop = 'mj = 0\nfor z in range(0, 1000):\n    q = [z, z]\n    mj += q[1]\n{free}print(mj)\n'
+        loop = 'mj = 0\nloop z in range(0, 1000):\n    q = [z, z]\n    mj += q[1]\n{free}print(mj)\n'
         kept = run_source(loop.format(free=""), "--debug-mem")
         freed = run_source(loop.format(free='    free(q)\n'), "--debug-mem")
         self.assertEqual((kept[:2], freed[:2]), ((0, "499500\n"), (0, "499500\n")))
@@ -283,7 +283,7 @@ class ReferenceCountingTests(unittest.TestCase):
         return default_blocks(err), out
 
     def test_append_reuses_the_string_when_nothing_else_holds_it(self):
-        loop = 'n = "" + str(0)\nfor z in range(0, 500):\n    n = n + "a"\nprint(len(n))\n'
+        loop = 'n = "" + str(0)\nloop z in range(0, 500):\n    n = n + "a"\nprint(len(n))\n'
         count, out = self.buffers(loop)
         self.assertEqual(out, "501\n")
         self.assertLess(count, 12)                  # المخزن يتضاعف عند الامتلاء: مخازن قليلة، لا خمسمئة نسخة
@@ -345,7 +345,7 @@ class ReferenceCountingTests(unittest.TestCase):
 
     def test_compound_append_is_the_in_place_append(self):
         """س += ذيل اختصار لـ س = س + ذيل بالمسار نفسه: خمسمئة إلحاق في مخازن قليلة."""
-        loop = 'n = "" + str(0)\nfor z in range(0, 500):\n    n += "a"\nprint(len(n))\n'
+        loop = 'n = "" + str(0)\nloop z in range(0, 500):\n    n += "a"\nprint(len(n))\n'
         long_form = loop.replace('n += "a"', 'n = n + "a"')
         self.assertEqual(self.buffers(loop), self.buffers(long_form))
         self.assertEqual(self.buffers(loop)[1], "501\n")
@@ -400,9 +400,9 @@ class ReferenceCountingTests(unittest.TestCase):
 
     DICT_CHURN = (
         'q map[str, list[str]] = {}\n'
-        'for z in range(0, 40):\n    key = "m" + str(z)\n    q[key] = ["q" + str(z)]\n    free(key)\n'
-        'for z in range(0, 40, 2):\n    key = "m" + str(z)\n    remove(q, key)\n    free(key)\n'
-        'for z in range(40, 60):\n    key = "m" + str(z)\n    q[key] = ["c"]\n    free(key)\n'
+        'loop z in range(0, 40):\n    key = "m" + str(z)\n    q[key] = ["q" + str(z)]\n    free(key)\n'
+        'loop z in range(0, 40, 2):\n    key = "m" + str(z)\n    remove(q, key)\n    free(key)\n'
+        'loop z in range(40, 60):\n    key = "m" + str(z)\n    q[key] = ["c"]\n    free(key)\n'
         'print(len(q), " ", q["m1"], " ", q["m59"])\n'
         'free(q)\n'
     )
@@ -444,7 +444,7 @@ class ReferenceCountingTests(unittest.TestCase):
     def test_dict_free_that_frees_deleted_entries_again_is_caught(self):
         broken = "from my_compiler import dict_impl\ndict_impl.PLANTED_FAULT = 'double'"
         # اثنا عشر مفتاحاً: فوق عتبة القاموس الصغير، فالحذف يترك شاهداً
-        program = ('q map[str, i64] = {}\nfor z in range(0, 12):\n    q["a" + str(z)] = z\n'
+        program = ('q map[str, i64] = {}\nloop z in range(0, 12):\n    q["a" + str(z)] = z\n'
                    'remove(q, "a1")\nprint(len(q))\nfree(q)\n')
         clean = run_source(program, "--debug-mem")
         self.assertEqual((clean[:2], without_default_info(clean[2])), ((0, "11\n"), ""))
@@ -462,11 +462,11 @@ class ReferenceCountingTests(unittest.TestCase):
         program = (
             'struct row:\n    slots array[i64, 3]\n'
             'table map[i64, row] = {}\n'
-            'for z in range(0, 40):\n    table[z] = row([z, z + 1, z + 2])\n'
+            'loop z in range(0, 40):\n    table[z] = row([z, z + 1, z + 2])\n'
             'func yrs() i64:\n    global table\n'
-            '    for z in range(0, 30):\n        if has(table, z):\n            remove(table, z)\n'
-            '    for z in range(100, 130):\n        table[z] = row([0, 0, 0])\n'
-            '    for z in range(100, 130):\n        remove(table, z)\n'
+            '    loop z in range(0, 30):\n        if contains(table, z):\n            remove(table, z)\n'
+            '    loop z in range(100, 130):\n        table[z] = row([0, 0, 0])\n'
+            '    loop z in range(100, 130):\n        remove(table, z)\n'
             '    return 1\n'
             'x = table[35].slots[yrs()]\n'                # قراءة: المصفوفة تُنسخ قبل تقييم الفهرس، فالمقروء محدد
             'print(len(table), " ", table[35].slots[1], " ", x)\n'

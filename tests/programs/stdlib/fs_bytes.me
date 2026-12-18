@@ -1,7 +1,7 @@
 // الملفات الثنائية (منذ 0.14.0): الملف كله بايتات، والقراءة بكتل في شريحة، والنسخ بكتل، والانتقال والموضع
 import fs
 sh = alloc(byte, 6)
-for f in range(6):
+loop f in range(6):
     sh[f] = u8(f * 50)
 e = fs.write_file_bytes("تجربة_ثنائي.bin", sh)
 if e != nil:
@@ -24,7 +24,7 @@ func copy_file(mn str, to str) (i64, error?):
     block = alloc(byte, 4)
     closure free(block)
     total = 0
-    while true:
+    loop:
         n, err = fs.read_bytes(q, block)
         if err != nil:
             return err

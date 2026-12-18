@@ -7,7 +7,7 @@ func square_of(x i64) i64:
 
 func apply(f func(i64) i64, q list[i64]) list[i64]:
     result list[i64] = []
-    for z in q:
+    loop z in q:
         append(result, f(z))
     return result
 
@@ -33,7 +33,7 @@ func greet(n str) void:
 print(apply(double, [1, 2, 3]))
 print(apply(pick(true), [1, 2, 3]))
 ops = [op("add", sum), op("subtract", sub)]
-for z in ops:
+loop z in ops:
     f = z.run
     print(z.name, " ", f(7, 3))
 print(ops[0])

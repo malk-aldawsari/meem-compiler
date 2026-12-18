@@ -10,7 +10,7 @@ func its_keys(d map) i64:
     return len(keys(d))
 func total_slab(sh slice[i64]) i64:
     m = 0
-    for z in sh:
+    loop z in sh:
         m += z
     return m
 print(first([1, 2, 3]), " ", first(["a", "b"]), " ", copy_makwsa([1, 2]), " ", copy_makwsa(["s", "f"]))
