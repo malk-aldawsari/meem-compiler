@@ -15,7 +15,7 @@ from .ast_nodes import (
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, DeferNode, UnsafeBlockNode, UncheckedNode,
     NoDefaultNode, ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, ErrorContextNode,
     TypeArgNode, TupleNode, DestructureNode, TaggedUnionPatternNode, GenericArgsNode,
-    TraitDefNode, ImplementsNode,
+    TraitDefNode, ImplementsNode, RefNode,
 )
 from .diagnostics import CompilerError, CompilationFailed, PHASE_SYNTAX
 from .builtin_funcs import BUILTINS, is_keyword_builtin
@@ -177,8 +177,30 @@ class Parser:
             hint=f"remove the extra comma, or add the missing value. For example: {call_name}(value, value)",
         )
 
-    def parse_type(self, what, hint=None):
-        """النوع المكتوب، وبعده «؟» للنوع الاختياري (منذ 0.11.0): نص؟   قائمة[عدد]؟   !نص؟"""
+    def parse_type(self, what, hint=None, allow_ref=False):
+        """النوع المكتوب، وبعده «؟» للنوع الاختياري (منذ 0.11.0): نص؟   قائمة[عدد]؟   !نص؟
+
+        و0.20.0 (البند 5): «&النوع» في معامل دالة وحده — معامل يُعدَّل فيظهر تعديله عند المستدعي.
+        """
+        if self.is_op("&"):
+            amp = self.peek()
+            if not allow_ref:
+                raise self.error(
+                    "'&T' is only written in a function parameter", amp,
+                    hint="'&' marks a parameter that the function changes for its caller: "
+                         "func move(p &point). A variable, a field and a return type are written without '&'.",
+                )
+            self.consume(TOKEN_OP, "&")
+            inner = self.parse_type(what, hint, allow_ref=True)
+            if getattr(inner, "by_ref", False):
+                raise self.error("'&' once: a reference is not a reference again", amp,
+                                 hint="write the parameter like this:  q &list[i64]")
+            texpr = TypeExpr(inner.base, inner.args, line=amp.line, column=amp.column,
+                             qualifier=inner.qualifier, function=inner.function, fallible=inner.fallible,
+                             optional=inner.optional, error_set=inner.error_set, fields=inner.fields,
+                             by_ref=True)
+            texpr.ref_column = amp.column
+            return texpr
         texpr = self._parse_type_base(what, hint)
         if self.is_punct(OPTIONAL_MARK) and not getattr(texpr, "fallible", False):
             mark = self.consume(TOKEN_PUNCT, OPTIONAL_MARK)
@@ -369,7 +391,8 @@ class Parser:
             raise self.error("an invalid field definition inside the struct", name_tok, hint=field_hint)
         self.name()
         type_expr = None
-        if self.peek() and self.peek().type == TOKEN_IDENT:
+        if self.peek() and (self.peek().type == TOKEN_IDENT or self.is_op("&")):
+            # 0.20.0 (البند 5): «&» هنا تصل parse_type فتقول إنها للمعامل وحده (لا «حقل غير صالح»)
             type_expr = self.parse_type(f"the type of the field '{name_tok.value}'")
         default = None
         if self.is_punct("="):
@@ -452,7 +475,7 @@ class Parser:
         if not self.is_op(")"):
             while True:
                 p_tok = self.name(what="the parameter's name", hint=hint)
-                p_type = self.parse_type(f"the type of the parameter '{p_tok.value}'", hint=hint)
+                p_type = self.parse_type(f"the type of the parameter '{p_tok.value}'", hint=hint, allow_ref=True)
                 params.append((p_tok.value, p_type))
                 if self.is_punct(","):
                     self.consume(TOKEN_PUNCT, ",")
@@ -494,6 +517,7 @@ class Parser:
                 param_type = self.parse_type(
                     f"the type of the parameter '{param_name_tok.value}'",
                     hint="every parameter is written like this: name type — for example:  func add(a i64, b i64) i64:",
+                    allow_ref=True,
                 )
                 params.append((param_name_tok.value, param_type))
                 if self.is_punct(","):
@@ -1447,6 +1471,19 @@ class Parser:
             if nxt is not None and nxt.type == TOKEN_IDENT:
                 t_unchecked = self.consume(TOKEN_IDENT, "unchecked")
                 return UncheckedNode(self.parse_unary(), line=t_unchecked.line, column=t_unchecked.column)
+        if tok and tok.type == TOKEN_OP and tok.value == "&":
+            # 0.20.0 (البند 5): «&مكان» وسيطاً لمعامل كُتب «&النوع»
+            amp = self.consume(TOKEN_OP, "&")
+            self.expression_depth += 1
+            try:
+                if self.expression_depth > MAX_EXPRESSION_DEPTH:
+                    raise self.too_complex(amp)
+                place = self.parse_unary()
+            finally:
+                self.expression_depth -= 1
+            node = RefNode(place, line=amp.line, column=amp.column)
+            node.depth = 1 + getattr(place, "depth", 0)
+            return node
         if tok and tok.type == TOKEN_OP and tok.value in ("!", "-", "~"):
             op_tok = self.consume(TOKEN_OP)
             self.expression_depth += 1

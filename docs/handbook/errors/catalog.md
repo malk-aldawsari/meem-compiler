@@ -1024,6 +1024,8 @@ x = print("a")
 | `E0549` | every field of a tuple has a name | 2 | `parser.py (parse_return_type)` | — |
 | `E0550` | with two values or more every one of them has a name | 2 | `parser.py (parse_return_type)` | — |
 | `E0561` | '…' was removed in 0.20.0: the only loop is 'loop' | 2 | `parser.py (_parse_statement)` | — |
+| `E0574` | '&T' is only written in a function parameter | 2 | `parser.py (parse_type)` | `tests/programs/errors/reference_type_outside_parameter.me` |
+| `E0575` | '&' once: a reference is not a reference again | 2 | `parser.py (parse_type)` | `tests/programs/errors/reference_twice.me` |
 
 ## semantic
 
@@ -1350,6 +1352,15 @@ x = print("a")
 | `E0562` | 'deref(pointer).field' was removed in 0.20.0: write 'pointer.field' | 2 | `semantic_analyzer.py (_struct_field)` | — |
 | `E0563` | the builtin '…' was removed in 0.20.0: one way for each thing | 2 | `semantic_analyzer.py (visit_FuncCallNode)` | — |
 | `E0564` | '…' needs an allocator since 0.20.0: it is the allocator form of a form the language already has | 2 | `semantic_analyzer.py (analyze_builtin)` | `tests/programs/errors/containers_with_allocator_errors.me` |
+| `E0565` | the parameter '…' is read-only and … | 2 | `semantic_analyzer.py (check_place_writable)` | `tests/programs/errors/references_read_only.me` |
+| `E0566` | the parameter '…' is read-only and is not lent for changing with '&' | 2 | `semantic_analyzer.py (analyze_ref_arg)` | `tests/programs/errors/references_places.me` |
+| `E0567` | the constant '…' is not lent for changing with '&' | 2 | `semantic_analyzer.py (analyze_ref_arg)` | `tests/programs/errors/references_places.me` |
+| `E0568` | the parameter '…' of '…' is written '&…': the argument is written '&' | 2 | `semantic_analyzer.py (check_ref_arguments)` | `tests/programs/errors/references_read_only.me` |
+| `E0569` | the parameter '…' of '…' is read-only, so the argument is not written '&' | 2 | `semantic_analyzer.py (check_ref_arguments)` | `tests/programs/errors/references_read_only.me` |
+| `E0570` | the reference argument for the parameter '…' in the function '…' must be of type '…' exactly but '…' was passed | 2 | `semantic_analyzer.py (analyze_call)` | `tests/programs/errors/references_places.me` |
+| `E0571` | '&' is written before a variable, or before a field of one | 2 | `semantic_analyzer.py (analyze_ref_arg)` | `tests/programs/errors/references_places.me` |
+| `E0572` | '&' is only written for an argument to a parameter declared '&T' | 2 | `semantic_analyzer.py (visit_RefNode)` | `tests/programs/errors/references_read_only.me` |
+| `E0573` | the parameter '…' of the extern function '…' is not written '&' | 2 | `semantic_analyzer.py (visit_ExternFuncNode)` | `tests/programs/errors/reference_extern.me` |
 
 ## warning
 
@@ -1428,6 +1439,7 @@ x = print("a")
 | `E0318` | … must be a boolean value but it is of type '…' | 2 | `codegen.py (eval_condition)` | — |
 | `E0416` | the symbol '…' is not in … (the extern declaration of '…') | 2 | `codegen.py (check_extern_symbols)` | `tests/programs/extern/char_missing.me` |
 | `E0417` | the library '…' named in the extern declaration of '…' is missing or could not be loaded (…) | 2 | `codegen.py (check_extern_symbols)` | `tests/programs/extern/stdlib_missing.me` |
+| `E0576` | '&' is written before a variable or a field of one | 2 | `codegen.py (ref_address)` | — |
 
 ## runtime
 
@@ -1515,4 +1527,4 @@ x = print("a")
 | `E0534` | a key of type '…' is not in the map | 3 | `codegen.py (emit_missing_key_error)` | — |
 | `E0559` | the container '…' came from a call that failed: check its error first | 3 | `codegen.py (_eval_expr)` | `tests/programs/errors/errors_zero_container.me` |
 
-الرسائل: 538، ولها مثال من البرامج المرجعية: 270.
+الرسائل: 550، ولها مثال من البرامج المرجعية: 281.

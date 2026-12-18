@@ -3,8 +3,8 @@ a1,b2|fallback3
 log1/w1|last4
 in the list1/e1|took its place5
 new2|new2! new2
-local6+local6+ local6 [fallback3]
-last4* last4 [added]
+local6+local6+|fallback3 local6 [fallback3]
+last4* last4* [added]
 local6 literal local6?
 2 3 [fallback3, local6, temporary7]
 e4321 18 15

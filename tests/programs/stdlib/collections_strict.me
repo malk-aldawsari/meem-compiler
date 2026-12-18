@@ -2,11 +2,11 @@
 import collections
 
 k = collections.stack_of([1, 2])
-collections.free_stack(k)
+collections.free_stack(&k)
 
 t = collections.queue_of([3])
-collections.free_queue(t)
+collections.free_queue(&t)
 
 c = collections.set_of([4, 4, 5])
 print(collections.set_len(c))
-collections.free_set(c)
+collections.free_set(&c)

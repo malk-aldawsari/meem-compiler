@@ -1,11 +1,14 @@
 # my_compiler/symbol_table.py
 
 class Symbol:
-    def __init__(self, name, type_info, ptr=None, is_const=False):
+    def __init__(self, name, type_info, ptr=None, is_const=False, read_only=False, by_ref=False):
         self.name = name
         self.type = type_info
         self.ptr = ptr
         self.is_const = is_const
+        # 0.20.0 (البند 5): معامل للقراءة فقط (لا يُسنَد إليه ولا يُعدَّل في مكانه)، و«&النوع» منه مرجع
+        self.read_only = read_only
+        self.by_ref = by_ref
 
 class SymbolTable:
     def __init__(self, parent=None):

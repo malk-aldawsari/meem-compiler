@@ -562,6 +562,18 @@ MESSAGES = (
     ('E0562', 'semantic', "'deref(pointer).field' was removed in 0.20.0: write 'pointer.field'"),
     ('E0563', 'semantic', "the builtin '…' was removed in 0.20.0: one way for each thing"),
     ('E0564', 'semantic', "'…' needs an allocator since 0.20.0: it is the allocator form of a form the language already has"),
+    ('E0565', 'semantic', "the parameter '…' is read-only and …"),
+    ('E0566', 'semantic', "the parameter '…' is read-only and is not lent for changing with '&'"),
+    ('E0567', 'semantic', "the constant '…' is not lent for changing with '&'"),
+    ('E0568', 'semantic', "the parameter '…' of '…' is written '&…': the argument is written '&'"),
+    ('E0569', 'semantic', "the parameter '…' of '…' is read-only, so the argument is not written '&'"),
+    ('E0570', 'semantic', "the reference argument for the parameter '…' in the function '…' must be of type '…' exactly but '…' was passed"),
+    ('E0571', 'semantic', "'&' is written before a variable, or before a field of one"),
+    ('E0572', 'semantic', "'&' is only written for an argument to a parameter declared '&T'"),
+    ('E0573', 'semantic', "the parameter '…' of the extern function '…' is not written '&'"),
+    ('E0574', 'syntax', "'&T' is only written in a function parameter"),
+    ('E0575', 'syntax', "'&' once: a reference is not a reference again"),
+    ('E0576', 'codegen', "'&' is written before a variable or a field of one"),
 )
 
 # رسائل حُذفت من المجمّع: معرّفاتها محجوزة لا تُعاد

@@ -61,8 +61,10 @@ print("sum: ", total)
 
 // التمرير للدوال: نسخة بالقيمة، والإرجاع قيمة جديدة
 func move(n point, by i64) point:
-    n.x += by
-    return n
+    // 0.20.0 (البند 5): المعامل للقراءة، فالقيمة الجديدة نسخة محلية تُرجَع
+    m = n
+    m.x += by
+    return m
 func strongest(l player, k player) player:
     if l.health >= k.health:
         return l

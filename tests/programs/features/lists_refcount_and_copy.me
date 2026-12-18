@@ -9,13 +9,13 @@ print(a)
 print(b)
 print(len(a), " ", len(b))
 
-// اضف داخل الدالة تظهر عند المستدعي
-func fill(q list, n i64) void:
+// اضف داخل الدالة تظهر عند المستدعي: معامل مرجع (&) منذ 0.20.0
+func fill(q &list, n i64) void:
     loop z in range(n):
         append(q, z * 10)
     q[0] = -1
 numbers = [0]
-fill(numbers, 6)
+fill(&numbers, 6)
 print(numbers)
 
 // نسخ(): نسخة مستقلة

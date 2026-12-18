@@ -75,11 +75,11 @@ value = collections.top(k)
 if value == nil:
     value = -1
 print(value, " ", collections.stack_len(k))
-collections.free_stack(k)
+collections.free_stack(&k)
 
 c = collections.set_of(["alef", "bah", "alef"])
 print(collections.set_len(c), " ", collections.set_has(c, "bah"))
-collections.free_set(c)
+collections.free_set(&c)
 ```
 
 ```الناتج

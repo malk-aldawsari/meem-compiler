@@ -51,13 +51,13 @@ func set_of[T impl Hashable](items list[T]) Set[T]:
     return Set(table)
 
 /// Puts `item` on top of the stack.
-/// usage: s = new(stack_of([1]))  then  push(s, 2)  and its top becomes 2
-func push[T](s pointer[Stack[T]], item T) void:
+/// usage: s = stack_of([1])  then  push(&s, 2)  and its top becomes 2
+func push[T](s &Stack[T], item T) void:
     append(s.items, item)
 
 /// Takes the top of the stack and returns it, or nil when the stack is empty.
-/// usage: s = new(stack_of([1, 2]))  then  pop(s)  gives 2  (nil when it is empty)
-func pop[T](s pointer[Stack[T]]) T?:
+/// usage: s = stack_of([1, 2])  then  pop(&s)  gives 2  (nil when it is empty)
+func pop[T](s &Stack[T]) T?:
     last = len(s.items) - 1
     if last < 0:
         return nil
@@ -79,18 +79,18 @@ func stack_len[T](s Stack[T]) i64:
 
 /// Returns the stack's memory to the default allocator: it frees the list of items, so the stack is
 /// not used after it.
-/// usage: s = stack_of([1, 2])  then  free_stack(s)  (and for one from `new`: free_stack(deref(s)) then free(s))
-func free_stack[T](s Stack[T]) void:
+/// usage: s = stack_of([1, 2])  then  free_stack(&s)
+func free_stack[T](s &Stack[T]) void:
     free(s.items)
 
 /// Puts `item` at the back of the queue.
-/// usage: q = new(queue_of([1]))  then  push_back(q, 2)  and its back becomes 2
-func push_back[T](q pointer[Queue[T]], item T) void:
+/// usage: q = queue_of([1])  then  push_back(&q, 2)  and its back becomes 2
+func push_back[T](q &Queue[T], item T) void:
     append(q.items, item)
 
 /// Takes the front of the queue and returns it, or nil when the queue is empty.
-/// usage: q = new(queue_of([1, 2]))  then  pop_front(q)  gives 1  (nil when it is empty)
-func pop_front[T](q pointer[Queue[T]]) T?:
+/// usage: q = queue_of([1, 2])  then  pop_front(&q)  gives 1  (nil when it is empty)
+func pop_front[T](q &Queue[T]) T?:
     if len(q.items) == 0:
         return nil
     value = q.items[0]
@@ -104,13 +104,13 @@ func queue_len[T](q Queue[T]) i64:
 
 /// Returns the queue's memory to the default allocator: it frees the list of items, so the queue is
 /// not used after it.
-/// usage: q = queue_of([1, 2])  then  free_queue(q)
-func free_queue[T](q Queue[T]) void:
+/// usage: q = queue_of([1, 2])  then  free_queue(&q)
+func free_queue[T](q &Queue[T]) void:
     free(q.items)
 
 /// Adds `item` to the set (what is already there is not repeated).
-/// usage: s = new(set_of([1]))  then  set_add(s, 2)  and its length becomes 2
-func set_add[T impl Hashable](s pointer[Set[T]], item T) void:
+/// usage: s = set_of([1])  then  set_add(&s, 2)  and its length becomes 2
+func set_add[T impl Hashable](s &Set[T], item T) void:
     s.table[item] = true
 
 /// Is `item` in the set?
@@ -119,8 +119,8 @@ func set_has[T impl Hashable](s Set[T], item T) bool:
     return contains(s.table, item)
 
 /// Removes `item` if it is there; returns whether it was.
-/// usage: s = new(set_of([1]))  then  set_remove(s, 1)  gives true
-func set_remove[T impl Hashable](s pointer[Set[T]], item T) bool:
+/// usage: s = set_of([1])  then  set_remove(&s, 1)  gives true
+func set_remove[T impl Hashable](s &Set[T], item T) bool:
     if contains(s.table, item):
         remove(s.table, item)
         return true
@@ -133,6 +133,6 @@ func set_len[T impl Hashable](s Set[T]) i64:
 
 /// Returns the set's memory to the default allocator: it frees its table, so the set is not used
 /// after it.
-/// usage: s = set_of([1, 2])  then  free_set(s)
-func free_set[T impl Hashable](s Set[T]) void:
+/// usage: s = set_of([1, 2])  then  free_set(&s)
+func free_set[T impl Hashable](s &Set[T]) void:
     free(s.table)

@@ -15,7 +15,7 @@ class TypeExpr(str):
       args : وسائط النوع، كل منها TypeExpr أو عدد صحيح (حجم المصفوفة)
     """
     def __new__(cls, base, args=(), line=0, column=0, qualifier=None, function=False, fallible=False, optional=False,
-                error_set=None, fields=None):
+                error_set=None, fields=None, by_ref=False):
         if fields is not None:
             # الصف (0.14.0): (خارج عدد64, باقي عدد64) بأسماء حقوله وأنواعها
             text = "(" + ", ".join(f"{n} {a}" for n, a in zip(fields, args)) + ")"
@@ -38,6 +38,9 @@ class TypeExpr(str):
         self.fields = tuple(fields) if fields is not None else None     # أسماء حقول الصف، أو None
         self.base = base
         self.qualifier = qualifier      # الوحدة في نوع مؤهَّل (مكتبه.نقطة)؛ يحلّه محمِّل الوحدات
+        # 0.20.0 (البند 5): معامل كُتب «&النوع» — يُعدَّل فيظهر تعديله عند المستدعي. نصّ النوع يبقى بلا «&»
+        # ليصلح مفتاحاً في جداول الأنواع، والعلامة وحدها تقول إنه مرجع.
+        self.by_ref = by_ref
         self.args = tuple(args)
         self.line = line
         self.column = column
@@ -333,6 +336,8 @@ class FuncDefNode(ASTNode):
         self.return_type = return_type
         self.body = body
         self.type_params = type_params or []  # معاملات النوع الصريحة: ["ن", "م", ...]
+        # 0.20.0 (البند 5): أسماء المعاملات المكتوبة «&النوع». وما سواها للقراءة فقط.
+        self.ref_params = frozenset(n for n, t in (params or ()) if getattr(t, "by_ref", False))
         self.type_constraints = {}      # قيود معاملات النوع: الاسم -> أسماء السمات (0.17.0)
         self.unsafe = False         # خطر داله: جسمها منطقة خطرة، واستدعاؤها من منطقة خطرة فقط
         # يملؤه المحلل الدلالي للدوال التي ترجع حاوية أو هيكلاً:
@@ -341,6 +346,16 @@ class FuncDefNode(ASTNode):
         # الشجرة المنوَّعة: (أنواع الوسائط) -> نسخة من جسم الدالة حلّلها المحلل الدلالي لتلك
         # الأنواع، وعلى كل تعبير فيها نوعه النهائي (sem_type). مولّد الكود يولّد من هذه النسخة.
         self.instances = {}
+
+class RefNode(ASTNode):
+    """
+    0.20.0 (البند 5): «&مكان» عند النداء — يمرّر مرجعاً إلى متغير قائم (أو حقل أو عنصر فيه) لمعامل
+    كُتب «&النوع»، فيظهر تعديل الدالة عند المستدعي. ولا يُخزَّن ولا يُرجَع، ولا يُستعمل إلا وسيطاً.
+    """
+    def __init__(self, place_expr, line=0, column=0):
+        super().__init__(line, column)
+        self.place_expr = place_expr
+
 
 class ExternFuncNode(ASTNode):
     """

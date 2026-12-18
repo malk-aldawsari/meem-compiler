@@ -24,7 +24,7 @@ from llvmlite import ir, binding
 from .ast_nodes import (
     ASTNode, NumberNode, FloatNode, StringNode, CharNode, BoolNode, NoneNode,
     VarNode, IndexNode, BinaryOpNode, UnaryOpNode, ArrayNode,
-    ListNode, DictNode, AssignNode, ConstAssignNode, IndexAssignNode, AugAssignNode, DerefAssignNode,
+    ListNode, DictNode, AssignNode, ConstAssignNode, IndexAssignNode, AugAssignNode, DerefAssignNode, RefNode,
     GlobalDeclNode, BreakNode, ContinueNode, ForInNode, WhileNode, IfNode,
     CaseNode, SwitchNode, StructDefNode, StructInitNode, GetFieldNode, SetFieldNode,
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, ImportNode, StructFieldNode, DeferNode,
@@ -1461,8 +1461,9 @@ class CodeGenerator:
             )
         return self.symbol_table.get(name)
 
-    def param_llvm_type(self, t):
-        if self.is_aggregate(t):
+    def param_llvm_type(self, t, by_ref=False):
+        # 0.20.0 (البند 5): المعامل المرجع يصل مؤشراً إلى خانة المستدعي نفسها، أيًّا كان نوعه
+        if by_ref or self.is_aggregate(t):
             return get_llvm_type(t).as_pointer()
         return get_llvm_type(t)
 
@@ -2689,7 +2690,11 @@ class CodeGenerator:
         version_key = tuple(arg_types)
 
         if version_key not in func_data["compiled_versions"]:
-            llvm_param_types = [self.param_llvm_type(t) for t in arg_types]
+            ref_params = getattr(func_def_node, "ref_params", frozenset())
+            param_is_ref = [pname in ref_params for pname, _ in func_def_node.params]
+            param_is_ref += [False] * (len(arg_types) - len(param_is_ref))
+            llvm_param_types = [self.param_llvm_type(t, by_ref=r)
+                                for t, r in zip(arg_types, param_is_ref)]
 
             # الحاويات والهياكل تُرجَع بالقيمة (لا بمؤشر إلى مكدس الدالة المنتهية)
             llvm_ret_type = get_llvm_type(ret_type_info)
@@ -2734,6 +2739,10 @@ class CodeGenerator:
             # الخروج. ومعامل تسند إليه (أو تعدّل حقلاً أو عنصراً فيه) يملك مرجعه كأي متغير محلي.
             written = assigned_names(body) if body is not None else set()
             for idx, (param_name, _) in enumerate(func_def_node.params):
+                if param_name in ref_params:
+                    # 0.20.0 (البند 5): خانة المعامل هي خانة المستدعي، فالقراءة والكتابة فيها معاً
+                    self.symbol_table.set(param_name, llvm_func.args[idx], arg_types[idx])
+                    continue
                 self.declare_var(param_name, llvm_func.args[idx], arg_types[idx])
 
             if body is None:
@@ -3479,6 +3488,40 @@ class CodeGenerator:
                     and self.is_private_local(node.var_name))
         return False
 
+    def is_deref_builtin(self, call):
+        """هل الاستدعاء deref المدمجة (لا دالة للمستخدم بالاسم)؟"""
+        if self.symbol_table.contains_function(call.name):
+            return False
+        builtin = BUILTINS.get(call.name)
+        return builtin is not None and getattr(builtin, "special", None) == "deref"
+
+    def ref_address(self, node):
+        """
+        0.20.0 (البند 5): عنوان المكان في «&مكان». المتغير خانته نفسها، والحقل موضعه في الهيكل.
+        والنوع المرجَع نوع القيمة (لا مؤشراً): المعامل المرجع يُربط بالخانة فيعمل كمتغير عادي.
+        """
+        place = node.place_expr
+        if isinstance(place, FuncCallNode) and self.is_deref_builtin(place):
+            # &deref(p): الخانة هي ما يشير إليه المؤشر نفسه
+            return self.deref_slot(place)
+        if isinstance(place, VarNode):
+            symbol = self.lookup_var(place.name, place)
+            return symbol["ptr"], symbol["type"]
+        if isinstance(place, GetFieldNode):
+            obj_ptr, obj_type = self.eval_expr(place.obj_expr)
+            obj_ptr, obj_type = self.struct_base(obj_ptr, obj_type, place)
+            if not (isinstance(obj_type, tuple) and obj_type[0] == "struct"):
+                raise self.error(f"the type '{type_to_arabic(obj_type)}' has no fields", place)
+            field_names, field_types = self.struct_layout(obj_type)
+            if place.field_name not in field_names:
+                raise self.error(
+                    f"the struct '{obj_type[1]}' has no field named '{place.field_name}'", place,
+                    hint=did_you_mean(place.field_name, field_names),
+                )
+            idx = field_names.index(place.field_name)
+            return self.builder.gep(obj_ptr, [I32(0), I32(idx)]), field_types[idx]
+        raise self.error("'&' is written before a variable or a field of one", node, kind=PHASE_INTERNAL)
+
     def _eval_expr(self, node):
         b = self.builder
 
@@ -3490,6 +3533,9 @@ class CodeGenerator:
             if lang_types.is_integer(t) and value >= 1 << (ty.width - 1):
                 value -= 1 << ty.width          # طبيعي64 فوق 2^63: بتاته نفسها
             return ir.Constant(ty, value), t
+        if isinstance(node, RefNode):
+            # 0.20.0 (البند 5): «&مكان» وسيطاً — عنوان خانة المستدعي، فتعديل الدالة يظهر عنده
+            return self.ref_address(node)
         if isinstance(node, NumberNode):
             return I64(node.value), "int"
         elif isinstance(node, FloatNode):

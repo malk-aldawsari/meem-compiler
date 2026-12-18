@@ -49,8 +49,27 @@ from .ast_nodes import (
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, DeferNode, DefaultAllocatorNode, UnsafeBlockNode,
     NoDefaultNode,
     UncheckedNode, ErrorSetNode, ErrorValueNode, ErrorContextNode, EnumDefNode, CallExprNode,
-    TaggedUnionPatternNode,
+    TaggedUnionPatternNode, RefNode,
 )
+
+
+# 0.20.0 (البند 5): المدمجات التي تعدّل وسيطها الأول في مكانه. تعديل معامل بها يحتاج «&» في التوقيع.
+IN_PLACE_BUILTINS = frozenset({"append", "insert", "sort", "sort_by", "reverse", "remove", "free"})
+
+
+def place_base_name(expr):
+    """اسم المتغير الذي يبدأ منه مكانٌ يُكتب فيه (س، س.حقل، س[ف]، س.أ[ف].ب)، أو None."""
+    while True:
+        if isinstance(expr, VarNode):
+            return expr.name
+        if isinstance(expr, str):
+            return expr
+        if isinstance(expr, GetFieldNode):
+            expr = expr.obj_expr
+        elif isinstance(expr, IndexNode):
+            expr = expr.var_name
+        else:
+            return None
 
 
 # دوال التحويل إلى الأنواع ثابتة الحجم (عدد8(س) ...): تقبل بلا_فحص قبلها
@@ -2208,6 +2227,8 @@ class SemanticAnalyzer:
                     hint="constants do not change after they are defined; use an ordinary variable if you want to change the value.",
                     length=name_len,
                 )
+            # 0.20.0 (البند 5): المعامل للقراءة، ولا يُسنَد إليه
+            self.check_place_writable(node.var_name, node, "cannot be assigned to", length=name_len)
             if node.expected_type:
                 same = (declared == symbol.type if is_optional(declared) or is_optional(symbol.type)
                         else self.matches_kind(declared, symbol.type) if isinstance(declared, tuple)
@@ -2350,6 +2371,8 @@ class SemanticAnalyzer:
         self._index_container_error(container_type, node)
 
     def visit_IndexAssignNode(self, node):
+        # 0.20.0 (البند 5): الكتابة في عنصر معامل للقراءة خطأ
+        self.check_place_writable(node.var_name, node, "writing into an item of it changes it", through=True)
         # اسم[حجم] = [عناصر]: إسناد إلى عنصر حاوية معرّفة، أو الصيغة القديمة لتعريف مصفوفة
         array_form = getattr(node, "array_form", None)
         if array_form is not None:
@@ -2500,6 +2523,9 @@ class SemanticAnalyzer:
 
     def visit_AugAssignNode(self, node):
         target = node.target
+        # 0.20.0 (البند 5): س += .. كتابةٌ في المكان كالإسناد
+        self.check_place_writable(target, target, f"'{node.op}=' changes it",
+                                  through=not isinstance(target, VarNode))
         op_text = node.op + "="
         if isinstance(target, VarNode):
             if self.is_undeclared_global(target.name):
@@ -2763,6 +2789,8 @@ class SemanticAnalyzer:
             return
         existing = self.current_scope.lookup(name)
         column = node.column + len("loop") + 1
+        # 0.20.0 (البند 5): معامل للقراءة لا يصلح متغير حلقة (الحلقة تسند إليه كل دورة)
+        self.check_place_writable(name, node, "it cannot be the loop variable", length=len(name), column=column)
         if existing.is_const:
             self.report(
                 f"the constant '{name}' cannot be used as the loop variable", node,
@@ -4190,6 +4218,9 @@ class SemanticAnalyzer:
         return value_type(t)                 # حقل بحجم ثابت يُقرأ عدداً أو كسراً
 
     def visit_SetFieldNode(self, node):
+        # 0.20.0 (البند 5): الكتابة في حقل معامل للقراءة خطأ
+        self.check_place_writable(node.obj_expr, node, f"writing into its field '{node.field_name}' changes it",
+                                  through=True)
         obj_type = self.analyze_value(node.obj_expr)
         field_hint = None
         struct_type = obj_type[1] if is_pointer(obj_type) else obj_type
@@ -4373,6 +4404,13 @@ class SemanticAnalyzer:
         seen, lang_types, c_params = [], [], []
         try:
             for pname, ptype in node.params:
+                if getattr(ptype, "by_ref", False):
+                    # 0.20.0 (البند 5): «&» استعارة في لغة ميم، وC لا تعرفها: إليها يُمرَّر مؤشر صريح
+                    self.raise_error(
+                        f"the parameter '{pname}' of the extern function '{name}' is not written '&'", node,
+                        hint=f"a C function takes a pointer: {pname} pointer[{ptype}].",
+                        length=len(pname),
+                    )
                 if pname in seen:
                     self.raise_error(f"the parameter name '{pname}' is repeated in the function '{name}'", node)
                 seen.append(pname)
@@ -5042,6 +5080,8 @@ class SemanticAnalyzer:
                     self.raise_error(
                         f"argument number {index + 1} to '{name}' is of type '{type_to_arabic(arg_t)}' and may be nil", arg,
                         hint=self.optional_hint(arg_t))
+        # 0.20.0 (البند 5): مدمجة تعدّل وسيطها الأول — المعامل للقراءة لا يُعدَّل بها
+        self.check_in_place_builtin(name, node, arg_types)
         if UNKNOWN not in arg_types:
             builtin.check(self, node, arg_types)
         if builtin.loop_only and not in_loop_header:
@@ -5068,6 +5108,129 @@ class SemanticAnalyzer:
             )
         return t
 
+    # ----------------------------------------- البند 5 (0.20.0): القراءة افتراضاً والتعديل بـ«&»
+
+    def writable_symbol(self, name):
+        """رمز الاسم إن كان معاملاً للقراءة فقط في الدالة الجارية، وإلا None."""
+        if self.current_scope is None or not name:
+            return None
+        symbol = self.current_scope.lookup(name)
+        if symbol is None or not getattr(symbol, "read_only", False):
+            return None
+        return symbol
+
+    def param_type_source(self, symbol):
+        return type_to_source(symbol.type) or type_to_arabic(symbol.type)
+
+    def check_place_writable(self, place, node, how, length=None, column=None, through=False):
+        """
+        0.20.0 (البند 5، قرار المالك): المعامل للقراءة، فالكتابة فيه خطأ ترجمة يقول الطريقين:
+        «&» في التوقيع إن كان التغيير للمستدعي، أو نسخة محلية إن كان متغير عمل.
+
+        والقاعدة على **خانة المعامل نفسها**: الكتابة عبر مؤشر (ذ.حقل و ذ[ف] حيث ذ مؤشر أو شريحة)
+        تكتب في الكومة لا في المعامل، فتبقى جائزة كما كانت (الذاكرة اليدوية، البند 7).
+        """
+        name = place_base_name(place)
+        symbol = self.writable_symbol(name)
+        if symbol is None:
+            return
+        if through and isinstance(symbol.type, tuple) and symbol.type[0] in ("ptr", "slice"):
+            return      # الكتابة عبر مؤشر أو شريحة: في الكومة لا في المعامل (الطبقة اليدوية)
+        written = self.param_type_source(symbol)
+        # النسخة المحلية: الحاوية تُنسخ بـcopy (إسنادها يشارك عناصرها)، وغيرها بالإسناد
+        shares = isinstance(symbol.type, tuple) and symbol.type[0] in ("list", "dict", "array")
+        local = f"m = copy({name})" if shares else f"m = {name}"
+        self.raise_error(
+            f"the parameter '{name}' is read-only and {how}", node,
+            hint=f"if the change is meant for the caller write it a reference: {name} &{written} in the signature "
+                 f"and &value at the call site. And if it is a working variable take a local copy: {local}.",
+            length=length if length is not None else len(name), column=column,
+        )
+
+    def check_in_place_builtin(self, name, node, arg_types=None):
+        """مدمجة تعدّل وسيطها الأول في مكانه: وسيطها معامل للقراءة؟ خطأ البند 5."""
+        if name not in IN_PLACE_BUILTINS or not node.args:
+            return
+        base = place_base_name(node.args[0])
+        symbol = self.writable_symbol(base)
+        if symbol is None:
+            return
+        if isinstance(symbol.type, tuple) and symbol.type[0] in ("ptr", "slice"):
+            return      # free(z) على مؤشر: تحرير خانة الكومة، والمعامل نفسه لا يتغير
+        self.check_place_writable(node.args[0], node.args[0], f"'{name}' changes it",
+                                  through=not isinstance(node.args[0], VarNode))
+
+    def analyze_ref_arg(self, arg, pname, fname, written):
+        """«&مكان» وسيطاً لمعامل مرجع: المكان متغير يقبل التغيير، ونوعه نوع المعامل نفسه."""
+        place = arg.place_expr
+        if self.is_deref_call(place):
+            # &deref(p): استعارة خانة الكومة التي يشير إليها المؤشر (الهيكل المحجوز بـnew)
+            t = self.analyze_value(place)
+            arg.sem_type = t
+            return t
+        base = place_base_name(place)
+        if base is None or not isinstance(place, (VarNode, GetFieldNode)):
+            # 0.20.0: المكان متغير أو حقل فيه. وعنصر حاوية (&ق[0]) غير مدعوم: القاموس بلا موضع ثابت
+            self.raise_error(
+                "'&' is written before a variable, or before a field of one", arg,
+                hint=f"the parameter '{pname}' of '{fname}' is written '&{written}', so the argument is a place "
+                     f"the function changes: &value, &value.field, or &deref(p) for a slot from 'new'. An item of "
+                     f"a list or a map is first taken into a variable: v = q[0], then f(&v), and then q[0] = v.",
+            )
+        symbol = self.current_scope.lookup(base) if self.current_scope is not None else None
+        if symbol is not None and symbol.is_const:
+            self.raise_error(
+                f"the constant '{base}' is not lent for changing with '&'", arg,
+                hint="constants do not change after they are defined; use an ordinary variable.",
+                length=len(base),
+            )
+        if symbol is not None and getattr(symbol, "read_only", False):
+            self.raise_error(
+                f"the parameter '{base}' is read-only and is not lent for changing with '&'", arg,
+                hint=f"write it a reference in this function too: {base} &{self.param_type_source(symbol)}, "
+                     f"and &value at its call site.",
+                length=len(base),
+            )
+        t = self.analyze_value(place)
+        arg.sem_type = t
+        return t
+
+    def check_ref_arguments(self, node, fnode, params, fname):
+        """
+        قبل تحليل الوسائط: «&» عند النداء تطابق «&» في التوقيع. المعامل المرجع يُكتب وسيطه «&اسم»
+        فيرى القارئ عند النداء أن الدالة تغيّره، والمعامل العادي لا يقبل «&».
+        """
+        refs = getattr(fnode, "ref_params", frozenset())
+        for arg, (pname, ptype) in zip(node.args, params):
+            is_ref = pname in refs
+            if isinstance(arg, RefNode):
+                if not is_ref:
+                    self.raise_error(
+                        f"the parameter '{pname}' of '{fname}' is read-only, so the argument is not written '&'", arg,
+                        hint=f"remove the '&', or write the parameter a reference: {pname} &{ptype} in the signature.",
+                    )
+                arg.__dict__["_pre_analyzed"] = self.analyze_ref_arg(arg, pname, fname, ptype)
+            elif is_ref:
+                place = ""
+                if isinstance(arg, (VarNode, GetFieldNode, IndexNode)):
+                    base = place_base_name(arg)
+                    place = f"&{base}" if base else "&value"
+                else:
+                    place = "&value"
+                self.raise_error(
+                    f"the parameter '{pname}' of '{fname}' is written '&{ptype}': the argument is written '&'", arg,
+                    hint=f"write {place}: '&' at the call site says that the function changes this value. "
+                         f"And if you did not mean a change, pass a copy: m = value, then {fname}(..., &m).",
+                )
+
+    def visit_RefNode(self, node):
+        """«&» في غير موضع الوسيط: خطأ يقول أين تُكتب (البند 5)."""
+        self.raise_error(
+            "'&' is only written for an argument to a parameter declared '&T'", node,
+            hint="'&' lends a variable to a function that changes it: func move(p &point) and move(&pt). "
+                 "It is neither a type nor a value, so it is not written in an expression, a variable or a return.",
+        )
+
     def analyze_call(self, node):
         name = node.name
         info = self.current_scope.get_function(name)
@@ -5086,6 +5249,8 @@ class SemanticAnalyzer:
         if fnode.unsafe:
             self.require_unsafe(f"calling the danger function '{name}'", node, length=len(name))
 
+        # 0.20.0 (البند 5): «&» عند النداء تطابق «&» في التوقيع، ووسيط المرجع يُحلَّل مكاناً
+        self.check_ref_arguments(node, fnode, params, name)
         specs = list(info["param_specs"]) + [None] * len(node.args)
         arg_types = [self.analyze_expected(a, spec) for a, spec in zip(node.args, specs)]
 
@@ -5101,10 +5266,21 @@ class SemanticAnalyzer:
             )
 
         resolved = []
+        ref_names = getattr(fnode, "ref_params", frozenset())
         for (pname, ptype), spec, at, arg in zip(params, info["param_specs"], arg_types, node.args):
             if at == UNKNOWN or spec == UNKNOWN:
                 resolved.append(at if spec == UNKNOWN else spec)
                 continue
+            if pname in ref_names and at != spec and not isinstance(spec, tuple) \
+                    and spec not in (fnode.type_params or ()):
+                # المرجع هو خانة المستدعي نفسها، فلا تحويل ولا توسيع عندها (العدديّ والنصّي؛
+                # والمركَّب والمعمَّم يفحصهما matches_kind كغيرهما)
+                self.raise_error(
+                    f"the reference argument for the parameter '{pname}' in the function '{name}' must be of type "
+                    f"'{type_to_arabic(spec)}' exactly but '{type_to_arabic(at)}' was passed", arg,
+                    hint=f"a '&' parameter is the caller's own variable, so its type matches with no conversion: "
+                         f"put the value in a variable of type '{type_to_arabic(spec)}' and pass it.",
+                )
             if isinstance(spec, tuple) and not is_optional(spec):
                 if not self.matches_kind(spec, at):
                     self.raise_error(
@@ -5462,8 +5638,11 @@ class SemanticAnalyzer:
         fnode.instances[tuple(param_types)] = body
         self.assigned_stack.append({pname for pname, _ in fnode.params})
         try:
+            # 0.20.0 (البند 5): المعامل للقراءة فقط، إلا ما كُتب «&النوع» فهو مرجع يُعدَّل للمستدعي
+            refs = getattr(fnode, "ref_params", frozenset())
             for (pname, _), t in zip(fnode.params, param_types):
-                self.current_scope.define(pname, Symbol(pname, t))
+                self.current_scope.define(pname, Symbol(pname, t, read_only=pname not in refs,
+                                                        by_ref=pname in refs))
             self.analyze_block(body)
         finally:
             self.assigned_stack.pop()

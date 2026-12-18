@@ -38,7 +38,7 @@ func abn(name str) record:
     return x
 func nickname_from(x record) str:
     return x.nickname
-func swap(x record) record:
+func swap(x &record) record:
     x.name = x.name + "*"
     return x
 func awdy(n i64) str:
@@ -68,8 +68,9 @@ x2 = x1
 x2.name = "Aaron" + str(1)
 x1 = x1
 print(x1, " ", x2, " ", nickname_from(x1), " ", nickname_from(abn("temporary")))
-x3 = swap(x1)
-print(x3.name, " ", x1.name, " ", swap(abn("k")).name)
+x3 = swap(&x1)
+temp_record = abn("k")
+print(x3.name, " ", x1.name, " ", swap(&temp_record).name)
 zz = pair(x1, abn("inside"))
 zz.second = x2
 zz.first.nickname = "modified" + str(4)

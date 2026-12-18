@@ -60,7 +60,9 @@ print(parent, " ", deref(mq), " ", deref(mq2))
 func move_bmwshr(n pointer[point]) void:
     n.x += 1
 func move_bqymh(n point) void:
-    n.x += 1
+    // 0.20.0 (البند 5): المعامل للقراءة، فالتعديل على نسخة محلية ولا يظهر عند المستدعي
+    m = n
+    m.x += 1
 func swap(a pointer[i64], b pointer[i64]) void:
     monotonic = deref(a)
     deref(a) = deref(b)

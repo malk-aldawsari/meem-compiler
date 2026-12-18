@@ -14,7 +14,7 @@ func make(n i64) list[i64]:
     return q
 func pass(q list[i64]) list[i64]:
     return q
-func adf_wahda(q list[i64]) i64:
+func adf_wahda(q &list[i64]) i64:
     append(q, len(q))
     return len(q)
 func swap_shared_name() i64:
@@ -53,8 +53,9 @@ q = q
 print(q, " ", len([9, 8, 7]), " ", sum_of(make(5)))
 // 2) دوال: إرجاع، تمرير، تعديل عبر المرجع
 b = pass(q)
-adf_wahda(b)
-adf_wahda(pass(make(2)))
+adf_wahda(&b)
+temp_list = pass(make(2))
+adf_wahda(&temp_list)
 print(q, " ", b, " ", first_even([3, 5, 8, 9]), " ", first_even([1]))
 // 3) عام يُعاد إسناده أثناء تمريره وأثناء المرور عليه
 print(total_then(shared_name_list, swap_shared_name()), " ", shared_name_list)

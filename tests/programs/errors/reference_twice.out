@@ -1,0 +1,7 @@
+--- stderr ---
+
+[syntax error E0575] line 2:10 - '&' once: a reference is not a reference again
+   2 | func f(p &&i64) void:
+     |          ^
+  hint: write the parameter like this:  q &list[i64]
+--- exit: 2 ---

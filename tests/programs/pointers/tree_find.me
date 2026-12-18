@@ -22,12 +22,12 @@ func contains(sqrt pointer[node], key i64) bool:
         else:
             current = current.right
     return false
-func sorted(sqrt pointer[node], result list[i64]) void:
+func sorted(sqrt pointer[node], result &list[i64]) void:
     if sqrt == nil:
         return
-    sorted(sqrt.left, result)
+    sorted(sqrt.left, &result)
     append(result, sqrt.key)
-    sorted(sqrt.right, result)
+    sorted(sqrt.right, &result)
 func height(sqrt pointer[node]) i64:
     if sqrt == nil:
         return 0
@@ -57,7 +57,7 @@ sqrt pointer[node] = nil
 loop m in [50, 30, 70, 20, 40, 60, 80, 30, 65, 10]:
     sqrt = insert(sqrt, m)
 order list[i64] = []
-sorted(sqrt, order)
+sorted(sqrt, &order)
 print(order)
 print(contains(sqrt, 65), " ", contains(sqrt, 66), " ", height(sqrt), " ", min(sqrt), " ", max(sqrt))
 print(sqrt.key, " ", sqrt.left.key, " ", sqrt.right.left.right.key, " ", sqrt.left.left.left.left == nil)
@@ -68,7 +68,7 @@ loop z in range(1000):
     x = (x * 31 + 17) % 1009
     big = insert(big, x)
 all list[i64] = []
-sorted(big, all)
+sorted(big, &all)
 sound = true
 loop f in range(1, len(all)):
     if all[f - 1] >= all[f]:

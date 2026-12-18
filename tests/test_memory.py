@@ -355,7 +355,8 @@ class ReferenceCountingTests(unittest.TestCase):
             'struct card:\n    name str\n'
             'shared_name_n = "e" + str(0)\n'
             'func yghyr() str:\n    global shared_name_n\n    shared_name_n = "changed"\n    return "+tail"\n'
-            'func local(x str) str:\n    x += "!"\n    n = x\n    n += n\n    return n\n'
+            # 0.20.0 (البند 5): المعامل للقراءة، فالإلحاق على نسخة محلية بدأت بقيمة مستعارة
+            'func local(x str) str:\n    y = x\n    y += "!"\n    n = y\n    n += n\n    return n\n'
             'n = "a" + str(1)\nb = n\nn += "b"\nn += n\n'                # حامل آخر، ثم المتغير في ذيله
             'shared_name_n += yghyr()\n'                                 # الذيل يسند إلى المتغير نفسه
             'q = ["x" + str(1), "y"]\nq[0] += "1"\n'

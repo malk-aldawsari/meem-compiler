@@ -1217,6 +1217,20 @@
    "title": "الدوال",
    "topic": "language",
    "tags": [
+    "struct",
+    "func"
+   ],
+   "flags": [],
+   "stdout": "6\n",
+   "stderr": "",
+   "exit": 0,
+   "version": "0.19.2"
+  },
+  {
+   "path": "docs/handbook/language/05-functions.md#2",
+   "title": "الدوال",
+   "topic": "language",
+   "tags": [
     "func"
    ],
    "flags": [],
@@ -1226,7 +1240,7 @@
    "version": "0.19.2"
   },
   {
-   "path": "docs/handbook/language/05-functions.md#2",
+   "path": "docs/handbook/language/05-functions.md#3",
    "title": "الدوال",
    "topic": "language",
    "tags": [
@@ -1240,7 +1254,7 @@
    "version": "0.19.2"
   },
   {
-   "path": "docs/handbook/language/05-functions.md#3",
+   "path": "docs/handbook/language/05-functions.md#4",
    "title": "الدوال",
    "topic": "language",
    "tags": [
@@ -1255,7 +1269,7 @@
    "version": "0.19.2"
   },
   {
-   "path": "docs/handbook/language/05-functions.md#4",
+   "path": "docs/handbook/language/05-functions.md#5",
    "title": "الدوال",
    "topic": "language",
    "tags": [

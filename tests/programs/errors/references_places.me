@@ -1,0 +1,25 @@
+// البند 5 (0.20.0): مكان المرجع، والثابت، والمعامل للقراءة، ومطابقة النوع تماماً
+struct point:
+    x i64
+    y i64
+
+func takes_reference(p &point) void:
+    p.x = 1
+
+func counts(n &i64) void:
+    n += 1
+
+func lends_its_parameter(p point) void:
+    takes_reference(&p)
+
+func made() point:
+    return point(1, 2)
+
+const fixed = 5
+small i32 = 7
+numbers = [point(1, 2)]
+lends_its_parameter(made())
+counts(&fixed)
+counts(&small)
+takes_reference(&made())
+takes_reference(&numbers[0])

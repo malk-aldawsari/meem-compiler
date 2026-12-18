@@ -8,7 +8,7 @@ func vessel_from[n](items list[n]) vessel[n]:
 func length_vessel[n](z vessel[n]) i64:
     return len(z.items)
 
-func release_vessel[n](z vessel[n], m allocator) void:
+func release_vessel[n](z &vessel[n], m allocator) void:
     free(z.items, m)
 
 numbers list[i64] = []
@@ -16,11 +16,11 @@ append(numbers, 1)
 append(numbers, 2)
 z = vessel_from(numbers)
 print(length_vessel(z))
-release_vessel(z)
+release_vessel(&z)
 
 x = arena(system)
 names list[str] = list_of(["Alef"], x)
 k = vessel_from(names)
 print(length_vessel(k), " ", k.items[0])
-release_vessel(k, x)
+release_vessel(&k, x)
 reset(x)

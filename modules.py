@@ -614,7 +614,9 @@ class Resolver:
         args = [a if isinstance(a, int) else self.type_expr(a, node) for a in texpr.args]
         return TypeExpr(base, args, line=texpr.line, column=texpr.column, function=getattr(texpr, "function", False),
                         fallible=getattr(texpr, "fallible", False), optional=getattr(texpr, "optional", False),
-                        error_set=getattr(texpr, "error_set", None), fields=getattr(texpr, "fields", None))
+                        error_set=getattr(texpr, "error_set", None), fields=getattr(texpr, "fields", None),
+                        # 0.20.0 (البند 5): «&» علامة المعامل المرجع، تبقى بعد تأهيل الاسم
+                        by_ref=getattr(texpr, "by_ref", False))
 
     def enum_name(self, name, node):
         """اسم تعداد يُذكر غير مؤهَّل (لون.احمر، لكل ل في لون): اسمه الداخلي، وغيره يبقى كما هو."""

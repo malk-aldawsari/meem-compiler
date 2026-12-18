@@ -1,0 +1,34 @@
+--- stderr ---
+
+[semantic error E0565] line 7:5 - the parameter 'n' is read-only and '-=' changes it
+   7 |     n -= 1
+     |     ^
+  hint: if the change is meant for the caller write it a reference: n &i64 in the signature and &value at the call site. And if it is a working variable take a local copy: m = n.
+
+[semantic error E0565] line 11:12 - the parameter 'q' is read-only and 'append' changes it
+  11 |     append(q, 1)
+     |            ^
+  hint: if the change is meant for the caller write it a reference: q &list[i64] in the signature and &value at the call site. And if it is a working variable take a local copy: m = copy(q).
+
+[semantic error E0565] line 15:6 - the parameter 'p' is read-only and writing into its field 'x' changes it
+  15 |     p.x = 9
+     |      ^
+  hint: if the change is meant for the caller write it a reference: p &point in the signature and &value at the call site. And if it is a working variable take a local copy: m = p.
+
+[semantic error E0568] line 28:17 - the parameter 'p' of 'takes_reference' is written '&point': the argument is written '&'
+  28 | takes_reference(pt)
+     |                 ^
+  hint: write &pt: '&' at the call site says that the function changes this value. And if you did not mean a change, pass a copy: m = value, then takes_reference(..., &m).
+
+[semantic error E0569] line 29:13 - the parameter 'p' of 'reads' is read-only, so the argument is not written '&'
+  29 | print(reads(&pt))
+     |             ^
+  hint: remove the '&', or write the parameter a reference: p &point in the signature.
+
+[semantic error E0572] line 30:12 - '&' is only written for an argument to a parameter declared '&T'
+  30 | borrowed = &pt
+     |            ^
+  hint: '&' lends a variable to a function that changes it: func move(p &point) and move(&pt). It is neither a type nor a value, so it is not written in an expression, a variable or a return.
+
+could not finish: 6 errors found.
+--- exit: 2 ---

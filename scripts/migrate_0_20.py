@@ -3,7 +3,7 @@
 """
 محوّل برامج ميم من صيغة 0.19 إلى صيغة 0.20 (بنود docs/design-syntax-2.md بقرارات المالك 2026-12-13).
 
-    python scripts/migrate_0_20.py <ملف أو مجلد> ...  [--only=2,6,8] [--check] [--comments-en]
+    python scripts/migrate_0_20.py <ملف أو مجلد> ...  [--only=2,6,8,5] [--check] [--comments-en]
 
 يعمل على ملفات ‎.me‎ وعلى كتل ```ميم داخل ملفات ‎.md‎ (ولا يمسّ النثر حولها).
 كل بند مرحلةٌ مستقلة (pass) تُطبَّق على نص الملف سطراً سطراً أو بالرموز:
@@ -274,10 +274,56 @@ def pass_8_one_way(text):
     return "\n".join(fix_line(line) for line in text.split("\n"))
 
 
+# ------------------------------------------------------------------- البند 5
+
+# دوال «مجموعات» التي صار معاملها الأول مرجعاً في 0.20.0 (قرار المالك 7)
+COLLECTIONS_REF = ("push_back", "push", "pop_front", "pop", "set_add", "set_remove",
+                   "free_stack", "free_queue", "free_set")
+RE_COLLECTIONS = re.compile(r"\bcollections\.(" + "|".join(COLLECTIONS_REF) + r")\(")
+
+
+def pass_5_references(text):
+    """
+    البند 5: نداءات المكتبة التي صار معاملها مرجعاً تأخذ «&» عند النداء:
+    collections.push(s, 1) → collections.push(&s, 1)، ومن كان وسيطه مؤشراً يصير &deref(p).
+
+    وما سوى ذلك (معاملات برنامجك أنت) لا يُخمَّن: المجمّع يقول موضعه بالضبط في E0565
+    ويكتب البديلين (المرجع أو النسخة المحلية)، فيُصحَّح واحداً واحداً.
+    """
+    def fix_line(line):
+        code, comment = code_and_comment(line)
+        out, i = "", 0
+        while True:
+            m = RE_COLLECTIONS.search(code, i)
+            if not m:
+                out += code[i:]
+                break
+            if in_string(code, m.start()):
+                out += code[i:m.end()]
+                i = m.end()
+                continue
+            args, after = split_args(code, m.end() - 1)
+            if args is None or not args or args[0].startswith("&"):
+                out += code[i:m.end()]
+                i = m.end()
+                continue
+            first = args[0]
+            if first.startswith("deref(") or first.startswith("*"):
+                first = "&" + first
+            else:
+                first = "&" + first
+            out += code[i:m.start()] + f"collections.{m.group(1)}(" + ", ".join([first] + args[1:]) + ")"
+            i = after
+        return out + comment
+
+    return "\n".join(fix_line(line) for line in text.split("\n"))
+
+
 PASSES = {
     "2": ("الحلقة الواحدة loop", pass_2_loop),
     "6": ("نزع المؤشر الضمني للحقول", pass_6_deref_field),
     "8": ("طريقة واحدة لكل شيء", pass_8_one_way),
+    "5": ("المعاملات للقراءة والتعديل بـ&", pass_5_references),
 }
 
 

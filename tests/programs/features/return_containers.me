@@ -47,7 +47,7 @@ func tnazly(n i64) list:
     return q
 
 // نفس الدالة بنوعين مختلفين من العناصر
-func repeated(q list) list:
+func repeated(q &list) list:
     append(q, q[0])
     return q
 
@@ -69,8 +69,10 @@ print(triple())
 print(triple()[1] + len(triple()))
 print(grid(3))
 print(tnazly(4))
-print(repeated([1, 2]))
-print(repeated(["s", "f"]))
+numbers_pair = [1, 2]
+texts_pair = ["s", "f"]
+print(repeated(&numbers_pair))
+print(repeated(&texts_pair))
 points = [parent(), shift(parent(), 1, 2)]
 print(points[1].y)
 print(len(numbers(1000)))

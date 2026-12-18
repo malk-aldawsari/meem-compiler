@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0573] line 2:1 - the parameter 'out' of the extern function 'gettime' is not written '&'
+   2 | extern "c" func gettime(out &i64) i64 as "time"
+     | ^~~
+  hint: a C function takes a pointer: out pointer[i64].
+--- exit: 2 ---

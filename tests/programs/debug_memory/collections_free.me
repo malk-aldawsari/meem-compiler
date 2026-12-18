@@ -6,17 +6,17 @@ loop x in range(0, 500):
     append(q, x)
 k = collections.stack_of(q)
 print(collections.stack_len(k))
-collections.free_stack(k)
+collections.free_stack(&k)
 
 c = collections.set_of([1, 2, 3, 2, 1])
 print(collections.set_len(c))
-collections.free_set(c)
+collections.free_set(&c)
 
 m = new(collections.queue_of([9]))
-collections.push_back(m, 10)
-value = collections.pop_front(m)
+collections.push_back(&deref(m), 10)
+value = collections.pop_front(&deref(m))
 if value == nil:
     value = -1
 print(value)
-collections.free_queue(deref(m))
+collections.free_queue(&deref(m))
 free(m)

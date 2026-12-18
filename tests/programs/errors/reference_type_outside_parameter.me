@@ -1,0 +1,6 @@
+// البند 5: «&النوع» في معامل دالة وحده، لا في حقل هيكل
+struct holder:
+    value &i64
+
+h = holder(1)
+print(h.value)

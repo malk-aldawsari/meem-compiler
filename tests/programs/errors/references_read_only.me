@@ -1,0 +1,30 @@
+// البند 5 (0.20.0): المعامل للقراءة، والتعديل بـ& في التوقيع وعند النداء
+struct point:
+    x i64
+    y i64
+
+func counts_down(n i64) i64:
+    n -= 1
+    return n
+
+func fills(q list[i64]) i64:
+    append(q, 1)
+    return len(q)
+
+func moves(p point) void:
+    p.x = 9
+
+func takes_reference(p &point) void:
+    p.x = 1
+
+func reads(p point) i64:
+    return p.x
+
+numbers = [1]
+pt = point(1, 2)
+print(counts_down(3))
+print(fills(numbers))
+moves(pt)
+takes_reference(pt)
+print(reads(&pt))
+borrowed = &pt
