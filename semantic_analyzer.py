@@ -155,6 +155,14 @@ def node_at(line, column):
     return ASTNode(line, column)
 
 
+# 0.20.0 (البند 8، قرار المالك): مدمجات حُذفت لأن لها بديلاً واحداً، وبديلُ كلٍّ في رسالتها
+REMOVED_BUILTINS = {
+    "has": "the key in a map is asked with contains(map, key), as in a list and a text.",
+    "substr": "a part of a text is sub(text, start, end) (a view, no allocation); an owned copy of it is "
+              "copy(sub(text, start, end)) (and copy(sub(...), allocator) from an allocator).",
+}
+
+
 class SemanticAnalyzer:
     def __init__(self, source_code: str = ""):
         self.source_code = source_code
@@ -2677,7 +2685,7 @@ class SemanticAnalyzer:
 
     def visit_WhileNode(self, node):
         self.forget_assigned_in(node.body)
-        self.check_condition(node.condition, "the condition of 'while'")
+        self.check_condition(node.condition, "the condition of 'loop'")
         old_in_loop = self.in_loop
         self.in_loop = True
         self.loop_depth += 1
@@ -2754,7 +2762,7 @@ class SemanticAnalyzer:
         if not self.current_scope.contains_locally(name):
             return
         existing = self.current_scope.lookup(name)
-        column = node.column + len("for") + 1
+        column = node.column + len("loop") + 1
         if existing.is_const:
             self.report(
                 f"the constant '{name}' cannot be used as the loop variable", node,
@@ -2772,7 +2780,7 @@ class SemanticAnalyzer:
         if self.loop_depth == 0:
             self.raise_error(
                 "'stop' cannot be used outside a loop", node,
-                hint="it is only used inside a 'while' or a 'for' loop.", length=len("stop"),
+                hint="it is only used inside a 'loop'.", length=len("stop"),
             )
         return None
 
@@ -2780,7 +2788,7 @@ class SemanticAnalyzer:
         if self.loop_depth == 0:
             self.raise_error(
                 "'skip' cannot be used outside a loop", node,
-                hint="it is only used inside a 'while' or a 'for' loop.", length=len("skip"),
+                hint="it is only used inside a 'loop'.", length=len("skip"),
             )
         return None
 
@@ -4807,7 +4815,9 @@ class SemanticAnalyzer:
             if len(rest) == 1 and isinstance(rest[0], StringNode):
                 return
             if rest:
-                joined = FuncCallNode("concat", rest, line=rest[0].line, column=rest[0].column)
+                # 0.20.0 (البند 8): concat صيغة المخصص، فدمج المجمّع نفسه يسمّي المخصص الافتراضي صراحةً
+                pieces = list(rest) + [DefaultAllocatorNode(line=rest[0].line, column=rest[0].column)]
+                joined = FuncCallNode("concat", pieces, line=rest[0].line, column=rest[0].column)
                 node.args = node.args[:1] + [joined]
                 node.arg_names = node.arg_names[:1] + [None]
             return
@@ -4886,6 +4896,11 @@ class SemanticAnalyzer:
                 hint="brackets () are only used to call functions.", length=len(name),
             )
         self.raise_if_shadowing_definition_comes_later(name, node)
+        if name in REMOVED_BUILTINS:                       # 0.20.0 (البند 8): تشخيص مهاجر لمدمجة محذوفة
+            self.raise_error(
+                f"the builtin '{name}' was removed in 0.20.0: one way for each thing", node,
+                hint=REMOVED_BUILTINS[name], length=len(name),
+            )
         hint = self.other_module_hint(name, callable_wanted=True) or did_you_mean(
             name, self.callable_names(),
             extra="define the function with 'func' before calling it (its definition must appear in the file before the first call).",
@@ -4984,6 +4999,15 @@ class SemanticAnalyzer:
                 )
 
         count = len(node.args)
+        if getattr(builtin, "requires_allocator", False) and not (arg_types and arg_types[-1] == "allocator"):
+            # 0.20.0 (البند 8): concat و list_of صيغتا المخصص، و'+' و'[...]' صيغتا الافتراضي
+            self.raise_error(
+                f"'{name}' needs an allocator since 0.20.0: it is the allocator form of a form the language "
+                f"already has", node,
+                hint=("concat(a, b, m) builds a str from an allocator, and a + b from the default; "
+                      "list_of(q, m) builds a list from an allocator, and [ ... ] from the default."),
+                length=len(name),
+            )
         if builtin.takes_allocator and arg_types and arg_types[-1] == "allocator":
             # مدمجة تبني نصاً: المخصص الأخير اختياري (القرار 1)، ويُعرف بنوعه
             node.sem_allocator_last = True
@@ -5022,7 +5046,7 @@ class SemanticAnalyzer:
             builtin.check(self, node, arg_types)
         if builtin.loop_only and not in_loop_header:
             self.raise_error(
-                f"'{name}' is only used in the head of a 'for' loop", node,
+                f"'{name}' is only used in the head of a 'loop'", node,
                 hint=f"the form is: {builtin.usage}", length=len(name),
             )
         result = builtin.result_type(arg_types) if UNKNOWN not in arg_types else builtin.returns

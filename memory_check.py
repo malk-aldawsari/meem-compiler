@@ -24,10 +24,10 @@ from .builtin_funcs import BUILTINS
 from . import memory_policy, message_ids
 
 # مدمجات تبني نصاً أو حاوية جديدة من الافتراضي (نص لغير النص؛ نسخ للقائمة والقاموس والنص)
-FRESH_BUILDERS = frozenset({"str", "substr", "replace", "upper", "lower", "join", "concat", "split", "keys",
+FRESH_BUILDERS = frozenset({"str", "replace", "upper", "lower", "join", "concat", "split", "keys",
                             "values", "copy"})
 # مدمجات تقرأ وسيطها أو تنسخه، فلا يهرب إليها (الحاوية الأولى في اضف وادرج واحذف تُعدَّل في مكانها ولا تهرب)
-READERS = frozenset({"print", "len", "contains", "find", "starts_with", "ends_with", "parse", "has", "substr", "replace",
+READERS = frozenset({"print", "len", "contains", "find", "starts_with", "ends_with", "parse", "replace",
                      "upper", "lower", "split", "join", "concat", "copy", "keys", "values", "list_of", "sort",
                      "reverse", "error_name", "message", "cause", "errno"})
 CONTAINER_FIRST = frozenset({"append", "insert", "remove", "sort_by"})

@@ -18,7 +18,7 @@
   * pure      : بلا أثر جانبي، فاستخدامها كجملة مستقلة يستحق تحذيراً.
   * keyword   : اسم محجوز لا يصلح اسماً لمتغير ويجب أن يتبعه '(' (الأوامر القديمة).
                 غير المحجوزة يمكن أن تحجبها دالة أو هيكل يعرّفه المستخدم بالاسم نفسه.
-  * loop_only : لا تُستخدم إلا في رأس حلقة 'for' (مثل مدى).
+  * loop_only : لا تُستخدم إلا في رأس حلقة 'loop' (مثل مدى).
   * joins_args: تأخذ نصاً يُبنى عادةً بالدمج، فتقبل أي عدد من الوسائط مفصولة بفاصلة
                 وتدمجها بالترتيب بلا فاصل:  اطبع("يا", " هلا")  ≡  اطبع("يا" + " هلا").
                 يكفي ضبط هذا العلم و max_args = None؛ الفحص الدلالي المشترك (ومنه ذكر رقم
@@ -58,6 +58,7 @@ class Builtin:
     type_args = ()        # مواضع وسائط هي أنواع مكتوبة لا قيم (احجز(عدد, 10)): يحلّها المحلل نوعاً
     # تبني نصاً جديداً: وسيط مخصص أخير اختياري (يُعرف بنوعه) تُحجز منه، وإلا الافتراضي (0.7.0)
     takes_allocator = False
+    requires_allocator = False   # 0.20.0 (البند 8): المخصص لازم، فالصيغة الافتراضية لها رمز في اللغة
     joins_args = False
     special = None        # "new" / "deref" / "free": مدمجات المؤشرات التي يعاملها المحلل معاملة خاصة
     # تزيل قيمة من موضعها (حذف من قاموس، تحرير): ترتيب التقييم يُحمى منها (الإلحاق في المكان، codegen)
@@ -472,7 +473,7 @@ def _check_dict_and_key(an, node, arg_types):
     if not (isinstance(dict_type, tuple) and dict_type[0] == "dict"):
         hint = None
         if isinstance(dict_type, tuple) and dict_type[0] in ("list", "array"):
-            hint = f"'{name}' does not work with lists and arrays yet; walk the items with a 'for' loop."
+            hint = f"'{name}' does not work with lists and arrays yet; walk the items with a 'loop'."
         an.raise_error(
             f"'{name}' only works with maps but the type '{type_to_arabic(dict_type)}' was found",
             node.args[0], hint=hint,
@@ -496,23 +497,12 @@ def _eval_dict_and_key(cg, node):
     return rt, hdr, cg.dict_key(key, key_type, key_t, node.args[1]), key_t
 
 
-@register
-class DictHas(Builtin):
-    names = ("has",)
-    usage = "has(map, key)"
-    summary = "is the key in the map?"
-    min_args = 2
-    max_args = 2
-    returns = "bool"
-    pure = True
-
-    def check(self, an, node, arg_types):
-        _check_dict_and_key(an, node, arg_types)
-
-    def emit(self, cg, node):
-        rt, hdr, key, _ = _eval_dict_and_key(cg, node)
-        idx = cg.builder.call(rt["find"], [hdr, key])
-        return cg.builder.icmp_signed(">=", idx, I64(0), name="has_key"), "bool"
+# 0.20.0 (البند 8، طريقة واحدة لكل شيء): المدمجة 'has' حُذفت و'contains' تشمل القاموس، وهذه شيفرتها
+def emit_dict_has(cg, node):
+    """أفي القاموس هذا المفتاح؟ (يستعملها contains للقاموس؛ كانت المدمجة has قبل 0.20.0)"""
+    rt, hdr, key, _ = _eval_dict_and_key(cg, node)
+    idx = cg.builder.call(rt["find"], [hdr, key])
+    return cg.builder.icmp_signed(">=", idx, I64(0), name="has_key"), "bool"
 
 
 def _dict_value_type(cg, node):
@@ -596,6 +586,7 @@ class ListFrom(Builtin):
     returns = UNKNOWN
     pure = True
     takes_allocator = True
+    requires_allocator = True
 
     def check(self, an, node, arg_types):
         if not (isinstance(arg_types[0], tuple) and arg_types[0][0] == "list"):
@@ -795,32 +786,8 @@ def _emit_not_empty(cg, text, node, message):
     cg.emit_runtime_error_if(is_empty, node, message)
 
 
-@register
-class Slice(Builtin):
-    names = ("substr",)
-    usage = "substr(text, start, end[, allocator])   or   substr(text, start)"
-    summary = "a part of the text from start up to but not including end (counted in characters)"
-    min_args = 2
-    max_args = 3
-    returns = "str"
-    pure = True
-    takes_allocator = True
-
-    def check(self, an, node, arg_types):
-        _require(an, node, 1, arg_types[0], "str", "a str")
-        for position, t in enumerate(arg_types[1:], 2):
-            _require(an, node, position, t, "int", "an integer")
-
-    def emit(self, cg, node):
-        text, size = _eval_strings(cg, node, 1)[0]
-        start, _ = cg.eval_expr(node.args[1])
-        if len(cg.value_args(node)) == 3:
-            end, _ = cg.eval_expr(node.args[2])
-        else:
-            end = I64(2**63 - 1)        # حتى نهاية النص
-        return cg.with_string_allocator(node, lambda: cg.fresh_str(
-            cg.alloc_call(cg.builder, cg.runtime("str_slice"), [text, size, start, end]))), "str"
-
+# 0.20.0 (البند 8): المدمجة 'substr' حُذفت. النسخة المملوكة من جزء النص: copy(sub(text, start, end)[, m])
+# (و'sub' منظرٌ بلا حجز، و'copy' هي التي تحجز، فلا طريقتان للشيء الواحد)
 
 @register
 class Split(Builtin):
@@ -935,13 +902,14 @@ class Lower(_CaseConversion):
 @register
 class JoinPieces(Builtin):
     names = ("concat",)
-    usage = "concat(part, part, ...[, allocator])"
-    summary = "builds a new string from single values (strings, integers, fractions, booleans and characters) as '+' joins them, from the allocator if passed and otherwise from the default (0.7.0)"
+    usage = "concat(part, part, ..., allocator)"
+    summary = "builds a new string from single values (strings, integers, fractions, booleans and characters) as '+' joins them, from the allocator (since 0.20.0 the allocator is required: '+' is the default-allocator form)"
     min_args = 1
     max_args = None
     returns = "str"
     joins_args = True
     takes_allocator = True
+    requires_allocator = True
 
     def check(self, an, node, arg_types):
         for position, (arg, t) in enumerate(zip(node.args, arg_types), 1):
@@ -988,13 +956,13 @@ class TextPart(Builtin):
 
 
 # ===================================================================
-#  مدى: تُعالَج في حلقة 'for' مباشرة (المحلل الدلالي ومولّد الكود)
+#  مدى: تُعالَج في حلقة 'loop' مباشرة (المحلل الدلالي ومولّد الكود)
 # ===================================================================
 
 @register
 class Range(Builtin):
     names = ("range",)
-    usage = "for i in range(end):   or   range(start, end)   or   range(start, end, step)"
+    usage = "loop i in range(end):   or   range(start, end)   or   range(start, end, step)"
     summary = "consecutive numbers for a for loop, from start up to but not including end"
     min_args = 1
     max_args = 3
@@ -1016,6 +984,6 @@ class Range(Builtin):
 
     def emit(self, cg, node):
         raise cg.error(
-            "'range' is only used in the head of a 'for' loop", node,
+            "'range' is only used in the head of a 'loop'", node,
             hint=f"the form is: {self.usage}", length=len(node.name),
         )

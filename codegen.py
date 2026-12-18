@@ -741,10 +741,10 @@ class CodeGenerator:
     # اسم، وسيطاً مباشراً لمستهلك لا يحتفظ بقيمته (يقرؤها أو ينسخها)، يُعاد إلى الافتراضي حين ينتهي المستهلك.
     # المستهلكون: هذه المدمجات (لا نص: نص(نص) يرجع وسيطه؛ ولا جزء ولا قص_الفراغات: عرض؛ ولا نسخ: تشارك النصوص؛ ولا اضف
     # ولا ادرج: تخزّن)، والمقارنات، وأجزاء سلسلة '+'، ومفتاح القاموس، وما يُكرَّر عليه بـ لكل.
-    TEMP_CONSUMERS = frozenset({"print", "len", "contains", "find", "starts_with", "ends_with", "parse", "has", "remove", "substr",
+    TEMP_CONSUMERS = frozenset({"print", "len", "contains", "find", "starts_with", "ends_with", "parse", "remove",
                                 "replace", "upper", "lower", "split", "join", "concat"})
     # مدمجات تبني نصاً جديداً من الافتراضي (نص: لغير النص)، وحاويات جديدة: تقسيم أجزاؤها نسخ (تُعاد معها)، والبقية سطحية
-    TEMP_STR_BUILDERS = frozenset({"str", "substr", "replace", "upper", "lower", "join", "concat"})
+    TEMP_STR_BUILDERS = frozenset({"str", "replace", "upper", "lower", "join", "concat"})
     TEMP_LIST_BUILDERS = {"split": "deep_str", "values": "shallow", "copy": "shallow"}
 
     def temp_kind(self, node):
@@ -4678,7 +4678,7 @@ class CodeGenerator:
             self.builder.branch(loop_cond_bb)
 
             self.builder.position_at_end(loop_cond_bb)
-            cond_val = self.eval_condition(node.condition, "the condition of 'while'")
+            cond_val = self.eval_condition(node.condition, "the condition of 'loop'")
             self.builder.cbranch(cond_val, loop_body_bb, loop_after_bb)
 
             self.builder.position_at_end(loop_body_bb)

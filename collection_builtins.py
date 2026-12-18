@@ -18,7 +18,7 @@
 
 from llvmlite import ir
 
-from .builtin_funcs import Builtin, register, BUILTINS
+from .builtin_funcs import Builtin, register, BUILTINS, emit_dict_has
 from .lang_types import UNKNOWN, type_to_arabic, is_assignable
 from .values import get_llvm_type, STR_TYPE
 from .runtime_lib import FnBuilder, compile_fast, emit_new_list, emit_list_push, make_str, fresh_str, _out_of_memory
@@ -309,7 +309,7 @@ def _emit_list_find(cg, node):
 class Contains(Builtin):
     names = ("contains",)
     usage = "contains(text, part)   or   contains(list, value)   or   contains(map, key)"
-    summary = "does the part appear in the text, or the value in the list, or the key in the map (as has)?"
+    summary = "does the part appear in the text, or the value in the list, or the key in the map?"
     min_args = max_args = 2
     returns = "bool"
     pure = True
@@ -328,7 +328,7 @@ class Contains(Builtin):
         if _is_list(container_t):
             return cg.builder.icmp_signed(">=", _emit_list_find(cg, node), I64(0)), "bool"
         if _is_dict(container_t):
-            return BUILTINS["has"].emit(cg, node)
+            return emit_dict_has(cg, node)
         _, hay, hay_len = _text(cg, node.args[0])
         _, needle, needle_len = _text(cg, node.args[1])
         offset = _text_offset(cg, hay, hay_len, needle, needle_len)
