@@ -4031,6 +4031,12 @@ class SemanticAnalyzer:
         return t
 
     def _struct_field(self, node, obj_type):
+        # 0.20.0 (البند 6، قرار المالك): النزع الضمني للحقول وحده، والصيغة القديمة deref(p).f حُذفت
+        if self.is_deref_call(node.obj_expr) and isinstance(obj_type, tuple) and obj_type[0] == "struct":
+            self.raise_error(
+                "'deref(pointer).field' was removed in 0.20.0: write 'pointer.field'", node,
+                hint="a pointer to a struct gives its field directly: p.field, and it is written p.field = value.",
+            )
         # الفك التلقائي: مؤشر إلى هيكل يُفك مرة واحدة عند الوصول إلى حقل (القرار يُعلَّق للمولّد)
         node.sem_deref = is_pointer(obj_type) and isinstance(obj_type[1], tuple) and obj_type[1][0] == "struct"
         if node.sem_deref:
