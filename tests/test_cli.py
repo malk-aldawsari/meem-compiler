@@ -543,7 +543,8 @@ class CliTests(unittest.TestCase):
     def test_debug_mem_is_silent_without_cells(self):
         plain = self.write("project/no_slots.me", 'print("done")\n')
         self.assertEqual(self.meem(plain, "--debug-mem"), (0, "done\n", ""))
-        unused = self.write("project/slot_not_made.me", 'if false:\n    m = new(1)\nprint(1)\n')
+        # 0.20.0 (البند 3): القيمة تُهمَل صراحةً، فالخانة لا تُنشأ أصلاً (الفرع لا يُنفَّذ)
+        unused = self.write("project/slot_not_made.me", 'if false:\n    _ = new(1)\nprint(1)\n')
         self.assertEqual(self.meem(unused, "--debug-mem"), (0, "1\n", ""))
         used = self.write("project/slot.me", 'm = new(1)\nfree(m)\n')
         self.assertIn("[memory]", self.meem(used, "--debug-mem")[2])

@@ -81,7 +81,9 @@ class StressTests(unittest.TestCase):
     # ------------------------------------------------------------ مصدر ضخم
     def test_a_source_of_tens_of_thousands_of_lines(self):
         lines = 40000 * SCALE
-        body = "".join(f"x{i} = {i}\n" for i in range(lines)) + f"print(x0 + x{lines - 1})\n"
+        # 0.20.0 (البند 3): المُسنَد يُقرأ، فما لا يُقرأ من الأسطر صار «_ = قيمة» والعدد كما هو
+        body = "".join(f"x{i} = {i}\n" if i in (0, lines - 1) else f"_ = {i}\n"
+                       for i in range(lines)) + f"print(x0 + x{lines - 1})\n"
         code, out, err, _ = self.run_source(body)
         self.assertEqual((code, out), (0, f"{lines - 1}\n"), err)
 

@@ -94,6 +94,11 @@
      |         ^
   hint: how many items are in the brackets must equal the size written in the type.
 
+[semantic error E0577] line 25:1 - the variable 'unknown' is assigned and never read
+  25 | unknown = []
+     | ^~~~~~~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0398] line 25:11 - an empty list with no item type
   25 | unknown = []
      |           ^
@@ -104,5 +109,10 @@
      |       ^
   hint: give the type at the definition, like: name list[str] = [] (or run --fix and it writes them for you)
 
-could not finish: 23 errors found.
+[semantic error E0577] line 29:1 - the variable 'points' is assigned and never read
+  29 | points list[point] = []
+     | ^~~~~~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+could not finish: 25 errors found.
 --- exit: 2 ---

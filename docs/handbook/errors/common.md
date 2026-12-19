@@ -114,6 +114,7 @@ if true:
 
 ```ميم
 counter = 1
+print(counter)
 print(count_)
 ```
 
@@ -122,8 +123,8 @@ print(count_)
 --- stdout ---
 --- stderr ---
 
-[semantic error E0138] line 2:7 - the variable 'count_' is not defined in this scope
-   2 | print(count_)
+[semantic error E0138] line 3:7 - the variable 'count_' is not defined in this scope
+   3 | print(count_)
      |       ^~~~~~
   hint: did you mean 'counter'?
 ```
@@ -148,6 +149,7 @@ print(counter)
 ```ميم
 x = 1
 x = "one"
+print(x)
 ```
 
 ```خطأ

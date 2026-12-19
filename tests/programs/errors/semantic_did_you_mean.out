@@ -39,10 +39,20 @@
   14 | append(total_grades, 1)
      | ^
 
+[semantic error E0577] line 15:1 - the variable 'q' is assigned and never read
+  15 | q list[i64] = []
+     | ^
+  hint: did you mean 'q1'?
+
 [semantic error E0156] line 16:3 - the type 'LIST' does not take item types in brackets
   16 | r LIST[i64] = []
      |   ^~~~
   hint: did you mean 'list'?
+
+[semantic error E0577] line 17:1 - the variable 'x' is assigned and never read
+  17 | x i64 = total_grades
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
 
 [semantic error E0158] line 18:19 - the type 'i64' has no fields
   18 | print(max_of(1, 2).field)
@@ -98,5 +108,5 @@
      |           ^
   hint: iteration is available for arrays and lists (their items), maps (their keys), strings (their characters) and an enum (its members), and over range(start, end).
 
-could not finish: 20 errors found.
+could not finish: 22 errors found.
 --- exit: 2 ---

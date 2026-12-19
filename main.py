@@ -411,7 +411,8 @@ def self_test():
         ("compiling a program and running it", 'print("meem " + str(6 * 7))\n', [], prints("meem 42\n")),
         ("importing the math module", 'import math\nprint(math.max(2.0, 5.0))\n', [], prints("5.0\n")),
         ("calling a C function from libm", 'extern "m" func cos_(x f64) f64 as "cos"\nprint(cos_(0.0))\n', [], prints("1.0\n")),
-        ("the check with JSON output", 'x = 1\nprint(undefined_name)\n', ["--check", "--json"], check_json),
+        # 0.20.0 (البند 3): السطر الأول يطبع، فلا مُسنَد بلا قراءة يضيف تشخيصاً ثانياً
+        ("the check with JSON output", 'print(1)\nprint(undefined_name)\n', ["--check", "--json"], check_json),
     ]
     started = time.perf_counter()
     try:

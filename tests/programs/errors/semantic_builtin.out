@@ -1,5 +1,15 @@
 --- stderr ---
 
+[semantic error E0577] line 4:1 - the variable 'name' is assigned and never read
+   4 | name = "Alice"
+     | ^~~~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0577] line 5:1 - the variable 'z' is assigned and never read
+   5 | z = 1
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0061] line 6:5 - 'range' is only used in the head of a 'loop'
    6 | x = range(1, 5)
      |     ^~~~~
@@ -26,6 +36,11 @@
 [semantic error E0236] line 15:14 - the map's key should be of type 'str', not 'i64'
   15 | remove(ages, 5)
      |              ^
+
+[semantic error E0577] line 16:1 - the variable 'name2' is assigned and never read
+  16 | name2 = read_line(5)
+     | ^~~~~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
 
 [semantic error E0091] line 18:7 - 'len' needs 1 argument, got none
   18 | print(len())
@@ -75,5 +90,5 @@
      | ^
   hint: use print(...) to show the value, or assign it to a variable.
 
-could not finish: 16 errors found.
+could not finish: 19 errors found.
 --- exit: 2 ---

@@ -40,10 +40,15 @@
      |          ^
   hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
 
+[semantic error E0577] line 13:1 - the variable 'k' is assigned and never read
+  13 | k = "a"
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0224] line 17:18 - cannot convert pointer[i64] into a str
   17 | tt = "m: " + str(water)
      |                  ^
   hint: convert what it points at: str(deref(pointer)); and the pointer itself is printed with print(...) directly.
 
-could not finish: 9 errors found.
+could not finish: 10 errors found.
 --- exit: 2 ---

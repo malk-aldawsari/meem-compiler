@@ -31,9 +31,15 @@ if e != nil:
     ghayb = ""
 ```
 
-```الناتج
-23 characters
-could not read: NotFound: missing.txt (system number 2: no file or directory by this name)
+```خطأ
+رمز الخروج: 2
+--- stdout ---
+--- stderr ---
+
+[semantic error E0577] example.me:9:1 - the variable 'ghayb' is assigned and never read
+   9 | ghayb, e = fs.read_file("missing.txt")
+     | ^~~~~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
 ```
 
 ## `write_file`
@@ -186,9 +192,15 @@ if e != nil:
     x = [""]
 ```
 
-```الناتج
-[a.png, b.png]
-not a directory: NotADirectory: images/a.png (system number 20: not a directory)
+```خطأ
+رمز الخروج: 2
+--- stdout ---
+--- stderr ---
+
+[semantic error E0577] example.me:15:1 - the variable 'x' is assigned and never read
+  15 | x, e = fs.list_dir("images/a.png")
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
 ```
 
 ## `create_dir`

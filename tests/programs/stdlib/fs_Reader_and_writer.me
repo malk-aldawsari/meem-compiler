@@ -52,3 +52,4 @@ fallback, e = fs.open_read("no_such_file.txt")
 if e != nil:
     print(e)
     fallback = fs.stdin()
+_ = fallback

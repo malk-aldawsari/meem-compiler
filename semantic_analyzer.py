@@ -214,6 +214,14 @@ class SemanticAnalyzer:
         # خاتمه: لكل كتلة جارية في الدالة الحالية (أو المستوى الأعلى) قائمة (أسماء ما ذُكر فيها، عقدتها)
         self.defer_frames = []
         self.unassigned_reported = set()
+        # 0.20.0 (البند 3): المتغير المُسنَد الذي لا يُقرأ خطأ. إطار لكل دالة قيد التحليل (وإطار
+        # للمستوى الأعلى): أسماؤه المعرَّفة بإسناد، وما قُرئ منها. والقراءة تُعلَّم في أقرب إطار
+        # يعرّف الاسم، وفي reads_any معاً (فاسم المستوى الأعلى يُفحص بها آخر البرنامج).
+        self.decl_frames = []
+        self.reads_any = set()
+        self.top_unread = []            # (مفتاح الوحدة، الاسم، العقدة) للمستوى الأعلى
+        self.unread_reported = set()
+        self.no_read_mark = 0           # س += .. ليست قراءة لـس
         # مواضع الصيغ القديمة مع النوع الذي استُنتج لها؛ يقرؤها fixer.py (الخيار --fix)
         self.fixes = []
         self.struct_defs = []           # (الاسم، تعريفه) لكل هيكل، للفحص الختامي
@@ -479,7 +487,9 @@ class SemanticAnalyzer:
         }
         if program is None:
             nodes[:] = hoist_c_structs(nodes)
+            self.decl_frames.append({"vars": {}, "reads": set()})    # 0.20.0 (البند 3)
             self.analyze_block(nodes)
+            self.close_decl_frame(top_level=True)
             self.error_pendings_check(None, "program")   # 0.19.0: خطأ لم يُفحص في المستوى الأعلى
         else:
             for module in program.modules:
@@ -495,7 +505,9 @@ class SemanticAnalyzer:
             for module in program.modules:
                 self.enter_module(module.key)
                 self.current_scope = self.main_scope
+                self.decl_frames.append({"vars": {}, "reads": set()})    # 0.20.0 (البند 3)
                 self.analyze_block(module.nodes)
+                self.close_decl_frame(top_level=True)
                 self.error_pendings_check(None, "module")   # 0.19.0: خطأ لم يُفحص في المستوى الأعلى
         if not self.errors:
             # تحليلة الهروب الواحدة: ملخص لكل دالة، وتحذيرا الذاكرة E0471 وE0472 (0.13.0، memory_check.py)، قبل فحص
@@ -503,6 +515,8 @@ class SemanticAnalyzer:
             from .memory_check import MemoryCheck
             MemoryCheck(self).run(program, nodes if program is None else None)
         self.finalize()
+        # 0.20.0 (البند 3): بعد كل الوحدات ودوالها، والدوال غير المستدعاة تُحلَّل في finalize
+        self.check_top_unread()
         self.check_error_sets()
         if program is not None:
             program.freed_containers = self.freed_containers
@@ -741,6 +755,61 @@ class SemanticAnalyzer:
             self.narrowing[-1].update(common)
         # كل الفروع تخرج: ما بعدها لا يُنفَّذ، فلا معنى للتحذير فيه؛ تبقى حالة آخر فرع
 
+    # ------------------------------------ 0.20.0 (البند 3): المُسنَد الذي لا يُقرأ
+
+    def declare_read_check(self, name, node):
+        """اسم عرّفه إسناد: يُسجَّل في الإطار الجاري ليُفحص أنه قُرئ قبل أن يُغلق."""
+        if not self.decl_frames or not name or name == "_" or name.startswith("·"):
+            return
+        self.decl_frames[-1]["vars"].setdefault(name, node)
+
+    def mark_read(self, name):
+        """قراءة اسم: تُعلَّم في أقرب إطار يعرّفه، وفي reads_any لفحص المستوى الأعلى آخر البرنامج."""
+        if self.no_read_mark:
+            return
+        self.reads_any.add(name)
+        for frame in reversed(self.decl_frames):
+            if name in frame["vars"]:
+                frame["reads"].add(name)
+                return
+
+    def unread_error(self, name, node, in_library=False):
+        key = (self.module.key if self.module is not None else None,
+               getattr(node, "line", 0), getattr(node, "column", 0), name)
+        if key in self.unread_reported:         # نسخة ثانية من جسم الدالة نفسها
+            return
+        self.unread_reported.add(key)
+        near = suggest_similar(name, self.reads_any)
+        # ملف المكتبة لا جمل تنفيذية في أعلاه، فلا «_ =» فيه: يُقرأ في إحدى دوالّه أو يُحذف
+        hint = (f"did you mean '{near}'?" if near else
+                "read it in one of this file's functions, or remove the line." if in_library else
+                "read it, or drop the value with '_ = ...', or remove the line.")
+        self.report(f"the variable '{name}' is assigned and never read", node,
+                    hint=hint, length=len(name))
+
+    def close_decl_frame(self, top_level=False):
+        """نهاية دالة (أو وحدة): ما لم يُقرأ خطأ. وأسماء المستوى الأعلى تُؤجَّل لآخر البرنامج."""
+        frame = self.decl_frames.pop()
+        key = self.module.key if self.module is not None else None
+        for name, node in frame["vars"].items():
+            if name in frame["reads"]:
+                continue
+            if top_level:
+                self.top_unread.append((key, name, node))
+            else:
+                self.unread_error(name, node)
+
+    def check_top_unread(self):
+        """المستوى الأعلى: الاسم يُقرأ في وحدة أخرى أو في دالة تُحلَّل بعدُ، فالفحص آخر البرنامج."""
+        for key, name, node in self.top_unread:
+            if name in self.reads_any:
+                continue
+            saved, self.module = self.module, self.contexts[key]["module"] if key in self.contexts else self.module
+            try:
+                self.unread_error(name, node, in_library=self.module is not None and not self.module.is_main)
+            finally:
+                self.module = saved
+
     def analyze_statement(self, node):
         """يفحص جملة واحدة ويلتقط أخطاءها كي يستمر الفحص بعدها."""
         try:
@@ -883,6 +952,7 @@ class SemanticAnalyzer:
         )
 
     def lookup_variable(self, name, node, column=None):
+        self.mark_read(name)            # 0.20.0 (البند 3): قراءة الاسم (والكتابة لا تمرّ من هنا)
         symbol = self.current_scope.lookup(name)
         if not symbol:
             symbol = self.imported_constant(name, node)
@@ -1297,10 +1367,10 @@ class SemanticAnalyzer:
                 node.sem_expanded = []
                 return None
             if len(node.targets) == 1 and node.targets[0][0] == "_":
-                self.raise_error(
-                    "'_ =' is for dropping the error of a call that may fail, and this value cannot fail",
-                    node.value_expr,
-                    hint="call it as a statement of its own, or put the value in a variable.")
+                # 0.20.0 (قرار المالك 6، البند 3): «_ = أي قيمة» إهمال صريح. القيمة تُحسب
+                # (فالنداء يعمل)، وتبقى في متغير مخفي لا يُقرأ، والذاكرة تُفحص كأي متغير.
+                node.sem_expanded = [holder]
+                return None
             self.raise_error(
                 f"destructuring is for a tuple, and the value is of type '{type_to_arabic(value_t)}'", node.value_expr,
                 hint="q, r = f() where f returns a tuple:  func f() (quotient i64, rest i64):")
@@ -2265,6 +2335,9 @@ class SemanticAnalyzer:
             symbol.def_line = node.line
             symbol.def_node = node
             self.current_scope.define(node.var_name, symbol)
+            if var_type != ("opt", "error"):
+                # 0.20.0 (البند 3): يُفحص أنه يُقرأ. والخطأ المعلَّق له فحصه هو (0.19.0)
+                self.declare_read_check(node.var_name, node)
         return None
 
     def warn_shadowed_global(self, node):
@@ -2530,7 +2603,11 @@ class SemanticAnalyzer:
         if isinstance(target, VarNode):
             if self.is_undeclared_global(target.name):
                 raise self.global_write_error(target.name, target)
-            symbol = self.lookup_variable(target.name, target)
+            self.no_read_mark += 1          # 0.20.0 (البند 3): الهدف كتابة لا قراءة
+            try:
+                symbol = self.lookup_variable(target.name, target)
+            finally:
+                self.no_read_mark -= 1
             if symbol.is_const:
                 self.raise_error(
                     f"the value of the constant '{target.name}' cannot be changed", target,
@@ -5637,6 +5714,8 @@ class SemanticAnalyzer:
         body = copy.deepcopy(fnode.body)
         fnode.instances[tuple(param_types)] = body
         self.assigned_stack.append({pname for pname, _ in fnode.params})
+        depth = len(self.decl_frames)
+        self.decl_frames.append({"vars": {}, "reads": set()})    # 0.20.0 (البند 3)
         try:
             # 0.20.0 (البند 5): المعامل للقراءة فقط، إلا ما كُتب «&النوع» فهو مرجع يُعدَّل للمستدعي
             refs = getattr(fnode, "ref_params", frozenset())
@@ -5644,7 +5723,9 @@ class SemanticAnalyzer:
                 self.current_scope.define(pname, Symbol(pname, t, read_only=pname not in refs,
                                                         by_ref=pname in refs))
             self.analyze_block(body)
+            self.close_decl_frame()
         finally:
+            del self.decl_frames[depth:]        # خطأ قطع الجسم قبل إغلاق الإطار
             self.assigned_stack.pop()
 
     # --------------------------------------------------------------- الختام

@@ -15,16 +15,16 @@ danger func worker(arg raw_pointer) raw_pointer:
     sh = deref(convert(arg, pointer[shared]))
     m = sh.counter
     loop f in range(0, 100000):
-        r = lock(sh.lock2)
+        _ = lock(sh.lock2)
         m[0] = m[0] + 1
-        r2 = open(sh.lock2)
+        _ = open(sh.lock2)
     return nil
 
 danger:
     counter = alloc_raw(i64, 1)
     counter[0] = 0
     lock2 = alloc_raw(u8, 64)
-    h = hyy_lock(convert(lock2, raw_pointer), nil)
+    _ = hyy_lock(convert(lock2, raw_pointer), nil)
     sh = new(shared(counter, convert(lock2, raw_pointer)))
     m1 = alloc_raw(u64, 1)
     m2 = alloc_raw(u64, 1)

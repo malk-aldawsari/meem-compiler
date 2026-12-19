@@ -92,6 +92,7 @@ struct box:
     deref list[f64] = [1, 2]
 func fill(z box) box:
     limit = "a local name shadows the global"
+    _ = len(limit)
     fresh = box()
     append(fresh.deref, z.capacity)
     return fresh

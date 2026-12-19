@@ -9,6 +9,11 @@
      |       ^~~~~~~~~~~
   hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
 
+[semantic error E0577] line 3:1 - the variable 'counter' is assigned and never read
+   3 | counter = 5
+     | ^~~~~~~
+  hint: did you mean 'count'?
+
 [semantic error E0138] line 4:7 - the variable 'count' is not defined in this scope
    4 | print(count + 1)
      |       ^~~~~
@@ -43,5 +48,5 @@
      |    ^
   hint: use a comparison like:  x != 0   or   x > 5
 
-could not finish: 9 errors found.
+could not finish: 10 errors found.
 --- exit: 2 ---

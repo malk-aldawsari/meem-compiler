@@ -3,5 +3,6 @@ import pointers_module
 a = node_fresh(1)
 b = node_fresh(2)
 c = new(5)
+_ = deref(c)
 release_node(b)
 print(a.value)

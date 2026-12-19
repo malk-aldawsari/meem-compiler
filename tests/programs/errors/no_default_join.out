@@ -5,10 +5,15 @@
      |                     ^
   hint: join them with an explicit allocator: concat(a, b, alloc); two constants are folded.
 
+[semantic error E0577] line 4:1 - the variable 'n' is assigned and never read
+   4 | n = concat("a", system)
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0258] line 5:3 - '+=' on a str allocates from the default allocator: the unit is in no_default mode (nothing allocates from the default allocator)
    5 | n += "!"
      |   ^~
   hint: build the string with an explicit allocator: x = concat(x, tail, a).
 
-could not finish: 2 errors found.
+could not finish: 3 errors found.
 --- exit: 2 ---

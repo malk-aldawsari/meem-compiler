@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0411] line 96:26 - the value's type 'i64' does not match the list's item type 'f64'
-  96 |     append(fresh.deref, z.capacity)
+[semantic error E0411] line 97:26 - the value's type 'i64' does not match the list's item type 'f64'
+  97 |     append(fresh.deref, z.capacity)
      |                          ^
 --- exit: 2 ---

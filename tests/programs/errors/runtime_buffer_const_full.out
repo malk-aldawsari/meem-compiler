@@ -1,4 +1,7 @@
 --- stderr ---
-[runtime error E0382] line 2:5 - out of memory: could not allocate a block of 100 items
-  a = alloc(i64, 100, m)
---- exit: 3 ---
+
+[semantic error E0577] line 2:1 - the variable 'a' is assigned and never read
+   2 | a = alloc(i64, 100, m)
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+--- exit: 2 ---

@@ -23,10 +23,9 @@ value3, err = parse("2.5", f32)
 if err != nil:
     value3 = 0.0
 print(value, " ", value2, " ", value3)
-m, e = parse("300", byte)
+_, e = parse("300", byte)
 if e != nil:
     print(e)
-    m = 0
 // الالتفاف الصريح: تجزئة FNV-1a بـ 64 بتاً
 func hash(text_ str) u64:
     hh u64 = 14695981039346656037

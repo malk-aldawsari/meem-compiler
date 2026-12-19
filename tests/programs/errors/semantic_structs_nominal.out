@@ -114,6 +114,11 @@
      |     ^~~~~
   hint: write the field's type, like: value i64 (or run --fix and it writes them for you)
 
+[semantic error E0577] line 49:1 - the variable 'q1' is assigned and never read
+  49 | q1 = old(1)
+     | ^~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0202] line 50:10 - the value of the field 'value' is of type 'str' but the field in the struct 'old' is of type 'i64'
   50 | q2 = old("text")
      |          ^
@@ -173,5 +178,5 @@
      |     ^~~~~~~~~~~~~~~
   hint: define the function with 'func' before calling it (its definition must appear in the file before the first call).
 
-could not finish: 35 errors found.
+could not finish: 36 errors found.
 --- exit: 2 ---

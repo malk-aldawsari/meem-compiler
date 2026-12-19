@@ -10,5 +10,8 @@
      |     ^~~~~~~
   hint: write what you want from it after the dot: library.name or library.function(...)
 
-could not finish: 2 errors found.
+[semantic error E0577] library.me:10:1 - the variable 'count_alastdaaaat' is assigned and never read
+  hint: read it in one of this file's functions, or remove the line.
+
+could not finish: 3 errors found.
 --- exit: 2 ---

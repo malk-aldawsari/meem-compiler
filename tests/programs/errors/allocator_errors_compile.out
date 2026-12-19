@@ -1,5 +1,10 @@
 --- stderr ---
 
+[semantic error E0577] line 2:1 - the variable 'a' is assigned and never read
+   2 | a = new("text", x)
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0256] line 3:12 - the second argument to 'new' is an allocator (of type 'allocator'), not 'i64'
    3 | b = new(1, 5)
      |            ^
@@ -15,10 +20,15 @@
      |         ^
   hint: the allocators: system, default, arena(parent), tracker(parent), fixed_buffer(slice).
 
+[semantic error E0577] line 8:1 - the variable 'e' is assigned and never read
+   8 | e = new(q, x)
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0124] line 11:7 - the function 'f' needs 2 arguments, got none
   11 | print(f())
      |       ^
   hint: the definition: func f(n i64, m allocator) i64
 
-could not finish: 4 errors found.
+could not finish: 6 errors found.
 --- exit: 2 ---

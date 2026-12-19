@@ -1,7 +1,14 @@
 --- stderr ---
 
+[semantic error E0577] line 1:1 - the variable 'm' is assigned and never read
+   1 | m = new(1)
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0415] line 2:1 - a 'danger' region is refused by the --no-unsafe option
    2 | danger:
      | ^~~
   hint: this run does not allow manual memory; use lists, maps and the standard modules.
+
+could not finish: 2 errors found.
 --- exit: 2 ---

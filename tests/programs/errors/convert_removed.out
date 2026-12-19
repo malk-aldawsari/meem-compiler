@@ -35,10 +35,15 @@
      |    ^~~
   hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
 
+[semantic error E0577] line 11:5 - the variable 'h' is assigned and never read
+  11 |     h = 0.0
+     |     ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic warning E0400] line 13:12 - (in a function that was never called) the function or struct 'count' is not defined
   13 |     return count(1.5)
      |            ^~~~~
   hint: did you mean 'concat'?
 
-could not finish: 7 errors found, and 1 warning.
+could not finish: 8 errors found, and 1 warning.
 --- exit: 2 ---

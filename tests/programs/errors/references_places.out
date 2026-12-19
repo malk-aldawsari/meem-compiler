@@ -5,6 +5,11 @@
      |                     ^
   hint: write it a reference in this function too: p &point, and &value at its call site.
 
+[semantic error E0577] line 20:1 - the variable 'numbers' is assigned and never read
+  20 | numbers = [point(1, 2)]
+     | ^~~~~~~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0567] line 22:8 - the constant 'fixed' is not lent for changing with '&'
   22 | counts(&fixed)
      |        ^~~~~
@@ -25,5 +30,5 @@
      |                 ^
   hint: the parameter 'p' of 'takes_reference' is written '&point', so the argument is a place the function changes: &value, &value.field, or &deref(p) for a slot from 'new'. An item of a list or a map is first taken into a variable: v = q[0], then f(&v), and then q[0] = v.
 
-could not finish: 5 errors found.
+could not finish: 6 errors found.
 --- exit: 2 ---

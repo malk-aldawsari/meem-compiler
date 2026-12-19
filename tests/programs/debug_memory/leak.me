@@ -11,6 +11,7 @@ a = make(1)
 b = make(2)
 c = new("text")
 d = new([1, 2, 3])
+_ = len(deref(c)) + len(deref(d))
 free(b)
 old = head
 head = head.next

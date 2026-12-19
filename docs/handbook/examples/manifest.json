@@ -67,8 +67,8 @@
    "tags": [],
    "flags": [],
    "stdout": "",
-   "stderr": "[runtime error E0353] line 3:5 - unhandled error: InvalidFormat: «ليس عدداً' is not a number\n  raised in: line 3\n      return err\n",
-   "exit": 3,
+   "stderr": "\n[semantic error E0577] line 1:1 - the variable 'n' is assigned and never read\n   1 | n, err = parse(\"ليس عدداً\", i64)\n     | ^\n  hint: read it, or drop the value with '_ = ...', or remove the line.\n",
+   "exit": 2,
    "version": "0.19.2"
   },
   {
@@ -270,7 +270,7 @@
    ],
    "flags": [],
    "stdout": "",
-   "stderr": "\n[semantic error E0173] line 3:23 - argument number 2 to 'print' cannot be printed: the function 'log_line' is of type 'void' and returns no value\n   3 | print(\"the result: \", log_line())\n     |                       ^~~~~~~~\n  hint: call it on a line of its own before this line, or change its return type if you want to print its result.\n",
+   "stderr": "\n[semantic error E0577] line 2:5 - the variable 'x' is assigned and never read\n   2 |     x = 1\n     |     ^\n  hint: read it, or drop the value with '_ = ...', or remove the line.\n\n[semantic error E0173] line 3:23 - argument number 2 to 'print' cannot be printed: the function 'log_line' is of type 'void' and returns no value\n   3 | print(\"the result: \", log_line())\n     |                       ^~~~~~~~\n  hint: call it on a line of its own before this line, or change its return type if you want to print its result.\n\ncould not finish: 2 errors found.\n",
    "exit": 2,
    "version": "0.19.2"
   },
@@ -331,7 +331,7 @@
    ],
    "flags": [],
    "stdout": "",
-   "stderr": "\n[semantic error E0084] line 4:5 - 'x' is a global variable and cannot be changed inside the function 'inc' without declaring that\n   4 |     x += 1\n     |     ^\n  hint: add the line \"global x\" at the start of the function to change the global variable, or pick another name if you want a local one.\n",
+   "stderr": "\n[semantic error E0577] line 1:1 - the variable 'counter' is assigned and never read\n   1 | counter list[i64] = [0]\n     | ^~~~~~~\n  hint: read it, or drop the value with '_ = ...', or remove the line.\n\n[semantic error E0577] line 2:1 - the variable 'x' is assigned and never read\n   2 | x = 0\n     | ^\n  hint: read it, or drop the value with '_ = ...', or remove the line.\n\n[semantic error E0084] line 4:5 - 'x' is a global variable and cannot be changed inside the function 'inc' without declaring that\n   4 |     x += 1\n     |     ^\n  hint: add the line \"global x\" at the start of the function to change the global variable, or pick another name if you want a local one.\n\ncould not finish: 3 errors found.\n",
    "exit": 2,
    "version": "0.19.2"
   },
@@ -697,7 +697,7 @@
    "tags": [],
    "flags": [],
    "stdout": "",
-   "stderr": "\n[semantic error E0138] line 2:7 - the variable 'count_' is not defined in this scope\n   2 | print(count_)\n     |       ^~~~~~\n  hint: did you mean 'counter'?\n",
+   "stderr": "\n[semantic error E0138] line 3:7 - the variable 'count_' is not defined in this scope\n   3 | print(count_)\n     |       ^~~~~~\n  hint: did you mean 'counter'?\n",
    "exit": 2,
    "version": "0.19.2"
   },
@@ -1203,6 +1203,19 @@
   },
   {
    "path": "docs/handbook/language/04-statements.md#2",
+   "title": "العبارات",
+   "topic": "language",
+   "tags": [
+    "func"
+   ],
+   "flags": [],
+   "stdout": "2\n",
+   "stderr": "",
+   "exit": 0,
+   "version": "0.19.2"
+  },
+  {
+   "path": "docs/handbook/language/04-statements.md#3",
    "title": "العبارات",
    "topic": "language",
    "tags": [],
@@ -2287,9 +2300,9 @@
    "topic": "stdlib",
    "tags": [],
    "flags": [],
-   "stdout": "lines: 0\n",
-   "stderr": "",
-   "exit": 0,
+   "stdout": "",
+   "stderr": "\n[semantic error E0577] line 5:5 - the variable 'x' is assigned and never read\n   5 |     x = read_line()\n     |     ^\n  hint: read it, or drop the value with '_ = ...', or remove the line.\n",
+   "exit": 2,
    "version": "0.19.2"
   },
   {
@@ -2970,9 +2983,9 @@
     "import"
    ],
    "flags": [],
-   "stdout": "23 characters\ncould not read: NotFound: missing.txt (system number 2: no file or directory by this name)\n",
-   "stderr": "",
-   "exit": 0,
+   "stdout": "",
+   "stderr": "\n[semantic error E0577] example.me:9:1 - the variable 'ghayb' is assigned and never read\n   9 | ghayb, e = fs.read_file(\"missing.txt\")\n     | ^~~~~\n  hint: read it, or drop the value with '_ = ...', or remove the line.\n",
+   "exit": 2,
    "version": "0.19.2"
   },
   {
@@ -3048,9 +3061,9 @@
     "import"
    ],
    "flags": [],
-   "stdout": "[a.png, b.png]\nnot a directory: NotADirectory: images/a.png (system number 20: not a directory)\n",
-   "stderr": "",
-   "exit": 0,
+   "stdout": "",
+   "stderr": "\n[semantic error E0577] example.me:15:1 - the variable 'x' is assigned and never read\n  15 | x, e = fs.list_dir(\"images/a.png\")\n     | ^\n  hint: read it, or drop the value with '_ = ...', or remove the line.\n",
+   "exit": 2,
    "version": "0.19.2"
   },
   {

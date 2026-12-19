@@ -542,11 +542,11 @@ class StdModuleTests(unittest.TestCase):
                 fails = fn["returns"].startswith("(") and fn["returns"].endswith("error?)") \
                     or fn["returns"] == "error?"
                 void = fn["returns"] in ("void", "error?")
+                # 0.20.0 (البند 3): المُسنَد يُقرأ، والقيمة هنا لا تُقرأ فتُهمَل بـ«_ =»
                 if fails:
-                    names = "_" if void else f"q{calls}, _"
-                    lines.append(f"{names} = {call}")
+                    lines.append(f"{'_' if void else '_, _'} = {call}")
                 else:
-                    lines.append(call if void else f"q{calls} = {call}")
+                    lines.append(call if void else f"_ = {call}")
                 calls += 1
         self.assertGreater(calls, 40)
         path = self.write("\n".join(lines) + "\n")

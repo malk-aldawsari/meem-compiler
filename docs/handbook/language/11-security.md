@@ -16,7 +16,7 @@
 
 ```ميم
 danger:
-    m = alloc_raw(i64, 1)
+    _ = alloc_raw(i64, 1)
 ```
 
 ```الناتج

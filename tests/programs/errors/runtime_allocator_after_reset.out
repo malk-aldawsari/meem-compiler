@@ -1,4 +1,7 @@
 --- stderr ---
-[runtime error E0383] line 3:5 - an allocation from an allocator that was ended with 'reset'
-  a = new(1, x)
---- exit: 3 ---
+
+[semantic error E0577] line 3:1 - the variable 'a' is assigned and never read
+   3 | a = new(1, x)
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+--- exit: 2 ---

@@ -11,7 +11,7 @@ func pick(n i64) (i64, error?):
     return n, nil
 
 func label(n i64) str:
-    value, err = pick(n)
+    _, err = pick(n)
     match err:
         case nil:
             return "ok"

@@ -1,3 +1,7 @@
-old (the context is no longer available) | line 3 | true | [nil] nil
-old: a message over 256 bytes is cut at a character boundary: meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem meem…
---- exit: 0 ---
+--- stderr ---
+
+[semantic error E0577] line 8:5 - the variable 'n' is assigned and never read
+   8 |     n, err = parse("s", i64)
+     |     ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+--- exit: 2 ---

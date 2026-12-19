@@ -192,7 +192,8 @@ class ModuleTests(unittest.TestCase):
 
     def test_fix_rewrites_only_the_main_file(self):
         main = self.write("project/main.me", 'import unit\nq = []\nappend(q, value())\nprint(q)\n')
-        library = self.write("project/unit.me", 'buffer = []\nfunc value() i64:\n    return 7\n')
+        # 0.20.0 (البند 3): متغير الوحدة يُقرأ في إحدى دوالّها (ولا جمل تنفيذية في أعلى ملف المكتبة)
+        library = self.write("project/unit.me", 'buffer = []\nfunc value() i64:\n    return 7 + len(buffer)\n')
         code, out, _ = self.run_compiler(main, "--fix")
         self.assertEqual(code, 0, out)
         with open(self.path("project", "main_fixed.me"), encoding="utf-8") as f:

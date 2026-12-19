@@ -65,6 +65,11 @@
   18 | print(lower(q))
      |             ^
 
+[semantic error E0577] line 19:1 - the variable 'n' is assigned and never read
+  19 | n = copy(x)
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0063] line 20:11 - 'copy' works with lists, maps, structs, arrays and strings but the type 'i64' was found
   20 | n2 = copy(5)
      |           ^
@@ -83,5 +88,5 @@
   23 | count_khaty i64 = split(x, ",")
      |                   ^
 
-could not finish: 19 errors found.
+could not finish: 20 errors found.
 --- exit: 2 ---

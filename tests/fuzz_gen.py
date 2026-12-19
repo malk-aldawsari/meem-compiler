@@ -518,6 +518,7 @@ class Gen:
             if kind == "int":
                 v = self.int_target(ind, v)
             self.emit(ind, f"{v} = {e}", f"{v} = {pe}")
+            self.drop_shadow(ind, v)
         elif what == "aug" and kind == "int":
             v = self.int_target(ind, r.choice(self.vars["int"]))
             if r.random() < 0.7:
@@ -528,6 +529,7 @@ class Gen:
                 op, f = r.choice([("/=", "div"), ("%=", "mod")])
                 k = r.choice([2, 3, 7])
                 self.emit(ind, f"{v} {op} {k}", f"{v} = {f}({v}, {k})")
+            self.drop_shadow(ind, v)
         elif what == "aug":
             v = r.choice(self.vars["float"])
             op, f = r.choice([("+=", "add"), ("-=", "sub"), ("*=", "mul")])
@@ -640,6 +642,11 @@ class Gen:
             return v
         self.emit(ind, "tan = 0", "tan = 0")
         return "tan"
+
+    def drop_shadow(self, ind, v):
+        """0.20.0 (البند 3): «ظل» العدّاد يُكتب فيه ولا يُقرأ، فيُهمَل صراحةً بـ«_ =» بعد الكتابة."""
+        if v == "tan":
+            self.emit(ind, "_ = tan", "pass")
 
     def switch(self, ind, depth, in_loop):
         """حالات على عدد صغير أو على نص، بفروع متعددة القيم وفرع افتراضي اختياري."""
@@ -926,7 +933,7 @@ class Gen:
 
             head, cur, old, total = (self.name(x) for x in ("head", "cur", "old", "total"))
             self.emit(0, f"{head} pointer[{node}] = nil", f"{head} = None")
-            self.emit(0, f"{old} pointer[{node}] = nil", f"{old} = None")
+            # 0.20.0 (البند 3): «القديم» يُعلَن داخل فرع الحذف وحده، فإعلانه هنا لا يُقرأ إن لم يُختَر الفرع
             length = 0
             plist = self.name("qm")
             self.emit(0, f"{plist} list[pointer[i64]] = []", f"{plist} = []")
@@ -1007,7 +1014,7 @@ class Gen:
                     self.emit(0, f'print({total}, " ", {head} == nil)', f'out({total}, " ", {head} is None)')
                 else:                                           # حذف الرأس وتحريره، ثم نسخ الرأس الجديد
                     self.emit(0, f"if {head} != nil:", f"if {head} is not None:")
-                    self.emit(1, f"{old} = {head}", f"{old} = {head}")
+                    self.emit(1, f"{old} pointer[{node}] = {head}", f"{old} = {head}")
                     self.emit(1, f"{head} = {head}.next", f"{head} = cell({head}).v.next")
                     self.emit(1, f"free({old})", f"free({old}); {old} = None")
                     self.emit(0, f"if {head} != nil:", f"if {head} is not None:")
@@ -1375,7 +1382,7 @@ class Gen:
                 self.emit(0, f"print({v})", f"out({v})")
         if self.er.random() < 0.25:
             # خطأ لم يُعالَج في المستوى الأعلى (0.8.0): آخر جملة، فالبرنامج ينتهي برمز 3 و«خطأ لم يُعالَج: قيمة_سالبة»
-            self.emit(0, f"last, err = {self.check_name}(-1)", "try:")
+            self.emit(0, f"_, err = {self.check_name}(-1)", "try:")
             self.emit(0, "if err != nil:", None)
             self.emit(0, "    return err", None)
             self.py += [f"    {self.check_name}(-1)", "except MeemErr:", '    raise RuntimeErrorExit("unhandled")']

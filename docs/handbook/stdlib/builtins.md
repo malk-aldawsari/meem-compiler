@@ -336,8 +336,15 @@ loop:
 print("lines: ", lines)
 ```
 
-```الناتج
-lines: 0
+```خطأ
+رمز الخروج: 2
+--- stdout ---
+--- stderr ---
+
+[semantic error E0577] line 5:5 - the variable 'x' is assigned and never read
+   5 |     x = read_line()
+     |     ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
 ```
 
 ## `errno`

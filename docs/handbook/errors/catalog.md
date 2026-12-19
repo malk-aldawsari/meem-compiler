@@ -113,12 +113,14 @@ if err != nil:
 ```
 
 ```خطأ
-رمز الخروج: 3
+رمز الخروج: 2
 --- stdout ---
 --- stderr ---
-[runtime error E0353] line 3:5 - unhandled error: InvalidFormat: «ليس عدداً' is not a number
-  raised in: line 3
-      return err
+
+[semantic error E0577] line 1:1 - the variable 'n' is assigned and never read
+   1 | n, err = parse("ليس عدداً", i64)
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
 ```
 
 ### وضع بلا_افتراضي
@@ -406,10 +408,17 @@ print("the result: ", log_line())
 --- stdout ---
 --- stderr ---
 
+[semantic error E0577] line 2:5 - the variable 'x' is assigned and never read
+   2 |     x = 1
+     |     ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0173] line 3:23 - argument number 2 to 'print' cannot be printed: the function 'log_line' is of type 'void' and returns no value
    3 | print("the result: ", log_line())
      |                       ^~~~~~~~
   hint: call it on a line of its own before this line, or change its return type if you want to print its result.
+
+could not finish: 2 errors found.
 ```
 
 ### تعديل ثابت
@@ -495,10 +504,22 @@ inc()
 --- stdout ---
 --- stderr ---
 
+[semantic error E0577] line 1:1 - the variable 'counter' is assigned and never read
+   1 | counter list[i64] = [0]
+     | ^~~~~~~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0577] line 2:1 - the variable 'x' is assigned and never read
+   2 | x = 0
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0084] line 4:5 - 'x' is a global variable and cannot be changed inside the function 'inc' without declaring that
    4 |     x += 1
      |     ^
   hint: add the line "global x" at the start of the function to change the global variable, or pick another name if you want a local one.
+
+could not finish: 3 errors found.
 ```
 
 ### نوع غير معروف
@@ -1343,7 +1364,6 @@ x = print("a")
 | `E0551` | the last value of 'return' in a function that may fail is the error, but the type '…' was found | 2 | `semantic_analyzer.py (fallible_return)` | — |
 | `E0552` | the function '…' returns a value and an error: the value is missing | 2 | `semantic_analyzer.py (fallible_return)` | — |
 | `E0553` | the returned value's type '…' does not match '…' in the return type of the function '…' | 2 | `semantic_analyzer.py (fallible_return)` | — |
-| `E0554` | '_ =' is for dropping the error of a call that may fail, and this value cannot fail | 2 | `semantic_analyzer.py (visit_DestructureNode)` | — |
 | `E0555` | 'return' in the top level takes an error, and '…' was found | 2 | `semantic_analyzer.py (visit_ReturnNode)` | `tests/programs/errors/semantic_functions_and_structs.me` |
 | `E0556` | the function '…' returns 'error?' alone, so there is no value before the error | 2 | `semantic_analyzer.py (fallible_return)` | — |
 | `E0557` | the function '…' returns a value and an error | 2 | `semantic_analyzer.py (fallible_return)` | — |
@@ -1361,6 +1381,7 @@ x = print("a")
 | `E0571` | '&' is written before a variable, or before a field of one | 2 | `semantic_analyzer.py (analyze_ref_arg)` | `tests/programs/errors/references_places.me` |
 | `E0572` | '&' is only written for an argument to a parameter declared '&T' | 2 | `semantic_analyzer.py (visit_RefNode)` | `tests/programs/errors/references_read_only.me` |
 | `E0573` | the parameter '…' of the extern function '…' is not written '&' | 2 | `semantic_analyzer.py (visit_ExternFuncNode)` | `tests/programs/errors/reference_extern.me` |
+| `E0577` | the variable '…' is assigned and never read | 2 | `semantic_analyzer.py (unread_error)` | `tests/programs/errors/allocator_errors_compile.me` |
 
 ## warning
 
@@ -1503,8 +1524,8 @@ x = print("a")
 | `E0379` | out of memory: could not create the allocator | 3 | `allocators.py (create)` | — |
 | `E0380` | out of memory: could not allocate %lld bytes from the allocator | 3 | `allocators.py (allocate)` | — |
 | `E0381` | out of memory: could not allocate a container's memory (or its allocator is an arena that was reset) | 3 | `runtime_lib.py (_out_of_memory)` | — |
-| `E0382` | out of memory: could not allocate a block of %lld items | 3 | `lowlevel.py (_allocate)` | `tests/programs/errors/runtime_buffer_const_full.me` |
-| `E0383` | … from an allocator that was ended with 'reset' | 3 | `allocators.py (require_live)` | `tests/programs/errors/runtime_allocator_after_reset.me` |
+| `E0382` | out of memory: could not allocate a block of %lld items | 3 | `lowlevel.py (_allocate)` | — |
+| `E0383` | … from an allocator that was ended with 'reset' | 3 | `allocators.py (require_live)` | — |
 | `E0401` | using a slice after its block was freed: … | 3 | `codegen.py (check_slice_owner)` | `tests/programs/debug_memory/slice_after_free.me` |
 | `E0402` | using a pointer after it was freed: … | 3 | `codegen.py (require_pointer)` | `tests/programs/debug_memory/allocators_use_after_reset.me` |
 | `E0403` | division by zero | 3 | `codegen.py (numeric_bin_op)` | `tests/programs/errors/runtime_division_by_zero.me` |
@@ -1527,4 +1548,4 @@ x = print("a")
 | `E0534` | a key of type '…' is not in the map | 3 | `codegen.py (emit_missing_key_error)` | — |
 | `E0559` | the container '…' came from a call that failed: check its error first | 3 | `codegen.py (_eval_expr)` | `tests/programs/errors/errors_zero_container.me` |
 
-الرسائل: 550، ولها مثال من البرامج المرجعية: 281.
+الرسائل: 550، ولها مثال من البرامج المرجعية: 280.

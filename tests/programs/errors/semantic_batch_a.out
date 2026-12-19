@@ -1,5 +1,10 @@
 --- stderr ---
 
+[semantic error E0577] line 3:1 - the variable 'q' is assigned and never read
+   3 | q = [1]
+     | ^
+  hint: did you mean 'q2'?
+
 [semantic error E0084] line 6:5 - 'counter' is a global variable and cannot be changed inside the function 'bla_declaration' without declaring that
    6 |     counter = counter + 1
      |     ^~~~~~~
@@ -68,5 +73,5 @@
      |                       ^
   hint: use a positive step to count up, or a negative one to count down.
 
-could not finish: 14 errors found.
+could not finish: 15 errors found.
 --- exit: 2 ---

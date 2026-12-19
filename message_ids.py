@@ -550,7 +550,6 @@ MESSAGES = (
     ('E0551', 'semantic', "the last value of 'return' in a function that may fail is the error, but the type '…' was found"),
     ('E0552', 'semantic', "the function '…' returns a value and an error: the value is missing"),
     ('E0553', 'semantic', "the returned value's type '…' does not match '…' in the return type of the function '…'"),
-    ('E0554', 'semantic', "'_ =' is for dropping the error of a call that may fail, and this value cannot fail"),
     ('E0555', 'semantic', "'return' in the top level takes an error, and '…' was found"),
     ('E0556', 'semantic', "the function '…' returns 'error?' alone, so there is no value before the error"),
     ('E0557', 'semantic', "the function '…' returns a value and an error"),
@@ -574,6 +573,8 @@ MESSAGES = (
     ('E0574', 'syntax', "'&T' is only written in a function parameter"),
     ('E0575', 'syntax', "'&' once: a reference is not a reference again"),
     ('E0576', 'codegen', "'&' is written before a variable or a field of one"),
+    # 0.20.0 (البند 3): المُسنَد الذي لا يُقرأ
+    ('E0577', 'semantic', "the variable '…' is assigned and never read"),
 )
 
 # رسائل حُذفت من المجمّع: معرّفاتها محجوزة لا تُعاد
@@ -610,6 +611,8 @@ RETIRED = (
     ('E0330', 'runtime', "the value %lld is negative: outside the range of '…'"),
     ('E0331', 'runtime', "the value %lld is negative: it is not written into '…'"),
     ('E0333', 'runtime', "the value in '…' is too large to fit in an integer (larger than 9223372036854775807)"),
+    # 0.20.0 (البند 3، قرار المالك 6): «_ =» صارت لأي قيمة، فرسالة قصرها على الأخطاء زالت
+    ('E0554', 'semantic', "'_ =' is for dropping the error of a call that may fail, and this value cannot fail"),
 )
 
 _PHASES = {}

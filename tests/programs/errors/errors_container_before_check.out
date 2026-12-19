@@ -10,10 +10,15 @@
      |                  ^
   hint: check it first:  if e != nil:  (or  match e:  ) and give 'd' a value in that branch; its value on failure is not readable.
 
+[semantic error E0577] line 27:1 - the variable 'third' is assigned and never read
+  27 | third, err3 = numbers(1)
+     | ^~~~~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0560] line 28:6 - the container 'third' is read before the error in 'err3' is checked
   28 | free(third)                     // التحرير قراءةٌ كذلك
      |      ^~~~~
   hint: check it first:  if err3 != nil:  (or  match err3:  ) and give 'third' a value in that branch; its value on failure is not readable.
 
-could not finish: 3 errors found.
+could not finish: 4 errors found.
 --- exit: 2 ---

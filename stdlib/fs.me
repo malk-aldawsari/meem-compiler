@@ -63,18 +63,18 @@ func read_file(path str, a allocator) (str, error?):
     if fseek_c(file, 0, 2) == 0:
         file_size = ftell_c(file)
     if file_size < 0 or fseek_c(file, 0, 0) != 0:
-        closed = fclose_c(file)
+        _ = fclose_c(file)
         return error.NotAFile with path
     if file_size > max_size:
-        closed = fclose_c(file)
+        _ = fclose_c(file)
         return error.TooLarge with path
     buffer = malloc_c(file_size + 1)
     if buffer == nil:
-        closed = fclose_c(file)
+        _ = fclose_c(file)
         return error.OutOfMemory with path
     read_count = i64(fread_c(buffer, 1, file_size, file))
     failed = ferror_c(file)
-    closed = fclose_c(file)
+    _ = fclose_c(file)
     if failed != 0:
         free_c(buffer)
         return error.NotAFile with path
@@ -109,9 +109,9 @@ func file_exists(path str) bool:
     file = fopen_c(path, "rb")
     if file == nil:
         return false
-    first = fgetc_c(file)
+    _ = fgetc_c(file)
     failed = ferror_c(file)
-    closed = fclose_c(file)
+    _ = fclose_c(file)
     return failed == 0
 
 /// The lines of the file: its content split at every \n, without the ending itself. A last line with
@@ -151,7 +151,7 @@ func list_dir(path str, a allocator) (list[str], error?):
         if name != "." and name != "..":
             append(names, concat(name, a))
         entry = readdir_c(dir)
-    closed = closedir_c(dir)
+    _ = closedir_c(dir)
     sort(names)
     return names, nil
 
@@ -287,7 +287,7 @@ func close(r Reader) void:
     box = r._box
     file = _handle(box)
     if box.standard == 0:
-        result = fclose_c(file)
+        _ = fclose_c(file)
         _mark_closed(box)
 
 private func _close_writer(w Writer) error?:
@@ -374,15 +374,15 @@ func read_file_bytes(path str, a allocator) (slice[byte], error?):
     if fseek_c(file, 0, 2) == 0:
         file_size = ftell_c(file)
     if file_size < 0 or fseek_c(file, 0, 0) != 0:
-        closed = fclose_c(file)
+        _ = fclose_c(file)
         return error.NotAFile with path
     if file_size > max_size:
-        closed = fclose_c(file)
+        _ = fclose_c(file)
         return error.TooLarge with path
     bytes = alloc(byte, file_size, a)
     read_count = i64(fread_c(_slice_data(bytes), 1, u64(file_size), file))
     failed = ferror_c(file)
-    closed = fclose_c(file)
+    _ = fclose_c(file)
     if failed != 0 or read_count != file_size:
         free(bytes, a)
         return error.SystemFailure with path

@@ -3,7 +3,7 @@
 """
 محوّل برامج ميم من صيغة 0.19 إلى صيغة 0.20 (بنود docs/design-syntax-2.md بقرارات المالك 2026-12-13).
 
-    python scripts/migrate_0_20.py <ملف أو مجلد> ...  [--only=2,6,8,5] [--check] [--comments-en]
+    python scripts/migrate_0_20.py <ملف أو مجلد> ...  [--only=2,6,8,5,3] [--check] [--comments-en]
 
 يعمل على ملفات ‎.me‎ وعلى كتل ```ميم داخل ملفات ‎.md‎ (ولا يمسّ النثر حولها).
 كل بند مرحلةٌ مستقلة (pass) تُطبَّق على نص الملف سطراً سطراً أو بالرموز:
@@ -12,7 +12,7 @@
   6) نزع المؤشر الضمني للحقول:  deref(p).f → p.f  (قراءةً وكتابةً و+=)
   8) طريقة واحدة:  has(...) → contains(...)   و substr(س, أ, ب) → sub(س, أ, ب)
   5) المعاملات للقراءة: & في التواقيع وعند النداء (يحتاج تحليلاً دلالياً: يُبلَّغ ولا يُحوَّل آلياً)
-  3) الإسناد غير المقروء: يُبلَّغ ولا يُحوَّل آلياً (قرار المبرمج: حذف أم استعمال)
+  3) الإسناد غير المقروء:  س = نداء(...) ولا تُذكر س بعدها → _ = نداء(...) (والباقي يُبلَّغ)
   1) main إلزامية: يلفّ شيفرة المستوى الأعلى في func main() (مع const والتعريفات في الخارج)
 
 ‎--check‎ يطبع ما سيتغير ولا يكتب. و‎--comments-en‎ يطبع التعليقات غير الإنجليزية ليُترجمها من يراجع
@@ -319,11 +319,45 @@ def pass_5_references(text):
     return "\n".join(fix_line(line) for line in text.split("\n"))
 
 
+# ------------------------------------------------- البند 3: المُسنَد الذي لا يُقرأ
+
+RE_PLAIN_ASSIGN = re.compile(r"^(\s*)([A-Za-z_\u0620-\u064a][\w\u0620-\u064a]*)\s*=\s*(\S.*)$")
+
+
+def pass_3_unread(text):
+    """
+    البند 3: «س = نداء(...)» حيث «س» لا يُذكر في الملف إلا في سطر إسنادها → «_ = نداء(...)»،
+    وهو الإهمال الصريح الذي صار لأي قيمة في 0.20.
+
+    ولا يُحوَّل ما ذُكر اسمه مرة أخرى (قد يُقرأ في فرع)، ولا المُسنَد بنوع مكتوب (س عدد = ...)،
+    ولا ما ليس نداءً (قيمة ثابتة: حذف السطر قرار صاحبه لا قرار آلة). والمجمّع يقول موضع
+    الباقي بالضبط في E0577 مع اقتراح الاسم القريب.
+    """
+    lines = text.split("\n")
+    # عدّ ذكر كل اسم في الشيفرة وحدها (لا في النصوص ولا التعليقات)
+    counts = {}
+    for line in lines:
+        code, _comment = code_and_comment(line)
+        for m in re.finditer(r"[A-Za-z_\u0620-\u064a][\w\u0620-\u064a]*", code):
+            if not in_string(code, m.start()):
+                counts[m.group(0)] = counts.get(m.group(0), 0) + 1
+    out = []
+    for line in lines:
+        code, comment = code_and_comment(line)
+        m = RE_PLAIN_ASSIGN.match(code)
+        if m and counts.get(m.group(2), 0) == 1 and "(" in m.group(3) and not m.group(3).startswith("="):
+            out.append(f"{m.group(1)}_ = {m.group(3)}{comment}")
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
 PASSES = {
     "2": ("الحلقة الواحدة loop", pass_2_loop),
     "6": ("نزع المؤشر الضمني للحقول", pass_6_deref_field),
     "8": ("طريقة واحدة لكل شيء", pass_8_one_way),
     "5": ("المعاملات للقراءة والتعديل بـ&", pass_5_references),
+    "3": ("المُسنَد الذي لا يُقرأ، و_ = للإهمال", pass_3_unread),
 }
 
 
@@ -391,7 +425,7 @@ def main(argv):
     only = [a.split("=", 1)[1] for a in argv if a.startswith("--only=")]
     check = "--check" in argv
     comments = "--comments-en" in argv
-    passes = [k for k in ("2", "6", "8") if not only or k in only[0].split(",")]
+    passes = [k for k in ("2", "6", "8", "5", "3") if not only or k in only[0].split(",")]
     if not paths:
         print(__doc__.strip())
         return 2

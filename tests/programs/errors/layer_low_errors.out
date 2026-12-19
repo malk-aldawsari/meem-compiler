@@ -5,6 +5,16 @@
      |     ^~~~~~~~~
   hint: put it in a  danger:  block, or in a function defined with  danger func ...
 
+[semantic error E0577] line 2:1 - the variable 'x' is assigned and never read
+   2 | x i32 = 5
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0577] line 3:1 - the variable 'n' is assigned and never read
+   3 | n = alloc(str, 3)
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0060] line 4:18 - 'fixed_buffer' takes a slice[byte], not 'i64'
    4 | m = fixed_buffer(5)
      |                  ^
@@ -30,6 +40,11 @@
      |                   ^
   hint: the allocators: system, default, arena(parent), tracker(parent), fixed_buffer(slice).
 
+[semantic error E0577] line 10:1 - the variable 'l' is assigned and never read
+  10 | l = [1, 2]
+     | ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
 [semantic error E0414] line 11:12 - 'unchecked' indexing is only written inside a 'danger' region
   11 | unchecked l[0] = 3
      |            ^~~~~~~
@@ -49,5 +64,5 @@
   17 |     print(unchecked len(l))
      |           ^~~~~~~~~
 
-could not finish: 10 errors found.
+could not finish: 13 errors found.
 --- exit: 2 ---
