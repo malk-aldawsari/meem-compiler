@@ -506,7 +506,7 @@
    "tags": [],
    "flags": [],
    "stdout": "",
-   "stderr": "\n[semantic error E0146] line 4:17 - the comparison '<' is not supported for the type 'color'\n   4 | print(color.red < color.green)\n     |                 ^\n  hint: declare 'impl Comparable' in the type's definition and define  func <(a color, b color) bool\n",
+   "stderr": "\n[semantic error E0146] line 3:9 - the comparison '<' is not supported for the type 'list[i64]'\n   3 | print(a < b)\n     |         ^\n  hint: lists, arrays, maps and optional values have no order: compare their items one by one.\n",
    "exit": 2,
    "version": "0.19.2"
   },
@@ -959,7 +959,7 @@
    "tags": [],
    "flags": [],
    "stdout": "",
-   "stderr": "\n[semantic error E0147] line 1:14 - comparing lists, arrays, maps and structs directly is not supported\n   1 | print([1, 2] == [1, 2])\n     |              ^~\n  hint: compare the items one by one (like a[0] == b[0]), or declare 'impl Equatable' in the struct's definition so '==' is derived.\n",
+   "stderr": "\n[semantic error E0147] line 1:14 - comparing lists, arrays, maps and structs directly is not supported\n   1 | print([1, 2] == [1, 2])\n     |              ^~\n  hint: compare the items one by one (like a[0] == b[0]). the comparison of a struct is derived, and of a list, an array or a map it is not.\n",
    "exit": 2,
    "version": "0.19.2"
   },
@@ -1768,11 +1768,10 @@
    "title": "المعمّم: الدوال والهياكل والتعدادات",
    "topic": "language",
    "tags": [
-    "struct",
-    "func"
+    "struct"
    ],
    "flags": [],
-   "stdout": "true true\n",
+   "stdout": "true true true true\n",
    "stderr": "",
    "exit": 0,
    "version": "0.19.2"

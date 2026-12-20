@@ -1,0 +1,7 @@
+// 0.20.0 (item 4): '==' on a tagged union is derived, but there is no order between its members
+enum shape:
+    circle(radius f64)
+    square(w f64)
+
+print(shape.circle(1.0) == shape.circle(1.0))
+print(shape.circle(1.0) < shape.square(2.0))

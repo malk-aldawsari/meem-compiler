@@ -511,28 +511,8 @@ MESSAGES = (
     ('E0513', 'semantic', "the type parameters in '…' are types, not numbers"),
     ('E0514', 'warning', "the generic … '…' passed … instances"),
     ('E0515', 'syntax', "the extern function '…' cannot be generic"),
-    # 0.17.0: السمات والقيود (design-generics القسم 5)
-    ('E0516', 'semantic', "the trait '…' is not defined"),
-    ('E0517', 'semantic', "'…' is a standard trait in the compiler and is not defined in a program"),
-    ('E0518', 'semantic', "the trait '…' is already defined (line …)"),
-    ('E0519', 'semantic', "the trait '…' is for the builtin types only and a type of your own does not implement it"),
-    ('E0520', 'semantic', "'…' declares '…' and has no '…' function, and one cannot be derived: …"),
-    ('E0521', 'semantic', "'…' does not implement '…', which '…' requires"),
-    ('E0522', 'semantic', "the function '…' is repeated in the trait '…'"),
-    ('E0523', 'semantic', "the function '…' in the trait '…' takes no parameter of '…'"),
-    ('E0524', 'semantic', "'…' is not a type parameter in '…'"),
-    ('E0525', 'syntax', "the trait '…' takes one type parameter"),
-    ('E0526', 'syntax', "the trait '…' needs a function signature on a following line"),
-    ('E0527', 'syntax', "a trait's lines are function signatures with no body"),
-    ('E0528', 'syntax', "one signature per line, with no ':' and no body"),
-    ('E0529', 'syntax', "the trait '…' has no signatures"),
-    ('E0530', 'syntax', "the cstruct '…' does not implement traits"),
-    ('E0531', 'semantic', "an impl declaration is only at the top level of the file"),
-    ('E0532', 'semantic', "'trait' is only at the top level of the file"),
-    ('E0533', 'semantic', "the name '…' is already defined as a type"),
+    # 0.17.0: ما بقي من قسم السمات بعد حذفها في 0.20.0
     ('E0534', 'runtime', "a key of type '…' is not in the map"),
-    ('E0535', 'semantic', "the type '…' is not defined"),
-    ('E0536', 'semantic', "'…' between two values of the tagged union '…' needs 'impl Equatable'"),
     ('E0537', 'semantic', "'…' between two optional values ('…') is not supported"),
     ('E0538', 'lexical', "the character '…' is not supported in a name"),
     ('E0539', 'lexical', "an unclosed '/*' comment"),
@@ -575,6 +555,11 @@ MESSAGES = (
     ('E0576', 'codegen', "'&' is written before a variable or a field of one"),
     # 0.20.0 (البند 3): المُسنَد الذي لا يُقرأ
     ('E0577', 'semantic', "the variable '…' is assigned and never read"),
+    # 0.20.0 (البند 4): حُذفت trait وimpl، و'=='/'<' تُشتقان لكل هيكل
+    ('E0578', 'syntax', "'trait' was removed in 0.20.0: '==' and '<' are derived for every struct"),
+    ('E0579', 'syntax', "'impl' was removed in 0.20.0: '==' and '<' are derived for every struct"),
+    ('E0580', 'semantic', "'…' cannot be compared with '…': the field '…' of type '…' cannot be"),
+    ('E0581', 'semantic', "'…' is a tagged union: it is not ordered with '…'"),
 )
 
 # رسائل حُذفت من المجمّع: معرّفاتها محجوزة لا تُعاد
@@ -613,6 +598,27 @@ RETIRED = (
     ('E0333', 'runtime', "the value in '…' is too large to fit in an integer (larger than 9223372036854775807)"),
     # 0.20.0 (البند 3، قرار المالك 6): «_ =» صارت لأي قيمة، فرسالة قصرها على الأخطاء زالت
     ('E0554', 'semantic', "'_ =' is for dropping the error of a call that may fail, and this value cannot fail"),
+    # 0.20.0 (البند 4، قرار المالك 8): حُذفت trait وimpl وقيود معاملات النوع، فرسائلها كلها زالت
+    ('E0516', 'semantic', "the trait '…' is not defined"),
+    ('E0517', 'semantic', "'…' is a standard trait in the compiler and is not defined in a program"),
+    ('E0518', 'semantic', "the trait '…' is already defined (line …)"),
+    ('E0519', 'semantic', "the trait '…' is for the builtin types only and a type of your own does not implement it"),
+    ('E0520', 'semantic', "'…' declares '…' and has no '…' function, and one cannot be derived: …"),
+    ('E0521', 'semantic', "'…' does not implement '…', which '…' requires"),
+    ('E0522', 'semantic', "the function '…' is repeated in the trait '…'"),
+    ('E0523', 'semantic', "the function '…' in the trait '…' takes no parameter of '…'"),
+    ('E0524', 'semantic', "'…' is not a type parameter in '…'"),
+    ('E0525', 'syntax', "the trait '…' takes one type parameter"),
+    ('E0526', 'syntax', "the trait '…' needs a function signature on a following line"),
+    ('E0527', 'syntax', "a trait's lines are function signatures with no body"),
+    ('E0528', 'syntax', "one signature per line, with no ':' and no body"),
+    ('E0529', 'syntax', "the trait '…' has no signatures"),
+    ('E0530', 'syntax', "the cstruct '…' does not implement traits"),
+    ('E0531', 'semantic', "an impl declaration is only at the top level of the file"),
+    ('E0532', 'semantic', "'trait' is only at the top level of the file"),
+    ('E0533', 'semantic', "the name '…' is already defined as a type"),
+    ('E0535', 'semantic', "the type '…' is not defined"),
+    ('E0536', 'semantic', "'…' between two values of the tagged union '…' needs 'impl Equatable'"),
 )
 
 _PHASES = {}

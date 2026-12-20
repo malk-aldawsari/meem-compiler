@@ -1,0 +1,7 @@
+--- stderr ---
+
+[syntax error E0578] line 2:1 - 'trait' was removed in 0.20.0: '==' and '<' are derived for every struct
+   2 | trait Describable[n]:
+     | ^~~~~
+  hint: delete the trait and its implementations: the comparison of a struct is derived field by field in order, and a generic function takes its type parameter with no constraint. scripts/migrate_0_20.py converts a program written for 0.19.
+--- exit: 2 ---

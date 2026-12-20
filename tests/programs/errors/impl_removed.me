@@ -1,0 +1,6 @@
+// 0.20.0 (item 4): 'impl' was removed, with a migration diagnostic for the 0.19 form
+struct point impl Equatable and Hashable:
+    x i64
+    y i64
+
+print(point(1, 2) == point(1, 2))

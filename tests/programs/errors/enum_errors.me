@@ -1,4 +1,5 @@
-// أخطاء التعداد: عضو مكرر، حالات ناقصة، عضو غير موجود، تعدادان مختلفان، الترتيب، والتحويل من غير عدد
+// enum errors: a repeated member, missing cases, a member that does not exist, two different enums,
+// and a conversion from something that is not a number (since 0.20.0 a plain enum is ordered, so '<' is fine)
 enum color:
     red
     green
@@ -13,5 +14,4 @@ match l:
         print(1)
 print(color.yellow)
 print(l == dir.shmal)
-print(l < color.green)
 z = color("1")

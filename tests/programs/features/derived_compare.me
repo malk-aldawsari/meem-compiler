@@ -1,0 +1,49 @@
+// 0.20.0 (item 4, owner decision 8): '==' and '<' are derived for every struct with no declaration,
+// lexicographically over the fields in order; a function of your own takes precedence, nested too.
+struct point:
+    x i64
+    y i64
+
+struct line_segment:
+    start point
+    end point
+
+struct backwards:
+    v i64
+
+func <(a backwards, b backwards) bool:
+    return a.v > b.v
+
+struct wrapper:
+    inner backwards
+    tail str
+
+// derived '==' and '<' on a flat struct, and the four operators built from them
+a = point(1, 2)
+print(a == point(1, 2), " ", a != point(1, 3), " ", a < point(1, 3), " ", a > point(0, 9), " ",
+      a <= point(1, 2), " ", a >= point(1, 2))
+
+// a nested struct is compared field by field, in order
+s = line_segment(point(1, 2), point(3, 4))
+print(s == line_segment(point(1, 2), point(3, 4)), " ",
+      s < line_segment(point(1, 2), point(3, 5)), " ",
+      s < line_segment(point(0, 9), point(9, 9)))
+
+// the written 'func <' wins, in the type itself and in a field of that type
+print(backwards(1) < backwards(2), " ", backwards(2) < backwards(1), " ",
+      wrapper(backwards(1), "t") < wrapper(backwards(2), "t"), " ",
+      wrapper(backwards(2), "t") < wrapper(backwards(1), "t"))
+
+// a struct with every field hashable is a map key with no declaration
+d map[point, str] = {}
+d[point(1, 1)] = "one"
+d[point(2, 2)] = "two"
+print(len(d), " ", d[point(2, 2)], " ", contains(d, point(3, 3)))
+free(d)
+
+// an enum with no payload is an integer: it compares and orders as it is
+enum season:
+    winter
+    spring
+
+print(season.winter == season.winter, " ", season.winter < season.spring)

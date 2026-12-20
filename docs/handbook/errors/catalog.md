@@ -774,10 +774,9 @@ x i64[str] = 1
 ### مقارنة غير مدعومة
 
 ```ميم
-enum color:
-    red
-    green
-print(color.red < color.green)
+a = [1]
+b = [2]
+print(a < b)
 ```
 
 ```خطأ
@@ -785,10 +784,10 @@ print(color.red < color.green)
 --- stdout ---
 --- stderr ---
 
-[semantic error E0146] line 4:17 - the comparison '<' is not supported for the type 'color'
-   4 | print(color.red < color.green)
-     |                 ^
-  hint: declare 'impl Comparable' in the type's definition and define  func <(a color, b color) bool
+[semantic error E0146] line 3:9 - the comparison '<' is not supported for the type 'list[i64]'
+   3 | print(a < b)
+     |         ^
+  hint: lists, arrays, maps and optional values have no order: compare their items one by one.
 ```
 
 ### هيكل معرّف مرتين
@@ -1030,12 +1029,6 @@ x = print("a")
 | `E0505` | expected ',' or ']' after the type-parameter name | 2 | `parser.py (parse_type_params)` | `tests/programs/errors/generic_errors.me` |
 | `E0511` | the cstruct '…' cannot be generic | 2 | `parser.py (_parse_statement)` | `tests/programs/errors/struct_c_generic.me` |
 | `E0515` | the extern function '…' cannot be generic | 2 | `parser.py (_parse_statement)` | `tests/programs/errors/extern_generic.me` |
-| `E0525` | the trait '…' takes one type parameter | 2 | `parser.py (_parse_statement)` | — |
-| `E0526` | the trait '…' needs a function signature on a following line | 2 | `parser.py (_parse_statement)` | — |
-| `E0527` | a trait's lines are function signatures with no body | 2 | `parser.py (_parse_statement)` | — |
-| `E0528` | one signature per line, with no ':' and no body | 2 | `parser.py (_parse_statement)` | — |
-| `E0529` | the trait '…' has no signatures | 2 | `parser.py (_parse_statement)` | — |
-| `E0530` | the cstruct '…' does not implement traits | 2 | `parser.py (_parse_statement)` | — |
 | `E0543` | 'try' was removed in 0.19.0 | 2 | `parser.py (parse_unary)` | — |
 | `E0544` | 'iferr' was removed in 0.19.0 | 2 | `parser.py (parse_catch)` | — |
 | `E0545` | 'err_closure' was removed in 0.19.0 | 2 | `parser.py (_parse_statement)` | — |
@@ -1047,6 +1040,8 @@ x = print("a")
 | `E0561` | '…' was removed in 0.20.0: the only loop is 'loop' | 2 | `parser.py (_parse_statement)` | — |
 | `E0574` | '&T' is only written in a function parameter | 2 | `parser.py (parse_type)` | `tests/programs/errors/reference_type_outside_parameter.me` |
 | `E0575` | '&' once: a reference is not a reference again | 2 | `parser.py (parse_type)` | `tests/programs/errors/reference_twice.me` |
+| `E0578` | 'trait' was removed in 0.20.0: '==' and '<' are derived for every struct | 2 | `parser.py (_parse_statement)` | `tests/programs/errors/trait_removed.me` |
+| `E0579` | 'impl' was removed in 0.20.0: '==' and '<' are derived for every struct | 2 | `parser.py (reject_impl)` | `tests/programs/errors/impl_removed.me` |
 
 ## semantic
 
@@ -1153,7 +1148,7 @@ x = print("a")
 | `E0143` | the array is declared with size … but the value holds … | 2 | `semantic_analyzer.py (list_literal)` | `tests/programs/errors/semantic_types.me` |
 | `E0144` | the parameter '…' in the extern function '…' is a function C will call: pass the name of a defined function directly | 2 | `semantic_analyzer.py (analyze_extern_call)` | `tests/programs/errors/pointer_func_errors.me` |
 | `E0145` | the logical operator '…' needs boolean values but the type '…' was found | 2 | `semantic_analyzer.py (visit_BinaryOpNode)` | — |
-| `E0146` | the comparison '…' is not supported for the type '…' | 2 | `semantic_analyzer.py (visit_BinaryOpNode)` | `tests/programs/errors/enum_errors.me` |
+| `E0146` | the comparison '…' is not supported for the type '…' | 2 | `semantic_analyzer.py (visit_BinaryOpNode)` | `tests/programs/errors/pointer_func_errors.me` |
 | `E0147` | comparing lists, arrays, maps and structs directly is not supported | 2 | `semantic_analyzer.py (visit_BinaryOpNode)` | — |
 | `E0148` | the imported file '…' is not UTF-8 | 2 | `modules.py (resolve_import)` | — |
 | `E0149` | the imported file does not exist: … | 2 | `modules.py (locate)` | `tests/programs/multi/18_errors_import.me` |
@@ -1343,20 +1338,6 @@ x = print("a")
 | `E0510` | the type parameter '…' in the … '…' is named after a builtin type | 2 | `semantic_analyzer.py (register_generic_template)` | `tests/programs/errors/generic_param_builtin.me` |
 | `E0512` | the field '…' in the generic struct has no type | 2 | `semantic_analyzer.py (generic_field_type)` | — |
 | `E0513` | the type parameters in '…' are types, not numbers | 2 | `semantic_analyzer.py (resolve_generic_type)` | — |
-| `E0516` | the trait '…' is not defined | 2 | `semantic_analyzer.py (visit_TraitDefNode)` | — |
-| `E0517` | '…' is a standard trait in the compiler and is not defined in a program | 2 | `semantic_analyzer.py (visit_TraitDefNode)` | — |
-| `E0518` | the trait '…' is already defined (line …) | 2 | `semantic_analyzer.py (visit_TraitDefNode)` | — |
-| `E0519` | the trait '…' is for the builtin types only and a type of your own does not implement it | 2 | `semantic_analyzer.py (register_impl)` | — |
-| `E0520` | '…' declares '…' and has no '…' function, and one cannot be derived: … | 2 | `semantic_analyzer.py (verify_impls)` | — |
-| `E0521` | '…' does not implement '…', which '…' requires | 2 | `semantic_analyzer.py (check_type_constraints)` | — |
-| `E0522` | the function '…' is repeated in the trait '…' | 2 | `semantic_analyzer.py (visit_TraitDefNode)` | — |
-| `E0523` | the function '…' in the trait '…' takes no parameter of '…' | 2 | `semantic_analyzer.py (visit_TraitDefNode)` | — |
-| `E0524` | '…' is not a type parameter in '…' | 2 | `semantic_analyzer.py (check_constraints_declared)` | — |
-| `E0531` | an impl declaration is only at the top level of the file | 2 | `semantic_analyzer.py (visit_ImplementsNode)` | — |
-| `E0532` | 'trait' is only at the top level of the file | 2 | `semantic_analyzer.py (visit_TraitDefNode)` | — |
-| `E0533` | the name '…' is already defined as a type | 2 | `semantic_analyzer.py (visit_TraitDefNode)` | — |
-| `E0535` | the type '…' is not defined | 2 | `semantic_analyzer.py (named_type_for_impl)` | — |
-| `E0536` | '…' between two values of the tagged union '…' needs 'impl Equatable' | 2 | `semantic_analyzer.py (visit_BinaryOpNode)` | `tests/programs/errors/union_tagged_equality.me` |
 | `E0537` | '…' between two optional values ('…') is not supported | 2 | `semantic_analyzer.py (visit_BinaryOpNode)` | `tests/programs/errors/optional_equality.me` |
 | `E0540` | the error in '…' is never checked | 2 | `semantic_analyzer.py (error_pendings_check)` | — |
 | `E0541` | the error in '…' is written over before it was checked | 2 | `semantic_analyzer.py (error_pending)` | — |
@@ -1382,6 +1363,8 @@ x = print("a")
 | `E0572` | '&' is only written for an argument to a parameter declared '&T' | 2 | `semantic_analyzer.py (visit_RefNode)` | `tests/programs/errors/references_read_only.me` |
 | `E0573` | the parameter '…' of the extern function '…' is not written '&' | 2 | `semantic_analyzer.py (visit_ExternFuncNode)` | `tests/programs/errors/reference_extern.me` |
 | `E0577` | the variable '…' is assigned and never read | 2 | `semantic_analyzer.py (unread_error)` | `tests/programs/errors/allocator_errors_compile.me` |
+| `E0580` | '…' cannot be compared with '…': the field '…' of type '…' cannot be | 2 | `semantic_analyzer.py (compare_operator)` | `tests/programs/errors/uncomparable_field.me` |
+| `E0581` | '…' is a tagged union: it is not ordered with '…' | 2 | `semantic_analyzer.py (compare_operator)` | `tests/programs/errors/union_tagged_order.me` |
 
 ## warning
 
@@ -1548,4 +1531,4 @@ x = print("a")
 | `E0534` | a key of type '…' is not in the map | 3 | `codegen.py (emit_missing_key_error)` | — |
 | `E0559` | the container '…' came from a call that failed: check its error first | 3 | `codegen.py (_eval_expr)` | `tests/programs/errors/errors_zero_container.me` |
 
-الرسائل: 550، ولها مثال من البرامج المرجعية: 280.
+الرسائل: 534، ولها مثال من البرامج المرجعية: 283.

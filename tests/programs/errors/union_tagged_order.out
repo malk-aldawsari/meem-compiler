@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0581] line 7:25 - 'shape' is a tagged union: it is not ordered with '<'
+   7 | print(shape.circle(1.0) < shape.square(2.0))
+     |                         ^
+  hint: a tagged union has no order between its members: compare with '==' or unpack both values with 'match', or write  func <(a shape, b shape) bool
+--- exit: 2 ---

@@ -39,7 +39,7 @@ from . import std_intrinsics       # noqa: F401  (يسجّل الدوال الد
 from .allocators import ALLOCATOR_CONSTANTS, is_default_allocator, require_allocator
 from .ast_nodes import (ASTNode, TypeExpr, TypeArgNode, TupleNode, DestructureNode, GenericArgsNode,
                         ErrorPartNode, ValuePartNode,
-                        TraitDefNode, ImplementsNode)
+)
 from .ast_nodes import (
     NumberNode, FloatNode, StringNode, CharNode, BoolNode, NoneNode,
     VarNode, IndexNode, BinaryOpNode, UnaryOpNode, ArrayNode,
@@ -150,21 +150,6 @@ GENERIC_DEPTH_LIMIT = 10
 GENERIC_INSTANCE_WARN = 256
 
 
-# السمات القياسية (0.17.0، design-generics 5.3 و16.7): تعريفها في المجمّع لا في برنامج المستخدم، فالأنواع
-# المدمجة تحققها مسبقاً. «عددي» بلا تواقيع يكتبها المبرمج: للمدمجة وحدها (BUILTIN_ONLY_TRAITS).
-def _std_trait(methods, requires=()):
-    return {"param": "T", "methods": methods, "requires": tuple(requires), "node": None, "standard": True}
-
-
-STANDARD_TRAIT_DEFS = {
-    "Equatable": _std_trait([("==", (("a", "T"), ("b", "T")), "bool")]),
-    "Comparable": _std_trait([("<", (("a", "T"), ("b", "T")), "bool")], ("Equatable",)),
-    "Hashable": _std_trait([("hash", (("x", "T"),), "u64")], ("Equatable",)),
-    "Printable": _std_trait([("str", (("x", "T"),), "str")]),
-    "Numeric": _std_trait([]),
-}
-
-
 def mangle_generic(name, type_args):
     """اسم نسخة المعمَّم: «زوج[نص,عدد64]». ثابت مشتق من الأنواع لا من عدّاد (design-generics 4)."""
     return f"{name}[{', '.join(type_to_arabic(t) for t in type_args)}]"
@@ -234,10 +219,7 @@ class SemanticAnalyzer:
         self.generic_depth = 0                  # عمق النسخ الجاري (حد GENERIC_DEPTH_LIMIT)
         self.generic_binding_stack = []          # ربط معاملات النوع للنسخة التي تُبنى الآن
         self.generic_warned = set()             # أسماء حُذِّر لها فوق 256 نسخة (تحذير واحد لكل اسم)
-        # السمات (0.17.0): مواضع التعريف، وتحقيقات تُفحص عند نهاية التحليل (الدوال موجودة أو تُشتق)
-        self.trait_sites = {}
-        self.pending_impls = []
-        self.derived = {}                        # مفتاح النوع -> أسماء الدوال المشتقة تلقائياً
+        self.derived = {}                        # مفتاح النوع -> المقارنات المشتقة له (0.20.0، البند 4)
         self.forward_structs = set()    # أسماء هياكل المستوى الأعلى التي يجوز ذكرها قبل تعريفها
         self.defining_struct = None     # الهيكل الذي يُحلَّل نوع أحد حقوله الآن
         self.struct_table = {}          # اسم الهيكل -> تخطيطه؛ يُعلَّق على كل تعريف ليقرأه المولّد
@@ -425,21 +407,11 @@ class SemanticAnalyzer:
         lang_types.ENUMS.clear()
         lang_types.ENUM_INFO.clear()
         lang_types.TUPLES.clear()
-        # السمات (0.17.0): تُعرف قبل التحليل كالتعدادات، فسمة تُذكر في قيد قبل سطر تعريفها؛ وتحقيق
-        # الأنواع المدمجة يعلنه المجمّع (design-generics 5.3)
-        lang_types.TRAITS.clear()
-        lang_types.TRAIT_IMPLS.clear()
         lang_types.GENERIC_INSTANCE_ARGS.clear()
-        lang_types.TRAIT_IMPLS.update(lang_types.builtin_trait_impls())
-        lang_types.TRAITS.update(STANDARD_TRAIT_DEFS)
-        for n in all_nodes:
-            if isinstance(n, TraitDefNode):
-                lang_types.TRAITS.setdefault(n.name, {
-                    "param": n.type_param,
-                    "methods": [(m[0], m[1], m[2]) for m in n.methods],
-                    "requires": n.requires,
-                    "node": n,
-                })
+        # القدرات (0.20.0، البند 4): المدمجة في جدول ثابت، والهياكل والتعدادات يحسبها هذا المحلل
+        lang_types.BUILTIN_CAPS.clear()
+        lang_types.BUILTIN_CAPS.update(lang_types.builtin_capabilities())
+        lang_types.STRUCT_SUPPORTS = self.type_supports
         SymbolTable.SHARED_STRUCTS.clear()
         for n in all_nodes:
             # التعداد المعمَّم (0.16.0): القالب ليس نوعاً؛ نسخه تُسجَّل عند استعمالها
@@ -1511,7 +1483,7 @@ class SemanticAnalyzer:
             if not is_dict_key(key):
                 self.raise_error(
                     f"the key type '{args[0]}' is not supported in maps", node,
-                    hint="the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a type of your own if it declares 'impl Hashable' in its definition (so its hash and equality are derived).",
+                    hint="the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct of your own whose every field is one of these (its hash and equality are derived field by field).",
                     length=len(args[0]), column=getattr(args[0], "column", column),
                 )
             return ("dict", key, value)
@@ -1705,7 +1677,7 @@ class SemanticAnalyzer:
             self.raise_error(
                 f"the key type '{type_to_arabic(first_k)}' is not supported in maps",
                 bad_key,
-                hint="the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a type of your own if it declares 'impl Hashable' in its definition (so its hash and equality are derived).",
+                hint="the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct of your own whose every field is one of these (its hash and equality are derived field by field).",
             )
 
         seen = {}
@@ -2040,17 +2012,9 @@ class SemanticAnalyzer:
                             length=oplen,
                         )
                     return "bool"
-                # نوع المبرمج يحقق 'Equatable' (0.17.0): '==' دالته المكتوبة أو المشتقة حقلاً حقلاً
-                if self.trait_operator(node, op, left_type, right_type):
+                # نوع المبرمج (0.20.0، البند 4): '==' دالته المكتوبة، وإلا مشتقة حقلاً حقلاً
+                if self.compare_operator(node, op, left_type, right_type):
                     return "bool"
-                # اتحاد موسوم بلا 'Equatable': كان يُقبل ويرجع خطاء دائماً (عطب 0.17.x). خطأ بتلميح.
-                for side_type in (left_type, right_type):
-                    if is_enum(side_type) and lang_types.is_tagged_union(side_type[1]):
-                        self.raise_error(
-                            f"'{op}' between two values of the tagged union '{type_to_arabic(side_type)}' needs 'impl Equatable'", node,
-                            hint=f"declare  enum {side_type[1]} impl Equatable:  so '==' is derived by the tag and then the payload; or unpack both values with 'match' and compare their payloads.",
-                            length=oplen,
-                        )
                 if is_optional(left_type) and is_optional(right_type):
                     # لا يولّد المولّد مقارنة لاثنتين اختياريتين: كان E0289 يصل المستخدم من مرحلة التوليد
                     self.raise_error(
@@ -2062,7 +2026,7 @@ class SemanticAnalyzer:
                     self.raise_error(
                         "comparing lists, arrays, maps and structs directly is not supported",
                         node,
-                        hint="compare the items one by one (like a[0] == b[0]), or declare 'impl Equatable' in the struct's definition so '==' is derived.",
+                        hint="compare the items one by one (like a[0] == b[0]). the comparison of a struct is derived, and of a list, an array or a map it is not.",
                         length=oplen,
                     )
                 if is_numeric(left_type) and is_numeric(right_type):
@@ -2081,18 +2045,25 @@ class SemanticAnalyzer:
                 return "bool"
             if left_type == "str" and right_type == "str":
                 return "bool"           # بترتيب نقاط الترميز (لا ترتيباً معجمياً عربياً)
-            # نوع المبرمج يحقق 'Comparable' (0.17.0): '<' دالته، و'>' و'<=' و'>=' تُشتق منها
-            if self.trait_operator(node, op, left_type, right_type):
+            # نوع المبرمج (0.20.0، البند 4): '<' دالته أو مشتقة معجمياً، و'>' و'<=' و'>=' تُبنى منها
+            if self.compare_operator(node, op, left_type, right_type):
                 return "bool"
             if left_type != right_type:
                 self.raise_error(
                     f"cannot compare the different types '{type_to_arabic(left_type)}' and '{type_to_arabic(right_type)}'",
                     node, length=oplen,
                 )
+            written = type_to_source(left_type)
+            own_type = isinstance(left_type, tuple) and left_type and left_type[0] in ("struct", "enum")
             self.raise_error(
                 f"the comparison '{op}' is not supported for the type '{type_to_arabic(left_type)}'",
                 node, length=oplen,
-                hint=f"declare 'impl Comparable' in the type's definition and define  func <(a {type_to_source(left_type) or ''}, b {type_to_source(left_type) or ''}) bool",
+                # 0.20.0 (البند 4): ترتيب الهيكل مشتق، وما سواه (قائمة ومصفوفة وقاموس واختياري ومؤشر دالة) لا يُرتَّب
+                hint=(f"the order of a struct is derived field by field; for this type write  "
+                      f"func <(a {written}, b {written}) bool" if own_type and written else
+                      "a function has no order: compare what it returns when it is called."
+                      if lang_types.is_function_type(left_type) else
+                      "lists, arrays, maps and optional values have no order: compare their items one by one."),
             )
 
         # العمليات الحسابية
@@ -3242,155 +3213,151 @@ class SemanticAnalyzer:
 
     # ------------------------------------------------------------- الهياكل
 
-    # ----------------------------------------------------- السمات (0.17.0)
+    # ------------------------------- المقارنة المشتقة (0.20.0، البند 4 وقرار المالك 8)
 
-    # العوامل على أنواع المبرمج عبر السمات (0.17.0، design-generics 5.2 و5.6)
-    # '>' و'<=' و'>=' تُشتق من '<'، و'!=' من '=='؛ فمن يحقق السمة بدالة واحدة تعمل العوامل الأربعة.
-    TRAIT_OPERATORS = {
-        "==": ("Equatable", "==", False), "!=": ("Equatable", "==", False),
-        "<": ("Comparable", "<", False), ">": ("Comparable", "<", True),
-        "<=": ("Comparable", "<", False), ">=": ("Comparable", "<", False),
+    # '==' و'<' تلقائيتان لكل هيكل وتعداد: معجميتان على الحقول بترتيب التعريف.
+    # '>' و'<=' و'>=' تُبنى من '<'، و'!=' من '=='؛ فحقلٌ واحد قابل للمقارنة يكفي للعوامل الستة.
+    COMPARE_OPERATORS = {
+        "==": ("eq", "==", False), "!=": ("eq", "==", False),
+        "<": ("cmp", "<", False), ">": ("cmp", "<", True),
+        "<=": ("cmp", "<", False), ">=": ("cmp", "<", False),
     }
 
-    def trait_operator(self, node, op, left_type, right_type):
+    def type_supports(self, t, cap, seen=None):
         """
-        عامل مقارنة على نوع يحقق سمته: يُعلَّق على العقدة ما يناديه المولّد. يرجع True إن حُسم.
+        هل للنوع قدرة المساواة ("eq") أو الترتيب ("cmp") أو التجزئة ("hash")؟
+        المدمجة في جدول lang_types، والهيكل والصفّ بحقولهما حقلاً حقلاً، والتعداد بوسمه.
         """
-        entry = self.TRAIT_OPERATORS.get(op)
+        if t is None or t == UNKNOWN:
+            return False
+        key = lang_types.type_key(t)
+        if key in lang_types.BUILTIN_CAPS:
+            return cap in lang_types.BUILTIN_CAPS[key]
+        if not (isinstance(t, tuple) and t and t[0] in ("struct", "enum")):
+            return False       # قائمة ومصفوفة وقاموس وشريحة ومؤشر ودالة واختياري: لا تُقارن
+        seen = set() if seen is None else seen
+        if key in seen:
+            return False       # دور في الأنواع: لا قدرة تُشتق منه
+        seen = seen | {key}
+        if t[0] == "enum":
+            if not lang_types.is_tagged_union(t[1]):
+                return True            # تعداد بلا حمولة: عدد صحيح، يُساوى ويُرتَّب ويُجزَّأ
+            # الاتحاد الموسوم: المساواة والتجزئة بالوسم ثم بايتات الحمولة، ولا ترتيب له
+            return cap in ("eq", "hash")
+        field_types = self.struct_field_types(t)
+        if field_types is None:
+            return False
+        return all(self.type_supports(ft, cap, seen) for _name, ft in field_types)
+
+    def struct_field_types(self, t):
+        """[(اسم الحقل، نوعه)] للهيكل أو الصفّ، أو None إن لم يُعرف تخطيطه."""
+        name = t[1]
+        if lang_types.is_tuple(t):
+            names, types = lang_types.TUPLES[name]
+            return list(zip(names, types))
+        fields = self.current_scope.lookup_struct(name) or self.struct_table.get(name)
+        if fields is None or "fields" not in fields:
+            return None
+        return [(f["name"], f["type"]) for f in fields["fields"]]
+
+    def uncomparable_field(self, t, cap, seen=None):
+        """أول حقل يمنع القدرة، (اسم الحقل، نوعه، اسم الهيكل)، أو None."""
+        if not (isinstance(t, tuple) and t and t[0] == "struct"):
+            return None
+        seen = set() if seen is None else seen
+        key = lang_types.type_key(t)
+        if key in seen:
+            return None
+        seen = seen | {key}
+        field_types = self.struct_field_types(t)
+        if field_types is None:
+            return None
+        for fname, ftype in field_types:
+            if self.type_supports(ftype, cap, set(seen)):
+                continue
+            deeper = self.uncomparable_field(ftype, cap, seen)
+            return deeper if deeper is not None else (fname, ftype, t[1])
+        return None
+
+    def written_compare(self, t, method):
+        """دالة المقارنة التي كتبها المبرمج لهذا النوع (func == أو func <)، أو None."""
+        info = self.root_scope.lookup_function(method) or self.main_scope.lookup_function(method)
+        specs = (info.get("param_specs") or ()) if info is not None else ()
+        if info is not None and len(specs) == 2 and specs[0] == t:
+            return info
+        return None
+
+    def compare_plan(self, t, method, node, plan=None, seen=None):
+        """
+        خطة المقارنة المشتقة: {(مفتاح النوع، اسم الدالة): اسم الدالة المكتوبة} لكل نوع مركّب يُقارَن
+        داخلها. الحقل الذي كتب له المبرمج '==' أو '<' يُنادى، فلا يُشتق من تحته شيء.
+        """
+        plan = {} if plan is None else plan
+        seen = set() if seen is None else seen
+        if not (isinstance(t, tuple) and t and t[0] in ("struct", "enum")):
+            return plan
+        key = (lang_types.type_key(t), method)
+        if key in seen:
+            return plan
+        seen.add(key)
+        info = self.written_compare(t, method)
+        if info is not None:
+            self.instantiate(info, (t, t), node)
+            plan[key] = method
+            return plan
+        if t[0] == "struct":
+            for _name, ftype in (self.struct_field_types(t) or []):
+                self.compare_plan(ftype, method, node, plan, seen)
+                if method == "<":
+                    # الترتيب المعجمي يسأل عن تساوي الحقل كذلك
+                    self.compare_plan(ftype, "==", node, plan, seen)
+        return plan
+
+    def compare_operator(self, node, op, left_type, right_type):
+        """
+        مقارنة على نوع المبرمج: دالة مكتوبة إن وُجدت، وإلا الاشتقاق حقلاً حقلاً. يُعلَّق على
+        العقدة ما يولّده المولّد. يرجع True إن حُسمت المقارنة، وإلا False ليُكمل المتصل تشخيصه.
+        """
+        entry = self.COMPARE_OPERATORS.get(op)
         if entry is None or left_type != right_type:
             return False
         if not (isinstance(left_type, tuple) and left_type and left_type[0] in ("struct", "enum")):
             return False
-        if lang_types.is_tuple(left_type):
-            return False            # الصفوف تُقارن بحقولها لا بسمة
-        trait, method, swap = entry
-        if not lang_types.implements(left_type, trait):
-            return False
+        cap, method, swap = entry
         key = lang_types.type_key(left_type)
         # الدالة المكتوبة أولاً (دوال الملف مسجَّلة قبل تحليل الأجسام)، وإلا الاشتقاق حقلاً حقلاً
-        info = self.root_scope.lookup_function(method) or self.main_scope.lookup_function(method)
-        specs = (info.get("param_specs") or ()) if info is not None else ()
-        if info is not None and len(specs) == 2 and specs[0] == left_type:
-            self.instantiate(info, (left_type, left_type), node)
-            node.sem_trait_op = (op, method, left_type, method, swap)
+        if self.written_compare(left_type, method) is not None:
+            self.instantiate(self.written_compare(left_type, method), (left_type, left_type), node)
+            node.sem_compare_op = (op, method, left_type, method, swap)
+            node.sem_compare_plan = {}
             return True
-        if method in self.derived.get(key, ()) or self.can_derive(method, left_type) is None:
+        if self.type_supports(left_type, cap):
             self.derived.setdefault(key, set()).add(method)
-            node.sem_trait_op = (op, method, left_type, None, swap)
+            node.sem_compare_op = (op, method, left_type, None, swap)
+            # خطة الحقول: الحقل الذي له دالة مكتوبة تُنادى، وما سواه يُشتق (المولّد يقرأ الخطة)
+            node.sem_compare_plan = self.compare_plan(left_type, method, node)
             return True
-        return False
-
-    def check_constraints_declared(self, node):
-        """
-        القيد يُفحص عند التعريف (design-generics 5.1، س3): السمة معرَّفة، ولا تُكتب على اسم ليس
-        معامل نوع، ولا سمة للمدمجة وحدها. وفحص الجسم نفسه يقع عند النسخ (10، المثال 1).
-        """
-        constraints = getattr(node, "type_constraints", None) or {}
-        params = set(getattr(node, "type_params", ()) or ())
-        for param, traits in constraints.items():
-            if param not in params:
-                self.report(f"'{param}' is not a type parameter in '{self.definition_name(node)}'", node,
-                            length=len(param))
-            for name in traits:
-                if name not in lang_types.TRAITS:
-                    self.report(f"the trait '{name}' is not defined", node, length=len(name),
-                                hint=did_you_mean(name, list(lang_types.TRAITS)))
-
-    @staticmethod
-    def definition_name(node):
-        return getattr(node, "name", None) or getattr(node, "struct_name", "")
-
-    def visit_TraitDefNode(self, node):
-        """سمة اسم[ن]: تواقيع بلا جسم. التسجيل سبق التحليل؛ هنا الفحص."""
-        if self.current_func is not None:
-            self.raise_error("'trait' is only at the top level of the file", node, length=len("trait"))
-        if node.name in STANDARD_TRAIT_DEFS:
+        # خطأ ترجمة يسمّي الحقل المانع (قرار المالك 8)
+        bad = self.uncomparable_field(left_type, cap)
+        written = type_to_source(left_type) or type_to_arabic(left_type)
+        base_op = "<" if cap == "cmp" else "=="
+        if bad is not None:
+            fname, ftype, owner = bad
             self.raise_error(
-                f"'{node.name}' is a standard trait in the compiler and is not defined in a program", node, length=len(node.name),
-                hint="the standard traits: " + ", ".join(lang_types.STANDARD_TRAITS))
-        site = (node.line, node.column)
-        first = self.trait_sites.setdefault(node.name, site)
-        if first != site:
-            self.raise_error(f"the trait '{node.name}' is already defined (line {first[0]})", node, length=len(node.name))
-        if self.current_scope.contains_struct(node.name) or node.name in lang_types.ENUMS:
-            self.raise_error(f"the name '{node.name}' is already defined as a type", node, length=len(node.name))
-        for required in node.requires:
-            if required not in lang_types.TRAITS:
-                self.raise_error(
-                    f"the trait '{required}' is not defined", node, length=len(required),
-                    hint=did_you_mean(required, list(lang_types.TRAITS)))
-        seen = set()
-        for m_name, m_params, m_ret, m_line, m_col in node.methods:
-            at = VarNode(m_name, line=m_line, column=m_col)
-            if m_name in seen:
-                self.report(f"the function '{m_name}' is repeated in the trait '{node.name}'", at, length=len(m_name))
-            seen.add(m_name)
-            if not any(str(ptype) == node.type_param for _pname, ptype in m_params):
-                self.report(
-                    f"the function '{m_name}' in the trait '{node.name}' takes no parameter of '{node.type_param}'", at,
-                    hint=f"every function in a trait works on the type itself:  func {m_name}(x {node.type_param}) ...",
-                    length=len(m_name))
-        return None
-
-    def visit_ImplementsNode(self, node):
-        """الاسم يحقق سمة: إعلان تحقيق لنوع معرَّف في مكان آخر (قاعدة اليتيم، design-generics 5.3)."""
-        if self.current_func is not None:
-            self.raise_error("an impl declaration is only at the top level of the file", node, length=len(node.type_name))
-        t = self.named_type_for_impl(node.type_name, node)
-        self.register_impl(t, node.traits, node, declared_here=True)
-        return None
-
-    def named_type_for_impl(self, name, node):
-        """النوع الذي يُعلن تحقيقه: هيكل أو تعداد أو نوع مدمج."""
-        if self.current_scope.contains_struct(name):
-            sdef = self.current_scope.get_struct(name)
-            return sdef["type"] or ("struct", name)
-        if name in lang_types.ENUMS:
-            return ("enum", name)
-        internal = ARABIC_TYPES.get(lang_types.TYPE_ALIASES.get(name, name))
-        if internal is not None:
-            return internal
-        self.raise_error(
-            f"the type '{name}' is not defined", node, length=len(name),
-            hint="an impl declaration is for a struct, an enum or a builtin type.")
-
-    def register_impl(self, t, traits, node, declared_here):
-        """يسجّل تحقيق النوع t للسمات، ويضمّ ما تطلبه كل سمة (س6)."""
-        if t is None or t == UNKNOWN:
-            return
-        key = lang_types.type_key(t)
-        have = lang_types.TRAIT_IMPLS.setdefault(key, set())
-        for name in traits:
-            trait = lang_types.TRAITS.get(name)
-            if trait is None:
-                self.report(f"the trait '{name}' is not defined", node, length=len(name),
-                            hint=did_you_mean(name, list(lang_types.TRAITS)))
-                continue
-            if name in lang_types.BUILTIN_ONLY_TRAITS:
-                self.report(
-                    f"the trait '{name}' is for the builtin types only and a type of your own does not implement it", node, length=len(name),
-                    hint="'Numeric' describes the ten number types; define your own trait if you want arithmetic on your type.")
-                continue
-            have.add(name)
-            # السمة تطلب سمة: التحقيق يضمّها (design-generics 5.7، س6)
-            for required in trait["requires"]:
-                have.add(required)
-        self.pending_impls.append((t, tuple(traits), node, declared_here))
-
-    def trait_methods_needed(self, traits):
-        """كل تواقيع السمات المطلوبة ومعها ما تضمّه، بلا تكرار."""
-        out, seen = [], set()
-        stack = list(traits)
-        while stack:
-            name = stack.pop(0)
-            trait = lang_types.TRAITS.get(name)
-            if trait is None or name in seen:
-                continue
-            seen.add(name)
-            stack.extend(trait["requires"])
-            for m in trait["methods"]:
-                out.append((name, m))
-        return out
+                f"'{type_to_arabic(left_type)}' cannot be compared with '{base_op}': the field '{fname}' of type "
+                f"'{type_to_arabic(ftype)}' cannot be", node, length=len(op),
+                hint=(f"the comparison of a struct is derived field by field, and '{owner}.{fname}' has no "
+                      f"comparison. compare the fields that do, one by one, or write  func {method}"
+                      f"(a {written}, b {written}) bool"),
+            )
+        if lang_types.is_enum(left_type) and cap == "cmp":
+            self.raise_error(
+                f"'{type_to_arabic(left_type)}' is a tagged union: it is not ordered with '{op}'", node,
+                length=len(op),
+                hint=("a tagged union has no order between its members: compare with '==' or unpack both "
+                      f"values with 'match', or write  func <(a {written}, b {written}) bool"),
+            )
+        return False
 
     # ------------------------------------------- الهياكل والتعدادات المعمَّمة (0.16.0)
 
@@ -3415,7 +3382,6 @@ class SemanticAnalyzer:
                 self.raise_error(
                     f"the type parameter '{param}' in the {what} '{name}' is named after a builtin type", at,
                     hint="name type parameters with a letter or a name that is not a builtin type (the convention: T, U, K).", length=len(param))
-        self.check_constraints_declared(node)
         registry[name] = {"type_params": list(type_params), "node": node,
                           "module": self.module.key if self.module is not None else None}
         return None
@@ -3871,8 +3837,6 @@ class SemanticAnalyzer:
             elif node.c_layout and ftype not in (None, UNKNOWN):
                 self.check_c_field(name, field, ftype)
         struct_type = self.finish_struct_type(name, sdef)
-        if node.implements:
-            self.register_impl(struct_type or ("struct", name), node.implements, node, declared_here=True)
         return None
 
     def is_c_type(self, t):
@@ -4279,8 +4243,6 @@ class SemanticAnalyzer:
             lang_types.ENUM_INFO[node.name]["payloads"] = resolved_payloads
         else:
             lang_types.ENUM_INFO[node.name]["payloads"] = [[] for _ in node.members]
-        if node.implements:
-            self.register_impl(("enum", node.name), node.implements, node, declared_here=True)
         return None
 
     def visit_GetFieldNode(self, node):
@@ -4335,7 +4297,6 @@ class SemanticAnalyzer:
 
         self.current_type_params = set(node.type_params)
         self.type_param_bindings = {}
-        self.check_constraints_declared(node)
         param_specs = []
         seen = []
         for pname, ptype in node.params:
@@ -5381,8 +5342,6 @@ class SemanticAnalyzer:
             return UNKNOWN if isinstance(ret_spec, tuple) and not is_optional(ret_spec) else ret_spec
 
         key = tuple(resolved)
-        # القيد على معامل النوع (0.17.0): النوع الملموس في هذا الاستدعاء يحقق سمات القيد، وإلا خطأ بموضعه
-        self.check_type_constraints(info, resolved, node, name)
         # الشجرة المنوَّعة: نسخة الدالة التي يستدعيها هذا الموضع (أنواع معاملاتها بعد التحويل)
         node.sem_instance = key
         self.instantiate(info, key, node)
@@ -5401,30 +5360,6 @@ class SemanticAnalyzer:
                 )
             return UNKNOWN
         return concrete
-
-    def check_type_constraints(self, info, param_types, node, name):
-        """
-        القيد `[ن يحقق قابل_للمقارنة]`: النوع الذي حلّ محل ن في هذا الاستدعاء يحقق السمة، وإلا
-        الخطأ عند الاستدعاء بسلسلته (design-generics 10، المثال 2).
-        """
-        constraints = getattr(info["node"], "type_constraints", None)
-        if not constraints:
-            return
-        bindings = {}
-        for spec, actual in zip(info["param_specs"], param_types):
-            unify_type_params(spec, actual, bindings)
-        for param, traits in constraints.items():
-            actual = bindings.get(param)
-            if actual is None or actual == UNKNOWN:
-                continue
-            missing = lang_types.missing_traits(actual, traits)
-            if not missing:
-                continue
-            shown = type_to_arabic(actual)
-            written = type_to_source(actual) or shown
-            self.raise_error(
-                f"'{written}' does not implement '{missing[0]}', which '{name}' requires", node, length=len(name),
-                hint=f"declare the implementation in the type's definition:  struct {written} impl {missing[0]}:  then define the trait's functions, or leave them to be derived in field order.")
 
     def instance_return_type(self, info, param_types, node):
         """
@@ -5730,66 +5665,8 @@ class SemanticAnalyzer:
 
     # --------------------------------------------------------------- الختام
 
-    def verify_impls(self):
-        """
-        لكل تحقيق معلن: إما دالة مكتوبة بتوقيع السمة، أو اشتقاق تلقائي حقلاً حقلاً (design-generics 5.5).
-        يُعلَّق ما يُشتق على جدول الاشتقاق ليولّده المولّد.
-        """
-        for t, traits, node, _declared in self.pending_impls:
-            type_name = type_to_arabic(t)
-            # ما يُكتب في المصدر: «نقطة» لا «هيكل نقطة»
-            written = type_to_source(t) or type_name
-            for trait_name, (m_name, m_params, m_ret) in self.trait_methods_needed(traits):
-                if self.impl_function_exists(m_name, t, len(m_params)):
-                    continue
-                reason = self.can_derive(m_name, t)
-                if reason is None:
-                    self.derived.setdefault(lang_types.type_key(t), set()).add(m_name)
-                    continue
-                self.report(
-                    f"'{type_name}' declares '{trait_name}' and has no '{m_name}' function, and one cannot be derived: {reason}", node,
-                    hint=f"write the function:  func {m_name}("
-                         + ", ".join(f"{p} {written if str(ty) == 'T' else ty}" for p, ty in m_params)
-                         + f") {m_ret}",
-                    length=len(type_name))
-
-    def impl_function_exists(self, m_name, t, arity):
-        """هل في البرنامج دالة بهذا الاسم أول معاملها من النوع t (الاستدعاء الموحَّد: س.ف())؟"""
-        info = self.root_scope.lookup_function(m_name) or self.main_scope.lookup_function(m_name)
-        if info is None:
-            return False
-        specs = info.get("param_specs") or ()
-        return len(specs) == arity and bool(specs) and specs[0] == t
-
-    def can_derive(self, m_name, t):
-        """None إن كان الاشتقاق ممكناً، وإلا سبب المنع نصاً (design-generics 5.5)."""
-        if isinstance(t, tuple) and t[0] == "struct":
-            fields = self.current_scope.lookup_struct(t[1])
-            if fields is None:
-                return f"the struct '{t[1]}' is not known"
-            need = {"==": "Equatable", "<": "Comparable",
-                    "hash": "Hashable", "str": "Printable"}.get(m_name)
-            if need is None:
-                return f"no derivation for '{m_name}'"
-            for field in fields["fields"]:
-                ft = field["type"]
-                if ft in (None, UNKNOWN):
-                    return f"the type of the field '{field['name']}' is not known"
-                if not lang_types.implements(ft, need):
-                    return f"the field '{field['name']}' of type '{type_to_arabic(ft)}' does not implement '{need}'"
-            return None
-        if lang_types.is_enum(t):
-            # التعداد الموسوم: == يُشتق بالوسم ثم الحمولة (0.17.0)؛ وبلا حمولة بالوسم وحده
-            if m_name in ("==", "str"):
-                return None
-            if m_name == "hash":
-                return None
-            return f"no derivation for '{m_name}' for the enum"
-        return f"'{type_to_arabic(t)}' has nothing derived for it"
-
     def finalize(self):
         """يفحص الدوال التي لم تُستدعَ أبداً بأنواعها المعلنة؛ أخطاؤها تصبح تحذيرات."""
-        self.verify_impls()
         for name, sdef in self.struct_defs:
             if sdef["type"] is not None:
                 continue

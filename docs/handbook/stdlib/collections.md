@@ -39,7 +39,7 @@ print(queue_len(queue_of([1, 2])))
 
 **التوقيع:** `set_of(items list[T])` ← `Set[T]`
 
-A set from the items of a list (a repeat is merged). It requires that T implement Hashable.
+A set from the items of a list (a repeat is merged). It requires that T be hashable.
 
 ```ميم
 import collections

@@ -119,16 +119,14 @@ func text_of(n i64) (str, error?):
 t, _ = text_of(-1)
 print("[", t, "] ", len(t), " ", t == "")
 
-// سمة توقيعها يرجع خطأ (القرار 3ج): التحقيق يطابقها
-trait Loadable[n]:
-    func load(x n) (str, error?)
-struct source impl Loadable:
+// a function that returns an error (decision 3c), called from a generic function with no constraint
+struct source:
     label str
 func load(x source) (str, error?):
     if x.label == "":
         return error.NotFound
     return x.label, nil
-func read_label[n impl Loadable](r n) str:
+func read_label[n](r n) str:
     value, err = load(r)
     if err != nil:
         return "?"

@@ -1,0 +1,7 @@
+--- stderr ---
+
+[syntax error E0579] line 2:14 - 'impl' was removed in 0.20.0: '==' and '<' are derived for every struct
+   2 | struct point impl Equatable and Hashable:
+     |              ^~~~
+  hint: delete  impl ...  after 'point': the comparison is derived field by field, and a function of your own (func == or func <) takes its place. scripts/migrate_0_20.py converts a program written for 0.19.
+--- exit: 2 ---

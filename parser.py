@@ -15,7 +15,7 @@ from .ast_nodes import (
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, DeferNode, UnsafeBlockNode, UncheckedNode,
     NoDefaultNode, ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, ErrorContextNode,
     TypeArgNode, TupleNode, DestructureNode, TaggedUnionPatternNode, GenericArgsNode,
-    TraitDefNode, ImplementsNode, RefNode,
+    RefNode,
 )
 from .diagnostics import CompilerError, CompilationFailed, PHASE_SYNTAX
 from .builtin_funcs import BUILTINS, is_keyword_builtin
@@ -35,7 +35,7 @@ TOKEN_TYPE_DESC = {
 
 # الجمل المركبة (تنتهي بكتلة) — لا يُفحص ما بعدها على نفس السطر
 COMPOUND_STATEMENTS = (FuncDefNode, StructDefNode, IfNode, SwitchNode, WhileNode, ForInNode, UnsafeBlockNode,
-                       ErrorSetNode, EnumDefNode, TraitDefNode)
+                       ErrorSetNode, EnumDefNode)
 # ما يُكتب بعد «خاتمه»: استدعاء أو إسناد (لا جملة تحكم ولا تعريف ولا خاتمه أخرى)
 DEFERRABLE_STATEMENTS = (FuncCallNode, AssignNode, AugAssignNode, IndexAssignNode, SetFieldNode, DerefAssignNode,
                          DestructureNode)   # 0.19.0: closure _ = f()  تنظيف خطؤه يُهمل صراحةً
@@ -436,12 +436,12 @@ class Parser:
 
     def parse_type_params(self, example):
         """
-        معاملات النوع بين قوسين مربعين بعد اسم دالة أو هيكل أو تعداد: [ن, م]، ولكل منها قيد اختياري
-        [ن يحقق قابل_للمقارنة و قابل_للطباعة] (0.17.0، design-generics 5.4: الفصل بـ«و»).
-        يرجع (الأسماء، {الاسم: أسماء السمات}، مواضع الأسماء). والمواضع بترتيب الأسماء، كل منها
-        (سطر، عمود)، فتشير رسائل الخطأ إلى المعامل المخطئ نفسه لا إلى أول السطر (0.17.1).
+        معاملات النوع بين قوسين مربعين بعد اسم دالة أو هيكل أو تعداد: [T, U]. ومنذ 0.20.0 (البند 4)
+        بلا قيود: المعمَّمة تُفحص عند الاستعمال لا عند التعريف.
+        يرجع (الأسماء، مواضعها). والمواضع بترتيب الأسماء، كل منها (سطر، عمود)، فتشير رسائل الخطأ
+        إلى المعامل المخطئ نفسه لا إلى أول السطر (0.17.1).
         """
-        type_params, constraints, sites = [], {}, []
+        type_params, sites = [], []
         if self.is_punct("["):
             self.consume(TOKEN_PUNCT, "[")
             tp_hint = f"the type parameters are names separated by commas: {example}"
@@ -449,9 +449,7 @@ class Parser:
                 tp_tok = self.name(what="a type-parameter name", hint=tp_hint)
                 type_params.append(tp_tok.value)
                 sites.append((tp_tok.line, tp_tok.column))
-                traits = self.parse_trait_constraint(tp_tok.value)
-                if traits:
-                    constraints[tp_tok.value] = traits
+                self.reject_impl(tp_tok.value)      # 0.20.0 (البند 4): لا قيود على معاملات النوع
                 if self.is_punct(","):
                     self.consume(TOKEN_PUNCT, ",")
                 elif self.is_punct("]"):
@@ -459,56 +457,36 @@ class Parser:
                 else:
                     raise self.error("expected ',' or ']' after the type-parameter name", self.peek() or tp_tok, hint=tp_hint)
             self.consume(TOKEN_PUNCT, "]", hint="did you forget to close the type parameters with ']'?")
-        return type_params, constraints, sites
+        return type_params, sites
 
     def operator_or_name(self, hint):
-        "a function name in a trait: an ordinary name, or an operator name (func < and func ==) as in design-numerics 8.2."
+        "a function name: an ordinary name, or an operator name (func < and func ==) as in design-numerics 8.2."
         tok = self.peek()
         if tok is not None and tok.type == TOKEN_OP and tok.value in OPERATOR_METHODS:
             return self.consume(TOKEN_OP)
-        return self.name(what="a function name in the trait", hint=hint)
+        return self.name(what="the function's name", hint=hint)
 
-    def parse_method_signature(self, name, hint):
-        """(المعامل النوع, ...) نوع_الإرجاع — توقيع بلا جسم في سمة."""
-        self.consume(TOKEN_OP, "(", hint=hint)
-        params = []
-        if not self.is_op(")"):
-            while True:
-                p_tok = self.name(what="the parameter's name", hint=hint)
-                p_type = self.parse_type(f"the type of the parameter '{p_tok.value}'", hint=hint, allow_ref=True)
-                params.append((p_tok.value, p_type))
-                if self.is_punct(","):
-                    self.consume(TOKEN_PUNCT, ",")
-                else:
-                    break
-        self.consume(TOKEN_OP, ")", hint="did you forget to close the parameter bracket?")
-        # 0.19.0: توقيع السمة يقبل الخطأ كغيره: (T, error?) و error?
-        ret = self.parse_return_type()
-        return params, ret
-
-    def parse_trait_constraint(self, owner):
-        """«يحقق سمة [و سمة ...]» بعد اسم معامل نوع أو اسم نوع. يرجع أسماء السمات، أو () إن لم تكن."""
+    def reject_impl(self, owner):
+        """
+        0.20.0 (البند 4): «impl» حُذفت. تشخيص مهاجر لمن يكتب الصيغة القديمة بعد اسم نوع أو معامل نوع،
+        و«impl» في غير هذا الموضع اسم عادي.
+        """
         tok = self.peek()
         if tok is None or tok.type != TOKEN_IDENT or tok.value != "impl":
-            return ()
-        self.consume(TOKEN_IDENT, "impl")
-        hint = f"the form is:  {owner} impl Comparable   or   {owner} impl Comparable and Hashable"
-        traits = []
-        while True:
-            traits.append(self.name(what="a trait name after 'impl'", hint=hint).value)
-            nxt = self.peek()
-            if nxt is not None and nxt.type == TOKEN_IDENT and nxt.value == "and":
-                self.consume(TOKEN_IDENT, "and")
-                continue
-            break
-        return tuple(traits)
+            return
+        raise self.error(
+            "'impl' was removed in 0.20.0: '==' and '<' are derived for every struct", tok,
+            hint=(f"delete  impl ...  after '{owner}': the comparison is derived field by field, and a "
+                  "function of your own (func == or func <) takes its place. "
+                  "scripts/migrate_0_20.py converts a program written for 0.19."),
+        )
 
     def parse_signature(self, sig_hint):
         """الاسم[ن](المعامل النوع, ...) نوع_الإرجاع — يرجع (رمز الاسم، المعاملات، نوع الإرجاع، معاملات_النوع)."""
         # اسم عادي، أو اسم عامل (داله < و داله ==): عوامل أنواع المبرمج (design-numerics 8.2)
         func_name_tok = self.operator_or_name(sig_hint)
         # معاملات النوع الصريحة: داله اكبر[ن](ا ن, ب ن) ن:
-        type_params, type_constraints, type_sites = self.parse_type_params("func max[T](a T, b T) T:")
+        type_params, type_sites = self.parse_type_params("func max[T](a T, b T) T:")
         self.consume(TOKEN_OP, "(", hint=sig_hint)
         params = []
         if not self.is_op(")"):
@@ -526,7 +504,7 @@ class Parser:
                     break
         self.consume(TOKEN_OP, ")", hint="did you forget to close the parameter bracket?")
         ret_type = self.parse_return_type()
-        return func_name_tok, params, ret_type, type_params, type_constraints, type_sites
+        return func_name_tok, params, ret_type, type_params, type_sites
 
     def looks_like_old_loop(self, word):
         """رأس حلقة 0.19 ('for س in ص:' أو 'while شرط:') لا اسمٌ عادي بهذا الاسم."""
@@ -813,7 +791,7 @@ class Parser:
             if self.peek() and self.peek().type == TOKEN_STRING:
                 library = self.consume(TOKEN_STRING).value
             self.consume(TOKEN_IDENT, "func", hint=extern_hint)
-            name_tok, params, ret_type, extern_tparams, _, extern_sites = self.parse_signature(extern_hint)
+            name_tok, params, ret_type, extern_tparams, extern_sites = self.parse_signature(extern_hint)
             if extern_tparams:
                 # دالة C نوع واحد بتوقيع ثابت؛ والمعمَّمة بميم تستدعيها بأنواعها الملموسة (design-generics 8)
                 raise self.error(f"the extern function '{name_tok.value}' cannot be generic",
@@ -841,7 +819,7 @@ class Parser:
                     f"nested functions are not supported: a function defined inside the function '{self.enclosing_function}'", t_func,
                     hint="define the function at the top level of the file (outside any function), and pass it what it needs as parameters.",
                 )
-            func_name_tok, params, ret_type, type_params, type_constraints, type_sites = self.parse_signature(sig_hint)
+            func_name_tok, params, ret_type, type_params, type_sites = self.parse_signature(sig_hint)
             self.consume(TOKEN_PUNCT, ":", hint="did you forget the ':' at the end of the function's definition line?")
 
             self.enclosing_function = func_name_tok.value
@@ -851,7 +829,6 @@ class Parser:
                 self.enclosing_function = None
             fn = FuncDefNode(func_name_tok.value, params, ret_type, body,
                              type_params=type_params, line=t_func.line, column=t_func.column)
-            fn.type_constraints = type_constraints
             fn.type_param_sites = type_sites
             return fn
 
@@ -859,14 +836,14 @@ class Parser:
         if tok.type == TOKEN_IDENT and tok.value == "enum":
             nxt = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
             colon = self.tokens[self.pos + 2] if self.pos + 2 < len(self.tokens) else None
-            # بعد الاسم ':' أو '[' لمعاملات النوع (0.16.0) أو 'impl' لإعلان التحقيق (0.17.0)
+            # بعد الاسم ':' أو '[' لمعاملات النوع (0.16.0)، و'impl' لتشخيص الصيغة المحذوفة (0.20.0)
             if (nxt is not None and nxt.type == TOKEN_IDENT and colon is not None
                     and ((colon.type == TOKEN_PUNCT and colon.value in (":", "["))
                          or (colon.type == TOKEN_IDENT and colon.value == "impl"))):
                 t_enum = self.consume(TOKEN_IDENT, "enum")
                 name_tok = self.name()
-                enum_type_params, enum_constraints, enum_sites = self.parse_type_params("enum Result[T]:  then one member with a payload per line")
-                enum_implements = self.parse_trait_constraint(name_tok.value)
+                enum_type_params, enum_sites = self.parse_type_params("enum Result[T]:  then one member with a payload per line")
+                self.reject_impl(name_tok.value)        # 0.20.0 (البند 4)
                 self.consume(TOKEN_PUNCT, ":")
                 enum_hint = ("the form is:  enum Name:   or   enum Name: u8   then one member per indented line:  name   or   name = 5")
                 width = None
@@ -924,58 +901,26 @@ class Parser:
                 enum_node = EnumDefNode(name_tok.value, members, line=t_enum.line, column=t_enum.column,
                                         values=values, width=width, payloads=payloads,
                                         type_params=enum_type_params)
-                enum_node.type_constraints = enum_constraints
                 enum_node.type_param_sites = enum_sites
-                enum_node.implements = enum_implements
                 return enum_node
 
-        # سمة الاسم[ن]:  ثم توقيع دالة بلا جسم في كل سطر (0.17.0، design-generics 5.2)
-        if tok.type == TOKEN_IDENT and tok.value == "trait":
-            t_trait = self.consume(TOKEN_IDENT, "trait")
-            trait_hint = ("the form is:  trait Comparable[T]:  then on each indented line:  func <(a T, b T) bool")
-            trait_name_tok = self.name(what="a trait name after 'trait'", hint=trait_hint)
-            params, _, _trait_sites = self.parse_type_params("trait Comparable[T]:")
-            if len(params) != 1:
-                raise self.error(
-                    f"the trait '{trait_name_tok.value}' takes one type parameter", t_trait,
-                    hint="a trait's parameter stands for the type itself:  trait Comparable[T]:")
-            # سمة تطلب سمة (س6): سمة قابل_للتجزئة[ن] يحقق قابل_للمساواة:
-            requires = self.parse_trait_constraint(trait_name_tok.value)
-            self.consume(TOKEN_PUNCT, ":", hint=trait_hint)
-            self.skip_newlines()
-            if not (self.peek() and self.peek().type == TOKEN_INDENT):
-                raise self.error(f"the trait '{trait_name_tok.value}' needs a function signature on a following line",
-                                 t_trait, hint=trait_hint)
-            self.consume(TOKEN_INDENT)
-            methods = []
-            while self.peek() and self.peek().type != TOKEN_DEDENT:
-                if self.peek().type == TOKEN_NEWLINE:
-                    self.pos += 1
-                    continue
-                t_m = self.peek()
-                if not (t_m.type == TOKEN_IDENT and t_m.value == "func"):
-                    raise self.error("a trait's lines are function signatures with no body", t_m, hint=trait_hint)
-                self.consume(TOKEN_IDENT, "func")
-                m_name_tok = self.operator_or_name(trait_hint)
-                m_params, m_ret = self.parse_method_signature(m_name_tok.value, trait_hint)
-                methods.append((m_name_tok.value, m_params, m_ret, m_name_tok.line, m_name_tok.column))
-                end = self.peek()
-                if end is not None and end.type not in (TOKEN_NEWLINE, TOKEN_DEDENT):
-                    raise self.error("one signature per line, with no ':' and no body", end, hint=trait_hint)
-            if self.peek() and self.peek().type == TOKEN_DEDENT:
-                self.consume(TOKEN_DEDENT)
-            if not methods:
-                raise self.error(f"the trait '{trait_name_tok.value}' has no signatures", t_trait, hint=trait_hint)
-            return TraitDefNode(trait_name_tok.value, params[0], methods, requires=requires,
-                                line=t_trait.line, column=t_trait.column)
-
-        # الاسم يحقق سمة [و سمة]:  إعلان تحقيق لنوع معرَّف في مكان آخر (0.17.0، design-generics 5.3)
+        # 0.20.0 (البند 4): trait وimpl حُذفتا. تشخيص مهاجر لمن يكتب الصيغة القديمة
+        # («trait» و«impl» اسمان عاديان في غير هذين الموضعين)
         nxt2 = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
+        after2 = self.tokens[self.pos + 2] if self.pos + 2 < len(self.tokens) else None
+        if (tok.type == TOKEN_IDENT and tok.value == "trait"
+                and nxt2 is not None and nxt2.type == TOKEN_IDENT
+                and after2 is not None and ((after2.type == TOKEN_PUNCT and after2.value in (":", "["))
+                                            or (after2.type == TOKEN_IDENT and after2.value == "impl"))):
+            raise self.error(
+                "'trait' was removed in 0.20.0: '==' and '<' are derived for every struct", tok,
+                hint=("delete the trait and its implementations: the comparison of a struct is derived field "
+                      "by field in order, and a generic function takes its type parameter with no constraint. "
+                      "scripts/migrate_0_20.py converts a program written for 0.19."),
+            )
         if (tok.type == TOKEN_IDENT and tok.value not in reserved_words()
                 and nxt2 is not None and nxt2.type == TOKEN_IDENT and nxt2.value == "impl"):
-            name_tok = self.name()
-            traits = self.parse_trait_constraint(name_tok.value)
-            return ImplementsNode(name_tok.value, traits, line=name_tok.line, column=name_tok.column)
+            self.reject_impl(tok.value)
 
         # اخطاء:  ثم اسم خطأ في كل سطر («اخطاء» محجوزة منذ 0.11.0)
         if tok.type == TOKEN_IDENT and tok.value == "errors":
@@ -1067,16 +1012,12 @@ class Parser:
                 hint="the form is:  cstruct Name:   or   cstruct packed Name:" if c_layout else "the form is:  struct Name:",
             )
             # معاملات النوع [ن, م] للهياكل المعمَّمة (0.16.0): هيكل زوج[ا, ب]:
-            type_params, struct_constraints, struct_sites = self.parse_type_params("struct Pair[A, B]: and then one field with its type per line")
+            type_params, struct_sites = self.parse_type_params("struct Pair[A, B]: and then one field with its type per line")
             if type_params and c_layout:
                 raise self.error(f"the cstruct '{struct_name_tok.value}' cannot be generic",
                                  Token(TOKEN_IDENT, type_params[0], *struct_sites[0]),
                                  hint="a C layout is one type of a fixed size; generics are Meem's own.")
-            # إعلان التحقيق (0.17.0): هيكل نقطة يحقق قابل_للمقارنة و قابل_للتجزئة:
-            struct_implements = self.parse_trait_constraint(struct_name_tok.value)
-            if struct_implements and c_layout:
-                raise self.error(f"the cstruct '{struct_name_tok.value}' does not implement traits", t_struct,
-                                 hint="traits are for Meem's own types; a cstruct is a C layout passed to extern.")
+            self.reject_impl(struct_name_tok.value)     # 0.20.0 (البند 4): لا إعلان تحقيق
             nxt_tok = self.peek()
             if c_layout and (nxt_tok is None or nxt_tok.type in (TOKEN_NEWLINE, TOKEN_DEDENT)):
                 # هيكل_سي ملف_c  (بلا نقطتين ولا حقول، 0.14.0): نوع C مبهم، كـ struct FILE; في C. يُستعمل مؤشراً وحده
@@ -1104,9 +1045,7 @@ class Parser:
             struct = StructDefNode(struct_name_tok.value, fields, line=t_struct.line, column=t_struct.column)
             struct.c_layout, struct.packed = c_layout, packed
             struct.type_params = type_params
-            struct.type_constraints = struct_constraints
             struct.type_param_sites = struct_sites
-            struct.implements = struct_implements
             return struct
 
         # if / elif / else  (0.18.0: three single keywords, no compound one)

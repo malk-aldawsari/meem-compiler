@@ -201,7 +201,7 @@ CATALOG_EXAMPLES = [
     ('تعبير غير مكتمل', 'x = 1 +\nprint(x)', "an incomplete expression: expected a value but found the end of the line"),
     ('وحدة في موضع قيمة', 'import math\nx = math\nprint(x)', "'math' is an imported module, not a value"),
     ('نوع بلا أنواع عناصر يأخذها', 'x i64[str] = 1', "the type 'i64' does not take item types in brackets"),
-    ('مقارنة غير مدعومة', 'enum color:\n    red\n    green\nprint(color.red < color.green)', "the comparison '<' is not supported for the type 'color'"),
+    ('مقارنة غير مدعومة', 'a = [1]\nb = [2]\nprint(a < b)', "the comparison '<' is not supported for the type 'list[i64]'"),
     ('هيكل معرّف مرتين', 'struct point:\n    x i64\nstruct point:\n    y i64', "is already defined"),
     ('مقارنة نوعين مختلفين', 'print(1 == "1")', "cannot compare the different types 'i64' and 'str'"),
     ('عناصر من أنواع مختلفة', 'q = [1, "two", 3]', "every item of the list must be of the same type (expected 'i64' and found 'str')"),

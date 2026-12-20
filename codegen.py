@@ -2121,9 +2121,9 @@ class CodeGenerator:
     def apply_bin_op(self, left_val, left_type, right_val, right_type, op, node=None):
         b = self.builder
         # عامل على نوع يحقق سمته (0.17.0): المحلل علّق ما يناديه، أو أنه مشتق فيُبنى حقلاً حقلاً
-        trait_op = getattr(node, "sem_trait_op", None) if node is not None else None
-        if trait_op is not None:
-            return self.emit_trait_op(trait_op, left_val, right_val, left_type, node)
+        cmp_op = getattr(node, "sem_compare_op", None) if node is not None else None
+        if cmp_op is not None:
+            return self.emit_compare_op(cmp_op, left_val, right_val, left_type, node)
         if (left_type == "none" or right_type == "none") and op in ("==", "!="):
             return self.none_compare(left_val, left_type, right_val, right_type, op)
 
@@ -2598,24 +2598,25 @@ class CodeGenerator:
             return tmp, ret_type
         return call_res, ret_type
 
-    def emit_trait_op(self, trait_op, left_val, right_val, t, node):
+    def emit_compare_op(self, cmp_op, left_val, right_val, t, node):
         """
-        عامل سمة (0.17.0): '==' و'<' دالةً مكتوبة أو مشتقة، و'!=' و'>' و'<=' و'>=' تُبنى منهما:
+        مقارنة نوع المبرمج (0.20.0، البند 4): '==' و'<' دالةً مكتوبة أو مشتقة، و'!=' و'>' و'<=' و'>='
+        تُبنى منهما:
             ا > ب  ≡  ب < ا        ا <= ب ≡ !(ب < ا)      ا >= ب ≡ !(ا < ب)      ا != ب ≡ !(ا == ب)
         """
-        op, method, _t, written, swap = trait_op
+        op, method, _t, written, swap = cmp_op
         b = self.builder
         a, c = (right_val, left_val) if swap else (left_val, right_val)
         if written is None:
             base = self.emit_derived_compare(method, a, c, t, node)
         else:
             fn, _ret = self.function_instance(written, [t, t], "bool", node)
-            base = b.call(fn, [self.pass_arg(a, t), self.pass_arg(c, t)], name="trait_op")
+            base = b.call(fn, [self.pass_arg(a, t), self.pass_arg(c, t)], name="written_cmp")
         if op in ("!=", "<="):
-            return b.not_(base, name="trait_not"), "bool"
+            return b.not_(base, name="cmp_not"), "bool"
         if op == ">=":
             # ا >= ب ≡ !(ا < ب): بُنيت base على (ا, ب) بلا تبديل
-            return b.not_(base, name="trait_not"), "bool"
+            return b.not_(base, name="cmp_not"), "bool"
         return base, "bool"
 
     def pass_arg(self, val, t):
@@ -2643,12 +2644,29 @@ class CodeGenerator:
         def field(idx, ftype, side):
             return self.load_typed(b.gep(side, [I32(0), I32(idx)]), ftype)
 
+        plan = (getattr(node, "sem_compare_plan", None) or {}) if node is not None else {}
+
+        def compare_field(idx, ftype, how):
+            """
+            مقارنة حقل: دالة المبرمج المكتوبة لنوعه إن كانت في الخطة، وإلا الاشتقاق نفسه متداخلاً
+            للهيكل والاتحاد الموسوم، وإلا العامل العادي للأنواع المدمجة.
+            """
+            lv, rv = field(idx, ftype, left_val), field(idx, ftype, right_val)
+            written = plan.get((lang_types.type_key(ftype), how))
+            if written is not None:
+                fn, _ret = self.function_instance(written, [ftype, ftype], "bool", node)
+                return self.builder.call(fn, [self.pass_arg(lv, ftype), self.pass_arg(rv, ftype)],
+                                         name="written_field_cmp")
+            if self.derives_compare(ftype):
+                return self.emit_derived_compare(how, lv, rv, ftype, node)
+            part, _ = self.apply_bin_op(lv, ftype, rv, ftype, how, None)
+            return part
+
         if method == "==":
             # '==' المشتقة: كل الحقول متساوية
             result = None
             for idx, ftype in enumerate(types):
-                part, _ = self.apply_bin_op(field(idx, ftype, left_val), ftype,
-                                            field(idx, ftype, right_val), ftype, "==", None)
+                part = compare_field(idx, ftype, "==")
                 b = self.builder
                 result = part if result is None else b.and_(result, part, name="derived_and")
             return result if result is not None else ir.Constant(ir.IntType(1), 1)
@@ -2657,14 +2675,21 @@ class CodeGenerator:
         result = ir.Constant(ir.IntType(1), 0)      # الحقول كلها متساوية ← ليس أصغر
         for idx in reversed(range(len(types))):
             ftype = types[idx]
-            less, _ = self.apply_bin_op(field(idx, ftype, left_val), ftype,
-                                        field(idx, ftype, right_val), ftype, "<", None)
+            less = compare_field(idx, ftype, "<")
             b = self.builder
-            equal, _ = self.apply_bin_op(field(idx, ftype, left_val), ftype,
-                                         field(idx, ftype, right_val), ftype, "==", None)
+            equal = compare_field(idx, ftype, "==")
             b = self.builder
             result = b.or_(less, b.and_(equal, result), name="derived_lex")
         return result
+
+    @staticmethod
+    def derives_compare(t):
+        """هل يُقارن هذا النوع بالاشتقاق (هيكل، أو اتحاد موسوم)؟"""
+        if not (isinstance(t, tuple) and t and t[0] in ("struct", "enum")):
+            return False
+        if t[0] == "enum":
+            return lang_types.is_tagged_union(t[1])
+        return True
 
     def memcmp_bytes(self, left_ptr, right_ptr, size):
         """هل البايتات المتساوية العدد متطابقة؟ (مقارنة بايتاً بايتاً، للأحجام الصغيرة الثابتة)."""

@@ -275,11 +275,9 @@ if err != nil:
     value6 = "?"
 print(byte_len(text_bayt), " ", byte_at(text_bayt, 0), " ", byte_slice(text_bayt, 2, 4), " ", find_byte(text_bayt, "m", 1), " ", value6)
 free(baytat_mym)
-// السمات (0.17.0): سمة بتواقيعها، ويحقق في تعريف النوع، والقيد على معامل النوع
-trait Describable[n]:
-    func describe_(x2 n) str
-
-struct grade impl Comparable and Describable:
+// 0.20.0 (item 4): no trait and no impl. '<' is derived for every struct, and a function of your
+// own takes its place; a generic function takes its type parameter with no constraint.
+struct grade:
     value2 i64
 
 func <(a grade, b grade) bool:
@@ -288,11 +286,18 @@ func <(a grade, b grade) bool:
 func describe_(x2 grade) str:
     return "degree " + str(x2.value2)
 
-func asghr_[n impl Comparable](a n, b n) n:
+func asghr_[n](a n, b n) n:
     if a < b:
         return a
     return b
 
+struct pair_of_grades:
+    low grade
+    high grade
+
 d_a = grade(3)
 d_b = grade(7)
-print("traits: ", describe_(asghr_(d_a, d_b)), " ", d_a == grade(3), " ", asghr_(9, 4))
+// the written 'func <' takes precedence, '==' is derived, and a nested struct is compared field by field
+print("derived: ", describe_(asghr_(d_a, d_b)), " ", d_a == grade(3), " ", asghr_(9, 4), " ",
+      pair_of_grades(d_a, d_b) == pair_of_grades(grade(3), grade(7)), " ",
+      pair_of_grades(d_a, d_a) < pair_of_grades(d_a, d_b))

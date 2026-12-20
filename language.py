@@ -59,8 +59,8 @@ FEATURES = ("check", "json", "stdin", "list-keywords", "strict", "fix", "debug-m
             "tagged-union", "generic-functions",
             # 0.16.0: الهياكل والتعدادات المعمَّمة، ومعاملات النوع الصريحة عند البناء
             "generic-types", "explicit-type-arguments",
-            # 0.17.0: السمات والقيود والاشتقاق، ومكتبة المجموعات بميم، وخيارا التحذيرات والذاكرة
-            "traits", "collections-library", "warn-unproven", "strict-memory",
+            # 0.17.0: مكتبة المجموعات بميم، وخيارا التحذيرات والذاكرة («traits» حُذفت في 0.20.0)
+            "collections-library", "warn-unproven", "strict-memory",
             # 0.17.1: الأُسّ في الحرفيات العشرية (1e9 و1.5e-3، منذ 0.12.0 ولم تكن معلَنة)
             "number-exponent")
 
@@ -82,7 +82,6 @@ KEYWORD_ROLES = {
     "error": "error_value", "errors": "error_set",
     "enum": "enum_definition",
     "from": "error_cause", "with": "error_message",
-    "trait": "trait_definition", "impl": "implements",
 }
 COMPOUND_ROLES = {}      # 0.18.0: no compound keyword (else and elif are single words)
 
@@ -129,12 +128,6 @@ KEYWORDS = [
             "are print's arguments)"),
     Keyword("enum", "definition", "define an enum:  enum Color:  then one member per line; the value is Color.red",
             opens_block=True),
-    Keyword("trait", "definition",
-            "define a trait (a capability as functions with no body):  trait Comparable[T]:  then  "
-            "func <(a T, b T) bool", opens_block=True),
-    Keyword("impl", "definition",
-            "declare that a trait is implemented:  struct Point impl Comparable:   or a type-parameter "
-            "constraint:  func max[T impl Comparable](...)"),
     Keyword("errors", "declaration", "define the program's errors:  errors:  then one error name per line",
             opens_block=True),
     Keyword("unchecked", "control",

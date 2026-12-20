@@ -163,37 +163,41 @@ ENUM_INFO = {}
 # والأنواع نفسها نوع واحد. {الاسم: (أسماء الحقول، أنواعها)}، يملؤه المحلل ويسجّله المولّد قبل توليد الشيفرة
 TUPLES = {}
 
-# السمات (0.17.0، design-generics 5): اسم السمة -> {"param": معامل نوعها، "methods": [(الاسم، المعاملات،
-# نوع الإرجاع)]، "requires": أسماء سمات تضمّها}. يملؤه المحلل الدلالي لكل ترجمة.
-TRAITS = {}
-# التحقيقات: مفتاح النوع (type_key) -> مجموعة أسماء السمات التي يحققها، معلنةً أو مدمجةً
-TRAIT_IMPLS = {}
+# القدرات (0.20.0، البند 4 وقرار المالك 8): لا سمات ولا إعلان تحقيق. لكل نوع ثلاث قدرات تُعرف من بنيته:
+#   "eq"   المساواة: == و!=
+#   "cmp"  الترتيب: < و> و<= و>= (معجمي على الحقول بترتيب التعريف للهياكل)
+#   "hash" التجزئة: مفتاح قاموس أو عنصر مجموعة
+# المدمجة في جدول ثابت أدناه، والهياكل والتعدادات يحسبها المحلل الدلالي حقلاً حقلاً عبر الخطّاف أدناه.
+BUILTIN_CAPS = {}
+# دالة يضعها المحلل الدلالي: (النوع، القدرة) -> منطقي، للهياكل والتعدادات والصفوف
+STRUCT_SUPPORTS = None
 
 
-# السمات القياسية (design-generics 5.3 و16.7): تعريفها يُسجّله المحلل، وتحقيق الأنواع المدمجة لها
-# يعلنه المجمّع. «عددي» للأعداد العشرة وحدها: لا يحققه المبرمج (16.7).
-STANDARD_TRAITS = ("Equatable", "Comparable", "Hashable", "Printable", "Numeric")
-BUILTIN_ONLY_TRAITS = ("Numeric",)
-
-
-def builtin_trait_impls():
-    """تحقيق الأنواع المدمجة للسمات القياسية: {مفتاح النوع: مجموعة أسماء}."""
-    impls = {}
+def builtin_capabilities():
+    """قدرات الأنواع المدمجة: {مفتاح النوع: مجموعة القدرات}."""
+    caps = {}
 
     def add(t, *names):
-        impls.setdefault(type_key(t), set()).update(names)
+        caps.setdefault(type_key(t), set()).update(names)
 
     for t in NUMERIC_INFO:
-        # الأعداد كلها تُقارن وتُساوى وتُطبع وتصلح للحساب؛ والصحيحة وحدها تُجزَّأ (الكسور مفاتيح رديئة)
-        add(t, "Equatable", "Comparable", "Printable", "Numeric")
+        # الأعداد كلها تُقارن وتُساوى؛ والصحيحة وحدها تُجزَّأ (الكسور مفاتيح رديئة)
+        add(t, "eq", "cmp")
         if not NUMERIC_INFO[t][2]:
-            add(t, "Hashable")
+            add(t, "hash")
     for t in ("str", "char", "bool"):
-        add(t, "Equatable", "Hashable", "Printable")
-    for t in ("str", "char"):
-        add(t, "Comparable")       # النص والرمز يُرتَّبان معجمياً
-    add("bool", "Comparable")       # خطاء < صواب
-    return impls
+        add(t, "eq", "hash", "cmp")     # النص والرمز يُرتَّبان معجمياً، و«خطأ < صواب»
+    return caps
+
+
+def supports(t, cap):
+    """هل للنوع t القدرة cap ("eq" أو "cmp" أو "hash")؟"""
+    key = type_key(t)
+    if key in BUILTIN_CAPS:
+        return cap in BUILTIN_CAPS[key]
+    if STRUCT_SUPPORTS is not None:
+        return bool(STRUCT_SUPPORTS(t, cap))
+    return False
 
 
 def type_key(t):
@@ -203,17 +207,6 @@ def type_key(t):
     if isinstance(t, tuple) and len(t) >= 2 and t[0] in ("struct", "enum"):
         return f"{t[0]}:{t[1]}"
     return repr(t)
-
-
-def implements(t, trait):
-    """هل يحقق النوع t السمة trait (مع السمات التي تضمّها السمة)؟"""
-    return trait in TRAIT_IMPLS.get(type_key(t), ())
-
-
-def missing_traits(t, traits):
-    """أسماء السمات المطلوبة التي لا يحققها النوع t، بترتيبها."""
-    have = TRAIT_IMPLS.get(type_key(t), ())
-    return [name for name in traits if name not in have]
 
 
 def is_tuple(t):
@@ -269,12 +262,12 @@ DICT_KEY_TYPES = INTEGER_TYPES + ("str", "char", "bool")
 
 def is_dict_key(t):
     """
-    أنواع مفاتيح القاموس: نص، عدد، رمز، منطقي، وعضو تعداد؛ ومنذ 0.17.0 كل نوع يحقق
-    'Hashable' (design-generics 5.7) — هيكل المبرمج بتجزئته ومساواته المكتوبتين أو المشتقتين.
+    أنواع مفاتيح القاموس: نص، عدد، رمز، منطقي، وعضو تعداد؛ ومنذ 0.20.0 كل نوع له قدرة التجزئة
+    (البند 4) — هيكل المبرمج بتجزئته المشتقة حقلاً حقلاً، أو بدالة hash مكتوبة.
     """
     if t in DICT_KEY_TYPES or (isinstance(t, tuple) and t[0] == "enum"):
         return True
-    return implements(t, "Hashable")
+    return supports(t, "hash")
 CONTAINER_KINDS = ("array", "list", "dict")
 
 # أسماء أنواع شائعة قد يكتبها المستخدم بدل أسماء اللغة

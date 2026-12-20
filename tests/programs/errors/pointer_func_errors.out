@@ -45,7 +45,7 @@
 [semantic error E0146] line 29:9 - the comparison '<' is not supported for the type 'func(i64) i64'
   29 | print(f < double)
      |         ^
-  hint: declare 'impl Comparable' in the type's definition and define  func <(a func(i64) i64, b func(i64) i64) bool
+  hint: a function has no order: compare what it returns when it is called.
 
 could not finish: 10 errors found.
 --- exit: 2 ---

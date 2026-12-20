@@ -30,8 +30,6 @@
 | `from` | — | control | — | the error's cause (since 0.11.0):  return error.name from e   (the earlier error is kept and printed after it) |
 | `with` | — | control | — | the error's message (since 0.11.0):  return error.name with "detail", value   (the values are print's arguments) |
 | `enum` | — | definition | — | define an enum:  enum Color:  then one member per line; the value is Color.red |
-| `trait` | — | definition | — | define a trait (a capability as functions with no body):  trait Comparable[T]:  then  func <(a T, b T) bool |
-| `impl` | — | definition | — | declare that a trait is implemented:  struct Point impl Comparable:   or a type-parameter constraint:  func max[T impl Comparable](...) |
 | `errors` | — | declaration | — | define the program's errors:  errors:  then one error name per line |
 | `unchecked` | — | control | نعم | inside danger: indexing with no bounds check, and a numeric conversion that truncates with no range check:  unchecked a[i], unchecked u8(x) |
 | `no_default` | — | declaration | نعم | a header at the top of the unit: every allocation in it names its allocator (no default, no omitted allocator argument, no + on two non-constant strings, and no [...] or {} except inside list_of and copy with an allocator) |

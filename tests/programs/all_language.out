@@ -39,5 +39,5 @@ negative [x = -1] OutOfRange 0
 errors: 7 -1
 enum: winter 1 summer
 4 109 em 3 meem
-traits: degree 3 true 4
+derived: degree 3 true 4 true true
 --- exit: 0 ---

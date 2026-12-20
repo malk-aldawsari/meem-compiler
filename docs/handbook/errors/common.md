@@ -528,7 +528,7 @@ print([1, 2] == [1, 2])
 [semantic error E0147] line 1:14 - comparing lists, arrays, maps and structs directly is not supported
    1 | print([1, 2] == [1, 2])
      |              ^~
-  hint: compare the items one by one (like a[0] == b[0]), or declare 'impl Equatable' in the struct's definition so '==' is derived.
+  hint: compare the items one by one (like a[0] == b[0]). the comparison of a struct is derived, and of a list, an array or a map it is not.
 ```
 
 

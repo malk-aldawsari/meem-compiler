@@ -156,10 +156,11 @@ class Gen:
         "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f32", "f64", "byte",
         "str", "bool", "char", "void", "list", "map", "array", "pointer", "slice",
         "if", "elif", "else", "while", "for", "in", "stop", "skip", "return", "func",
-        "struct", "cstruct", "enum", "trait", "impl", "const", "global", "private",
+        "struct", "cstruct", "enum", "const", "global", "private",
         "import", "as", "extern", "packed", "danger", "closure",
         "errors", "error", "from", "with", "and", "or", "match", "case", "unchecked",
         "no_default", "true", "false", "nil", "system", "default", "tzamn",
+        "trait", "impl",    # 0.20.0: لم تعودا محجوزتين، ويبقيان خارج الأسماء المولَّدة
     })
 
     def name(self, prefix):
@@ -1308,10 +1309,10 @@ class Gen:
         self.lang += lang
         self.py += py
 
-    def traits_section(self):
+    def derived_compare_section(self):
         """
-        (0.17.0) السمات: سمة بتواقيعها، وهيكل يعلن تحقيقها فتُكتب '<' وتُشتق '==' و'تجزئة'، وقيد على
-        معامل نوع، ومفتاح قاموس من نوع المبرمج. المرجع يحاكي الهيكل بالصنف St ويقارن حقوله صراحةً.
+        (0.20.0، البند 4) المقارنة المشتقة: '<' مكتوبة للهيكل و'==' مشتقة حقلاً حقلاً بلا أي إعلان،
+        ودالة معمَّمة بلا قيد، ومفتاح قاموس من نوع المبرمج. المرجع يحاكي الهيكل بالصنف St.
         """
         r = self.sr
         lang, py = [], []
@@ -1319,14 +1320,13 @@ class Gen:
         a, b = r.randint(-40, 40), r.randint(-40, 40)
         tag = r.choice(["alef", "baa", "jeem"])
         describe = f"describe_{grade}"
-        lang += [f"trait {trait}[n]:", f"    func {describe}(x n) str",
-                 f"struct {grade} impl Comparable and Hashable and {trait}:",
+        lang += [f"struct {grade}:",
                  "    value i64", "    tag str",
                  f"func <(a {grade}, b {grade}) bool:", "    return a.value < b.value",
                  f"func {describe}(x {grade}) str:", '    return x.tag + ":" + str(x.value)',
-                 f"func {pick}[n impl Comparable](a n, b n) n:", "    if a < b:",
+                 f"func {pick}[n](a n, b n) n:", "    if a < b:",
                  "        return a", "    return b"]
-        # المرجع: الدالة المكتوبة '<' على الحقل قيمة، و'==' المشتقة على الحقلين
+        # المرجع: الدالة المكتوبة '<' على الحقل قيمة، و'==' المشتقة تلقائياً على الحقلين
         py += [f"def {describe}(x):", '    return cat(x.tag_, ":", x.value_)',
                f"def {pick}_s(a, b):", "    return a if a.value_ < b.value_ else b"]
         x, y = self.name("d"), self.name("d")
@@ -1376,7 +1376,7 @@ class Gen:
         self.errors_enums_allocators()
         self.optional_and_error_context()
         self.unions_and_generics()
-        self.traits_section()
+        self.derived_compare_section()
         for kind in self.vars:
             for v in self.vars[kind]:
                 self.emit(0, f"print({v})", f"out({v})")

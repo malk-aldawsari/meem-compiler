@@ -3,7 +3,7 @@
 """
 محوّل برامج ميم من صيغة 0.19 إلى صيغة 0.20 (بنود docs/design-syntax-2.md بقرارات المالك 2026-12-13).
 
-    python scripts/migrate_0_20.py <ملف أو مجلد> ...  [--only=2,6,8,5,3] [--check] [--comments-en]
+    python scripts/migrate_0_20.py <ملف أو مجلد> ...  [--only=2,6,8,5,3,4] [--check] [--comments-en]
 
 يعمل على ملفات ‎.me‎ وعلى كتل ```ميم داخل ملفات ‎.md‎ (ولا يمسّ النثر حولها).
 كل بند مرحلةٌ مستقلة (pass) تُطبَّق على نص الملف سطراً سطراً أو بالرموز:
@@ -13,6 +13,8 @@
   8) طريقة واحدة:  has(...) → contains(...)   و substr(س, أ, ب) → sub(س, أ, ب)
   5) المعاملات للقراءة: & في التواقيع وعند النداء (يحتاج تحليلاً دلالياً: يُبلَّغ ولا يُحوَّل آلياً)
   3) الإسناد غير المقروء:  س = نداء(...) ولا تُذكر س بعدها → _ = نداء(...) (والباقي يُبلَّغ)
+  4) حذف السمات:  struct P impl Equatable: → struct P:   و func f[T impl Hashable](..) → func f[T](..)
+     وكتلة trait تُحذف كاملةً (المقارنة تُشتق حقلاً حقلاً)
   1) main إلزامية: يلفّ شيفرة المستوى الأعلى في func main() (مع const والتعريفات في الخارج)
 
 ‎--check‎ يطبع ما سيتغير ولا يكتب. و‎--comments-en‎ يطبع التعليقات غير الإنجليزية ليُترجمها من يراجع
@@ -352,12 +354,61 @@ def pass_3_unread(text):
     return "\n".join(out)
 
 
+RE_IMPL_AFTER_NAME = re.compile(r"\bimpl\s+[A-Za-z_][\w]*(\s+and\s+[A-Za-z_][\w]*)*")
+RE_TRAIT_HEAD = re.compile(r"^\s*trait\s+[A-Za-z_][\w]*\s*(\[[^\]]*\])?\s*(impl\b[^:]*)?:\s*$")
+
+
+def pass_4_no_traits(text):
+    """
+    البند 4: تُحذف `trait` و`impl`.
+
+      - `struct Point impl Equatable and Hashable:` → `struct Point:`  (و`==` و`<` تُشتقان تلقائياً)
+      - `func f[T impl Hashable](...)`             → `func f[T](...)`   (المعمَّمة بلا قيد)
+      - `enum Shape impl Equatable:`               → `enum Shape:`
+      - كتلة `trait X[T]:` وتواقيعها تُحذف كاملةً، ويبقى ما كُتب من دوالّها في البرنامج كدوال عادية.
+
+    وجملة `Name impl Trait` وحدها في سطر (إعلان تحقيق مستقل) تُحذف كذلك.
+    """
+    lines = text.split("\n")
+    out, i = [], 0
+    while i < len(lines):
+        line = lines[i]
+        # كتلة trait كاملة: رأسها وكل ما أزيح تحته
+        if RE_TRAIT_HEAD.match(line):
+            indent = len(head_indent(line))
+            i += 1
+            while i < len(lines):
+                nxt = lines[i]
+                if nxt.strip() and len(head_indent(nxt)) <= indent:
+                    break
+                i += 1
+            continue
+        code, comment = (line, "")
+        parts = split_code_and_string(line)
+        has_impl = any(is_code and RE_IMPL_AFTER_NAME.search(text_part) for text_part, is_code in parts)
+        if has_impl:
+            # جملة إعلان التحقيق وحدها: «Name impl Trait» في سطر
+            if re.match(r"^\s*[A-Za-z_][\w]*\s+impl\s+[A-Za-z_][\w]*(\s+and\s+[A-Za-z_][\w]*)*\s*$", line):
+                i += 1
+                continue
+            line = on_code(line, lambda c: RE_IMPL_AFTER_NAME.sub("", c))
+            # «struct Point :» و«func f[T ](...)» بعد الحذف: تُنظَّف المسافة الزائدة
+            line = re.sub(r"\s+:", ":", line)
+            line = re.sub(r"\s+\]", "]", line)
+            line = re.sub(r"\s+,", ",", line)
+            line = line.rstrip() if not line.strip().startswith("//") else line
+        out.append(line)
+        i += 1
+    return "\n".join(out)
+
+
 PASSES = {
     "2": ("الحلقة الواحدة loop", pass_2_loop),
     "6": ("نزع المؤشر الضمني للحقول", pass_6_deref_field),
     "8": ("طريقة واحدة لكل شيء", pass_8_one_way),
     "5": ("المعاملات للقراءة والتعديل بـ&", pass_5_references),
     "3": ("المُسنَد الذي لا يُقرأ، و_ = للإهمال", pass_3_unread),
+    "4": ("حذف trait وimpl (المقارنة تُشتق)", pass_4_no_traits),
 }
 
 
@@ -425,7 +476,7 @@ def main(argv):
     only = [a.split("=", 1)[1] for a in argv if a.startswith("--only=")]
     check = "--check" in argv
     comments = "--comments-en" in argv
-    passes = [k for k in ("2", "6", "8", "5", "3") if not only or k in only[0].split(",")]
+    passes = [k for k in ("2", "6", "8", "5", "3", "4") if not only or k in only[0].split(",")]
     if not paths:
         print(__doc__.strip())
         return 2

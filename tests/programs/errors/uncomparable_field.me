@@ -1,0 +1,9 @@
+// 0.20.0 (item 4): the comparison of a struct is derived field by field, so a field that cannot be
+// compared is a compile error that names it
+struct holder:
+    name str
+    items list[i64]
+
+a = holder("x", [1])
+b = holder("x", [1])
+print(a == b)
