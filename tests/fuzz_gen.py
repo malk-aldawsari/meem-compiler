@@ -953,6 +953,8 @@ class Gen:
             items = [self.lit_int() for _ in range(2)]
             self.emit(0, f"{lcell} pointer[list[i64]] = new([{', '.join(a for a, _ in items)}])",
                       f"{lcell} = new([{', '.join(b for _, b in items)}])")
+            # 0.20.0 (البند 1): الجمل في main، فالمُسنَد الذي لا يُقرأ خطأ؛ والخانة قد لا تختارها البذرة بعدها
+            self.emit(0, f"_ = len(deref({lcell}))", None)
             new_cell()
 
             for _ in range(r.randint(10, 22)):
