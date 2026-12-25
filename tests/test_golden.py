@@ -113,7 +113,7 @@ def run_program(path):
     if EXTERNAL_COMMAND:
         # مجمّع خارجي (الحزمة المضمَّنة): بيئة فارغة ومجلد عمل محايد، ولا وضع ظل (ليس من واجهة الأمر)
         proc = subprocess.run(
-            EXTERNAL_COMMAND + [path] + extra_args, input=stdin_data, capture_output=True,
+            EXTERNAL_COMMAND + ["run", path] + extra_args, input=stdin_data, capture_output=True,
             cwd=tempfile.gettempdir(), env=EXTERNAL_ENV, timeout=TIMEOUT_SECONDS,
         )
         return snapshot_of(proc)

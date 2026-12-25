@@ -1,7 +1,7 @@
 // n-body: خمسة أجسام، مليونا خطوة، بالكسور. النسخة العادية: قوائم
 import math
 const k list[f64] = [39.4784176043574320, 0.0376936748703894930, 0.0112863261319687660, 0.00172372405705971007, 0.00203368686992463042]
-func power() f64:
+func power(x list[f64], y list[f64], z list[f64], ss list[f64], ss2 list[f64], sa list[f64]) f64:
     t = 0.0
     loop a in range(0, 5):
         t += 0.5 * k[a] * (ss[a] * ss[a] + ss2[a] * ss2[a] + sa[a] * sa[a])
@@ -19,7 +19,7 @@ func main() void:
     ss list[f64] = [0.0, 0.606326392995832020, -1.01077434617879236, 1.08279100644153536, 0.979090732243897976]
     ss2 list[f64] = [0.0, 2.81198684491626016, 1.82566237123041186, 0.868713018169608219, 0.594698998647676060]
     sa list[f64] = [0.0, -0.0252183616598876288, 0.00841576137658415351, -0.0108326374013636358, -0.0347559555040781037]
-    print(math.format_float(power(), 9))
+    print(math.format_float(power(x, y, z, ss, ss2, sa), 9))
     zz = 0.01
     loop step in range(0, 2000000):
         loop a in range(0, 5):
@@ -39,4 +39,4 @@ func main() void:
             x[a] += zz * ss[a]
             y[a] += zz * ss2[a]
             z[a] += zz * sa[a]
-    print(math.format_float(power(), 9))
+    print(math.format_float(power(x, y, z, ss, ss2, sa), 9))

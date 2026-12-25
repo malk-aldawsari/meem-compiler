@@ -82,7 +82,7 @@ def run_compiler(source, *options):
         if EXTERNAL_COMMAND:
             # MEEM_COMMAND: البذور بمجمّع خارجي (الحزمة المضمَّنة ببايثونها)، ببيئة فارغة وبلا وضع ظل
             clean = {"PATH": "/meem-test-no-such-directory", "MEEM_RC_REPORT": "1"}
-            proc = subprocess.run(EXTERNAL_COMMAND + [path, *options], stdin=subprocess.DEVNULL, capture_output=True,
+            proc = subprocess.run(EXTERNAL_COMMAND + ["run", path, *options], stdin=subprocess.DEVNULL, capture_output=True,
                                   cwd=tmp, env=clean, timeout=60)
             return proc.stdout.decode("utf-8", "replace"), proc.returncode, proc.stderr.decode("utf-8", "replace"), []
         with shadow.report_file() as report:

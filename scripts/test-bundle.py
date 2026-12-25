@@ -40,6 +40,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 PROJECT_ROOT = os.path.dirname(REPO)
+sys.path.insert(0, PROJECT_ROOT)
+from my_compiler.scripts.migrate_0_20 import pass_1_main as as_program   # noqa: E402  (0.20.0)
 PROGRAMS = os.path.join(REPO, "tests", "programs")
 CLEAN_ENV = {"PATH": "/meem-test-no-such-directory"}
 # ما تحتاجه الحزمة من النظام: مكتبة C وحدها (والمحمِّل الحركي)
@@ -151,27 +153,27 @@ def feature_checks(exe, bundle, work):
         path = os.path.join(work, name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
-            f.write(text)
+            f.write(as_program(text) if name.endswith(".me") else text)   # 0.20.0: الجمل في main
         return path
 
     # المكدس الكبير: عودية بعمق 90 ألف لا تتسع في مكدس الخيط العادي
     deep = write("deep.me", 'func down(n i64) i64:\n    if n == 0:\n        return 0\n    return 1 + down(n - 1)\nprint(down(90000))\n')
-    code, out, err = run([exe, deep])
+    code, out, err = run([exe, "run", deep])
     report((code, out) == (0, "90000\n"), "تشغيل بمكدس كبير (عودية بعمق 90000)", err.strip()[-200:])
 
     hello = write("hello.me", 'print("مرحبا")\n')
     # --emit-ir: بجوار المصدر، بمسار صريح، ومن مجلد مصدر للقراءة فقط
-    code, out, _ = run([exe, hello, "--emit-ir"])
+    code, out, _ = run([exe, "run", hello, "--emit-ir"])
     report(code == 0 and os.path.getsize(os.path.join(work, "hello.ll")) > 100, "--emit-ir بجوار المصدر")
     explicit = os.path.join(work, "خرج", "صريح.ll")
     os.makedirs(os.path.dirname(explicit))
-    code, out, _ = run([exe, hello, f"--emit-ir={explicit}"])
+    code, out, _ = run([exe, "run", hello, f"--emit-ir={explicit}"])
     report(code == 0 and os.path.getsize(explicit) > 100, "--emit-ir=مسار صريح")
     locked = os.path.join(work, "locked")
     locked_source = write("locked/program.me", 'print("من مجلد مقفل")\n')
     os.chmod(locked, 0o555)
     try:
-        code, out, err = run([exe, locked_source, "--emit-ir"])
+        code, out, err = run([exe, "run", locked_source, "--emit-ir"])
         moved = os.path.join(tempfile.gettempdir(), "program.ll")
         ok = code == 0 and out == "من مجلد مقفل\n" and moved in err and os.path.exists(moved)
         report(ok and not os.path.exists(os.path.join(locked, "program.ll")),
@@ -183,7 +185,7 @@ def feature_checks(exe, bundle, work):
 
     # --debug-mem: تحرير مزدوج يُكشف
     double = write("double.me", 'm = new(5)\nn = m\nfree(m)\nfree(n)\n')
-    code, out, err = run([exe, double, "--debug-mem"])
+    code, out, err = run([exe, "run", double, "--debug-mem"])
     report(code == 3 and "a double free" in err, "--debug-mem يكشف التحرير المزدوج", err.strip()[-200:])
 
     # --overlay: محتوى الملف المستورَد من ملف آخر
@@ -198,19 +200,19 @@ def feature_checks(exe, bundle, work):
     # متغيرات البيئة
     library = write("outside_libs/far_tools.me", 'func three() i64:\n    return 3\n')
     user = write("imports.me", 'import far_tools\nprint(three())\n')
-    code, out, err = run([exe, user], env=dict(CLEAN_ENV, MEEM_PATH=os.path.dirname(library)))
+    code, out, err = run([exe, "run", user], env=dict(CLEAN_ENV, MEEM_PATH=os.path.dirname(library)))
     report((code, out) == (0, "3\n"), "MEEM_PATH", err.strip()[-200:])
     write("stdlike/math.me", 'func sqrt(x f64) f64:\n    return 99.0\n')
     math_user = write("computes.me", 'import math\nprint(sqrt(16.0))\n')
-    code, out, _ = run([exe, math_user])
+    code, out, _ = run([exe, "run", math_user])
     bundled = (code, out) == (0, "4.0\n")
-    code, out, err = run([exe, math_user], env=dict(CLEAN_ENV, MEEM_STDLIB=os.path.join(work, "stdlike")))
+    code, out, err = run([exe, "run", math_user], env=dict(CLEAN_ENV, MEEM_STDLIB=os.path.join(work, "stdlike")))
     report(bundled and (code, out) == (0, "99.0\n"), "MEEM_STDLIB (والمكتبة المرفقة بدونه)", err.strip()[-200:])
     # تقرير الكاشف (0.7.0): ما لم يُحرَّر من الافتراضي معلومة، ولا شيء حين يُحرَّر كل ما حُجز
     leak = write("report.me", 'q = [1, 2]\nprint(len(q))\n')
-    code, out, err = run([exe, leak, "--debug-mem"])
+    code, out, err = run([exe, "run", leak, "--debug-mem"])
     freed = write("freed.me", 'q = [1, 2]\nprint(len(q))\nfree(q)\n')
-    silent = run([exe, freed, "--debug-mem"])[2]
+    silent = run([exe, "run", freed, "--debug-mem"])[2]
     report(code == 0 and "[memory] note" in err and silent == "", "تقرير --debug-mem: معلومة لما بقي، وصمت لما حُرّر",
            err.strip()[-200:])
 
@@ -299,7 +301,7 @@ def build_checks(exe, bundle, work, sandbox_wanted):
     def write(name, text):
         path = os.path.join(work, name)
         with open(path, "w", encoding="utf-8") as f:
-            f.write(text)
+            f.write(as_program(text) if name.endswith(".me") else text)   # 0.20.0: الجمل في main
         return path
 
     toolchain = os.path.join(bundle, "_internal", "my_compiler", "toolchain")
@@ -325,7 +327,7 @@ def build_checks(exe, bundle, work, sandbox_wanted):
     program = write("build_behaviour.me", (
         'func down(n i64) i64:\n    if n == 0:\n        return 0\n    return 1 + down(n - 1)\n'
         'name = read_line("")\nprint("اهلا ", name, " ", down(90000))\nx = 0\nprint(1 / x)\n'))
-    direct = run([exe, program], stdin="زيد\n".encode("utf-8"))
+    direct = run([exe, "run", program], stdin="زيد\n".encode("utf-8"))
     built_path = os.path.join(work, "سلوك_مبني")
     code, text, err = run([exe, "build", program, "-o", built_path])
     built = run([built_path], stdin="زيد\n".encode("utf-8")) if code == 0 else (code, text, err)
@@ -436,7 +438,7 @@ def timings(exe, work):
     importer = os.path.join(work, "computes.me")
     current = [sys.executable, "-m", "my_compiler.main"]
     current_env = dict(os.environ, PYTHONPATH=PROJECT_ROOT)
-    rows = [("تشغيل «مرحبا»", [hello]), ("--version", ["--version"]),
+    rows = [("تشغيل «مرحبا»", ["run", hello]), ("--version", ["--version"]),
             (f"--check ملف متوسط ({sum(1 for _ in open(medium, encoding='utf-8'))} سطراً)", ["--check", "--json", medium]),
             ("--check ملف يستورد رياضيات", ["--check", "--json", importer])]
     print("\nالأزمنة (أفضل 9، بالثواني):          الحزمة   هذه الشجرة")
