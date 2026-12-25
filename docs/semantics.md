@@ -32,7 +32,7 @@
   خارج 0 إلى (عرض النوع − 1) خطأ تشغيل (`E0371`: في `i8` المدى من 0 إلى 7). `&` و`|` على قيم منطقية خطأ ترجمة يرشد إلى `and` و`or`.
 
 ```ميم
-func main() void:
+func main():
     print(2 + 3 * 4, " ", 10 - 4 - 3, " ", 100 / 10 / 5, " ", -2 * 3, " ", 2 * 3 % 4)
     print(!true or true, " ", true or false and false, " ", 1 + 2 == 3 and 2 < 3)
     print(12 & 10, " ", 12 | 3, " ", 12 ^ 5, " ", ~12, " ", 1 << 63, " ", -16 >> 2, " ", 1 | 2 == 3)
@@ -52,7 +52,7 @@ true true true
 بحيث `(ا / ب) * ب + ا % ب == ا` دائماً. القسمة على صفر، وباقيها، خطأ تشغيل.
 
 ```ميم
-func main() void:
+func main():
     print(7 / 2, " ", -7 / 2, " ", 7 / -2)
     print(7 % 2, " ", -7 % 2, " ", 7 % -2, " ", -7 % -2)
 ```
@@ -75,7 +75,7 @@ func main() void:
   `math.trunc` أو `floor` أو `ceil` أو `round`.
 
 ```ميم
-func main() void:
+func main():
     print(1 + 2.5, " ", 1 / 2, " ", 1 / 2.0, " ", -7.5 % 2)
     print(1 == 1.0, " ", 2 < 2.5, " ", 3 != 3.0)
 ```
@@ -105,7 +105,7 @@ true true false
 - الدالة تُستدعى **بعد** تعريفها في ترتيب الملف: استدعاء قبل التعريف خطأ ترجمة.
 
 ```ميم
-func main() void:
+func main():
     z = -1
     last = 0
     loop z in range(0, 3):
@@ -133,7 +133,7 @@ func trace(name str, value i64) i64:
 func three_of(a i64, b i64, c i64) i64:
     return a + b + c
 
-func main() void:
+func main():
     print(three_of(trace("a", 1), trace("b", 2), trace("c", 3)))
     print(trace("left", 1) + trace("right", 2) * trace("multiply", 3))
 ```
@@ -166,7 +166,7 @@ func index() i64:
     print("the index")
     return 1
 
-func main() void:
+func main():
     print(box()[index()])
 ```
 
@@ -204,7 +204,7 @@ func describe(x i64) str:
         case _:
             return "other"
 
-func main() void:
+func main():
     print(describe(1), " ", describe(2), " ", describe(9))
     n = "b"
     match n:
@@ -252,7 +252,7 @@ ended
 func value(name str, n i64) i64:
     print("evaluating ", name)
     return n
-func akhtbr(x i64) void:
+func akhtbr(x i64):
     match value("the expression", x):
         case value("a", 1):
             print("branch a")
@@ -263,7 +263,7 @@ func akhtbr(x i64) void:
         case value("d", 3):
             print("branch d")
 
-func main() void:
+func main():
     akhtbr(2)
     akhtbr(9)
 ```
@@ -302,7 +302,7 @@ the default
 ```ميم
 import math
 
-func main() void:
+func main():
     print(math.trunc(-3.9), " ", math.trunc(3.9), " ", math.trunc(-0.5), " ", i64(true), " ", i64(false))
     value, err = parse("42", i64)
     if err != nil:
@@ -365,7 +365,7 @@ struct point:
     y i64 = 5
     name str = "none"
 
-func main() void:
+func main():
     print(point(1))
     print(point(1, 2))
     print(point(1, 2, "three"))
@@ -383,8 +383,8 @@ point { x: 9, y: 5, name: m }
 
 ## الدوال: نوع الإرجاع والمعاملات
 
-- **نوع الإرجاع إلزامي** في كل تعريف: `func add(a i64, b i64) i64:`. دالة لا ترجع قيمة تكتب `void`. تركه
-  خطأ ترجمة («متوقع نوع الإرجاع»).
+- **نوع الإرجاع** يُكتب بعد القوس: `func add(a i64, b i64) i64:`. ودالة لا ترجع قيمة تُكتب بلا نوع: `func log(m str):`
+  (منذ 0.20.1؛ و`void` صراحةً مقبولة بالمعنى نفسه). فـ`return قيمة` في دالة بلا نوع خطأ ترجمة (`E0122`) يطلب كتابته.
 - **نوع كل معامل إلزامي**، و**لا قيم افتراضية للمعاملات**: `func f(a i64, b i64 = 2)` خطأ ترجمة. كل استدعاء
   يمرّر كل المعاملات. (القيم الافتراضية للحقول في الهياكل فقط.)
 - دالة نوعها غير `void` وقد ينتهي مسار فيها بلا `return`: **تحذير** عند الترجمة، وإن سُلك ذلك المسار فعلاً فخطأ
@@ -397,10 +397,10 @@ point { x: 9, y: 5, name: m }
 ```ميم
 func add(a i64, b i64) i64:
     return a + b
-func say(message str) void:
+func say(message str):
     print(message)
 
-func main() void:
+func main():
     say("the sum " + str(add(2, 3)))
 ```
 
@@ -437,7 +437,7 @@ func twice(n i64) i64:
         return deref(m)
     return deref(m) + 1
 
-func main() void:
+func main():
     print(twice(3))
     print(twice(7))
     loop z in range(0, 3):
@@ -470,7 +470,7 @@ body 2
 - `copy(q)` يحفظ الترتيب. والقاموس الحرفي `{a: 1, b: 2}` بترتيب كتابته.
 
 ```ميم
-func main() void:
+func main():
     q = {"c": 1, "a": 2, "b": 3}
     q["d"] = 4
     q["a"] = 20

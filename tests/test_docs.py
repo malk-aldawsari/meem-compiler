@@ -131,7 +131,7 @@ class CheckJsonSchemaTests(unittest.TestCase):
             "sound.me": 'import math\nprint(math.sqrt(4.0))\n',
             "errors.m": 'x = 1\nx = "ا"\nfunc f(a i64) i64:\n    if a > 0:\n        return 1\nm = alloc_raw(i64, 1)\n',
             "syntax.me": 'if true\n',
-            "repeated.me": 'func f() void:\n    print(1)\nfunc f() void:\n    print(2)\n',
+            "repeated.me": 'func f():\n    print(1)\nfunc f():\n    print(2)\n',
         }
         for name, source in programs.items():
             with self.subTest(program=name):

@@ -6,10 +6,10 @@ struct linked_list:
     head pointer[node] = nil
     count_items i64 = 0
 
-func adf_llras(q pointer[linked_list], value i64) void:
+func adf_llras(q pointer[linked_list], value i64):
     q.head = new(node(value, q.head))
     q.count_items += 1
-func adf_lldhyl(q pointer[linked_list], value i64) void:
+func adf_lldhyl(q pointer[linked_list], value i64):
     fresh = new(node(value))
     q.count_items += 1
     if q.head == nil:
@@ -54,7 +54,7 @@ func ahdhf_value(q pointer[linked_list], value i64) bool:
             return true
         prev = prev.next
     return false
-func reverse(q pointer[linked_list]) void:
+func reverse(q pointer[linked_list]):
     prev pointer[node] = nil
     current = q.head
     loop current != nil:
@@ -73,7 +73,7 @@ func release_all(q pointer[linked_list]) i64:
     q.count_items = 0
     return freed
 
-func main() void:
+func main():
     q = new(linked_list())
     print(sweep(q), " ", q.count_items)
     loop z in range(1, 4):

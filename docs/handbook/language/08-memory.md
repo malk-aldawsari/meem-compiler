@@ -32,7 +32,7 @@
 | `no_default` (ترويسة) و`--no-default-allocator` | كل حجز يذكر مخصصه صراحة |
 
 ```ميم
-func main() void:
+func main():
     total = 0
     loop round in range(0, 3):
         arena = arena(default)
@@ -57,7 +57,7 @@ func main() void:
 **أخطاء محتملة.**
 
 ```ميم
-func main() void:
+func main():
     m = new(1)
     free(m)
     free(m)

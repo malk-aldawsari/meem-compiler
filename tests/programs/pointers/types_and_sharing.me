@@ -8,13 +8,13 @@ struct holder:
     counters list[pointer[i64]] = []
 
 // ---- الدوال: المؤشر يُمرَّر بالقيمة (العنوان) فالخانة مشتركة؛ الهيكل المباشر نسخة
-func move_bmwshr(n pointer[point]) void:
+func move_bmwshr(n pointer[point]):
     n.x += 1
-func move_bqymh(n point) void:
+func move_bqymh(n point):
     // 0.20.0 (البند 5): المعامل للقراءة، فالتعديل على نسخة محلية ولا يظهر عند المستدعي
     m = n
     m.x += 1
-func swap(a pointer[i64], b pointer[i64]) void:
+func swap(a pointer[i64], b pointer[i64]):
     monotonic = deref(a)
     deref(a) = deref(b)
     deref(b) = monotonic
@@ -36,7 +36,7 @@ func release_shared_name(shared_name_m &pointer[i64]) i64:
     free(shared_name_m)
     return value
 
-func main() void:
+func main():
     // ---- جديد على كل نوع
     z = new(5)
     k pointer[f64] = new(2)

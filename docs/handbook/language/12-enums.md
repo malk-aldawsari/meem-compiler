@@ -29,7 +29,7 @@ func next(a Signal) Signal:
         case Signal.yellow:
             return Signal.red
 
-func main() void:
+func main():
     a = Signal.red
     loop step in range(0, 4):
         print(step, ": ", a, " (", i64(a), ")")
@@ -59,7 +59,7 @@ enum day:
     one
     two
 
-func main() void:
+func main():
     hours map[day, i64] = {}
     loop i in day:
         hours[i] = 8 - i64(i)
@@ -84,7 +84,7 @@ enum dir: i8
     middle
     right
 
-func main() void:
+func main():
     hh = state.NotFound
     value, err = state(500)
     if err != nil:
@@ -106,7 +106,7 @@ right = 1
 enum color: u8
     red = 300
 
-func main() void:
+func main():
     print("not reached")
 ```
 
@@ -140,7 +140,7 @@ func area(sh shape) f64:
             return 0.0
     return 0.0
 
-func main() void:
+func main():
     print(area(shape.circle(1.0)))
     print(area(shape.rect(3.0, 4.0)))
     print(area(shape.point_only))
@@ -159,14 +159,14 @@ enum result:
     passed(value i64)
     fail(cause str, code i64)
 
-func show(n result) void:
+func show(n result):
     match n:
         case result.passed(q):
             print("passed:", q)
         case result.fail(_, code):
             print("failed:", code)
 
-func main() void:
+func main():
     show(result.passed(42))
     show(result.fail("error", 404))
 ```
@@ -188,7 +188,7 @@ enum Signal:
     red
     green
 
-func main() void:
+func main():
     a = Signal.red
     match a:
         case Signal.red:

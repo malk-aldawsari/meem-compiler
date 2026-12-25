@@ -1,7 +1,7 @@
 --- stderr ---
 
-[syntax error E0035] line 2:23 - expected the return type after ')' but found ':'
-   2 | func add(a i64, b i64):
-     |                       ^
-  hint: write the return type (i64, str, list[i64], void), or values and a trailing error:  (i64, error?)   (min i64, max i64, error?)   error?
+[semantic error E0122] line 3:5 - the function 'add' is of type 'void' and cannot return a value
+   3 |     return a + b
+     |     ^~~~~~
+  hint: the definition has no return type: write one after ')', or drop the value after 'return'.
 --- exit: 2 ---

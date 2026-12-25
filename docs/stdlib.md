@@ -55,7 +55,7 @@ meem run myprogram.me -- اول "ثانٍ بفراغ" --خيار
 ```ميم
 import os
 
-func main() void:
+func main():
     ws = os.args()
     print(len(ws), " ", ws)
     print(os.env("DEFINITELY_NO_SUCH_VARIABLE") == nil)
@@ -81,7 +81,7 @@ no arguments
 ```ميم
 import os
 
-func main() void:
+func main():
     start = os.monotonic()
     total = 0
     loop z in range(0, 100000):
@@ -100,7 +100,7 @@ func main() void:
 ```ميم
 import os
 
-func main() void:
+func main():
     tt = os.now()
     print(tt.year >= 2026, " ", tt.month >= 1 and tt.month <= 12, " ", tt.hour < 24)
 ```
@@ -212,7 +212,7 @@ func main() error?:
 ```ميم
 import fs
 
-func main() void:
+func main():
     text, e = fs.read_file("no_such_file.txt")
     if e != nil:
         print("could not read: ", e)
@@ -247,7 +247,7 @@ could not read: NotFound: no_such_file.txt (system number 2: no file or director
 ```ميم
 import random
 
-func main() void:
+func main():
     random.seed(42)
     print(random.randint(1, 6), " ", random.randint(1, 6), " ", random.randint(-5, 5))
     print(random.float())
@@ -281,7 +281,7 @@ func main() void:
 ```ميم
 import math
 
-func main() void:
+func main():
     print(math.format_float(3.14159, 2), " ", math.format_float(2, 3), " ", math.format_float(-1234.5678, 1))
     print(math.format_float(0.1 + 0.2, 2), " ", math.format_float(1.0 / 3.0, 5), " ", math.format_float(99.999, 0))
     print(math.format_float(0.125, 2), " ", math.format_float(0.375, 2), " ", math.format_float(2.675, 2), " ", math.format_float(-0.0004, 2))

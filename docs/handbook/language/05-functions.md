@@ -1,6 +1,7 @@
 # الدوال
 
-**القاعدة.** `func name(param type, ...) kind_alirjaa:` ثم الجسم. نوع الإرجاع `void` لدالة لا ترجع قيمة. الدالة في
+**القاعدة.** `func name(param type, ...) kind_alirjaa:` ثم الجسم. ودالة لا ترجع قيمة تُكتب بلا نوع إرجاع: `func log(m str):`
+(منذ 0.20.1؛ و`void` صراحةً مقبولة بالمعنى نفسه، وتلزم في نوع الدالة وحده: `func(str) void`). الدالة في
 المستوى الأعلى وحده (لا دوال متداخلة)، وتُستدعى **بعد** تعريفها في الملف. كل مسار في دالة لها نوع إرجاع ينتهي بـ`return`،
 وإلا **خطأ ترجمة** (`E0266`؛ كان تحذيراً حتى 0.17.0).
 
@@ -16,10 +17,10 @@ struct point:
     x i64
     y i64
 
-func move(p &point, dx i64) void:
+func move(p &point, dx i64):
     p.x = p.x + dx
 
-func main() void:
+func main():
     pt = point(1, 2)
     move(&pt, 5)
     print(pt.x)
@@ -60,7 +61,7 @@ func factorial(n i64) i64:
         return 1
     return n * factorial(n - 1)
 
-func main() void:
+func main():
     print(akbr_item([3, 9, 2]), " ", apply(double, 21), " ", factorial(10))
 ```
 
@@ -86,7 +87,7 @@ func pick(i i64) func(i64) i64:
         return twice
     return square
 
-func main() void:
+func main():
     q list[func(i64) i64] = [twice, square]
     z = op("square", square)
     print(q[0](5), " ", z.f(7), " ", pick(1)(9))
@@ -108,7 +109,7 @@ func double_positive(x i64) (i64, error?):
         return error.negative with x
     return x * 2, nil
 
-func main() void:
+func main():
     handlers map[str, func(i64) (i64, error?)] = {"double": double_positive}
     f = handlers["double"]
     value, err = f(5)
@@ -134,10 +135,10 @@ func main() void:
 المعامل للقراءة (منذ 0.20.0): الدالة التي تغيّره تأخذه بـ`&`، والمنادي يمرّره `&n`.
 
 ```ميم
-func bump(x i64) void:
+func bump(x i64):
     x += 1
 
-func main() void:
+func main():
     n = 1
     bump(n)
     print(n)

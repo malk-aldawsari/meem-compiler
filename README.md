@@ -1,101 +1,159 @@
-# Meem (ميم)
+# Meem
 
-Meem is a small, statically typed, ahead-of-time compiled programming language
-with manual memory management. The compiler is written in Python and emits LLVM
-IR through llvmlite; `meem build` links a static executable with mold and musl.
-Keywords, types, the standard library and every compiler message are English,
-and text inside quotes is full UTF-8, so a program can print any language.
+**A simple, statically typed systems language with low-level control.**
 
-```
-errors:
-    empty
+Meem compiles ahead of time to native code through LLVM. Memory is managed by
+hand, with a checker that finds leaks and use-after-free, errors are ordinary
+return values that the compiler makes you check, and there is one way to write
+each thing: one loop, one entry point, no hidden control flow.
 
-func first(q list[i64]) (i64, error?):
-    if len(q) == 0:
-        return error.empty
-    return q[0], nil
-
-n, err = first([7, 8])
-if err != nil:
-    n = -1
-print(n)
-```
-
-Errors are return values that the compiler makes you check: a function that may
-fail returns `(T, error?)` (or `error?` alone), and an error that is neither
-checked nor dropped with `_` is a compile error.
+- Website: **[meemlang.org](https://meemlang.org)**
+- Editor: **[Meem for VS Code](https://github.com/Malk-Aldawsari/meem-vscode)** — highlighting, a run button, and it installs the compiler for you
+- Downloads: **[releases](https://github.com/Malk-Aldawsari/meem-compiler/releases/latest)**
 
 ## Install
 
-You need **Python 3.10 or newer** and **llvmlite 0.49 or newer** (tested with
-0.49.0 and 0.50.0; 0.44.0 does *not* work — it fails with
-`'ModulePassManager' object has no attribute 'add_sroa_pass'`). Linux x86-64 is
-the supported platform.
+Linux x86-64, glibc 2.35 or newer. The release archive is self-contained: it
+needs no Python, no LLVM and no C compiler.
 
-The repository *is* the `my_compiler` package, so pick one of these two ways.
+```sh
+V=0.20.1
+curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz
+curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz.sha256
+sha256sum -c meem-$V-linux-x86_64.tar.xz.sha256
+tar -xJf meem-$V-linux-x86_64.tar.xz
+export PATH="$PWD/meem-$V-linux-x86_64:$PATH"
+meem --self-test
+```
 
-### 1. Install it (recommended)
+To run the compiler from source instead, see [From source](#from-source).
+
+## Your first program
+
+Save this as `hello.me`. A program starts at `main`:
+
+```
+func greet(name str):
+    print("Hello, ", name, "!")
+
+func main():
+    greet("world")
+```
+
+```sh
+meem run hello.me              # compile and run
+meem build hello.me -o hello   # a standalone executable
+```
+
+A function that returns a value writes its type after the brackets, as in
+`func add(a i64, b i64) i64:`.
+
+## Errors are values
+
+A function that may fail returns its value and an `error?`. An error that is
+neither checked nor dropped with `_` is a compile error, so none goes unnoticed.
+
+```
+errors:
+    Empty
+
+func average(q list[i64]) (i64, error?):
+    if len(q) == 0:
+        return error.Empty
+    total = 0
+    loop n in q:
+        total += n
+    return total / len(q), nil
+
+func main():
+    result, err = average([4, 8, 9])
+    if err != nil:
+        print("failed: ", err)
+        return
+    print("average: ", result)
+
+    _, err = parse("five", i64)
+    if err != nil:
+        print(err)
+```
+
+```
+average: 7
+InvalidFormat: 'five' is not a number
+```
+
+## One loop
+
+`loop` is the only loop: over a range, over a collection, while a condition
+holds, or until `stop`.
+
+```
+// parameters are read-only; & lets a function change the caller's variable
+func double_all(q &list[i64]):
+    loop i in range(len(q)):
+        q[i] *= 2
+
+func main():
+    q = [1, 2, 3]
+    double_all(&q)
+    loop item in q:
+        print(item)
+
+    n = 10
+    loop n > 0:
+        n -= 4
+    print("n: ", n)
+
+    loop:
+        n += 1
+        if n == 1:
+            stop
+    print("n: ", n)
+```
+
+```
+2
+4
+6
+n: -2
+n: 1
+```
+
+## Documentation
+
+- [Website and guides](https://meemlang.org)
+- [Reference handbook](docs/handbook/README.md) (in Arabic) — the source of truth for the language
+- [Migrating from 0.19 to 0.20](docs/handbook/migration/0.19-to-0.20.md), with an automatic converter
+- [Changelog](CHANGELOG.md), [command line](docs/cli.md), and the [contract for editors and tools](docs/tools-contract.md)
+
+## From source
+
+The compiler is written in Python and needs **Python 3.10+** and
+**llvmlite 0.49+**.
 
 ```sh
 git clone https://github.com/Malk-Aldawsari/meem-compiler.git
 cd meem-compiler
 python3 -m venv .venv
 . .venv/bin/activate
-pip install .                 # pulls llvmlite, installs the `meem` command
-meem --self-test              # should print: the self-check passed
+pip install .
+meem --self-test
 ```
 
-Then:
+`meem build` from a source install produces a dynamically linked executable. For
+static executables fetch the bundled linker and musl first:
+`scripts/fetch-toolchain.sh` ([docs/build.md](docs/build.md)).
 
-```sh
-meem run program.me           # compile and run
-meem build program.me -o prog # build an executable
-meem --help
-```
-
-### 2. Run from the source tree without installing
-
-`python -m my_compiler` needs the package to be *named* `my_compiler`, so clone
-it under that name and run from the directory **above** it:
+The repository *is* the `my_compiler` package, so to work on the compiler or run
+its tests, clone it under that name and stay in the directory above it:
 
 ```sh
 git clone https://github.com/Malk-Aldawsari/meem-compiler.git my_compiler
 python3 -m venv .venv
 . .venv/bin/activate
 pip install "llvmlite>=0.49"
-python -m my_compiler my_compiler/examples/memory/2_append.me
-```
-
-Cloning under the default name `meem-compiler` and running
-`python -m my_compiler` gives `No module named my_compiler`; that is the reason
-for the rename.
-
-### Notes
-
-- `meem build` works out of the box and produces a dynamically linked
-  executable. For a **static** build with musl and the mold linker, fetch the
-  toolchain first: `scripts/fetch-toolchain.sh` (see
-  [docs/build.md](docs/build.md)).
-- A release archive (`meem-<version>-linux-x86_64.tar.xz`) is self-contained:
-  no Python and no llvmlite needed on the machine, only glibc 2.35 or newer.
-
-## Documentation
-
-- [The reference handbook](docs/handbook/README.md) — the single source of truth
-  for the language (in Arabic).
-- [Release notes](docs/) — `docs/release-<version>.md` per release.
-- [docs/cli.md](docs/cli.md) — the command line, and
-  [docs/tools-contract.md](docs/tools-contract.md) — the contract for editors
-  and other tools.
-
-## Tests
-
-From the directory above a clone named `my_compiler` (see install option 2):
-
-```sh
-python -m my_compiler.tests                 # the whole suite
-UPDATE_GOLDEN=1 python -m my_compiler.tests # after an intended change
-scripts/gate.sh <logs-dir>                  # the merge gate (long)
+python -m my_compiler run my_compiler/examples/memory/2_append.me
+python -m my_compiler.tests                   # the whole suite
 ```
 
 ## License

@@ -9,7 +9,7 @@
 import math
 import random as z
 
-func main() void:
+func main():
     z.seed(7)
     print(math.sqrt(16.0), " ", math.gcd(12, 18), " ", z.randint(1, 1))
 ```

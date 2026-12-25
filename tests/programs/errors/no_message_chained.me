@@ -6,7 +6,7 @@ func parse(n str) (i64, error?):
         return err
     return value, nil
 
-func main() void:
+func main():
     print(div(7, 2))
     f func(str) !i64 = parse
     value, err = f("5")

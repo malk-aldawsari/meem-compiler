@@ -4,7 +4,7 @@ func greeting(name str, m allocator) str:
     return concat("hello ", name, m)
 const m array[i64, 2] = [1, 2]
 
-func main() void:
+func main():
     x = arena(system)
     closure reset(x)
     q = list_of([1, 2, 3], x)

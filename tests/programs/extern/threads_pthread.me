@@ -20,7 +20,7 @@ danger func worker(arg raw_pointer) raw_pointer:
         _ = open(sh.lock2)
     return nil
 
-func main() void:
+func main():
     danger:
         counter = alloc_raw(i64, 1)
         counter[0] = 0

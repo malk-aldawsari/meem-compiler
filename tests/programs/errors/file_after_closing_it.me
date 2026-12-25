@@ -1,6 +1,6 @@
 import fs
 
-func main() void:
+func main():
     q, e = fs.open_read("/")
     if e != nil:
         panic("no file")

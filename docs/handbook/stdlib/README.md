@@ -53,7 +53,7 @@ func write_then_read(path str) (i64, error?):
         return err
     return count_, nil
 
-func main() void:
+func main():
     value, err = write_then_read("handbook_example.txt")
     if err != nil:
         value = -1
@@ -73,7 +73,7 @@ func main() void:
 ```ميم
 import collections
 
-func main() void:
+func main():
     k = collections.stack_of([1, 2, 3])
     value = collections.top(k)
     if value == nil:

@@ -9,7 +9,7 @@
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     print("age " + 30)
 ```
 
@@ -28,7 +28,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     print("age " + str(30))
     print("age ", 30)
 ```
@@ -46,7 +46,7 @@ age 30
 ```ميم
     print(x)
 
-func main() void:
+func main():
     x = 3
     if x > 2
 ```
@@ -66,7 +66,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     x = 3
     if x > 2:
         print(x)
@@ -82,7 +82,7 @@ func main() void:
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     if true:
         print(1)
       print(2)
@@ -103,7 +103,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     if true:
         print(1)
         print(2)
@@ -120,7 +120,7 @@ func main() void:
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     counter = 1
     print(counter)
     print(count_)
@@ -141,7 +141,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     counter = 1
     print(counter)
 ```
@@ -156,7 +156,7 @@ func main() void:
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     x = 1
     x = "one"
     print(x)
@@ -177,7 +177,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     x = 1
     describe = "one"
     print(x, " ", describe)
@@ -201,7 +201,7 @@ const four = twice(2)
 func twice(x i64) i64:
     return x * 2
 
-func main() void:
+func main():
     print(four)
 ```
 
@@ -226,7 +226,7 @@ func twice(x i64) i64:
 
 const four = twice(2)
 
-func main() void:
+func main():
     print(four)
 ```
 
@@ -240,7 +240,7 @@ func main() void:
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     q = [1, 2, 3]
     print(q[3])
 ```
@@ -257,7 +257,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     q = [1, 2, 3]
     print(q[len(q) - 1])
 ```
@@ -272,7 +272,7 @@ func main() void:
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     z = {"Sarah": 30}
     print(z["Alice"])
 ```
@@ -289,7 +289,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     z = {"Sarah": 30}
     if contains(z, "Alice"):
         print(z["Alice"])
@@ -307,7 +307,7 @@ no age for Alice
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     b = 0
     print(10 / b)
 ```
@@ -324,7 +324,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     b = 0
     if b != 0:
         print(10 / b)
@@ -342,7 +342,7 @@ no division by zero
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     x i64 = 2.5
 ```
 
@@ -363,7 +363,7 @@ func main() void:
 ```ميم
 import math
 
-func main() void:
+func main():
     x i64 = math.trunc(2.5)
     k f64 = 2.5
     print(x, " ", k)
@@ -381,7 +381,7 @@ func main() void:
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     print(parse("three", i64) + 1)
 ```
 
@@ -400,7 +400,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     value, err = parse("three", i64)
     if err != nil:
         value = 0
@@ -425,7 +425,7 @@ func main() void:
 ```ميم
 import fs
 
-func main() void:
+func main():
     fs.write_file("out.txt", "line\n")
 ```
 
@@ -477,7 +477,7 @@ func aqra_count(n str) i64:
         return err
     return value, nil
 
-func main() void:
+func main():
     print(aqra_count("5"))
 ```
 
@@ -501,7 +501,7 @@ func aqra_count(n str) (i64, error?):
         return err
     return value, nil
 
-func main() void:
+func main():
     value, err = aqra_count("5")
     if err != nil:
         value = -1
@@ -525,7 +525,7 @@ func sign_text(x i64) str:
     if x > 0:
         return "positive"
 
-func main() void:
+func main():
     print(sign_text(-1))
 ```
 
@@ -549,7 +549,7 @@ func sign_text(x i64) str:
         return "positive"
     return "not positive"
 
-func main() void:
+func main():
     print(sign_text(-1))
 ```
 
@@ -563,7 +563,7 @@ not positive
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     print([1, 2] == [1, 2])
 ```
 
@@ -582,7 +582,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     a = [1, 2]
     b = [1, 2]
     mtsawytan = len(a) == len(b)
@@ -602,7 +602,7 @@ true
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     m = new(1)
     free(m)
     free(m)
@@ -620,7 +620,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     m = new(1)
     free(m)
     print(m == nil)
@@ -636,7 +636,7 @@ true
 **يسببه:**
 
 ```ميم
-func main() void:
+func main():
     m = alloc_raw(i64, 2)
 ```
 
@@ -655,7 +655,7 @@ func main() void:
 **يصلحه:**
 
 ```ميم
-func main() void:
+func main():
     sh = alloc(i64, 2)
     sh[1] = 5
     print(sh)

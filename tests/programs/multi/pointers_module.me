@@ -3,5 +3,5 @@ struct node:
     next pointer[node] = nil
 func node_fresh(q i64) pointer[node]:
     return new(node(q))
-func release_node(z pointer[node]) void:
+func release_node(z pointer[node]):
     free(z)

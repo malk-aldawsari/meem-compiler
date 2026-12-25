@@ -13,7 +13,7 @@
 - الفهرسة `q[f]` من 0؛ خارج الحدود خطأ تشغيل. `map[key]` لمفتاح غائب خطأ تشغيل (افحص بـ`contains` أو `has`).
 
 ```ميم
-func main() void:
+func main():
     print(2 + 3 * 4, " ", -7 / 2, " ", -7 % 2, " ", 1 / 2.0)
     print("a" + "b", " ", "b" > "a", " ", 6 & 3, " ", 1 << 4)
     q = {"a": 1}
@@ -34,7 +34,7 @@ true
 يُغلق حتى آخر الملف خطأ بموضعه (`E0434`).
 
 ```ميم
-func main() void:
+func main():
     prices = {
         "bread": 2,      // بالريال
         "dates": 30,
@@ -56,7 +56,7 @@ func main() void:
 **أخطاء محتملة.**
 
 ```ميم
-func main() void:
+func main():
     print("age " + 30)
 ```
 
@@ -73,7 +73,7 @@ func main() void:
 
 
 ```ميم
-func main() void:
+func main():
     q = [1, 2]
     print(q[5])
 ```

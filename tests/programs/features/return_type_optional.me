@@ -1,0 +1,46 @@
+// 0.20.1: the return type is optional, and a function written without one returns nothing (void)
+extern func release(m raw_pointer) as "free"
+extern func duplicate(n str) raw_pointer as "strdup"
+
+struct counter:
+    n i64
+
+// the parameter list may span lines, and a comment may follow the ':'
+func greet(name str,
+           times i64):          // no type here
+    loop z in range(times):
+        print("hi ", name)
+
+// writing void still means the same
+func explicit(n i64) void:
+    if n < 0:
+        return
+    print("explicit ", n)
+
+func bump(c &counter):
+    c.n += 1
+
+func each(q list[i64], action func(i64) void):
+    loop item in q:
+        action(item)
+
+func show(n i64):
+    print("item ", n)
+
+// the return type is itself a function type: its void is written
+func pick() func(i64) void:
+    return show
+
+func main():
+    greet("a", 2)
+    explicit(-1)
+    explicit(3)
+    c = counter(1)
+    bump(&c)
+    print(c.n)
+    each([1, 2], show)
+    f = pick()
+    f(9)
+    _, err = parse("five", i64)
+    print(err)
+    release(duplicate("x"))

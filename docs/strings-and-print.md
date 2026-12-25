@@ -19,7 +19,7 @@
 بصورتها، أياً كان نوعها، بلا تحويل منك:
 
 ```ميم
-func main() void:
+func main():
     age = 30
     print("age: ", age, " and the length: ", 1.75, " ", true)
     print("sum: ", 1 + 2)
@@ -41,7 +41,7 @@ sum: 3
 مرجَعة، مفتاح قاموس:
 
 ```ميم
-func main() void:
+func main():
     greeting = "oh " + "hey"
     name = "Zack"
     sentence = greeting + " " + name + "!"
@@ -59,7 +59,7 @@ oh hey Zack!
 لإدخال قيمة غير نصية في نص حوّلها بـ`str(...)`:
 
 ```ميم
-func main() void:
+func main():
     count_altlab = 12
     message = "in class " + str(count_altlab) + " students, and the average " + str(87.5)
     print(message)
@@ -84,7 +84,7 @@ in class 12 students, and the average 87.5
 اطبعها بالفاصلة.
 
 ```ميم
-func main() void:
+func main():
     print("[" + str(42) + "] [" + str(2.0) + "] [" + str(true) + "] [" + str('x') + "] [" + str(nil) + "]")
 ```
 
@@ -110,7 +110,7 @@ func main() void:
 `x += tail` على نص اختصار لـ`x = x + tail`:
 
 ```ميم
-func main() void:
+func main():
     line = ""
     loop z in range(1, 4):
         line += str(z) + " "
@@ -142,7 +142,7 @@ func main() void:
   فتحرير نص استُعمل مفتاحاً لا يمسّ القاموس.
 
 ```ميم
-func main() void:
+func main():
     x = arena(system)
     closure reset(x)
     greeting = concat("hello ", 3, " times", x)
@@ -182,7 +182,7 @@ O(ن) في الكتاب حتى ذلك.
 - `+` داخل `print` صحيح أيضاً حين تريد النص نفسه، والناتج واحد:
 
 ```ميم
-func main() void:
+func main():
     z = 3
     print("the value ", z)
     print("the value " + str(z))

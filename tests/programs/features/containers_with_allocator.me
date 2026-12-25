@@ -1,7 +1,7 @@
 func made(z i64) list[i64]:
     return [z, z * 2]
 
-func main() void:
+func main():
     // الحاويات بلا عدّ (0.7.0، الخطوة 4): قائمة_من ونسخ بمخصص، والتكبير من مخصص الحاوية، وحرر، والإسناد يشارك
     x = arena(system)
     closure reset(x)

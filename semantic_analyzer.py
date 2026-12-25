@@ -532,7 +532,7 @@ class SemanticAnalyzer:
         library = self.module is not None and not self.module.is_main
         where = ("put them inside this file's functions (a module has no 'main'), or make the value a "
                  "top-level  const" if library else
-                 "put the statements in  func main() void:  — and what a function of yours reads from them "
+                 "put the statements in  func main():  — and what a function of yours reads from them "
                  "becomes a parameter or a top-level const")
         self.report(
             f"{what} is outside the functions: a program's statements live in 'main'", node,
@@ -541,13 +541,13 @@ class SemanticAnalyzer:
         )
 
     def check_main_exists(self, nodes):
-        """الملف الرئيسي فيه  func main() void  (أو  func main() error?)، بلا معاملات. ترجع عقدتها."""
+        """الملف الرئيسي فيه  func main()  (أو  func main() error?)، بلا معاملات. ترجع عقدتها."""
         mains = [n for n in nodes if isinstance(n, FuncDefNode) and n.name == "main"]
         if not mains:
             where = nodes[0] if nodes else None
             self.report(
-                "the program has no  func main() void", where,
-                hint=("the program starts at 'main': write  func main() void:  and put the statements in it. "
+                "the program has no  func main()", where,
+                hint=("the program starts at 'main': write  func main():  and put the statements in it. "
                       "scripts/migrate_0_20.py converts a program written for 0.19."),
             )
             return
@@ -566,7 +566,7 @@ class SemanticAnalyzer:
             self.report(
                 f"'main' returns '{written}': it returns nothing, or an error with  error?", node,
                 length=len("main"),
-                hint=("write  func main() void:  — or  func main() error?:  to end the program with an "
+                hint=("write  func main():  — or  func main() error?:  to end the program with an "
                       "unhandled error. to end it with a number use  os.exit(n)."),
             )
             return None
@@ -4518,9 +4518,10 @@ class SemanticAnalyzer:
                     "needs " + noun_phrase(len(specs), "argument"))
             got = ("none" if not node.args else
                    noun_phrase(len(node.args), "argument"))
+            returns = "" if str(fnode.return_type) == "void" else f" {fnode.return_type}"     # 0.20.1
             self.raise_error(
                 f"the function '{name}' {need}, got {got}", node,
-                hint=f"the declaration: extern func {NAME_DISPLAY.get(name, name)}({sig}) {fnode.return_type}",
+                hint=f"the declaration: extern func {NAME_DISPLAY.get(name, name)}({sig}){returns}",
                 length=len(name),
             )
         for (pname, ptype), spec, at, arg in zip(fnode.params, specs, arg_types, node.args):
@@ -4656,7 +4657,7 @@ class SemanticAnalyzer:
                 self.analyze_value(node.error_expr)
             self.raise_error(
                 "'return' cannot be used outside a function", node,
-                hint="the program's statements live in  func main() void:  and 'return' belongs inside a function.", length=len("return"),
+                hint="the program's statements live in  func main():  and 'return' belongs inside a function.", length=len("return"),
             )
         ret = func["ret_type"]
         if is_fallible(ret):
@@ -4686,7 +4687,9 @@ class SemanticAnalyzer:
         if ret == "void":
             self.raise_error(
                 f"the function '{func['name']}' is of type 'void' and cannot return a value", node,
-                hint="change the return type in the function's definition, or drop the value after 'return'.", length=len("return"),
+                hint=("the definition has no return type: write one after ')', or drop the value after 'return'."
+                      if getattr(func.get("node"), "return_omitted", False) else
+                      "change the return type in the function's definition, or drop the value after 'return'."), length=len("return"),
             )
         if ret == UNKNOWN or vt == UNKNOWN:
             return None
@@ -5317,9 +5320,10 @@ class SemanticAnalyzer:
                     "needs " + noun_phrase(len(params), "argument"))
             got = ("none" if not node.args else
                    noun_phrase(len(node.args), "argument"))
+            returns = "" if str(fnode.return_type) == "void" else f" {fnode.return_type}"     # 0.20.1: void لا تُكتب
             self.raise_error(
                 f"the function '{name}' {need}, got {got}", node,
-                hint=f"the definition: func {NAME_DISPLAY.get(name, name)}({sig}) {fnode.return_type}", length=len(name),
+                hint=f"the definition: func {NAME_DISPLAY.get(name, name)}({sig}){returns}", length=len(name),
             )
 
         resolved = []

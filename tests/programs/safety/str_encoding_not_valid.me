@@ -1,5 +1,5 @@
 // نص فيه UTF-8 غير صالح أو ناقص (يأتي من الإدخال): البايت غير الصالح حرف بديل واحد، ولا يُقرأ ما بعد نهاية النص
-func check(x str) void:
+func check(x str):
     count_letters = 0
     fallbacks = 0
     loop hh in x:
@@ -11,7 +11,7 @@ func check(x str) void:
         last = x[len(x) - 1]
         print("الأخير بديل؟ ", last == '�', "  الأول بديل؟ ", x[0] == '�', "  قص(1)=", len(copy(sub(x, 1))))
 
-func main() void:
+func main():
     loop line in range(7):
         value = read_line()
         if value == nil:

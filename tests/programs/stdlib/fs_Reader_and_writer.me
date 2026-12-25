@@ -36,7 +36,7 @@ func read_sample(path str) (i64, error?):
     return count_, nil
 const path = "reader_writer_test.txt"
 
-func main() void:
+func main():
     e = write_sample(path)
     if e != nil:
         print(e)

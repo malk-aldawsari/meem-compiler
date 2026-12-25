@@ -1,4 +1,4 @@
-func main() void:
+func main():
     // كسر(نص): العشري والأسّي و inf و nan فقط؛ الست عشري خطأ، وما يتجاوز المدى خطأ (docs/semantics.md)
     value, err = parse("1e3", f64)
     if err != nil:

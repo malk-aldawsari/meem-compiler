@@ -16,7 +16,7 @@ returns the second. The text comes from the allocator `a` if passed, otherwise f
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.join("data", "log.txt"))
 ```
 
@@ -27,7 +27,7 @@ data/log.txt
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.join("data/", "log.txt"))
 ```
 
@@ -38,7 +38,7 @@ data/log.txt
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.join("data", "/tmp/x"))
 ```
 
@@ -56,7 +56,7 @@ when it ends in one (since 0.12.0; it used to be the empty string).
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.file_name("data/2026/log.txt"))
 ```
 
@@ -67,7 +67,7 @@ log.txt
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.file_name("log.txt"))
 ```
 
@@ -78,7 +78,7 @@ log.txt
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.file_name("data/") == nil)
 ```
 
@@ -96,7 +96,7 @@ The directory: what comes before the last "/", nil when the path holds no separa
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.dir_name("data/2026/log.txt"))
 ```
 
@@ -107,7 +107,7 @@ data/2026
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.dir_name("/log.txt"))
 ```
 
@@ -118,7 +118,7 @@ func main() void:
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.dir_name("log.txt") == nil)
 ```
 
@@ -137,7 +137,7 @@ in a separator (since 0.12.0; it used to be the empty string).
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.extension("images/trip.png"))
 ```
 
@@ -148,7 +148,7 @@ func main() void:
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.extension("backup.tar.gz"))
 ```
 
@@ -159,7 +159,7 @@ func main() void:
 ```ميم
 import path
 
-func main() void:
+func main():
     print(path.extension(".bashrc") == nil)
 ```
 

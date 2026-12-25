@@ -7,7 +7,7 @@
 الدالة التي قد تفشل ترجع شيئين: النتيجة، والخطأ. وفي موضع النداء تأخذهما معاً:
 
 ```ميم
-func main() void:
+func main():
     value, err = parse("42", i64)
     if err != nil:
         print("not a number")
@@ -42,7 +42,7 @@ func withdraw(balance i64, amount i64) (i64, error?):
         return error.InsufficientBalance
     return balance - amount, nil
 
-func main() void:
+func main():
     rest, err = withdraw(100, 30)
     if err != nil:
         print("did not succeed")
@@ -63,7 +63,7 @@ func main() void:
 **١ — افحصه هنا:**
 
 ```ميم
-func main() void:
+func main():
     value, err = parse("s", i64)
     if err != nil:
         value = -1
@@ -83,7 +83,7 @@ func double_it(text str) (i64, error?):
         return err
     return value * 2, nil
 
-func main() void:
+func main():
     n, err = double_it("21")
     if err != nil:
         n = 0
@@ -97,7 +97,7 @@ func main() void:
 **٣ — أهمِله صراحةً بـ`_`:**
 
 ```ميم
-func main() void:
+func main():
     value, _ = parse("s", i64)
     print(value)
 ```
@@ -116,7 +116,7 @@ func store(n i64) error?:
         return error.OutOfRange
     return nil
 
-func main() void:
+func main():
     err = store(5)
     print("done")
 ```
@@ -156,7 +156,7 @@ func numbers(n i64) (list[i64], error?):
     append(q, n)
     return q, nil
 
-func main() void:
+func main():
     q, err = numbers(-1)
     if err != nil:
         q = [0]                 // قيمة بديلة صريحة قبل الاستعمال
@@ -177,7 +177,7 @@ func to_number(text str) (i64, error?):
         return err
     return value, nil
 
-func main() void:
+func main():
     loop text in ["12", "s", "99999999999999999999"]:
         number, err = to_number(text)
         match err:
@@ -222,7 +222,7 @@ func load_settings() (str, error?):
         return error.SettingsUnavailable from err with "could not load"
     return text, nil
 
-func main() void:
+func main():
     _, err = load_settings()
     if err != nil:
         print(err)
@@ -252,7 +252,7 @@ func work(fail_now bool) error?:
     print("worked")
     return nil
 
-func main() void:
+func main():
     err = work(true)
     if err != nil:
         print("failed: ", error_name(err))

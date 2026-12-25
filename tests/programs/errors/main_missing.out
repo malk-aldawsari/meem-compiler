@@ -1,7 +1,7 @@
 --- stderr ---
 
-[semantic error E0583] line 2:1 - the program has no  func main() void
+[semantic error E0583] line 2:1 - the program has no  func main()
    2 | const limit = 3
      | ^
-  hint: the program starts at 'main': write  func main() void:  and put the statements in it. scripts/migrate_0_20.py converts a program written for 0.19.
+  hint: the program starts at 'main': write  func main():  and put the statements in it. scripts/migrate_0_20.py converts a program written for 0.19.
 --- exit: 2 ---

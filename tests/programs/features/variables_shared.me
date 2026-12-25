@@ -5,10 +5,10 @@ const limit = 3
 func read_shared(counter i64) i64:
     return counter + limit
 
-func inc(counter &i64) void:
+func inc(counter &i64):
     counter = counter + 1
 
-func compound_add(counter &i64, float &f64, amount i64) void:
+func compound_add(counter &i64, float &f64, amount i64):
     counter += amount
     float *= 2
 
@@ -17,12 +17,12 @@ func local_yhjb(counter i64) i64:
     local_counter = 100
     return local_counter + counter - counter
 
-func update_boxes(record &list[i64], ages &map[str, i64]) void:
+func update_boxes(record &list[i64], ages &map[str, i64]):
     append(record, 2)
     record[0] = 10
     ages["Sarah"] = 22
 
-func swap_name(name &str, new str) void:
+func swap_name(name &str, new str):
     name = new
 
 func kharjya(counter &i64) i64:
@@ -44,7 +44,7 @@ func factorial(ndaaat &i64, n i64) i64:
         return 1
     return n * factorial(&ndaaat, n - 1)
 
-func main() void:
+func main():
     counter = 0
     name = "Alice"
     record = [1]

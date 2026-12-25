@@ -11,7 +11,7 @@
 allocates a block of adjacent zeroed items and returns a slice over it (indexing it is bounds-checked); from the allocator if passed and otherwise from the default, and it is freed with free(slice[, allocator])
 
 ```ميم
-func main() void:
+func main():
     sh = alloc(i32, 3)
     sh[0] = 7
     print(sh, " ", len(sh))
@@ -29,7 +29,7 @@ func main() void:
 allocates a block and returns a pointer to its start, whose indexing is not bounds-checked (inside danger); it is freed with free(pointer[, allocator])
 
 ```ميم
-func main() void:
+func main():
     danger:
         m = alloc_raw(i64, 2)
         m[1] = 5
@@ -55,7 +55,7 @@ appends a value to the end of the list
 - an item cannot be appended to the array … because its size is fixed
 
 ```ميم
-func main() void:
+func main():
     q = [1]
     append(q, 2)
     print(q)
@@ -72,7 +72,7 @@ func main() void:
 an allocator that takes blocks from its parent and allocates from them in sequence; reset(a) returns them all at once (free alone returns nothing)
 
 ```ميم
-func main() void:
+func main():
     arena = arena(default)
     closure reset(arena)
     q = split("a b c", " ", arena)
@@ -94,7 +94,7 @@ the byte at that index (from 0) in the text, as a number from 0 to 255; outside 
 - the index %lld is out of bounds (the size is %lld)
 
 ```ميم
-func main() void:
+func main():
     print(byte_at("abc", 1))
 ```
 
@@ -109,7 +109,7 @@ func main() void:
 how many bytes the text holds in UTF-8 (not how many characters, as len gives), at no cost
 
 ```ميم
-func main() void:
+func main():
     print(len("meem"), " ", byte_len("meem"))
 ```
 
@@ -124,7 +124,7 @@ func main() void:
 a part of the text by byte positions, a view with no allocation like sub; both ends must fall on a UTF-8 character boundary or it is a runtime error, so the text stays valid. What falls outside the text is clipped to its ends
 
 ```ميم
-func main() void:
+func main():
     print(byte_slice("meem: 3", 0, 6))
 ```
 
@@ -141,7 +141,7 @@ a copy of the text's bytes as a slice[byte] (for binary writing, the network and
 المخصص الأخير اختياري (يُعرف بنوعه): ما تبنيه يُحجز منه، وإلا من الافتراضي.
 
 ```ميم
-func main() void:
+func main():
     sh = bytes("ab")
     print(sh)
     free(sh)
@@ -165,7 +165,7 @@ a copy of the text ending in a zero for C functions (char *, the type c_str), al
 - 'c_str' takes a str but '…' was found
 
 ```ميم
-func main() void:
+func main():
     e = c_str("meem")
     danger:
         print(from_c_str(e), " ", e[0])
@@ -197,7 +197,7 @@ a part of a slice: from the index `from` up to but not including `to`, over the 
 - the piece from %lld to %lld is outside the slice (its length is %lld)
 
 ```ميم
-func main() void:
+func main():
     sh = alloc(i64, 5)
     sh[3] = 3
     print(chunk(sh, 2, 4))
@@ -221,7 +221,7 @@ builds a new string from single values (strings, integers, fractions, booleans a
 - argument number … to 'concat' is of type '…' and is not joined into a str
 
 ```ميم
-func main() void:
+func main():
     n = concat("x = ", 3, ", y = ", 4.5)
     print(n)
 ```
@@ -244,7 +244,7 @@ func main() void:
 does the part appear in the text, or the value in the list, or the key in the map?
 
 ```ميم
-func main() void:
+func main():
     print(contains("meem", "y"), " ", contains([1, 2], 3), " ", contains({"a": 1}, "a"))
 ```
 
@@ -266,7 +266,7 @@ reinterprets a pointer or a slice as another type: pointer[A] to pointer[B] or r
 - no cast from '…' to '…'
 
 ```ميم
-func main() void:
+func main():
     danger:
         m = alloc_raw(u8, 8)
         m[0] = 1
@@ -293,7 +293,7 @@ an independent deep copy of a list, a map, a struct or an array (with every cont
 - 'copy' works with lists, maps, structs, arrays and strings but the type '…' was found
 
 ```ميم
-func main() void:
+func main():
     a = [[1], [2]]
     b = copy(a)
     append(b[0], 9)
@@ -311,7 +311,7 @@ func main() void:
 the slot the pointer points at: it is read and assigned to (deref(p) = value)
 
 ```ميم
-func main() void:
+func main():
     m = new("text")
     print(deref(m))
     free(m)
@@ -328,7 +328,7 @@ text
 does the text end with the suffix? (an empty suffix: true)
 
 ```ميم
-func main() void:
+func main():
     print(ends_with("file.txt", ".txt"), " ", ends_with("file.txt", ".me"))
 ```
 
@@ -343,7 +343,7 @@ true false
 has standard input ended (so read_line has no further line to read)?
 
 ```ميم
-func main() void:
+func main():
     lines = 0
     loop:
         if eof():
@@ -387,7 +387,7 @@ the error's name alone as text (without its message and cause), with no allocati
 the value in the type 'f32': widening never fails, narrowing outside the range is a runtime error, and inside unchecked it wraps; and a fraction to an integer needs a named rounding (math.trunc ...)
 
 ```ميم
-func main() void:
+func main():
     print(f32(0.1))
 ```
 
@@ -410,7 +410,7 @@ the value in the type 'f64': widening never fails, narrowing outside the range i
 the index of the part's first occurrence in the text (counted in characters, from 0), or the index of the first item equal to the value in the list; nil when it is not there (i64? since 0.11.0, it used to be -1)
 
 ```ميم
-func main() void:
+func main():
     print(find("hello world", "wel"), " ", find([5, 7, 9], 9), " ", find([1], 4))
 ```
 
@@ -425,7 +425,7 @@ nil 2 nil
 the index of the part's first occurrence in the text in bytes (from the index `from` if passed), or nil when it is not there
 
 ```ميم
-func main() void:
+func main():
     print(find_byte("meem: 3", ":"), " ", find_byte("meem", "x"))
 ```
 
@@ -444,7 +444,7 @@ an allocator that allocates in sequence from the bytes of a given slice, with no
 - 'fixed_buffer' takes a slice[byte], not '…'
 
 ```ميم
-func main() void:
+func main():
     danger:
         raw = alloc(byte, 256)
         m = fixed_buffer(raw)
@@ -469,7 +469,7 @@ frees the slot the pointer points at and makes the pointer nil (with the allocat
 - the constant '…' cannot be freed: 'free' makes the pointer nil, which changes the constant
 
 ```ميم
-func main() void:
+func main():
     m = new(1)
     free(m)
     print(m == nil)
@@ -490,7 +490,7 @@ a str viewing the bytes of a c_str with no copy, its length up to the first zero
 - 'from_c_str' takes a c_str (pointer[u8]) but '…' was found
 
 ```ميم
-func main() void:
+func main():
     e = c_str("C")
     danger:
         print(len(from_c_str(e)))
@@ -515,7 +515,7 @@ func main() void:
 the value in the type 'i16': widening never fails, narrowing outside the range is a runtime error, and inside unchecked it wraps; and a fraction to an integer needs a named rounding (math.trunc ...)
 
 ```ميم
-func main() void:
+func main():
     print(i16(-30000))
 ```
 
@@ -530,7 +530,7 @@ func main() void:
 the value in the type 'i32': widening never fails, narrowing outside the range is a runtime error, and inside unchecked it wraps; and a fraction to an integer needs a named rounding (math.trunc ...)
 
 ```ميم
-func main() void:
+func main():
     print(i32(2000000000))
 ```
 
@@ -553,7 +553,7 @@ the value in the type 'i64': widening never fails, narrowing outside the range i
 the value in the type 'i8': widening never fails, narrowing outside the range is a runtime error, and inside unchecked it wraps; and a fraction to an integer needs a named rounding (math.trunc ...)
 
 ```ميم
-func main() void:
+func main():
     print(i8(100), " ", u8(255))
 ```
 
@@ -572,7 +572,7 @@ inserts the value before the item at that index (0 to the list's length; the len
 - the insert position %lld is outside the list (0 to %lld)
 
 ```ميم
-func main() void:
+func main():
     q = [1, 3]
     insert(q, 1, 2)
     insert(q, 3, 4)
@@ -596,7 +596,7 @@ joins a list of strings into one string with the separator between them
 - argument number 1 to 'join' must be a list of strings but the type '…' was found
 
 ```ميم
-func main() void:
+func main():
     print(join(["a", "b", "c"], " - "))
 ```
 
@@ -613,7 +613,7 @@ a new list of the map's keys in insertion order, from the allocator (if left out
 المخصص الأخير اختياري (يُعرف بنوعه): ما تبنيه يُحجز منه، وإلا من الافتراضي.
 
 ```ميم
-func main() void:
+func main():
     q = {"a": 1, "b": 2}
     print(keys(q))
 ```
@@ -634,7 +634,7 @@ how many items a list, an array or a map holds, or how many characters a str hol
 - 'len' only works with lists, arrays, maps and strings but the type '…' was found
 
 ```ميم
-func main() void:
+func main():
     print(len("hello"), " ", len([1, 2, 3]), " ", len({"a": 1}))
 ```
 
@@ -655,7 +655,7 @@ a new list from the allocator with the same items as the list (a one-level copy:
 - 'list_of' takes a list, not '…'
 
 ```ميم
-func main() void:
+func main():
     arena = arena(default)
     q = list_of([1, 2, 3], arena)
     print(q)
@@ -675,7 +675,7 @@ turns Latin letters into lower case
 المخصص الأخير اختياري (يُعرف بنوعه): ما تبنيه يُحجز منه، وإلا من الافتراضي.
 
 ```ميم
-func main() void:
+func main():
     print(lower("MEEM meem"))
 ```
 
@@ -700,7 +700,7 @@ a copy of the error's message (what followed 'with' when it was made) as text fr
 allocates a new slot on the heap holding the value and returns a pointer to it (from the allocator if passed, otherwise from the default)
 
 ```ميم
-func main() void:
+func main():
     m = new(41)
     print(deref(m) + 1)
     free(m)
@@ -717,7 +717,7 @@ func main() void:
 ends the program with a runtime error (exit code 3) and its message: for a programmer's mistake that cannot be carried on from
 
 ```ميم
-func main() void:
+func main():
     print("before")
     panic("stopped here")
 ```
@@ -743,7 +743,7 @@ reads the text as a number of the written type (i64, u8, f64...): !type, with er
 - 'parse' reads text, not '…'
 
 ```ميم
-func main() void:
+func main():
     n, err = parse("42", i64)
     if err != nil:
         n = 0
@@ -764,7 +764,7 @@ func main() void:
 prints the values one after another with no separator, then a newline
 
 ```ميم
-func main() void:
+func main():
     print("x = ", 3, " ", [1, 2], " ", true)
 ```
 
@@ -785,7 +785,7 @@ consecutive numbers for a for loop, from start up to but not including end
 - the step of 'range' cannot be zero
 
 ```ميم
-func main() void:
+func main():
     loop z in range(0, 3):
         print(z)
 ```
@@ -809,9 +809,9 @@ a slice over memory that came from a C library (inside danger; the length is the
 
 ```ميم
 extern func copy(n str) raw_pointer as "strdup"
-extern func ahrr_c(m raw_pointer) void as "free"
+extern func ahrr_c(m raw_pointer) as "free"
 
-func main() void:
+func main():
     raw = copy("abc")
     danger:
         sh = raw_slice(raw, byte, 3)
@@ -838,7 +838,7 @@ reads a line from the user's input (after showing an optional message); nil at t
 - argument number … to '…' is of type '…' and cannot be put in a message
 
 ```ميم
-func main() void:
+func main():
     x = read_line()
     print("[", x, "]")
 ```
@@ -854,7 +854,7 @@ func main() void:
 removes a key from the map and returns its value (since 0.13.0; a runtime error when it is not there, and the value is yours: free it if it is a string or a container you do not need), or the item at that index from the list (outside it is a runtime error)
 
 ```ميم
-func main() void:
+func main():
     q = {"a": 1, "b": 2}
     remove(q, "a")
     l = [10, 20, 30]
@@ -879,7 +879,7 @@ replaces every occurrence of the old text with the new one
 - the text to replace in 'replace' cannot be empty
 
 ```ميم
-func main() void:
+func main():
     print(replace("a cat and a cat", "cat", "dog"))
 ```
 
@@ -899,7 +899,7 @@ ends an arena (returning all of its blocks to its parent) or a tracker (reportin
 - the allocator was already ended with 'reset'
 
 ```ميم
-func main() void:
+func main():
     arena = arena(default)
     q = list_of([1, 2], arena)
     print(len(q))
@@ -917,7 +917,7 @@ func main() void:
 reverses the order of the list's items in place
 
 ```ميم
-func main() void:
+func main():
     q = [1, 2, 3]
     reverse(q)
     print(q)
@@ -934,7 +934,7 @@ func main() void:
 how many bytes one item of this type takes in a block or a slice
 
 ```ميم
-func main() void:
+func main():
     print(size_of(i64), " ", size_of(i32), " ", size_of(byte))
 ```
 
@@ -956,7 +956,7 @@ a slice over a block: a pointer and a length that do not own the block; indexing
 - the slice's length %lld is negative
 
 ```ميم
-func main() void:
+func main():
     danger:
         m = alloc_raw(i64, 3)
         sh = slice(m, 3)
@@ -980,7 +980,7 @@ sorts a list of integers, fractions or strings in place, ascending. A not-a-numb
 - 'sort' on a list whose items are '…' is not supported
 
 ```ميم
-func main() void:
+func main():
     q = [3, 1, 2]
     sort(q)
     n = ["b", "a"]
@@ -1009,7 +1009,7 @@ struct person:
 func min(a person, b person) bool:
     return a.age < b.age
 
-func main() void:
+func main():
     n = [person("Alice", 30), person("Mona", 25), person("Sarah", 30)]
     sort_by(n, min)
     loop sh in n:
@@ -1035,7 +1035,7 @@ splits the text at every occurrence of the separator into a list of strings
 - the separator of 'split' cannot be an empty string
 
 ```ميم
-func main() void:
+func main():
     print(split("a,b,,c", ","))
 ```
 
@@ -1050,7 +1050,7 @@ func main() void:
 does the text start with the prefix? (an empty prefix: true)
 
 ```ميم
-func main() void:
+func main():
     print(starts_with("hello", "hel"), " ", starts_with("hello", "lo"))
 ```
 
@@ -1071,7 +1071,7 @@ turns one single value (i64 and its siblings, f64, bool, char, nil) into text; a
 - cannot convert … into a str
 
 ```ميم
-func main() void:
+func main():
     print(str(12) + str(0.5) + str(true))
 ```
 
@@ -1092,7 +1092,7 @@ an independent str from the bytes of a slice[byte] after a UTF-8 check; NotText 
 - 'str_from_bytes' takes a slice[byte], not '…'
 
 ```ميم
-func main() void:
+func main():
     sh = bytes("meem")
     value, err = str_from_bytes(sh)
     if err != nil:
@@ -1112,7 +1112,7 @@ meem
 a part of the text (counted in characters) as a view over its own bytes, with no allocation and no copy (0.7.0); it lives as long as the original text does, and is never freed
 
 ```ميم
-func main() void:
+func main():
     n = "hello world"
     print(sub(n, 6), "|", sub(n, 0, 5))
 ```
@@ -1128,7 +1128,7 @@ world|hello
 an allocator that wraps its parent and records every block: it catches a double free and a free with another allocator, and reports whatever was not freed at reset or at the end of the program
 
 ```ميم
-func main() void:
+func main():
     k = tracker(default)
     m = new(1, k)
     free(m, k)
@@ -1147,7 +1147,7 @@ no leak
 the text without the spaces at its start and end (space, \t, \n, \r, \v, \f), as a view over its own bytes with no allocation (like sub)
 
 ```ميم
-func main() void:
+func main():
     print("[", trim("  text  \n"), "]")
 ```
 
@@ -1162,7 +1162,7 @@ func main() void:
 like alloc, but it returns !slice: error.OutOfMemory when the allocation fails, instead of the runtime error
 
 ```ميم
-func main() void:
+func main():
     sh, e = try_alloc(i64, 4)
     if e != nil:
         panic("out of memory")
@@ -1181,7 +1181,7 @@ func main() void:
 the value in the type 'u16': widening never fails, narrowing outside the range is a runtime error, and inside unchecked it wraps; and a fraction to an integer needs a named rounding (math.trunc ...)
 
 ```ميم
-func main() void:
+func main():
     print(u16(65535))
 ```
 
@@ -1196,7 +1196,7 @@ func main() void:
 the value in the type 'u32': widening never fails, narrowing outside the range is a runtime error, and inside unchecked it wraps; and a fraction to an integer needs a named rounding (math.trunc ...)
 
 ```ميم
-func main() void:
+func main():
     print(u32(4000000000))
 ```
 
@@ -1211,7 +1211,7 @@ func main() void:
 the value in the type 'u64': widening never fails, narrowing outside the range is a runtime error, and inside unchecked it wraps; and a fraction to an integer needs a named rounding (math.trunc ...)
 
 ```ميم
-func main() void:
+func main():
     print(u64(9223372036854775807))
 ```
 
@@ -1228,7 +1228,7 @@ func main() void:
 the value in the type 'u8': widening never fails, narrowing outside the range is a runtime error, and inside unchecked it wraps; and a fraction to an integer needs a named rounding (math.trunc ...)
 
 ```ميم
-func main() void:
+func main():
     danger:
         print(unchecked u8(256 + 7))
 ```
@@ -1246,7 +1246,7 @@ turns Latin letters into upper case
 المخصص الأخير اختياري (يُعرف بنوعه): ما تبنيه يُحجز منه، وإلا من الافتراضي.
 
 ```ميم
-func main() void:
+func main():
     print(upper("Meem meem"))
 ```
 
@@ -1263,7 +1263,7 @@ a new list of the map's values in insertion order, from the allocator (if left o
 المخصص الأخير اختياري (يُعرف بنوعه): ما تبنيه يُحجز منه، وإلا من الافتراضي.
 
 ```ميم
-func main() void:
+func main():
     q = {"a": 1, "b": 2}
     print(values(q))
 ```
@@ -1283,7 +1283,7 @@ the value in the written integer type by cutting its bits (defined wrapping): wr
 - 'wrapping' converts an integer into an integer type
 
 ```ميم
-func main() void:
+func main():
     print(wrapping(300, byte), " ", wrapping(-1, u16))
 ```
 
@@ -1298,7 +1298,7 @@ func main() void:
 adds two integers with defined wrapping on overflow (two's complement at their type's width), with no runtime error
 
 ```ميم
-func main() void:
+func main():
     print(wrapping_add(i8(127), i8(1)), " ", wrapping_add(u8(250), 10))
 ```
 
@@ -1313,7 +1313,7 @@ func main() void:
 multiplies two integers with defined wrapping on overflow (two's complement at their type's width), with no runtime error
 
 ```ميم
-func main() void:
+func main():
     print(wrapping_mul(u8(16), 16), " ", wrapping_mul(i64(4611686018427387904), 2))
 ```
 
@@ -1328,7 +1328,7 @@ func main() void:
 subtracts two integers with defined wrapping on overflow (two's complement at their type's width), with no runtime error
 
 ```ميم
-func main() void:
+func main():
     print(wrapping_sub(u8(0), 1))
 ```
 

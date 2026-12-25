@@ -14,7 +14,7 @@ The item type is inferred from the list, so it is not written explicitly.
 ```ميم
 import collections
 
-func main() void:
+func main():
     print(stack_len(stack_of([1, 2, 3])))
 ```
 
@@ -31,7 +31,7 @@ A queue from items, the first of them the front of the queue.
 ```ميم
 import collections
 
-func main() void:
+func main():
     print(queue_len(queue_of([1, 2])))
 ```
 
@@ -48,7 +48,7 @@ A set from the items of a list (a repeat is merged). It requires that T be hasha
 ```ميم
 import collections
 
-func main() void:
+func main():
     print(set_len(set_of([3, 1, 3])))
 ```
 
@@ -79,7 +79,7 @@ The top of the stack without taking it, or nil.
 ```ميم
 import collections
 
-func main() void:
+func main():
     print(collections.top(stack_of([1, 2, 3])))
 ```
 
@@ -96,7 +96,7 @@ How many items the stack holds.
 ```ميم
 import collections
 
-func main() void:
+func main():
     print(collections.stack_len(stack_of([5])))
 ```
 
@@ -135,7 +135,7 @@ How many items the queue holds.
 ```ميم
 import collections
 
-func main() void:
+func main():
     print(collections.queue_len(queue_of([5, 6])))
 ```
 
@@ -167,7 +167,7 @@ Is `item` in the set?
 ```ميم
 import collections
 
-func main() void:
+func main():
     print(collections.set_has(set_of([1, 2]), 2))
 ```
 
@@ -191,7 +191,7 @@ How many items the set holds.
 ```ميم
 import collections
 
-func main() void:
+func main():
     print(collections.set_len(set_of([1, 1])))
 ```
 

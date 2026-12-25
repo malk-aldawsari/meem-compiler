@@ -218,6 +218,18 @@ class Parser:
             return False
         return bool(second) and second.type == TOKEN_PUNCT and second.value == OPTIONAL_MARK
 
+    def return_type_is_omitted(self):
+        """
+        هل انتهى التوقيع بعد «)» بلا نوع إرجاع (0.20.1)؟ أي «:» في تعريف، أو «as "اسم"» أو آخر السطر في extern.
+        ولا يشمل هذا نوع الدالة func(i64) void: نوعها يُكتب كاملاً.
+        """
+        tok = self.peek()
+        if tok is None or tok.type == TOKEN_NEWLINE or self.is_punct(":"):
+            return True
+        after = self.peek(1)
+        return (tok.type == TOKEN_IDENT and tok.value == "as"
+                and after is not None and after.type == TOKEN_STRING)
+
     def parse_return_type(self):
         """
         نوع الإرجاع (0.19.0، docs/design-errors-go.md): قيمة، أو قيم مسمّاة، وقد ينتهي بـ«error?»
@@ -231,7 +243,7 @@ class Parser:
 
         و«error?» **باسم** حقلٌ عادي قيمته خطأ، لا قناة خطأ.
         """
-        hint = ("write the return type (i64, str, list[i64], void), or values and a trailing error:  "
+        hint = ("write the return type (i64, str, list[i64]), nothing for a function that returns no value, or values and a trailing error:  "
                 "(i64, error?)   (min i64, max i64, error?)   error?")
         if self._is_bare_error_optional():
             tok = self.peek()
@@ -502,8 +514,13 @@ class Parser:
                     self.consume(TOKEN_PUNCT, ",")
                 else:
                     break
-        self.consume(TOKEN_OP, ")", hint="did you forget to close the parameter bracket?")
-        ret_type = self.parse_return_type()
+        close_tok = self.consume(TOKEN_OP, ")", hint="did you forget to close the parameter bracket?")
+        if self.return_type_is_omitted():
+            # 0.20.1 (قرار المالك): نوع الإرجاع اختياري، و«func f():» تعني void
+            ret_type = TypeExpr("void", line=close_tok.line, column=close_tok.column)
+            ret_type.omitted = True
+        else:
+            ret_type = self.parse_return_type()
         return func_name_tok, params, ret_type, type_params, type_sites
 
     def looks_like_old_loop(self, word):
@@ -809,7 +826,7 @@ class Parser:
 
         # تعريف دالة
         if tok.type == TOKEN_IDENT and tok.value == "func":
-            sig_hint = "the form is:  func name(parameter type, ...) return_type:"
+            sig_hint = "the form is:  func name(parameter type, ...) return_type:  — with no return type when it returns nothing"
             t_func = self.consume(TOKEN_IDENT, "func")
             if self.enclosing_function is not None:
                 raise self.error(
@@ -827,6 +844,7 @@ class Parser:
             fn = FuncDefNode(func_name_tok.value, params, ret_type, body,
                              type_params=type_params, line=t_func.line, column=t_func.column)
             fn.type_param_sites = type_sites
+            fn.return_omitted = getattr(ret_type, "omitted", False)
             return fn
 
         # تعداد الاسم:  ثم عضو في كل سطر («تعداد» محجوزة منذ 0.11.0؛ في غير هذه الصيغة خطأ الكلمة المحجوزة)

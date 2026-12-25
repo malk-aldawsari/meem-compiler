@@ -1,7 +1,7 @@
 // نص_سي (مؤشر[طبيعي8]، char * في C): نص_سي(ن[, م]) ينسخ ويضيف الصفر، ومن_نص_سي يعرض بلا نسخ داخل خطر
 extern func length_c(e c_str) u64 as "strlen"
 extern func copy_to_c(e c_str) c_str as "strdup"
-extern func free_c(e c_str) void as "free"
+extern func free_c(e c_str) as "free"
 extern func env_as_c(name str) c_str as "getenv"
 
 cstruct entry:
@@ -11,9 +11,9 @@ cstruct entry:
 // مؤشر_خام من C إلى نص_سي بـ حوّل، وفهرسته (ولا خطأ حدود زائف مع --debug-mem: ذاكرة C بلا رأس كشف)
 extern func copy_raw(e str) raw_pointer as "strdup"
 extern func copy_sy(e str) c_str as "strdup"
-extern func ahrr_raw(e raw_pointer) void as "free"
+extern func ahrr_raw(e raw_pointer) as "free"
 
-func main() void:
+func main():
     n = "hello " + str(42)
     e = c_str(n)
     print(length_c(e), " ", len(n))

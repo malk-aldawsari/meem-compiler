@@ -7,10 +7,10 @@ func draw(shift str, z i64) i64:
         return len(shift)
     return draw(shift + "  ", z - 1)
 // 0.20.0 (البند 1): القائمة تُعار للإضافة بـ«&»
-func save(buffer &list[str], x str) void:
+func save(buffer &list[str], x str):
     append(buffer, x)
 
-func main() void:
+func main():
     buffer list[str] = []
     total = 0
     loop z in range(1000):

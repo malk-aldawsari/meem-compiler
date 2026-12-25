@@ -1,0 +1,7 @@
+--- stderr ---
+
+[syntax error E0035] line 2:24 - expected the return type after ')' but found '5'
+   2 | func add(a i64, b i64) 5:
+     |                        ^
+  hint: write the return type (i64, str, list[i64]), nothing for a function that returns no value, or values and a trailing error:  (i64, error?)   (min i64, max i64, error?)   error?
+--- exit: 2 ---

@@ -1,7 +1,7 @@
 // --strict-memory: الدرجة الثانية على برنامج يستعمل «مجموعات» ويحرّر كل ما أنشأه
 import collections
 
-func main() void:
+func main():
     k = collections.stack_of([1, 2])
     collections.free_stack(&k)
     t = collections.queue_of([3])

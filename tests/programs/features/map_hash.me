@@ -7,7 +7,7 @@ func total(q map[i64, i64]) i64:
         total += m * 1000 + q[m]
     return total
 
-func main() void:
+func main():
     loop limit in [7, 8, 9, 15, 16, 17, 31, 32, 33, 64, 65]:
         q map[i64, i64] = {}
         closure free(q)

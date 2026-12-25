@@ -22,7 +22,7 @@
 ### وسيط مدمجة من نوع آخر
 
 ```ميم
-func main() void:
+func main():
     print(len(5))
 ```
 
@@ -42,7 +42,7 @@ func main() void:
 func twice(x i64) i64:
     return x * 2
 
-func main() void:
+func main():
     print(twice("two"))
 ```
 
@@ -59,7 +59,7 @@ func main() void:
 ### هيكل غير معرَّف
 
 ```ميم
-func main() void:
+func main():
     n = point(1, 2)
 ```
 
@@ -77,7 +77,7 @@ func main() void:
 ### متوقع شيء ووُجد غيره (نحوي)
 
 ```ميم
-func main() void:
+func main():
     print(1 2)
 ```
 
@@ -95,7 +95,7 @@ func main() void:
 ### عملية لا تدعمها الأنواع
 
 ```ميم
-func main() void:
+func main():
     print(true * 2)
 ```
 
@@ -135,7 +135,7 @@ func main() error?:
 ```ميم
 no_default
 
-func main() void:
+func main():
     q = [1, 2]
 ```
 
@@ -153,7 +153,7 @@ func main() void:
 ### مفتاح غائب (تشغيل)
 
 ```ميم
-func main() void:
+func main():
     q = {"a": 1}
     print(q["b"])
 ```
@@ -169,7 +169,7 @@ func main() void:
 ### وسيط مدمجة يجب أن يكون نصاً
 
 ```ميم
-func main() void:
+func main():
     print(upper(5))
 ```
 
@@ -188,7 +188,7 @@ func main() void:
 ```ميم
 import math
 
-func main() void:
+func main():
     print(math.root_c(4.0))
 ```
 
@@ -210,7 +210,7 @@ struct point:
     x
     y i64
 
-func main() void:
+func main():
     n = point(1, 2)
     print(n.y)
 ```
@@ -229,7 +229,7 @@ func main() void:
 ### تعبير بلا عمل (خطأ)
 
 ```ميم
-func main() void:
+func main():
     x = 1
     x + 1
     print(x)
@@ -257,10 +257,10 @@ extern "c" func length_c(n list[i64]) i64 as "strlen"
 --- stdout ---
 --- stderr ---
 
-[semantic error E0583] line 1:1 - the program has no  func main() void
+[semantic error E0583] line 1:1 - the program has no  func main()
    1 | extern "c" func length_c(n list[i64]) i64 as "strlen"
      | ^
-  hint: the program starts at 'main': write  func main() void:  and put the statements in it. scripts/migrate_0_20.py converts a program written for 0.19.
+  hint: the program starts at 'main': write  func main():  and put the statements in it. scripts/migrate_0_20.py converts a program written for 0.19.
 
 [semantic error E0155] line 1:28 - the type 'list[i64]' in the parameter 'n' of the extern function 'length_c': is not passed to C
    1 | extern "c" func length_c(n list[i64]) i64 as "strlen"
@@ -277,7 +277,7 @@ import math
 func sqrt(x f64) f64:
     return x
 
-func main() void:
+func main():
     print(sqrt(4.0))
 ```
 
@@ -305,10 +305,10 @@ cstruct window:
 --- stdout ---
 --- stderr ---
 
-[semantic error E0583] line 1:1 - the program has no  func main() void
+[semantic error E0583] line 1:1 - the program has no  func main()
    1 | cstruct window:
      | ^
-  hint: the program starts at 'main': write  func main() void:  and put the statements in it. scripts/migrate_0_20.py converts a program written for 0.19.
+  hint: the program starts at 'main': write  func main():  and put the statements in it. scripts/migrate_0_20.py converts a program written for 0.19.
 
 [semantic error E0108] line 2:13 - the field 'address' in the cstruct 'window' is of type 'str': it has no layout in C
    2 |     address str
@@ -323,7 +323,7 @@ could not finish: 2 errors found.
 ```ميم
 import math
 
-func main() void:
+func main():
     x = 1.0
     loop z in range(0, 30):
         x = x * 10000000000.0
@@ -343,7 +343,7 @@ func main() void:
 ### نص قيمته لاشيء (تشغيل)
 
 ```ميم
-func main() void:
+func main():
     n = "a" + str(1)
     free(n)
     print(len(n))
@@ -360,7 +360,7 @@ func main() void:
 ### تجاوز حدود 64 بت (تشغيل)
 
 ```ميم
-func main() void:
+func main():
     x = 9223372036854775807
     print(x + 1)
 ```
@@ -380,7 +380,7 @@ struct person:
     name str
     age i64
 
-func main() void:
+func main():
     sh = person("Sarah", "thirty")
 ```
 
@@ -400,7 +400,7 @@ func main() void:
 struct point:
     x i64
 
-func main() void:
+func main():
     n = point(1)
     print(n.z)
 ```
@@ -422,7 +422,7 @@ func main() void:
 func half(x i64) i64:
     return "half"
 
-func main() void:
+func main():
     print(half(4))
 ```
 
@@ -440,10 +440,10 @@ func main() void:
 ### قيمة لا تُطبع
 
 ```ميم
-func log_line() void:
+func log_line():
     x = 1
 
-func main() void:
+func main():
     print("the result: ", log_line())
 ```
 
@@ -470,7 +470,7 @@ could not finish: 2 errors found.
 ```ميم
 const limit = 10
 
-func main() void:
+func main():
     limit = 20
 ```
 
@@ -488,7 +488,7 @@ func main() void:
 ### مخصص من نوع آخر
 
 ```ميم
-func main() void:
+func main():
     m = new(1, 5)
 ```
 
@@ -506,7 +506,7 @@ func main() void:
 ### فك مؤشر قيمته لاشيء (تشغيل)
 
 ```ميم
-func main() void:
+func main():
     m pointer[i64] = nil
     print(deref(m))
 ```
@@ -522,7 +522,7 @@ func main() void:
 ### جملة غير بسيطة بعد خاتمه
 
 ```ميم
-func main() void:
+func main():
     closure if true:
         print(1)
 ```
@@ -541,10 +541,10 @@ func main() void:
 ### تعديل معامل للقراءة في دالة
 
 ```ميم
-func inc(x i64) void:
+func inc(x i64):
     x += 1
 
-func main() void:
+func main():
     n = 0
     inc(n)
     print(n)
@@ -564,7 +564,7 @@ func main() void:
 ### نوع غير معروف
 
 ```ميم
-func main() void:
+func main():
     x Numeric = 1
 ```
 
@@ -582,7 +582,7 @@ func main() void:
 ### صيغة نوع غير صحيحة
 
 ```ميم
-func main() void:
+func main():
     q list[i64, str] = []
 ```
 
@@ -604,7 +604,7 @@ struct point:
     x i64
     y i64
 
-func main() void:
+func main():
     n = point(x = 1)
 ```
 
@@ -625,7 +625,7 @@ func main() void:
 func add(a i64, b i64) i64:
     return a + b
 
-func main() void:
+func main():
     print(add(a = 1, b = 2))
 ```
 
@@ -643,7 +643,7 @@ func main() void:
 ### نتيجة جديد مهملة (خطأ)
 
 ```ميم
-func main() void:
+func main():
     new(5)
     print("done")
 ```
@@ -662,7 +662,7 @@ func main() void:
 ### عملية بتات على غير عدد64
 
 ```ميم
-func main() void:
+func main():
     print(1.5 & 1)
 ```
 
@@ -682,7 +682,7 @@ func main() void:
 ```ميم
 no_default
 
-func main() void:
+func main():
     n = str(5)
 ```
 
@@ -700,7 +700,7 @@ func main() void:
 ### نسخ على غير حاوية
 
 ```ميم
-func main() void:
+func main():
     print(copy(5))
 ```
 
@@ -720,7 +720,7 @@ func main() void:
 ```ميم
 import math
 
-func main() void:
+func main():
     print(math.square_root(4.0))
 ```
 
@@ -738,7 +738,7 @@ func main() void:
 ### العامل .. ملغى
 
 ```ميم
-func main() void:
+func main():
     print("a" .. "b")
 ```
 
@@ -756,7 +756,7 @@ func main() void:
 ### نص غير مغلق
 
 ```ميم
-func main() void:
+func main():
     print("mrhba)
 ```
 
@@ -774,7 +774,7 @@ func main() void:
 ### تعبير غير مكتمل
 
 ```ميم
-func main() void:
+func main():
     x = 1 +
     print(x)
 ```
@@ -795,7 +795,7 @@ func main() void:
 ```ميم
 import math
 
-func main() void:
+func main():
     x = math
     print(x)
 ```
@@ -814,7 +814,7 @@ func main() void:
 ### نوع بلا أنواع عناصر يأخذها
 
 ```ميم
-func main() void:
+func main():
     x i64[str] = 1
 ```
 
@@ -832,7 +832,7 @@ func main() void:
 ### مقارنة غير مدعومة
 
 ```ميم
-func main() void:
+func main():
     a = [1]
     b = [2]
     print(a < b)
@@ -863,10 +863,10 @@ struct point:
 --- stdout ---
 --- stderr ---
 
-[semantic error E0583] line 1:1 - the program has no  func main() void
+[semantic error E0583] line 1:1 - the program has no  func main()
    1 | struct point:
      | ^
-  hint: the program starts at 'main': write  func main() void:  and put the statements in it. scripts/migrate_0_20.py converts a program written for 0.19.
+  hint: the program starts at 'main': write  func main():  and put the statements in it. scripts/migrate_0_20.py converts a program written for 0.19.
 
 [semantic error E0165] line 3:1 - the struct 'point' is already defined (line 1)
    3 | struct point:
@@ -879,7 +879,7 @@ could not finish: 2 errors found.
 ### مقارنة نوعين مختلفين
 
 ```ميم
-func main() void:
+func main():
     print(1 == "1")
 ```
 
@@ -896,7 +896,7 @@ func main() void:
 ### عناصر من أنواع مختلفة
 
 ```ميم
-func main() void:
+func main():
     q = [1, "two", 3]
 ```
 
@@ -913,7 +913,7 @@ func main() void:
 ### مصفوفة بحجم مخالف
 
 ```ميم
-func main() void:
+func main():
     m array[i64, 3] = [1, 2]
 ```
 
@@ -931,7 +931,7 @@ func main() void:
 ### متغير الحلقة بنوع آخر
 
 ```ميم
-func main() void:
+func main():
     z = "text"
     loop z in range(0, 3):
         print(z)
@@ -961,10 +961,10 @@ struct node:
 --- stdout ---
 --- stderr ---
 
-[semantic error E0583] line 1:1 - the program has no  func main() void
+[semantic error E0583] line 1:1 - the program has no  func main()
    1 | struct node:
      | ^
-  hint: the program starts at 'main': write  func main() void:  and put the statements in it. scripts/migrate_0_20.py converts a program written for 0.19.
+  hint: the program starts at 'main': write  func main():  and put the statements in it. scripts/migrate_0_20.py converts a program written for 0.19.
 
 [semantic error E0166] line 3:10 - the struct 'node' holds itself by value in the field 'next' (its size would be infinite)
    3 |     next node
@@ -977,7 +977,7 @@ could not finish: 2 errors found.
 ### دمج على غير قائمة نصوص
 
 ```ميم
-func main() void:
+func main():
     print(join([1, 2], ","))
 ```
 
@@ -995,7 +995,7 @@ func main() void:
 ### اضف على غير قائمة
 
 ```ميم
-func main() void:
+func main():
     n = "text"
     append(n, "s")
 ```
@@ -1013,7 +1013,7 @@ func main() void:
 ### خطوة مدى صفر
 
 ```ميم
-func main() void:
+func main():
     loop z in range(0, 10, 0):
         print(z)
 ```
@@ -1032,7 +1032,7 @@ func main() void:
 ### أمر في موضع قيمة
 
 ```ميم
-func main() void:
+func main():
     x = print("a")
 ```
 
@@ -1442,7 +1442,7 @@ func main() void:
 | `E0580` | '…' cannot be compared with '…': the field '…' of type '…' cannot be | 2 | `semantic_analyzer.py (compare_operator)` | `tests/programs/errors/uncomparable_field.me` |
 | `E0581` | '…' is a tagged union: it is not ordered with '…' | 2 | `semantic_analyzer.py (compare_operator)` | `tests/programs/errors/union_tagged_order.me` |
 | `E0582` | … is outside the functions: a program's statements live in 'main' | 2 | `semantic_analyzer.py (check_top_level_declarations)` | `tests/programs/errors/top_level_code.me` |
-| `E0583` | the program has no func main() void | 2 | `semantic_analyzer.py (check_main_exists)` | `tests/programs/errors/main_missing.me` |
+| `E0583` | the program has no func main() | 2 | `semantic_analyzer.py (check_main_exists)` | `tests/programs/errors/main_missing.me` |
 | `E0584` | 'main' takes no parameters | 2 | `semantic_analyzer.py (check_main_exists)` | `tests/programs/errors/main_signature.me` |
 | `E0585` | 'main' returns '…': it returns nothing, or an error with error? | 2 | `semantic_analyzer.py (check_main_exists)` | `tests/programs/errors/main_returns.me` |
 

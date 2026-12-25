@@ -11,16 +11,16 @@ func fills(q list[i64]) i64:
     append(q, 1)
     return len(q)
 
-func moves(p point) void:
+func moves(p point):
     p.x = 9
 
-func takes_reference(p &point) void:
+func takes_reference(p &point):
     p.x = 1
 
 func reads(p point) i64:
     return p.x
 
-func main() void:
+func main():
     numbers = [1]
     pt = point(1, 2)
     print(counts_down(3))

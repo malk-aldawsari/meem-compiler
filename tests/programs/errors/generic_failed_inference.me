@@ -2,9 +2,9 @@
 struct vessel[n]:
     items list[n]
 
-func release_vessel[n](z &vessel[n], m allocator) void:
+func release_vessel[n](z &vessel[n], m allocator):
     free(z.items, m)
 
-func main() void:
+func main():
     z = vessel([])
     release_vessel(&z, system)

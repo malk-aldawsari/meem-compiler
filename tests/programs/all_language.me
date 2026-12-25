@@ -21,7 +21,7 @@ func greeting(mn str) void:
     print("hi ", mn)
 
 // 0.20.0 (البند 1): العدّاد يُعار بـ«&» (كان عاماً)
-func inc(counter &i64) void:
+func inc(counter &i64):
     counter += 1
 
 func pairs(hta i64) list[i64]:
@@ -50,7 +50,7 @@ private func inner() str:
 // دالة من مكتبة C، ومؤشر خام منها
 extern "m" func root_trbyay(x2 f64) f64 as "sqrt"
 extern func grab_memory(baytat u64) raw_pointer as "malloc"
-extern func release_memory(m raw_pointer) void as "free"
+extern func release_memory(m raw_pointer) as "free"
 // الطبقة المنخفضة: احجز (شريحة) وحاول_احجز وقطعة وحجم_النوع ومخزن_ثابت والتحويل إلى الأنواع ثابتة الحجم وحقولها؛
 // وداخل خطر: احجز_خام وشريحة وشريحة_خام وحوّل وبلا_فحص
 struct color:
@@ -108,7 +108,7 @@ struct pair_of_grades:
     low grade
     high grade
 
-func main() void:
+func main():
     // ---- الأنواع والقيم الثابتة والأعداد والنصوص والرموز
     name str = "Alice"
     letter char = 'm'

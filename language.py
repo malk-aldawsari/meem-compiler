@@ -64,7 +64,9 @@ FEATURES = ("check", "json", "stdin", "list-keywords", "strict", "fix", "debug-m
             # 0.17.1: الأُسّ في الحرفيات العشرية (1e9 و1.5e-3، منذ 0.12.0 ولم تكن معلَنة)
             "number-exponent",
             # 0.20.0 (البند 1): func main() إلزامية، ولا متغيرات خارج الدوال، و«global» حُذفت
-            "main-function")
+            "main-function",
+            # 0.20.1: نوع الإرجاع اختياري في func وextern، وتركه void
+            "optional-return-type")
 
 
 # عقد الأدوات (docs/tools-contract.md): رقم يزيد عند أي تغيير كاسر في خرج --json أو في معاني حقوله أو في

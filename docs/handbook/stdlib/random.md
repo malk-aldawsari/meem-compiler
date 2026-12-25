@@ -14,7 +14,7 @@ usage: seed(42)
 ```ميم
 import random
 
-func main() void:
+func main():
     random.seed(42)
     a = random.randint(1, 100)
     random.seed(42)
@@ -38,7 +38,7 @@ randint(0, len(items) - 1).)
 ```ميم
 import random
 
-func main() void:
+func main():
     print(random.randint(5, 5))
 ```
 
@@ -56,7 +56,7 @@ fraction (53 bits).
 ```ميم
 import random
 
-func main() void:
+func main():
     print(random.float() < 1.0)
 ```
 

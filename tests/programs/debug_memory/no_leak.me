@@ -3,7 +3,7 @@ struct node:
     value i64
     next pointer[node] = nil
 
-func main() void:
+func main():
     head pointer[node] = nil
     loop z in range(100):
         head = new(node(z, head))

@@ -3,7 +3,7 @@
 """
 محوّل برامج ميم من صيغة 0.19 إلى صيغة 0.20 (بنود docs/design-syntax-2.md بقرارات المالك 2026-12-13).
 
-    python scripts/migrate_0_20.py <ملف أو مجلد> ...  [--only=2,6,8,5,3,4] [--check] [--comments-en]
+    python scripts/migrate_0_20.py <ملف أو مجلد> ...  [--only=2,6,8,5,3,4,1,void] [--check] [--comments-en]
 
 يعمل على ملفات ‎.me‎ وعلى كتل ```ميم داخل ملفات ‎.md‎ (ولا يمسّ النثر حولها).
 كل بند مرحلةٌ مستقلة (pass) تُطبَّق على نص الملف سطراً سطراً أو بالرموز:
@@ -16,6 +16,7 @@
   4) حذف السمات:  struct P impl Equatable: → struct P:   و func f[T impl Hashable](..) → func f[T](..)
      وكتلة trait تُحذف كاملةً (المقارنة تُشتق حقلاً حقلاً)
   1) main إلزامية: يلفّ شيفرة المستوى الأعلى في func main() (مع const والتعريفات في الخارج)
+  void) نوع الإرجاع اختياري (0.20.1):  func f() void: → func f():   وكذلك extern. ونوع الدالة func(i64) void كما هو
 
 ‎--check‎ يطبع ما سيتغير ولا يكتب. و‎--comments-en‎ يطبع التعليقات غير الإنجليزية ليُترجمها من يراجع
 (الترجمة لا تؤتمَن على آلة: الأمثلة تُترجم تعليقاتها يداً).
@@ -539,7 +540,7 @@ CURRENT = [""]       # اسم الملف الجاري (للتقرير)
 
 def pass_1_main(text):
     """
-    البند 1: شيفرة المستوى الأعلى تنتقل إلى  func main() void:‎، والتعريفات تبقى خارجها.
+    البند 1: شيفرة المستوى الأعلى تنتقل إلى  func main():‎، والتعريفات تبقى خارجها.
 
     ومتغيّر من المستوى الأعلى تقرؤه دالةٌ في الملف يصير  const  إن لم يُكتب فيه قط (لا إسناداً ولا
     عنصراً ولا مدمجةً تعدّل ولا ‎&‎)؛ وإن كُتب فيه فلا تحويل آلي: يُسجَّل ليُنقل يداً (معاملاً أو بـ‎&‎).
@@ -628,9 +629,51 @@ def pass_1_main(text):
         squeezed.append(line)
     # «return err» في المستوى الأعلى كانت تُنهي البرنامج بخطأ لم يُعالَج: main ترجع error? لتبقى كذلك
     returns_error = any(re.match(r"\s+return\s+[^\s]", code_and_comment(line)[0]) for line in body)
-    header = "func main() error?:" if returns_error else "func main() void:"
+    header = "func main() error?:" if returns_error else "func main():"
     result = "\n".join(squeezed + ([""] if squeezed else []) + [header] + body)
     return result + "\n" if text.endswith("\n") else result
+
+
+RE_SIGNATURE = re.compile(r'^[ \t]*(?:(?:private|danger)[ \t]+)*(?:extern[ \t]+(?:"[^"\n]*"[ \t]+)?)?func[ \t]+[^\s(\[]+[ \t]*(?=[(\[])',
+                          re.M)
+RE_VOID = re.compile(r'[ \t]+void(?=[ \t]*(?::|as\b|//|$))', re.M)
+
+
+def closing_bracket(text, start):
+    """موضع ما بعد القوس الذي يغلق المفتوح عند start، متخطياً النصوص والتعليقات؛ أو None."""
+    depth, i = 0, start
+    while i < len(text):
+        ch = text[i]
+        if ch in "\"'":
+            i += 1
+            while i < len(text) and text[i] not in (ch, "\n"):
+                i += 2 if text[i] == "\\" else 1
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = len(text) if end < 0 else end
+        elif ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return None
+
+
+def pass_void(text):
+    """0.20.1: «void» بعد قوس المعاملات تُحذف من توقيع كل دالة. ما هو داخل المعاملات أو نوع دالة لا يُمسّ."""
+    out, last = [], 0
+    for match in RE_SIGNATURE.finditer(text):
+        end = closing_bracket(text, match.end())
+        if end is not None and text[match.end()] == "[":             # معاملات النوع ثم المعاملات
+            end = closing_bracket(text, end) if text[end:end + 1] == "(" else None
+        void = RE_VOID.match(text, end) if end is not None else None
+        if void is None or void.start() < last:
+            continue
+        out.append(text[last:void.start()])
+        last = void.end()
+    return "".join(out) + text[last:]
 
 
 PASSES = {
@@ -641,6 +684,7 @@ PASSES = {
     "3": ("المُسنَد الذي لا يُقرأ، و_ = للإهمال", pass_3_unread),
     "4": ("حذف trait وimpl (المقارنة تُشتق)", pass_4_no_traits),
     "1": ("main إلزامية (لا جمل خارج الدوال)", pass_1_main),
+    "void": ("نوع الإرجاع void لا يُكتب", pass_void),
 }
 
 
@@ -723,7 +767,7 @@ def main(argv):
     only = [a.split("=", 1)[1] for a in argv if a.startswith("--only=")]
     check = "--check" in argv
     comments = "--comments-en" in argv
-    passes = [k for k in ("2", "6", "8", "5", "3", "4", "1") if not only or k in only[0].split(",")]
+    passes = [k for k in ("2", "6", "8", "5", "3", "4", "1", "void") if not only or k in only[0].split(",")]
     if not paths:
         print(__doc__.strip())
         return 2

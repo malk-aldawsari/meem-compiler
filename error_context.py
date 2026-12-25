@@ -242,7 +242,7 @@ class ErrorContextRuntime:
 
     def _build_number(self):
         """
-        i32 (رمز، بايتات، طولها): سياق خطأ التحويل إلى عدد أو كسر: «النص» ليس عدداً، أو «النص» خارج المدى. النص يُقصّ
+        i32 (رمز، بايتات، طولها): سياق خطأ التحويل إلى عدد أو كسر: 'النص' ليس عدداً، أو 'النص' خارج المدى. النص يُقصّ
         إلى 60 بايتاً على حدّ حرف («…» بعده)، في المخزن الثابت بلا حجز (قرار المالك 2026-11-01).
         """
         cg = self.cg
@@ -256,7 +256,7 @@ class ErrorContextRuntime:
         def text(t):
             b.call(append, [errval, pool.get_global_string_ptr(b, t), I64(len(t.encode("utf-8")))])
 
-        text("«")
+        text("'")
         take = f.var(I64, b.select(b.icmp_signed("<", length, I64(60)), length, I64(60)))
 
         def back():

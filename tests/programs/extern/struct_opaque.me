@@ -3,7 +3,7 @@ cstruct nafdha_c
 extern func open(m str, t str) pointer[c_file] as "fopen"
 extern func close(m pointer[c_file]) i32 as "fclose"
 
-func main() void:
+func main():
     m = open("/", "r")
     print(m != nil)
     if m != nil:

@@ -1,10 +1,10 @@
 // الكتابة في حقل عبر مؤشر فارغ مُرّر إلى دالة: خطأ تشغيل عند موضع الكتابة
 struct point:
     x i64
-func write(n pointer[point]) void:
+func write(n pointer[point]):
     print("inside the function")
     n.x = 5
 
-func main() void:
+func main():
     write(new(point(1)))
     write(nil)

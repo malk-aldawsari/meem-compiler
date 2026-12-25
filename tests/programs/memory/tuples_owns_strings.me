@@ -1,11 +1,11 @@
 func child(x str) (name str, length_ i64):
     n = x + "!"
     return (n, len(n))
-func fy_list(q &list[(name str, count_ i64)], x str) void:
+func fy_list(q &list[(name str, count_ i64)], x str):
     n = x + "?"
     append(q, (n, 1))
 
-func main() void:
+func main():
     a, l = child("meem")
     print(a, " ", l)
     free(a)

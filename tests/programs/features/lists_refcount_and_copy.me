@@ -1,5 +1,5 @@
 // اضف داخل الدالة تظهر عند المستدعي: معامل مرجع (&) منذ 0.20.0
-func fill(q &list, n i64) void:
+func fill(q &list, n i64):
     loop z in range(n):
         append(q, z * 10)
     q[0] = -1
@@ -10,10 +10,10 @@ struct bag:
     things list[i64]
 
 // 0.20.0 (البند 1): لا قوائم خارج الدوال؛ القائمة تُعار للتعديل بـ«&»
-func log_line(record &list, message str) void:
+func log_line(record &list, message str):
     append(record, message)
 
-func main() void:
+func main():
     // القوائم بدلالة مرجعية (مثل القواميس) + نسخ() للنسخة المستقلة
     a = [1, 2, 3]
     b = a

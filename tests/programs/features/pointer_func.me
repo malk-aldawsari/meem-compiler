@@ -27,7 +27,7 @@ func sum(a i64, b i64) i64:
 func sub(a i64, b i64) i64:
     return a - b
 
-func greet(n str) void:
+func greet(n str):
     print("hi ", n)
 
 // الهياكل والمصفوفات معاملاتٍ وإرجاعاً، والعودية عبر المؤشر
@@ -44,7 +44,7 @@ func count_tnazlya(n i64) i64:
     self = count_tnazlya
     return 1 + self(n - 1)
 
-func main() void:
+func main():
     print(apply(double, [1, 2, 3]))
     print(apply(pick(true), [1, 2, 3]))
     ops = [op("add", sum), op("subtract", sub)]

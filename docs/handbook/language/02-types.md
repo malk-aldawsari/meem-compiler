@@ -29,7 +29,7 @@
 `value, err = parse(n, i64)` ثم فحص `err`.
 
 ```ميم
-func main() void:
+func main():
     x i64 = 7
     k = f64(x) / 2       // صحيح وكسر لا يُخلطان بلا تحويل (منذ 0.12.0)
     names list[str] = []
@@ -64,7 +64,7 @@ func first_even(q list[i64]) i64?:
             return n
     return nil
 
-func main() void:
+func main():
     x = first_even([1, 6, 3])
     if x != nil:
         print(x * 10)
@@ -91,7 +91,7 @@ func first_positive(q list[point]) point?:
             return n
     return nil
 
-func main() void:
+func main():
     points list[point] = [point(-1, 2), point(3, 4)]
     m = first_positive(points)
     if m != nil:
@@ -112,7 +112,7 @@ nil
 func section(a i64, b i64) (outside i64, rest i64):
     return (a / b, a % b)
 
-func main() void:
+func main():
     e, b = section(17, 5)
     n = section(9, 4)
     print(e, " ", b, " ", n, " ", n.outside)
@@ -139,7 +139,7 @@ struct Second:
 func speed(m Metre, duration Second) f64:
     return m.q / duration.q
 
-func main() void:
+func main():
     print(speed(Metre(100.0), Second(8.0)))
 ```
 
@@ -156,7 +156,7 @@ struct Second:
 func speed(m Metre, duration Second) f64:
     return m.q / duration.q
 
-func main() void:
+func main():
     print(speed(Second(8.0), Metre(100.0)))
 ```
 
@@ -176,7 +176,7 @@ func main() void:
 علامتي التنصيص **UTF-8 كامل** — عربية أو صينية أو رموز تعبيرية — و`len` تعدّ الأحرف لا البايتات:
 
 ```ميم
-func main() void:
+func main():
     greeting = "Hello"
     arabic = "مرحبا بالعالم"
     chinese = "你好世界"
@@ -197,7 +197,7 @@ Hello / مرحبا بالعالم 21
 **النص بالبايت** (منذ 0.14.0): `len` و`sub` و`find` و`n[f]` بالحرف للنص قيمةً؛ و`byte_len` و`byte_at` و`byte_slice` (عرض، والحدّ على حدّ حرف UTF-8) و`find_byte` بالبايت للنص بيانات، و`bytes` و`str_from_bytes` بين النص و`slice[byte]`. والأعداد تُكتب سداسيةً `0xFF` وثنائيةً `0b1010` أيضاً.
 
 ```ميم
-func main() void:
+func main():
     n = "meem: 3"
     print(len(n), " ", byte_len(n), " ", byte_at(n, 0), " ", find_byte(n, ":"), " [", byte_slice(n, 0, 6), "]")
     sh = bytes(n)
@@ -228,7 +228,7 @@ func main() void:
 **أخطاء محتملة.**
 
 ```ميم
-func main() void:
+func main():
     x = 1
     x = "text"
     print(x)

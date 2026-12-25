@@ -10,7 +10,7 @@ func change(float &f64) f64:
     float = 100.0
     return 0.25
 // داخل دالة: المتغير المحلي يُعار للدالة التي تصفّره
-func run() void:
+func run():
     counter = 7
     counter += clear(&counter)
     print("inside a function: ", counter)
@@ -22,7 +22,7 @@ func local() i64:
     counter += five(counter)
     return counter
 
-func main() void:
+func main():
     // 'variable += f()' حين تعدّل الدالة المتغير نفسه عبر '&':
     // تُقرأ قيمة المتغير قبل تقييم الطرف الأيمن (كما في بايثون)، فتعديل الدالة يُستبدل بالنتيجة.
     counter = 10

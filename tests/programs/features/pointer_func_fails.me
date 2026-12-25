@@ -13,7 +13,7 @@ func apply(d func(i64) (i64, error?), x i64) (i64, error?):
         return err
     return value3 + 1, nil
 
-func main() void:
+func main():
     f func(i64) (i64, error?) = safe_root
     value, err = f(-3)
     if err != nil:

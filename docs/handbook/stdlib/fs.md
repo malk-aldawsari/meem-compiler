@@ -117,7 +117,7 @@ directory, and when there is no permission to read it. It does not fail.
 ```ميم
 import fs
 
-func main() void:
+func main():
     print(fs.file_exists("/no/such/path/at/all"))
 ```
 

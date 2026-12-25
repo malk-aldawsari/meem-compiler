@@ -454,7 +454,7 @@ class CliTests(unittest.TestCase):
         """اسم مستورَد استُعمل قبل تعريف محلي يحجبه: الرسالة تشرح الحجب، وrelated يشير إلى التعريف المحلي."""
         # 0.20.0 (البند 1): الجمل في main تُحلَّل بعد التعريفات، فيبقى الموضع الوحيد قبل التعريف ثابتاً في الأعلى
         main = self.write("project/shadowing.me", 'import "sub/shared_unit"\nconst v = first([1])\nfunc first(q list) i64:\n'
-                          '    return 0\nfunc main() void:\n    print(v)\n')
+                          '    return 0\nfunc main():\n    print(v)\n')
         self.write("project/sub/shared_unit.me", 'func first(q list) i64:\n    return q[0] + 1\n')
         code, out, _ = self.meem("--check", "--json", "project/shadowing.me")
         diagnostic = next(d for d in json.loads(out)["diagnostics"] if not d["advisory"])

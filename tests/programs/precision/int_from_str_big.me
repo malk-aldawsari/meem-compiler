@@ -1,4 +1,4 @@
-func main() void:
+func main():
     value, err = parse("9223372036854775807", i64)
     if err != nil:
         panic("unhandled error: " + error_name(err))

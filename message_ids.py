@@ -554,7 +554,7 @@ MESSAGES = (
     ('E0581', 'semantic', "'…' is a tagged union: it is not ordered with '…'"),
     # 0.20.0 (البند 1): main إلزامية، ولا جمل ولا متغيرات خارج الدوال، و«global» حُذفت
     ('E0582', 'semantic', "… is outside the functions: a program's statements live in 'main'"),
-    ('E0583', 'semantic', "the program has no func main() void"),
+    ('E0583', 'semantic', "the program has no func main()"),
     ('E0584', 'semantic', "'main' takes no parameters"),
     ('E0585', 'semantic', "'main' returns '…': it returns nothing, or an error with error?"),
     ('E0586', 'syntax', "'global' was removed in 0.20.0: there are no variables outside the functions"),

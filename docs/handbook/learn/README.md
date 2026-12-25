@@ -24,12 +24,12 @@
 
 **الهدف:** أن تطبع نصاً وأعداداً، وتعرف أن `print` تأخذ قيماً كثيرة.
 
-**قبل كل شيء:** منذ 0.20.0 يبدأ البرنامج من `func main() void:`، وجمله مزاحة تحتها بأربع مسافات.
+**قبل كل شيء:** منذ 0.20.0 يبدأ البرنامج من `func main():`، وجمله مزاحة تحتها بأربع مسافات.
 وخارج الدوال التعريفات وحدها (`import` و`const` و`struct` و`enum` و`errors` و`extern` و`func`).
 ويُشغَّل الملف بـ`meem run file.me`.
 
 ```ميم
-func main() void:
+func main():
     print("hello world")
     print("my age ", 12, " years")
 ```
@@ -49,7 +49,7 @@ my age 12 years
 **الهدف:** أن تحفظ قيمة باسم وتحسب بها، وتفرّق بين القسمة الصحيحة والكسرية.
 
 ```ميم
-func main() void:
+func main():
     length = 7
     width = 2
     print(length * width, " ", length / width, " ", f64(length) / 2)
@@ -72,7 +72,7 @@ func main() void:
 **الهدف:** أن تقرأ سطراً من المستخدم وتحوّله عدداً.
 
 ```ميم
-func main() void:
+func main():
     name = read_line("what is your name? ")
     if name == nil:
         name = ""
@@ -94,7 +94,7 @@ what is your name? welcome
 **الهدف:** أن تختار بين طريقين بـ`if` و`else`.
 
 ```ميم
-func main() void:
+func main():
     grade = 75
     if grade >= 90:
         print("excellent")
@@ -118,7 +118,7 @@ passing
 **الهدف:** أن تكرر بـ`loop` و`range`، وتوقف التكرار بـ`stop`.
 
 ```ميم
-func main() void:
+func main():
     total = 0
     loop z in range(1, 11):
         total += z
@@ -144,7 +144,7 @@ func main() void:
 **الهدف:** أن تضيف إلى قائمة وترتبها وتبحث فيها.
 
 ```ميم
-func main() void:
+func main():
     grades = [70, 95, 82]
     append(grades, 60)
     sort(grades)
@@ -165,7 +165,7 @@ func main() void:
 **الهدف:** أن تربط مفتاحاً بقيمة، وتمر على المفاتيح بترتيب إدراجها.
 
 ```ميم
-func main() void:
+func main():
     ages = {"Sarah": 30, "Alice": 25}
     ages["Mona"] = 28
     loop name in ages:
@@ -193,7 +193,7 @@ Mona: 28
 func area(t f64, z f64) f64:
     return t * z
 
-func main() void:
+func main():
     print(area(2.5, 4.0))
 ```
 
@@ -215,7 +215,7 @@ struct talb:
     name str
     grade i64
 
-func main() void:
+func main():
     t = talb("Lily", 91)
     print(t.name, " ", t.grade)
     print(t)
@@ -236,7 +236,7 @@ talb { name: Lily, grade: 91 }
 **الهدف:** أن تقسم النص وتبحث فيه وتقص فراغاته.
 
 ```ميم
-func main() void:
+func main():
     line = "  apple, banana, grapes  "
     qta = split(trim(line), ", ")
     print(qta, " ", contains(line, "banana"), " ", starts_with(qta[0], "ap"))
@@ -258,7 +258,7 @@ func main() void:
 ```ميم
 import math
 
-func main() void:
+func main():
     print(math.sqrt(81.0), " ", math.format_float(math.pi, 2))
 ```
 
@@ -305,7 +305,7 @@ func main() error?:
 **الهدف:** أن تعرف أن ما يُحجز يعود عند الخروج، ومتى تكتب `closure free` في الحلقات الطويلة.
 
 ```ميم
-func main() void:
+func main():
     loop z in range(0, 3):
         n = "line " + str(z)
         closure free(n)

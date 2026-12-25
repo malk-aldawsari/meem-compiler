@@ -32,7 +32,7 @@
 [semantic error E0122] line 18:5 - the function 'main' is of type 'void' and cannot return a value
   18 |     return 5
      |     ^~~~~~
-  hint: change the return type in the function's definition, or drop the value after 'return'.
+  hint: the definition has no return type: write one after ')', or drop the value after 'return'.
 
 could not finish: 7 errors found.
 --- exit: 2 ---

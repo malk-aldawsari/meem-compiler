@@ -1,4 +1,4 @@
-func main() void:
+func main():
     // Appending in place (0.7.0): 'n += tail' writes past the end of the string inside its own buffer, as long as
     // the string ends where the buffer ends; the buffer doubles when it fills, so twenty thousand appends use few
     // buffers. Run it:  meem run 2_append.me --debug-mem

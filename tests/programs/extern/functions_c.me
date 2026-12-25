@@ -8,7 +8,7 @@ extern func env(name str) str? as "getenv"
 extern func copy_file(n str) owned_str as "strdup"
 extern "m" func root32(x f32) f32 as "sqrtf"
 extern func grab_from_c(size_memory u64) raw_pointer as "malloc"
-extern func release(m raw_pointer) void as "free"
+extern func release(m raw_pointer) as "free"
 extern func to_count(n str) i32 as "atoi"
 // منطقي ورمز وأعداد بأحجام مختلفة، ووسيط عدد حيث يُنتظر كسر
 extern func letter_abjdy(r u32) i32 as "iswalpha"
@@ -21,7 +21,7 @@ extern func length_aw_zero(n str?) raw_pointer as "strdup"
 func hypot(a f64, b f64) f64:
     return sqrt(pow(a, 2) + pow(b, 2))
 
-func main() void:
+func main():
     print(sqrt(16), " ", pow(2, 10), " ", length_baytat("hello"), " ", abs32(-7), " ", big(97))
     print(env("NO_SUCH_VARIABLE"), " ", env("PATH") != nil, " ", copy_file("a copied str"), " ", root32(2))
     m = grab_from_c(64)

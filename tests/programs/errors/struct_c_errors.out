@@ -36,7 +36,7 @@
   hint: a cstruct's fields are written with their types: b i32
 
 [semantic error E0155] line 13:17 - the type 'pointer[plain]' in the parameter 'm' of the extern function 'f': is not passed to C
-  13 | extern func f(m pointer[plain]) void as "free"
+  13 | extern func f(m pointer[plain]) as "free"
      |                 ^~~~~~~~~~~~~~
   hint: the types of an extern function's signature: bool, char, str, str?, owned_str, raw_pointer, c_str, void, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64, byte, and pointer[a C type] (cstruct, i32...)
 

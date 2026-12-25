@@ -9,14 +9,14 @@ enum either[a, b]:
     left(value a)
     right(value b)
 
-func show_count(r result[i64]) void:
+func show_count(r result[i64]):
     match r:
         case result.done(q):
             print("number: ", q)
         case result.fail(x):
             print("failed on line ", x)
 
-func show_text(r result[str]) void:
+func show_text(r result[str]):
     match r:
         case result.done(q):
             print("text: ", q)
@@ -26,7 +26,7 @@ func show_text(r result[str]) void:
 // بناء بالاستنتاج من الحمولة: ن = كسر64
 const r = result.done(2.5)
 
-func main() void:
+func main():
     // بناء صريح: نتيجة[عدد64].تم(5)
     show_count(result[i64].done(5))
     show_count(result[i64].fail(12))

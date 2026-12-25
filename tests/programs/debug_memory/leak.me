@@ -5,7 +5,7 @@ struct node:
 func make(q i64) pointer[i64]:
     return new(q)
 
-func main() void:
+func main():
     // تسريب مقصود لتجربة التقرير: داخل danger (قرار المالك 3 في 0.20.0)
     danger:
         head pointer[node] = nil

@@ -9,7 +9,7 @@
 no_default
 
 private extern "c" func getenv_c(name str) raw_pointer as "getenv"
-private extern "c" func exit_c(code i32) void as "exit"
+private extern "c" func exit_c(code i32) as "exit"
 
 // struct tm in C (Linux x86-64, glibc and musl)
 private cstruct tm_c:
@@ -65,7 +65,7 @@ func env(name str) str?:
 /// anything else is a runtime error.
 /// Everything printed before it is written out. A --debug-mem report is not printed after such an end.
 /// usage: exit(2)
-func exit(code i64) void:
+func exit(code i64):
     if code < 0 or code > 255:
         panic("os.exit: the exit code must be between 0 and 255")
     exit_c(i32(code))
@@ -125,7 +125,7 @@ private func _two_digits(n i64) str:
 /// wait; a negative duration is a runtime error. A signal that interrupts the wait does not shorten
 /// it: what is left of it is waited out.
 /// usage: sleep(250)
-func sleep(milliseconds i64) void:
+func sleep(milliseconds i64):
     if milliseconds < 0:
         panic("os.sleep: the duration in milliseconds cannot be negative")
     danger:

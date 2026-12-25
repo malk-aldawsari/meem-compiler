@@ -53,7 +53,7 @@ func set_of[T](items list[T]) Set[T]:
 
 /// Puts `item` on top of the stack.
 /// usage: s = stack_of([1])  then  push(&s, 2)  and its top becomes 2
-func push[T](s &Stack[T], item T) void:
+func push[T](s &Stack[T], item T):
     append(s.items, item)
 
 /// Takes the top of the stack and returns it, or nil when the stack is empty.
@@ -81,12 +81,12 @@ func stack_len[T](s Stack[T]) i64:
 /// Returns the stack's memory to the default allocator: it frees the list of items, so the stack is
 /// not used after it.
 /// usage: s = stack_of([1, 2])  then  free_stack(&s)
-func free_stack[T](s &Stack[T]) void:
+func free_stack[T](s &Stack[T]):
     free(s.items)
 
 /// Puts `item` at the back of the queue.
 /// usage: q = queue_of([1])  then  push_back(&q, 2)  and its back becomes 2
-func push_back[T](q &Queue[T], item T) void:
+func push_back[T](q &Queue[T], item T):
     append(q.items, item)
 
 /// Takes the front of the queue and returns it, or nil when the queue is empty.
@@ -106,12 +106,12 @@ func queue_len[T](q Queue[T]) i64:
 /// Returns the queue's memory to the default allocator: it frees the list of items, so the queue is
 /// not used after it.
 /// usage: q = queue_of([1, 2])  then  free_queue(&q)
-func free_queue[T](q &Queue[T]) void:
+func free_queue[T](q &Queue[T]):
     free(q.items)
 
 /// Adds `item` to the set (what is already there is not repeated).
 /// usage: s = set_of([1])  then  set_add(&s, 2)  and its length becomes 2
-func set_add[T](s &Set[T], item T) void:
+func set_add[T](s &Set[T], item T):
     s.table[item] = true
 
 /// Is `item` in the set?
@@ -135,5 +135,5 @@ func set_len[T](s Set[T]) i64:
 /// Returns the set's memory to the default allocator: it frees its table, so the set is not used
 /// after it.
 /// usage: s = set_of([1, 2])  then  free_set(&s)
-func free_set[T](s &Set[T]) void:
+func free_set[T](s &Set[T]):
     free(s.table)

@@ -26,7 +26,7 @@ func monotonic(n i64, m allocator) (i64, error?):
         return err
     return deref(e) * 2, nil
 
-func main() void:
+func main():
     k = tracker(default)
     passing, err = child(2, k)
     if err != nil:

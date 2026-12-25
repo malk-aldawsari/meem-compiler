@@ -1,7 +1,7 @@
 // --debug-mem مع عدة ملفات: تقرير التسريب يذكر ملف موضع الإنشاء
 import pointers_module
 
-func main() void:
+func main():
     // تسريب مقصود لتجربة التقرير: داخل danger (قرار المالك 3 في 0.20.0)
     danger:
         a = node_fresh(1)

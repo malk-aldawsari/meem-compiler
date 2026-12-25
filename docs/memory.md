@@ -17,7 +17,7 @@
 القسم 0). فالبرنامج القصير لا يكتب سطراً زائداً:
 
 ```ميم
-func main() void:
+func main():
     name = "meem"
     greeting = "hello " + name
     numbers = [1, 2, 3]
@@ -34,7 +34,7 @@ hello meem [1, 2, 3, 4]
 `b = q` اسمان للقائمة نفسها، كما كان دائماً. والنص قيمة لا تتغير: `b = n` ثم `n += "!"` لا يغيّر ما في `b`.
 
 ```ميم
-func main() void:
+func main():
     q = [1]
     b = q
     append(b, 2)
@@ -57,7 +57,7 @@ func main() void:
 - **الساحة** تجمع كل ما يُبنى في مرحلة، وتعيده دفعة واحدة بـ`reset`: لا `free` لكل قيمة.
 
 ```ميم
-func main() void:
+func main():
     total = 0
     loop round in range(0, 3):
         arena = arena(default)

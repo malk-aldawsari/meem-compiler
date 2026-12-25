@@ -9,7 +9,7 @@ struct point:
     x i64
     y i64 = 0
 
-func main() void:
+func main():
     a = point(3, 4)
     b = a
     b.x = 10
@@ -34,7 +34,7 @@ point { x: 3, y: 4 } 10 point { x: 1, y: 7 } point { x: 5, y: 0 }
 struct point:
     x i64
 
-func main() void:
+func main():
     a = point(1, 2)
 ```
 

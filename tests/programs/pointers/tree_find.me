@@ -22,7 +22,7 @@ func contains(sqrt pointer[node], key i64) bool:
         else:
             current = current.right
     return false
-func sorted(sqrt pointer[node], result &list[i64]) void:
+func sorted(sqrt pointer[node], result &list[i64]):
     if sqrt == nil:
         return
     sorted(sqrt.left, &result)
@@ -53,7 +53,7 @@ func release_tree(sqrt pointer[node]) i64:
     free(sqrt)
     return count_freed + 1
 
-func main() void:
+func main():
     sqrt pointer[node] = nil
     loop m in [50, 30, 70, 20, 40, 60, 80, 30, 65, 10]:
         sqrt = insert(sqrt, m)

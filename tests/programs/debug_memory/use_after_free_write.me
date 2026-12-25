@@ -2,10 +2,10 @@
 struct node:
     value i64
     next pointer[node] = nil
-func inc(z pointer[node]) void:
+func inc(z pointer[node]):
     z.value += 1
 
-func main() void:
+func main():
     head = new(node(1))
     history = [head]
     inc(history[0])

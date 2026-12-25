@@ -16,7 +16,7 @@ struct tree:
     children list[tree] = []
     neighbors list[pointer[tree]] = []
 
-func main() void:
+func main():
     // حالات دقيقة: حرر على عنصر حاوية يكبّرها فهرسه، مؤشر إلى هيكل ذاتي الإشارة مع نسخ()، ومؤشرات في حقول
     q list[pointer[i64]] = [new(1), new(2), new(3)]
     d map[str, pointer[i64]] = {"a": new(10)}

@@ -15,7 +15,7 @@
 `--no-ffi` و`--no-unsafe` يمنعان بخطأ ترجمة قبل أي تنفيذ:
 
 ```ميم
-func main() void:
+func main():
     danger:
         _ = alloc_raw(i64, 1)
 ```

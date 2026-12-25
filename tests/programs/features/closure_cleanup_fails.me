@@ -5,7 +5,7 @@ errors:
     fail_close
     fail_work
 
-func remove_quietly(path str) void:
+func remove_quietly(path str):
     err = fs.remove_file(path)
     if err != nil:
         print("could not remove: ", error_name(err))
@@ -39,7 +39,7 @@ func export_strict(close_succeeds bool) (i64, error?):
         return err
     return value, nil
 
-func main() void:
+func main():
     e = work("closure_cleanup_temp.txt")
     if e != nil:
         print("failed: ", e)

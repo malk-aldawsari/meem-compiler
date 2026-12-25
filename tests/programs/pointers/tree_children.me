@@ -35,7 +35,7 @@ func path(f pointer[branch]) str:
     if f.parent == nil:
         return f.name
     return path(f.parent) + "/" + f.name
-func draw(f pointer[branch], shift str) void:
+func draw(f pointer[branch], shift str):
     print(shift, f.name, " (", len(f.children), ")")
     loop child in f.children:
         draw(child, shift + "  ")
@@ -46,7 +46,7 @@ func release_branch(f pointer[branch]) i64:
     free(f)
     return z
 
-func main() void:
+func main():
     sqrt = tree("root")
     born = tree("child")
     append(sqrt.children, born)

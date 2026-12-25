@@ -3,5 +3,5 @@
 [semantic error E0585] line 2:1 - 'main' returns 'i64': it returns nothing, or an error with  error?
    2 | func main() i64:
      | ^~~~
-  hint: write  func main() void:  — or  func main() error?:  to end the program with an unhandled error. to end it with a number use  os.exit(n).
+  hint: write  func main():  — or  func main() error?:  to end the program with an unhandled error. to end it with a number use  os.exit(n).
 --- exit: 2 ---

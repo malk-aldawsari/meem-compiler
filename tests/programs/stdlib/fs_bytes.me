@@ -24,7 +24,7 @@ func copy_file(mn str, to str) (i64, error?):
         total += n
     return total, nil
 
-func main() void:
+func main():
     sh = alloc(byte, 6)
     loop f in range(6):
         sh[f] = u8(f * 50)

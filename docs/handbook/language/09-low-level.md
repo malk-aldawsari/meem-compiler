@@ -20,7 +20,7 @@
 (`i32(x)`) ويفحص المدى (خطأ تشغيل `E0328`) إلا داخل `unchecked` فيقطع. والحرفية خارج مدى النوع خطأ ترجمة (`E0457`).
 
 ```ميم
-func main() void:
+func main():
     sh = alloc(byte, 4)
     sh[0] = 200
     print(sh, " ", len(sh), " ", size_of(i32))
@@ -44,7 +44,7 @@ func main() void:
 **أخطاء محتملة.**
 
 ```ميم
-func main() void:
+func main():
     m = alloc_raw(i64, 2)
 ```
 
@@ -61,7 +61,7 @@ func main() void:
 
 
 ```ميم
-func main() void:
+func main():
     sh = alloc(byte, 2)
     sh[0] = 256
 ```

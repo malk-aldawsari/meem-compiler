@@ -23,7 +23,7 @@ func max[n](a n, b n) n:
         return a
     return b
 
-func main() void:
+func main():
     print(max(10, 20))
     print(max(1.5, 0.5))
 ```
@@ -41,7 +41,7 @@ func main() void:
 func swap[n, m](a n, b m) m:
     return b
 
-func main() void:
+func main():
     print(swap(100, "text"))
     print(swap("text", 3.14))
 ```
@@ -66,7 +66,7 @@ struct pair[a, b]:
     first a
     second b
 
-func main() void:
+func main():
     zz = pair("Oscar", 31)
     print(zz.first, " ", zz.second)
 ```
@@ -86,7 +86,7 @@ Oscar 31
 struct box[n]:
     items list[n]
 
-func main() void:
+func main():
     y = box[i64]([])
     append(y.items, 7)
     print(len(y.items), " ", y.items[0])
@@ -131,7 +131,7 @@ enum result[n]:
     done(value n)
     fail(line i64)
 
-func show(r result[i64]) void:
+func show(r result[i64]):
     match r:
         case result.done(q):
             print("done: ", q)
@@ -140,7 +140,7 @@ func show(r result[i64]) void:
 
 const r = result.done(2.5)          // ن = كسر64 من الحمولة
 
-func main() void:
+func main():
     show(result[i64].done(5))
 ```
 
@@ -179,7 +179,7 @@ struct point:
     x i64
     y i64
 
-func main() void:
+func main():
     a = point(1, 2)
     print(a == point(1, 2), " ", a < point(1, 3), " ", a != point(3, 4), " ", a >= point(1, 2))
 ```
@@ -221,7 +221,7 @@ func min[n](a n, b n) n:
         return a
     return b
 
-func main() void:
+func main():
     print(min(7, 3), " ", min("b", "a"))
 ```
 
@@ -241,7 +241,7 @@ struct key:
     number i64
     name str
 
-func main() void:
+func main():
     d map[key, i64] = {}
     d[key(1, "A")] = 10
     print(len(d), " ", d[key(1, "A")])

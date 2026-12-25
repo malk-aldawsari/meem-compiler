@@ -14,7 +14,7 @@ no_default
 /// Fixes the generator's seed: what is drawn after it is one known sequence for that seed. Call it
 /// once at the start of the program for results that repeat.
 /// usage: seed(42)
-func seed(n i64) void:
+func seed(n i64):
     _random_seed(n)
 
 /// A random integer between `from_` and `to`, **both included**, each value equally likely.

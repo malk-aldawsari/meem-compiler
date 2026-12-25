@@ -201,7 +201,7 @@ class LanguageTableTests(unittest.TestCase):
 
     def test_check_reads_source_from_stdin_without_running_it(self):
         env = dict(os.environ, PYTHONPATH=PROJECT_ROOT)
-        source = 'func main() void:\n    print("this must not be printed")\n    print(not_defined)\n'
+        source = 'func main():\n    print("this must not be printed")\n    print(not_defined)\n'
         proc = subprocess.run(
             [sys.executable, "-m", "my_compiler.main", "--check", "--json", "--stdin", "file.me"],
             input=source.encode("utf-8"), capture_output=True, cwd=PROJECT_ROOT, env=env, timeout=60,

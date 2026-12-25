@@ -48,7 +48,7 @@
 - `free(q, m)` بمخصص غير الذي حجزها خطأ تشغيل؛ ومع `--debug-mem` تحرير حاوية حُرّرت عبر اسم آخر خطأ تشغيل.
 
 ```ميم
-func main() void:
+func main():
     x = arena(system)
     closure reset(x)
     numbers = list_of([1, 2], x)
@@ -78,7 +78,7 @@ no_default
 func greeting(name str, m allocator) str:
     return concat("hello ", name, m)
 
-func main() void:
+func main():
     x = arena(system)
     closure reset(x)
     q = list_of([1, 2], x)
@@ -110,7 +110,7 @@ func total_stage(count_points i64) i64:
         total += make(z, x).y
     return total
 
-func main() void:
+func main():
     print(total_stage(1000))
     d = make(7)                       // المخصص متروك: الافتراضي
     closure free(d)

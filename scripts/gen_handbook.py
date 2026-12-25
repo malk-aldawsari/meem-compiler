@@ -94,7 +94,7 @@ BUILTIN_EXAMPLES = {
     "c_str": 'e = c_str("meem")\ndanger:\n    print(from_c_str(e), " ", e[0])\nfree(e)',
     "from_c_str": 'e = c_str("C")\ndanger:\n    print(len(from_c_str(e)))\nfree(e)',
     "slice": 'danger:\n    m = alloc_raw(i64, 3)\n    sh = slice(m, 3)\n    sh[2] = 9\n    print(sh)\n    free(m)',
-    "raw_slice": 'extern func copy(n str) raw_pointer as "strdup"\nextern func ahrr_c(m raw_pointer) void as "free"\nraw = copy("abc")\ndanger:\n    sh = raw_slice(raw, byte, 3)\n    print(sh)\nahrr_c(raw)',
+    "raw_slice": 'extern func copy(n str) raw_pointer as "strdup"\nextern func ahrr_c(m raw_pointer) as "free"\nraw = copy("abc")\ndanger:\n    sh = raw_slice(raw, byte, 3)\n    print(sh)\nahrr_c(raw)',
     "chunk": 'sh = alloc(i64, 5)\nsh[3] = 3\nprint(chunk(sh, 2, 4))\nfree(sh)',
     "convert": 'danger:\n    m = alloc_raw(u8, 8)\n    m[0] = 1\n    z = convert(m, pointer[i64])\n    print(z[0])\n    free(m)',
     "i8": 'print(i8(100), " ", u8(255))',
@@ -182,13 +182,13 @@ CATALOG_EXAMPLES = [
     ('قيمة حقل من نوع آخر', 'struct person:\n    name str\n    age i64\nsh = person("Sarah", "thirty")', "the value of the field 'age' is of type 'str' but the field in the struct 'person' is of type 'i64'"),
     ('حقل غير موجود', 'struct point:\n    x i64\nn = point(1)\nprint(n.z)', "the struct 'point' has no field named 'z'"),
     ('نوع القيمة المرجعة', 'func half(x i64) i64:\n    return "half"\nprint(half(4))', "the returned value's type 'str' does not match the declared return type 'i64' of the function 'half'"),
-    ('قيمة لا تُطبع', 'func log_line() void:\n    x = 1\nprint("the result: ", log_line())', "argument number 2 to 'print' cannot be printed: the function 'log_line' is of type 'void' and returns no value"),
+    ('قيمة لا تُطبع', 'func log_line():\n    x = 1\nprint("the result: ", log_line())', "argument number 2 to 'print' cannot be printed: the function 'log_line' is of type 'void' and returns no value"),
     ('تعديل ثابت', 'const limit = 10\nlimit = 20', "the value of the constant 'limit' cannot be changed"),
     ('مخصص من نوع آخر', 'm = new(1, 5)', 'allocator'),
     ('فك مؤشر قيمته لاشيء (تشغيل)', 'm pointer[i64] = nil\nprint(deref(m))', "dereferencing a pointer whose value is nil (check it first: pointer != nil)"),
     ('جملة غير بسيطة بعد خاتمه', 'closure if true:\n    print(1)', "after 'closure' comes one simple statement: a function call or an assignment"),
     # 0.20.0 (البند 1): لا متغيرات عامة؛ نظيرها معامل للقراءة تغيّره الدالة (والإصلاح: «&»)
-    ('تعديل معامل للقراءة في دالة', 'func inc(x i64) void:\n    x += 1\nn = 0\ninc(n)\nprint(n)', "the parameter 'x' is read-only and '+=' changes it"),
+    ('تعديل معامل للقراءة في دالة', 'func inc(x i64):\n    x += 1\nn = 0\ninc(n)\nprint(n)', "the parameter 'x' is read-only and '+=' changes it"),
     ('نوع غير معروف', 'x Numeric = 1', "unknown type 'Numeric'"),
     ('صيغة نوع غير صحيحة', 'q list[i64, str] = []', "the form of the type 'list[i64, str]' is not correct"),
     ('حقل إلزامي متروك', 'struct point:\n    x i64\n    y i64\nn = point(x = 1)', "the field 'y' of the struct 'point' has no default value and its value must be passed"),
@@ -238,7 +238,7 @@ def run(source, meem=None, stdin="", flags=()):
 
 
 def example_block(source, stdin=""):
-    # 0.20.0 (البند 1): أمثلة هذا الملف قصيرة بلا main، فتُلفّ جملها في  func main() void:‎ بمحوّل الترحيل
+    # 0.20.0 (البند 1): أمثلة هذا الملف قصيرة بلا main، فتُلفّ جملها في  func main():‎ بمحوّل الترحيل
     # نفسه قبل التشغيل والعرض — فما في الكتاب صيغة 0.20 كاملة (ومثالٌ فيه main أصلاً يبقى كما هو)
     source = pass_1_main(source)
     out, err, code = run(source, stdin=stdin)

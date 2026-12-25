@@ -26,7 +26,7 @@ cstruct packed head_maba:
     kind u8
     len i32
 
-func main() void:
+func main():
     r = head(1, 500, [109, 101, 109])
     print(size_of(head), " ", size_of(head_maba), " ", r.name[1])
 ```
@@ -71,7 +71,7 @@ struct op:
     name str
     run func(i64) i64
 
-func main() void:
+func main():
     z = op("double", double)
     f = z.run
     print(apply(double, 4), " ", f(10), " ", f == double)
@@ -173,7 +173,7 @@ func main() void:
 ودالة كلها خطرة تُعلَّم في رأسها، ومن يستدعيها يستدعيها من منطقة خطرة:
 
 ```
-danger func fill(m pointer[i64], count i64) void:
+danger func fill(m pointer[i64], count i64):
     loop z in range(0, count):
         m[z] = z
 ```

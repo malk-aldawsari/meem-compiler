@@ -4,7 +4,7 @@ struct node:
     value i64
     taly pointer[node]
 
-func main() void:
+func main():
     head pointer[node] = nil
     loop z in range(1, 4):
         head = new(node(z, head))        // three cells, each pointing at the one before it

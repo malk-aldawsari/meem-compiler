@@ -3,5 +3,5 @@
 [semantic error E0582] line 4:1 - a variable is outside the functions: a program's statements live in 'main'
    4 | total = 0
      | ^
-  hint: outside the functions there are only: import, const, struct, enum, errors, extern and func. put the statements in  func main() void:  — and what a function of yours reads from them becomes a parameter or a top-level const. scripts/migrate_0_20.py converts a program written for 0.19. and 1 more statement like it in this file.
+  hint: outside the functions there are only: import, const, struct, enum, errors, extern and func. put the statements in  func main():  — and what a function of yours reads from them becomes a parameter or a top-level const. scripts/migrate_0_20.py converts a program written for 0.19. and 1 more statement like it in this file.
 --- exit: 2 ---

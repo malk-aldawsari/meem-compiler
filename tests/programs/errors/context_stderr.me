@@ -15,7 +15,7 @@ func load_numbers() (i64, error?):
         return error.SettingsUnavailable from e
     return value, nil
 
-func main() void:
+func main():
     k, e = load_numbers()
     if e != nil:
         print(e)

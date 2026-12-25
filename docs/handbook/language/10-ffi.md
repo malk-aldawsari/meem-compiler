@@ -20,7 +20,7 @@ cstruct head:
     kind u8
     len i32
 
-func main() void:
+func main():
     print(sqrt(2.0), " ", length_c("meem"), " ", size_of(head))
 ```
 
@@ -36,7 +36,7 @@ cstruct file_c
 extern func open(path str, mode str) pointer[file_c] as "fopen"
 extern func close(m pointer[file_c]) i32 as "fclose"
 
-func main() void:
+func main():
     m = open("/etc/hostname", "r")
     if m != nil:
         print(close(m))
@@ -55,7 +55,7 @@ cstruct pair:
     b i32
 extern func section_c(a i32, b i32) pair as "div"
 
-func main() void:
+func main():
     print("not reached")
 ```
 
@@ -79,7 +79,7 @@ C تُمرَّر باسمها لا بمتغير. C التي تحتفظ بمؤش�
 ```ميم
 extern "m" func odd(x f64) f64 as "no_such_function_xyz"
 
-func main() void:
+func main():
     print(odd(1.0))
 ```
 

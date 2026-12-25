@@ -9,7 +9,7 @@ func abn(number i64, m allocator) map[str, list[str]]:
     record["image"] = copy(names, m)                              // an independent copy: a second list
     return record
 
-func main() void:
+func main():
     total = 0
     loop round in range(0, 1000):
         arena = arena(default)               // everything this round builds goes in its arena...

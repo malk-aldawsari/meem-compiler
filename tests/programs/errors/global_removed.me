@@ -1,9 +1,9 @@
 // 'global' was removed in 0.20.0 (item 1): there are no variables outside the functions
-func bump(counter i64) void:
+func bump(counter i64):
     global counter
     counter = counter + 1
 
-func main() void:
+func main():
     counter = 0
     bump(counter)
     print(counter)

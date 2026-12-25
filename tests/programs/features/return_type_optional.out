@@ -1,0 +1,9 @@
+hi a
+hi a
+explicit 3
+2
+item 1
+item 2
+item 9
+InvalidFormat: 'five' is not a number
+--- exit: 0 ---

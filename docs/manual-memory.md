@@ -218,7 +218,7 @@
 **1. مرحباً بالعالم** — لا يتغير. لا حجز.
 
 ```ميم
-func main() void:
+func main():
     print("hello world")
 ```
 
@@ -229,7 +229,7 @@ hello world
 **2. دمج نصين**
 
 ```ميم
-func main() void:
+func main():
     name = "meem"
     greeting = "hello " + name
     print(greeting, "!")
@@ -250,7 +250,7 @@ hello meem!
 **3. إلحاق بقائمة**
 
 ```ميم
-func main() void:
+func main():
     numbers list[i64] = []
     loop z in range(0, 5):
         append(numbers, z * z)
@@ -272,7 +272,7 @@ func main() void:
 **4. قاموس**
 
 ```ميم
-func main() void:
+func main():
     ages map[str, i64] = {}
     ages["Zack"] = 30
     ages["Hind"] = 25
@@ -333,7 +333,7 @@ func main() error?:
 func greeting(name str) str:
     return "hello " + name
 
-func main() void:
+func main():
     message = greeting("Hind")
     print(message)
 ```
@@ -357,7 +357,7 @@ struct person:
     name str
     age i64
 
-func main() void:
+func main():
     sh = person("Zack", 30)
     sh.name = sh.name + " son of Aaron"
     print(sh.name, " ", sh.age)
@@ -383,7 +383,7 @@ Zack son of Aaron 30
 **8. قاموس من قوائم**
 
 ```ميم
-func main() void:
+func main():
     seasons map[str, list[str]] = {}
     seasons["the first"] = ["Zack", "Hind"]
     seasons["the second"] = []
@@ -520,7 +520,7 @@ the second: [Aaron]
 **أول درس عن النصوص** (يقرأ اسماً ويحيّي):
 
 ```ميم
-func main() void:
+func main():
     name = read_line("your name: ")
     if name == nil:
         name = "my friend"

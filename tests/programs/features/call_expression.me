@@ -3,7 +3,7 @@ func twice(x i64) i64:
     return x * 2
 func square(x i64) i64:
     return x * x
-func say(n str) void:
+func say(n str):
     print("say: ", n)
 struct op:
     name str
@@ -13,7 +13,7 @@ func pick(i i64) func(i64) i64:
         return twice
     return square
 
-func main() void:
+func main():
     q list[func(i64) i64] = [twice, square]
     print(q[0](5), " ", q[1](5))
     z = op("double", twice)

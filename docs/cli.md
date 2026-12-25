@@ -53,7 +53,7 @@ meem --help                المساعدة كاملة
 خيارات التشغيل: `--strict`، `--debug-mem`، `--release`، `--fast`، `--no-ffi`، `--emit-ir`، `--full-buffered`، `--debug`.
 
 **الترحيل من 0.19 (الصيغة الواحدة):** `scripts/migrate_0_20.py` تحوّل برنامجاً أو مجلداً كاملاً إلى صيغة 0.20
-(`loop` وحدها، و`pointer.field`، و`contains` و`copy(sub(...))`، و`_ =`، وحذف `trait`/`impl`، و`func main() void`)،
+(`loop` وحدها، و`pointer.field`، و`contains` و`copy(sub(...))`، و`_ =`، وحذف `trait`/`impl`، و`func main()`)،
 وتعمل على `.me` وعلى مقاطع `ميم` في صفحات `.md`، و`--check` للتقرير وحده، و`--only=` لمرحلة بعينها. التفاصيل في
 [handbook/migration/0.19-to-0.20.md](handbook/migration/0.19-to-0.20.md).
 

@@ -3,7 +3,7 @@ func check(name str, result bool) bool:
     print("evaluating ", name)
     return result
 
-func main() void:
+func main():
     print(check("a", false) and check("b", true))
     print(check("c", true) and check("d", true))
     print(check("h", true) or check("w", false))

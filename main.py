@@ -411,16 +411,16 @@ def self_test():
                     + (f" ({err[-1]})" if err else ""))
         return check
 
-    # 0.20.0 (البند 1): كل برنامج في  func main() void:‎، والتشغيل بـ«run»
+    # 0.20.0 (البند 1): كل برنامج في  func main():‎، والتشغيل بـ«run»
     steps = [
-        ("compiling a program and running it", 'func main() void:\n    print("meem " + str(6 * 7))\n',
+        ("compiling a program and running it", 'func main():\n    print("meem " + str(6 * 7))\n',
          ["run"], prints("meem 42\n")),
-        ("importing the math module", 'import math\nfunc main() void:\n    print(math.max(2.0, 5.0))\n',
+        ("importing the math module", 'import math\nfunc main():\n    print(math.max(2.0, 5.0))\n',
          ["run"], prints("5.0\n")),
         ("calling a C function from libm",
-         'extern "m" func cos_(x f64) f64 as "cos"\nfunc main() void:\n    print(cos_(0.0))\n', ["run"], prints("1.0\n")),
+         'extern "m" func cos_(x f64) f64 as "cos"\nfunc main():\n    print(cos_(0.0))\n', ["run"], prints("1.0\n")),
         # 0.20.0 (البند 3): السطر الأول يطبع، فلا مُسنَد بلا قراءة يضيف تشخيصاً ثانياً
-        ("the check with JSON output", 'func main() void:\n    print(1)\n    print(undefined_name)\n',
+        ("the check with JSON output", 'func main():\n    print(1)\n    print(undefined_name)\n',
          ["--check", "--json"], check_json),
     ]
     started = time.perf_counter()
@@ -800,7 +800,8 @@ def run():
             for st in info["structs"]:
                 print(f"  struct {st['name']}  {st['summary']}")
             for fn in info["functions"]:
-                print(f"  func {fn['usage']} {fn['returns']}  {fn['summary']}")
+                returns = "" if fn["returns"] == "void" else f" {fn['returns']}"      # 0.20.1: void لا تُكتب
+                print(f"  func {fn['usage']}{returns}  {fn['summary']}")
         sys.exit(EXIT_OK)
 
     if "--check" in args and "--stdin" in args:

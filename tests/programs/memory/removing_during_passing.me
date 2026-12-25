@@ -16,12 +16,12 @@ func release_ha(e &pointer[box]) str:
 func change_shared_name(z &box) str:
     z = box("other" + str(5))
     return "changed"
-func show(value str, message str) void:
+func show(value str, message str):
     print(value, " | ", message)
-func show_box(value box, message str) void:
+func show_box(value box, message str):
     print(value, " | ", message)
 
-func main() void:
+func main():
     q = {"a": "value" + str(1), "b": "second" + str(2)}
     l = ["first" + str(1), "second" + str(2)]
     e = new(box("in the slot" + str(3)))

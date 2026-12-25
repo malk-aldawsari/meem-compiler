@@ -1,4 +1,4 @@
-func main() void:
+func main():
     // The double free: two names for one cell, and each of them frees it.
     // Run it:  meem run 4_double.me --debug-mem   and the detector stops the program at the second free.
     m = new(5)

@@ -14,14 +14,14 @@
 | الخروج والتخطي | `stop`، `skip` |
 | مطابقة | `match value:` ثم `case a:` أو `case a or b:` أو `case _:` |
 | تأجيل | `closure sentence`: تُنفَّذ عند الخروج من الكتلة، بعكس الترتيب |
-| بدء البرنامج | `func main() void:` — وخارج الدوال التعريفات وحدها (منذ 0.20.0: `global` حُذفت) |
+| بدء البرنامج | `func main():` — وخارج الدوال التعريفات وحدها (منذ 0.20.0: `global` حُذفت) |
 
 ```ميم
-func count() void:
+func count():
     closure print("second")
     print("first")
 
-func main() void:
+func main():
     total = 0
     loop z in range(1, 6):
         if z == 3:
@@ -58,7 +58,7 @@ func cost(x i64) i64:
     _ = x * 2                  // قيمة مُهمَلة صراحةً
     return x + 1
 
-func main() void:
+func main():
     print(cost(1))
 ```
 
@@ -74,7 +74,7 @@ func main() void:
 ```ميم
     print(1)
 
-func main() void:
+func main():
     if true
 ```
 

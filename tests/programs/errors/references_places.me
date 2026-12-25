@@ -3,13 +3,13 @@ struct point:
     x i64
     y i64
 
-func takes_reference(p &point) void:
+func takes_reference(p &point):
     p.x = 1
 
-func counts(n &i64) void:
+func counts(n &i64):
     n += 1
 
-func lends_its_parameter(p point) void:
+func lends_its_parameter(p point):
     takes_reference(&p)
 
 func made() point:
@@ -17,7 +17,7 @@ func made() point:
 
 const fixed = 5
 
-func main() void:
+func main():
     small i32 = 7
     numbers = [point(1, 2)]
     lends_its_parameter(made())

@@ -10,14 +10,14 @@ func make() collections.Stack[i64]:
 func length_mwhl(k collections.Stack[i64]) i64:
     return collections.stack_len(k)
 
-func push_two(m &collections.Stack[i64]) void:
+func push_two(m &collections.Stack[i64]):
     collections.push(&m, 10)
     collections.push(&m, 20)
 
 func length_ay[n](k collections.Stack[n]) i64:
     return collections.stack_len(k)
 
-func main() void:
+func main():
     k collections.Stack[i64] = make()
     value = collections.top(k)
     if value == nil:

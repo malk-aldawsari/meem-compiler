@@ -4,7 +4,7 @@ func save(n i64) str:
 func arg(n i64) str:
     return save(n)
 
-func main() void:
+func main():
     q list[str] = []
     loop z in range(3):
         append(q, save(z))

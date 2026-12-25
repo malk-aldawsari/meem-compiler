@@ -8,7 +8,7 @@ func open_c(path str) (raw_pointer, error?):
         return os.last_error() with "fopen ", path
     return m, nil
 
-func main() void:
+func main():
     _, e = open_c("/no/such")
     if e != nil:
         print(e)

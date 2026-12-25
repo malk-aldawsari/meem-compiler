@@ -22,14 +22,14 @@ enum result:
     passed(value i64)
     fail(cause str, code i64)
 
-func tbaaa_result(n result) void:
+func tbaaa_result(n result):
     match n:
         case result.passed(q):
             print("passed:", q)
         case result.fail(_, code):
             print("failed:", code)
 
-func main() void:
+func main():
     // إنشاء وطباعة
     x shape = shape.circle(1.0)
     print(x)

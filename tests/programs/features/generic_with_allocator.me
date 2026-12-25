@@ -8,10 +8,10 @@ func vessel_from[n](items list[n]) vessel[n]:
 func length_vessel[n](z vessel[n]) i64:
     return len(z.items)
 
-func release_vessel[n](z &vessel[n], m allocator) void:
+func release_vessel[n](z &vessel[n], m allocator):
     free(z.items, m)
 
-func main() void:
+func main():
     numbers list[i64] = []
     append(numbers, 1)
     append(numbers, 2)

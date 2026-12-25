@@ -2,7 +2,7 @@
 func mn(m allocator) pointer[i64]:
     return new(1, m)
 
-func main() void:
+func main():
     from_default = mn(default)
     from_system = mn(system)
     temp = mn(default)

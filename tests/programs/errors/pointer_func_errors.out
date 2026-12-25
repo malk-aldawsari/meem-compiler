@@ -1,7 +1,7 @@
 --- stderr ---
 
 [semantic error E0154] line 4:24 - the type 'str' in a function passed to C is not supported
-   4 | extern func bad(f func(str) void) void as "free"
+   4 | extern func bad(f func(str) void) as "free"
      |                        ^~~
   hint: the callback types: the integers with their widths, f64, f32, bool, raw_pointer, c_str, pointer[a C type], and void for the return. A str is passed as c_str.
 
