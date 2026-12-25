@@ -9,27 +9,25 @@ func estimate(grade i64) str:
     else:
         return "failing"
 
-loop d in [95, 85, 75, 50]:
-    print(estimate(d))
-
-x = 5
-if x == 1:
-    print("one")
-elif x == 5:
-    print("five")
-print("after the chain with no else")
-
-if x > 100: print("big")
-elif x > 3: print("medium")
-else: print("small")
-
-loop z in [1, 2, 3]:
-    if z == 1:
-        print("first")
-    elif z == 2:
-        if true:
-            print("second")
+func main() void:
+    loop d in [95, 85, 75, 50]:
+        print(estimate(d))
+    x = 5
+    if x == 1:
+        print("one")
+    elif x == 5:
+        print("five")
+    print("after the chain with no else")
+    if x > 100: print("big")
+    elif x > 3: print("medium")
+    else: print("small")
+    loop z in [1, 2, 3]:
+        if z == 1:
+            print("first")
+        elif z == 2:
+            if true:
+                print("second")
+            else:
+                print("no")
         else:
-            print("no")
-    else:
-        print("last")
+            print("last")

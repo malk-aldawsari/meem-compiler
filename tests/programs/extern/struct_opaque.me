@@ -2,9 +2,11 @@ cstruct c_file
 cstruct nafdha_c
 extern func open(m str, t str) pointer[c_file] as "fopen"
 extern func close(m pointer[c_file]) i32 as "fclose"
-m = open("/", "r")
-print(m != nil)
-if m != nil:
-    print(close(m))
-f pointer[c_file] = nil
-print(f == nil)
+
+func main() void:
+    m = open("/", "r")
+    print(m != nil)
+    if m != nil:
+        print(close(m))
+    f pointer[c_file] = nil
+    print(f == nil)

@@ -20,7 +20,7 @@ MAX_LINES = {"memory": 20}          # حدّ طول أمثلة الدرس
 
 def run_example(path):
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONPATH=PROJECT_ROOT, MEEM_RC_REPORT="1")
-    proc = subprocess.run([sys.executable, "-m", "my_compiler.main", path, "--debug-mem", "--strict"],
+    proc = subprocess.run([sys.executable, "-m", "my_compiler.main", "run", path, "--debug-mem", "--strict"],
                           stdin=subprocess.DEVNULL, capture_output=True, cwd=os.path.dirname(path), env=env, timeout=120)
     text = proc.stdout.decode("utf-8")
     err = proc.stderr.decode("utf-8")

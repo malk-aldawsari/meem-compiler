@@ -218,7 +218,8 @@
 **1. مرحباً بالعالم** — لا يتغير. لا حجز.
 
 ```ميم
-print("hello world")
+func main() void:
+    print("hello world")
 ```
 
 ```الناتج
@@ -228,9 +229,10 @@ hello world
 **2. دمج نصين**
 
 ```ميم
-name = "meem"
-greeting = "hello " + name
-print(greeting, "!")
+func main() void:
+    name = "meem"
+    greeting = "hello " + name
+    print(greeting, "!")
 ```
 
 ```الناتج
@@ -248,10 +250,11 @@ hello meem!
 **3. إلحاق بقائمة**
 
 ```ميم
-numbers list[i64] = []
-loop z in range(0, 5):
-    append(numbers, z * z)
-print(numbers, " ", len(numbers))
+func main() void:
+    numbers list[i64] = []
+    loop z in range(0, 5):
+        append(numbers, z * z)
+    print(numbers, " ", len(numbers))
 ```
 
 ```الناتج
@@ -269,11 +272,12 @@ print(numbers, " ", len(numbers))
 **4. قاموس**
 
 ```ميم
-ages map[str, i64] = {}
-ages["Zack"] = 30
-ages["Hind"] = 25
-ages["Zack"] += 1
-print(ages, " ", contains(ages, "Hind"))
+func main() void:
+    ages map[str, i64] = {}
+    ages["Zack"] = 30
+    ages["Hind"] = 25
+    ages["Zack"] += 1
+    print(ages, " ", contains(ages, "Hind"))
 ```
 
 ```الناتج
@@ -297,14 +301,16 @@ print(ages, " ", contains(ages, "Hind"))
 
 ```ميم
 import fs
-err = fs.write_file("note.txt", "first line\nsecond line\n")
-if err != nil:
-    return err
-text_file, err = fs.read_file("note.txt")
-if err != nil:
-    return err
-lines = split(text_file, "\n")
-print(len(lines) - 1, " ", lines[1])
+
+func main() error?:
+    err = fs.write_file("note.txt", "first line\nsecond line\n")
+    if err != nil:
+        return err
+    text_file, err = fs.read_file("note.txt")
+    if err != nil:
+        return err
+    lines = split(text_file, "\n")
+    print(len(lines) - 1, " ", lines[1])
 ```
 
 ```الناتج
@@ -326,8 +332,10 @@ print(len(lines) - 1, " ", lines[1])
 ```ميم
 func greeting(name str) str:
     return "hello " + name
-message = greeting("Hind")
-print(message)
+
+func main() void:
+    message = greeting("Hind")
+    print(message)
 ```
 
 ```الناتج
@@ -348,9 +356,11 @@ hello Hind
 struct person:
     name str
     age i64
-sh = person("Zack", 30)
-sh.name = sh.name + " son of Aaron"
-print(sh.name, " ", sh.age)
+
+func main() void:
+    sh = person("Zack", 30)
+    sh.name = sh.name + " son of Aaron"
+    print(sh.name, " ", sh.age)
 ```
 
 ```الناتج
@@ -373,13 +383,14 @@ Zack son of Aaron 30
 **8. قاموس من قوائم**
 
 ```ميم
-seasons map[str, list[str]] = {}
-seasons["the first"] = ["Zack", "Hind"]
-seasons["the second"] = []
-append(seasons["the second"], "Aaron")
-append(seasons["the first"], "Stella")
-loop season in seasons:
-    print(season, ": ", seasons[season])
+func main() void:
+    seasons map[str, list[str]] = {}
+    seasons["the first"] = ["Zack", "Hind"]
+    seasons["the second"] = []
+    append(seasons["the second"], "Aaron")
+    append(seasons["the first"], "Stella")
+    loop season in seasons:
+        print(season, ": ", seasons[season])
 ```
 
 ```الناتج
@@ -509,10 +520,11 @@ the second: [Aaron]
 **أول درس عن النصوص** (يقرأ اسماً ويحيّي):
 
 ```ميم
-name = read_line("your name: ")
-if name == nil:
-    name = "my friend"
-print("hello ", name)
+func main() void:
+    name = read_line("your name: ")
+    if name == nil:
+        name = "my friend"
+    print("hello ", name)
 ```
 
 ```الناتج

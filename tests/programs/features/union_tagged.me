@@ -15,23 +15,7 @@ func area(sh shape) f64:
             return 0.0
     return 0.0
 
-// إنشاء وطباعة
-x shape = shape.circle(1.0)
-print(x)
-m shape = shape.rect(3.0, 4.0)
-print(m)
-n shape = shape.point_only
-print(n)
-
-// حساب المساحة
-print(area(shape.circle(1.0)))
-print(area(shape.rect(3.0, 4.0)))
-print(area(shape.point_only))
-
-// في القوائم
-shapes list[shape] = [shape.circle(2.0), shape.rect(5.0, 6.0), shape.point_only]
-loop sh in shapes:
-    print(area(sh))
+const n shape = shape.point_only
 
 // تجاهل الحمولة بـ _
 enum result:
@@ -45,5 +29,20 @@ func tbaaa_result(n result) void:
         case result.fail(_, code):
             print("failed:", code)
 
-tbaaa_result(result.passed(42))
-tbaaa_result(result.fail("error", 404))
+func main() void:
+    // إنشاء وطباعة
+    x shape = shape.circle(1.0)
+    print(x)
+    m shape = shape.rect(3.0, 4.0)
+    print(m)
+    print(n)
+    // حساب المساحة
+    print(area(shape.circle(1.0)))
+    print(area(shape.rect(3.0, 4.0)))
+    print(area(shape.point_only))
+    // في القوائم
+    shapes list[shape] = [shape.circle(2.0), shape.rect(5.0, 6.0), shape.point_only]
+    loop sh in shapes:
+        print(area(sh))
+    tbaaa_result(result.passed(42))
+    tbaaa_result(result.fail("error", 404))

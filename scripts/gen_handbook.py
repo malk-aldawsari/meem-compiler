@@ -32,6 +32,7 @@ sys.path.insert(0, PROJECT)
 from my_compiler import language                          # noqa: E402  (يسجّل كل المدمجات)
 from my_compiler import __version__ as DEV_VERSION         # noqa: E402  (إصدار الشجرة: ما ليس في حزمة الإصدار)
 from my_compiler.builtin_funcs import BUILTINS             # noqa: E402
+from my_compiler.scripts.migrate_0_20 import pass_1_main   # noqa: E402  (0.20.0: الجمل في main)
 
 
 def release_version():
@@ -163,7 +164,7 @@ CATALOG_EXAMPLES = [
     ("هيكل غير معرَّف", 'n = point(1, 2)'),
     ("متوقع شيء ووُجد غيره (نحوي)", 'print(1 2)'),
     ("عملية لا تدعمها الأنواع", 'print(true * 2)'),
-    ("خطأ لم يُعالَج في المستوى الأعلى", 'n, err = parse("ليس عدداً", i64)\nif err != nil:\n    return err'),
+    ("خطأ لم يُعالَج من main", 'n, err = parse("ليس عدداً", i64)\nif err != nil:\n    return err'),
     ("وضع بلا_افتراضي", 'no_default\nq = [1, 2]'),
     ("مفتاح غائب (تشغيل)", 'q = {"a": 1}\nprint(q["b"])'),
     # منذ 0.8.0: مثال لكل رسالة ظهرت مرتين على الأقل في مخرجات البرامج المرجعية ولا مثال لها في الكتاب؛ والعنصر الثالث
@@ -186,7 +187,8 @@ CATALOG_EXAMPLES = [
     ('مخصص من نوع آخر', 'm = new(1, 5)', 'allocator'),
     ('فك مؤشر قيمته لاشيء (تشغيل)', 'm pointer[i64] = nil\nprint(deref(m))', "dereferencing a pointer whose value is nil (check it first: pointer != nil)"),
     ('جملة غير بسيطة بعد خاتمه', 'closure if true:\n    print(1)', "after 'closure' comes one simple statement: a function call or an assignment"),
-    ('تعديل متغير عام في دالة', 'counter list[i64] = [0]\nx = 0\nfunc inc() void:\n    x += 1\ninc()', "'x' is a global variable and cannot be changed inside the function 'inc' without declaring that"),
+    # 0.20.0 (البند 1): لا متغيرات عامة؛ نظيرها معامل للقراءة تغيّره الدالة (والإصلاح: «&»)
+    ('تعديل معامل للقراءة في دالة', 'func inc(x i64) void:\n    x += 1\nn = 0\ninc(n)\nprint(n)', "the parameter 'x' is read-only and '+=' changes it"),
     ('نوع غير معروف', 'x Numeric = 1', "unknown type 'Numeric'"),
     ('صيغة نوع غير صحيحة', 'q list[i64, str] = []', "the form of the type 'list[i64, str]' is not correct"),
     ('حقل إلزامي متروك', 'struct point:\n    x i64\n    y i64\nn = point(x = 1)', "the field 'y' of the struct 'point' has no default value and its value must be passed"),
@@ -229,12 +231,16 @@ def run(source, meem=None, stdin="", flags=()):
             f.write(source)
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONPATH=PROJECT)
         env.pop("MEEM_PATH", None)
-        command = ([meem, path] if meem else [sys.executable, "-m", "my_compiler.main", path]) + list(flags)
+        command = ([meem, "run", path] if meem else
+                   [sys.executable, "-m", "my_compiler.main", "run", path]) + list(flags)
         proc = subprocess.run(command, input=stdin.encode("utf-8"), capture_output=True, cwd=tmp, env=env, timeout=60)
         return proc.stdout.decode("utf-8"), proc.stderr.decode("utf-8"), proc.returncode
 
 
 def example_block(source, stdin=""):
+    # 0.20.0 (البند 1): أمثلة هذا الملف قصيرة بلا main، فتُلفّ جملها في  func main() void:‎ بمحوّل الترحيل
+    # نفسه قبل التشغيل والعرض — فما في الكتاب صيغة 0.20 كاملة (ومثالٌ فيه main أصلاً يبقى كما هو)
+    source = pass_1_main(source)
     out, err, code = run(source, stdin=stdin)
     if code == 0 and not err:
         return f"```ميم\n{source}\n```\n\n```الناتج\n{out}```\n"

@@ -1,8 +1,10 @@
 cstruct c_file
 cstruct nafdha_c
-x c_file = c_file()
-print(size_of(c_file))
-q list[c_file] = []
-n pointer[nafdha_c] = nil
-f pointer[c_file] = n
-print(deref(f))
+
+func main() void:
+    x c_file = c_file()
+    print(size_of(c_file))
+    q list[c_file] = []
+    n pointer[nafdha_c] = nil
+    f pointer[c_file] = n
+    print(deref(f))

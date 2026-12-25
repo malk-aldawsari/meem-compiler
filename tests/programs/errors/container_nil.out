@@ -1,13 +1,13 @@
 --- stderr ---
 
-[semantic error E0437] line 3:9 - 'q' of type 'list[i64]' is never nil
-   3 | print(q == nil)
-     |         ^~
+[semantic error E0437] line 4:13 - 'q' of type 'list[i64]' is never nil
+   4 |     print(q == nil)
+     |             ^~
   hint: nil is only for an optional type (str?, i64?...) and for pointers. And a name freed with free is not used after it.
 
-[semantic error E0437] line 5:6 - 'n' of type 'str' is never nil
-   5 | if n != nil:
-     |      ^~
+[semantic error E0437] line 6:10 - 'n' of type 'str' is never nil
+   6 |     if n != nil:
+     |          ^~
   hint: nil is only for an optional type (str?, i64?...) and for pointers. And a name freed with free is not used after it.
 
 could not finish: 2 errors found.

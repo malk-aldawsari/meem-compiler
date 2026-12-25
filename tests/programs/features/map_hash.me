@@ -7,108 +7,100 @@ func total(q map[i64, i64]) i64:
         total += m * 1000 + q[m]
     return total
 
-loop limit in [7, 8, 9, 15, 16, 17, 31, 32, 33, 64, 65]:
-    q map[i64, i64] = {}
-    closure free(q)
-    loop z in range(0, limit):
-        q[z] = z * 2
-    print(limit, " ", len(q), " ", total(q), " ", contains(q, limit - 1), " ", contains(q, limit))
-
-// ---- أعداد تتصادم خاناتها بلا مازج: مضاعفات حجم الجدول، وسالبة، وأطراف المدى
-clash map[i64, i64] = {}
-loop z in range(0, 40):
-    clash[z * 1024] = z
-    clash[-z * 65536 - 1] = -z
-clash[9223372036854775807] = 1
-clash[-9223372036854775807] = 2
-clash[0] = 3
-print(len(clash), " ", clash[39 * 1024], " ", clash[-39 * 65536 - 1], " ", clash[9223372036854775807], " ", clash[-9223372036854775807], " ", clash[0], " ", contains(clash, 1023))
-
-// ---- نصوص: المفتاح الفارغ، بادئة مشتركة، نص ونص يزيد عليه حرفاً، وحروف عربية
-texts map[str, i64] = {}
-texts[""] = 0
-prefix = "long_key_with_shared_prefix_"
-loop z in range(0, 30):
-    texts[prefix + str(z)] = z
-    texts[prefix] = 100 + z
-texts["a"] = 1
-texts["aa"] = 2
-texts["aaa"] = 3
-print(len(texts), " ", texts[""], " ", texts[prefix], " ", texts[prefix + "29"], " ", texts["aa"], " ", contains(texts, "aaaa"))
-remove(texts, "")
-print(contains(texts, ""), " ", len(texts))
-
-// ---- مفاتيح رموز ومنطقية
-chars map[char, i64] = {}
-loop hh in "peace and mercy be upon you":
-    if contains(chars, hh):
-        chars[hh] += 1
-    else:
-        chars[hh] = 1
-print(chars)
-flag map[bool, str] = {true: "yes"}
-flag[false] = "no"
-flag[true] = "yep"
-print(flag, " ", len(flag))
-
-// ---- دورات إدراج وحذف على قاموس صغير العدد: الشواهد تُرصّ ولا يكبر، والترتيب ترتيب الإدراج
-spinner map[str, i64] = {}
-loop round in range(0, 2000):
-    spinner["d" + str(round)] = round
-    if round >= 5:
-        remove(spinner, "d" + str(round - 5))
-print(spinner)
-
-// ---- حذف الكل ثم إعادة الملء (القاموس الفارغ يبدأ من جديد)
-loop m in copy(spinner):
-    remove(spinner, m)
-print(len(spinner), " ", spinner)
-loop z in range(0, 20):
-    spinner[str(z)] = z
-print(len(spinner), " ", spinner["0"], " ", spinner["19"])
-
-// ---- حذف ثم إدراج: المفتاح يذهب إلى الآخر، عبر توسعة ورصّ
-order map[i64, i64] = {}
-loop z in range(0, 12):
-    order[z] = z
-loop z in range(0, 12, 3):
-    remove(order, z)
-    order[z] = -z
-order[5] = 500
-print(order)
-loop z in range(100, 140):
-    order[z] = z
-loop z in range(100, 140):
-    remove(order, z)
-print(order)
-
-// ---- الحذف أثناء المرور لا يُفسد الذاكرة (أي المفاتيح تُزار غير مضمون، فلا يُطبع إلا العدد بعده)
-pass map[i64, str] = {}
-loop z in range(0, 50):
-    pass[z] = "q" + str(z)
-loop number in pass:
-    if contains(pass, number + 1):
-        remove(pass, number + 1)
-print(len(pass) < 50, " ", contains(pass, 0))
-
-// ---- قيم مُدارة: القاموس يملك قوائمه ونصوصه؛ النسخة مستقلة ومرصوصة
-orbit map[str, list[str]] = {}
-loop z in range(0, 20):
-    orbit["m" + str(z)] = ["a" + str(z), "b"]
-loop z in range(0, 20, 2):
-    remove(orbit, "m" + str(z))
-image = copy(orbit)
-append(orbit["m1"], "c")
-remove(orbit, "m3")
-print(len(image), " ", image["m1"], " ", image["m3"], " ", orbit["m1"], " ", contains(orbit, "m3"))
-
-// ---- قاموس كبير: خمسون ألف مفتاح نصي إدراجاً وقراءة وحذفاً (خطّياً كان يأخذ ثواني كثيرة)
-big map[str, i64] = {}
-loop z in range(0, 50000):
-    big["k" + str(z)] = z
-total = 0
-loop z in range(0, 50000):
-    total += big["k" + str(z)]
-loop z in range(0, 50000, 2):
-    remove(big, "k" + str(z))
-print(len(big), " ", total, " ", contains(big, "k49999"), " ", contains(big, "k49998"))
+func main() void:
+    loop limit in [7, 8, 9, 15, 16, 17, 31, 32, 33, 64, 65]:
+        q map[i64, i64] = {}
+        closure free(q)
+        loop z in range(0, limit):
+            q[z] = z * 2
+        print(limit, " ", len(q), " ", total(q), " ", contains(q, limit - 1), " ", contains(q, limit))
+    // ---- أعداد تتصادم خاناتها بلا مازج: مضاعفات حجم الجدول، وسالبة، وأطراف المدى
+    clash map[i64, i64] = {}
+    loop z in range(0, 40):
+        clash[z * 1024] = z
+        clash[-z * 65536 - 1] = -z
+    clash[9223372036854775807] = 1
+    clash[-9223372036854775807] = 2
+    clash[0] = 3
+    print(len(clash), " ", clash[39 * 1024], " ", clash[-39 * 65536 - 1], " ", clash[9223372036854775807], " ", clash[-9223372036854775807], " ", clash[0], " ", contains(clash, 1023))
+    // ---- نصوص: المفتاح الفارغ، بادئة مشتركة، نص ونص يزيد عليه حرفاً، وحروف عربية
+    texts map[str, i64] = {}
+    texts[""] = 0
+    prefix = "long_key_with_shared_prefix_"
+    loop z in range(0, 30):
+        texts[prefix + str(z)] = z
+        texts[prefix] = 100 + z
+    texts["a"] = 1
+    texts["aa"] = 2
+    texts["aaa"] = 3
+    print(len(texts), " ", texts[""], " ", texts[prefix], " ", texts[prefix + "29"], " ", texts["aa"], " ", contains(texts, "aaaa"))
+    remove(texts, "")
+    print(contains(texts, ""), " ", len(texts))
+    // ---- مفاتيح رموز ومنطقية
+    chars map[char, i64] = {}
+    loop hh in "peace and mercy be upon you":
+        if contains(chars, hh):
+            chars[hh] += 1
+        else:
+            chars[hh] = 1
+    print(chars)
+    flag map[bool, str] = {true: "yes"}
+    flag[false] = "no"
+    flag[true] = "yep"
+    print(flag, " ", len(flag))
+    // ---- دورات إدراج وحذف على قاموس صغير العدد: الشواهد تُرصّ ولا يكبر، والترتيب ترتيب الإدراج
+    spinner map[str, i64] = {}
+    loop round in range(0, 2000):
+        spinner["d" + str(round)] = round
+        if round >= 5:
+            remove(spinner, "d" + str(round - 5))
+    print(spinner)
+    // ---- حذف الكل ثم إعادة الملء (القاموس الفارغ يبدأ من جديد)
+    loop m in copy(spinner):
+        remove(spinner, m)
+    print(len(spinner), " ", spinner)
+    loop z in range(0, 20):
+        spinner[str(z)] = z
+    print(len(spinner), " ", spinner["0"], " ", spinner["19"])
+    // ---- حذف ثم إدراج: المفتاح يذهب إلى الآخر، عبر توسعة ورصّ
+    order map[i64, i64] = {}
+    loop z in range(0, 12):
+        order[z] = z
+    loop z in range(0, 12, 3):
+        remove(order, z)
+        order[z] = -z
+    order[5] = 500
+    print(order)
+    loop z in range(100, 140):
+        order[z] = z
+    loop z in range(100, 140):
+        remove(order, z)
+    print(order)
+    // ---- الحذف أثناء المرور لا يُفسد الذاكرة (أي المفاتيح تُزار غير مضمون، فلا يُطبع إلا العدد بعده)
+    pass map[i64, str] = {}
+    loop z in range(0, 50):
+        pass[z] = "q" + str(z)
+    loop number in pass:
+        if contains(pass, number + 1):
+            remove(pass, number + 1)
+    print(len(pass) < 50, " ", contains(pass, 0))
+    // ---- قيم مُدارة: القاموس يملك قوائمه ونصوصه؛ النسخة مستقلة ومرصوصة
+    orbit map[str, list[str]] = {}
+    loop z in range(0, 20):
+        orbit["m" + str(z)] = ["a" + str(z), "b"]
+    loop z in range(0, 20, 2):
+        remove(orbit, "m" + str(z))
+    image = copy(orbit)
+    append(orbit["m1"], "c")
+    remove(orbit, "m3")
+    print(len(image), " ", image["m1"], " ", image["m3"], " ", orbit["m1"], " ", contains(orbit, "m3"))
+    // ---- قاموس كبير: خمسون ألف مفتاح نصي إدراجاً وقراءة وحذفاً (خطّياً كان يأخذ ثواني كثيرة)
+    big map[str, i64] = {}
+    loop z in range(0, 50000):
+        big["k" + str(z)] = z
+    total = 0
+    loop z in range(0, 50000):
+        total += big["k" + str(z)]
+    loop z in range(0, 50000, 2):
+        remove(big, "k" + str(z))
+    print(len(big), " ", total, " ", contains(big, "k49999"), " ", contains(big, "k49998"))

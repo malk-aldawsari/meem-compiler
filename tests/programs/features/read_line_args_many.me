@@ -1,17 +1,18 @@
-// رسالة اقرأ تُبنى بالوسائط المفصولة بفاصلة كما في اطبع
-number = 1
-name = read_line("question ", number, ": what is your name? ")
-if name == nil:
-    name = ""
-print("hi ", name)
-number += 1
-value = read_line("question ", number, ": your age, ", name, "? ")
-if value == nil:
-    value = ""
-value2, err = parse(value, i64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-age = value2
-print(age + 1)
-last = read_line(3, ") ", true, 'x', " > ")
-print("[", last, "]")
+func main() void:
+    // رسالة اقرأ تُبنى بالوسائط المفصولة بفاصلة كما في اطبع
+    number = 1
+    name = read_line("question ", number, ": what is your name? ")
+    if name == nil:
+        name = ""
+    print("hi ", name)
+    number += 1
+    value = read_line("question ", number, ": your age, ", name, "? ")
+    if value == nil:
+        value = ""
+    value2, err = parse(value, i64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    age = value2
+    print(age + 1)
+    last = read_line(3, ") ", true, 'x', " > ")
+    print("[", last, "]")

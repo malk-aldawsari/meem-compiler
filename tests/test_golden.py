@@ -122,7 +122,7 @@ def run_program(path):
     with shadow.report_file() as report:
         env[shadow.ENV] = report.path
         proc = subprocess.run(
-            [sys.executable, "-m", "my_compiler.main", path] + extra_args,
+            [sys.executable, "-m", "my_compiler.main", "run", path] + extra_args,
             input=stdin_data, capture_output=True, cwd=PROJECT_ROOT, env=env,
             timeout=TIMEOUT_SECONDS,
         )

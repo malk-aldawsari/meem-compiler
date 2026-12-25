@@ -24,25 +24,24 @@ func total_slab(sh slice[i32]) i64:
         total += q
     return total
 
-print(total_squares(10))
-x = arena(default)
-print(total_squares(100, x))
-reset(x)
-
-sh = alloc(i32, 4)
-closure free(sh)
-sh[3] = 40
-print(total_slab(sh), " ", total_slab(chunk(sh, 0, 3)))
-
-b = alloc(byte, 8)
-closure free(b)
-b[0] = 1
-b[4] = 2
-danger:
-    words = convert(b, slice[u32])
-    print(len(words), " ", words[0], " ", words[1])
-y = alloc(pixel, 2)
-closure free(y)
-y[1] = pixel(255, 128)
-y[1].green += 1
-print(y[1], " ", size_of(pixel))
+func main() void:
+    print(total_squares(10))
+    x = arena(default)
+    print(total_squares(100, x))
+    reset(x)
+    sh = alloc(i32, 4)
+    closure free(sh)
+    sh[3] = 40
+    print(total_slab(sh), " ", total_slab(chunk(sh, 0, 3)))
+    b = alloc(byte, 8)
+    closure free(b)
+    b[0] = 1
+    b[4] = 2
+    danger:
+        words = convert(b, slice[u32])
+        print(len(words), " ", words[0], " ", words[1])
+    y = alloc(pixel, 2)
+    closure free(y)
+    y[1] = pixel(255, 128)
+    y[1].green += 1
+    print(y[1], " ", size_of(pixel))

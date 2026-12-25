@@ -1,15 +1,15 @@
 // The version where 'free' is forgotten: the three cells stay held until the program ends.
-// Run it:  meem 3b_leak.me --debug-mem   and the detector names what was not freed and the line that took it.
+// Run it:  meem run 3b_leak.me --debug-mem   and the detector names what was not freed and the line that took it.
 struct node:
     value i64
     taly pointer[node]
 
-head pointer[node] = nil
-loop z in range(1, 4):
-    head = new(node(z, head))
-
-total = 0
-loop head != nil:
-    total += head.value
-    head = head.taly                   // 'free' forgotten: the cell is lost and no name reaches it
-print(total)
+func main() void:
+    head pointer[node] = nil
+    loop z in range(1, 4):
+        head = new(node(z, head))
+    total = 0
+    loop head != nil:
+        total += head.value
+        head = head.taly                   // 'free' forgotten: the cell is lost and no name reaches it
+    print(total)

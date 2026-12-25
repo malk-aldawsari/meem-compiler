@@ -1,5 +1,5 @@
 before
 --- stderr ---
-[runtime error E0334] line 4:8 - the variable 'q' was used before a value was assigned to it
-  append(q, 3)
+[runtime error E0334] line 5:12 - the variable 'q' was used before a value was assigned to it
+      append(q, 3)
 --- exit: 3 ---

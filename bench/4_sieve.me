@@ -1,18 +1,19 @@
-// غربال إراتوستينس حتى 20 مليوناً. النسخة العادية: قائمة منطقية تُبنى بـ اضف
-limit = 20000000
-compound list[bool] = []
-loop z in range(0, limit + 1):
-    append(compound, false)
-a = 2
-loop a * a <= limit:
-    if !compound[a]:
-        b = a * a
-        loop b <= limit:
-            compound[b] = true
-            b += a
-    a += 1
-awlyh = 0
-loop z in range(2, limit + 1):
-    if !compound[z]:
-        awlyh += 1
-print(awlyh)
+func main() void:
+    // غربال إراتوستينس حتى 20 مليوناً. النسخة العادية: قائمة منطقية تُبنى بـ اضف
+    limit = 20000000
+    compound list[bool] = []
+    loop z in range(0, limit + 1):
+        append(compound, false)
+    a = 2
+    loop a * a <= limit:
+        if !compound[a]:
+            b = a * a
+            loop b <= limit:
+                compound[b] = true
+                b += a
+        a += 1
+    awlyh = 0
+    loop z in range(2, limit + 1):
+        if !compound[z]:
+            awlyh += 1
+    print(awlyh)

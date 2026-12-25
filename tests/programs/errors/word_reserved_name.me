@@ -1,14 +1,16 @@
-// الكلمة المحجوزة لا تكون اسماً (منذ 0.11.0): «closure = 3» رسالة لا تقول السبب، و«global» و«private»
-// و«enum» و«errors» محجوزة. و«error» تبقى اسماً عادياً إلا قبل '.'، و«try» و«iferr» خرجتا من
-// المحجوزات في 0.19.0، و«for» و«while» في 0.20.0، فصارت أسماءً عادية؛ و«loop» صارت محجوزة
-iferr = 3
-try = 4
-print(iferr + try)
-closure = 3
-global = 2024
-private += 1
 enum = 0
 errors = 1
 func f(loop i64) i64:
     return 1
-print(if)
+
+func main() void:
+    // الكلمة المحجوزة لا تكون اسماً (منذ 0.11.0): «closure = 3» رسالة لا تقول السبب، و«global» و«private»
+    // و«enum» و«errors» محجوزة. و«error» تبقى اسماً عادياً إلا قبل '.'، و«try» و«iferr» خرجتا من
+    // المحجوزات في 0.19.0، و«for» و«while» في 0.20.0، فصارت أسماءً عادية؛ و«loop» صارت محجوزة
+    iferr = 3
+    try = 4
+    print(iferr + try)
+    closure = 3
+    global = 2024
+    private += 1
+    print(if)

@@ -5,12 +5,14 @@ struct person:
 struct point:
     x i64
     y i64
-sh = person("Alice")
-m[3] = [1, 2, 3]
-m[3] = [4, 5, 6]
-q = []
-d = {}
 func empty() list[i64]:
     l = []
     return l
-n = point(1)
+
+func main() void:
+    sh = person("Alice")
+    m[3] = [1, 2, 3]
+    m[3] = [4, 5, 6]
+    q = []
+    d = {}
+    n = point(1)

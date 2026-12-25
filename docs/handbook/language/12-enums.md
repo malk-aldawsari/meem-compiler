@@ -29,17 +29,18 @@ func next(a Signal) Signal:
         case Signal.yellow:
             return Signal.red
 
-a = Signal.red
-loop step in range(0, 4):
-    print(step, ": ", a, " (", i64(a), ")")
-    a = next(a)
-value, err = Signal(1)
-if err != nil:
-    value = Signal.red
-value2, err = Signal(9)
-if err != nil:
-    value2 = Signal.red
-print(value, " ", value2)
+func main() void:
+    a = Signal.red
+    loop step in range(0, 4):
+        print(step, ": ", a, " (", i64(a), ")")
+        a = next(a)
+    value, err = Signal(1)
+    if err != nil:
+        value = Signal.red
+    value2, err = Signal(9)
+    if err != nil:
+        value2 = Signal.red
+    print(value, " ", value2)
 ```
 
 ```الناتج
@@ -58,10 +59,11 @@ enum day:
     one
     two
 
-hours map[day, i64] = {}
-loop i in day:
-    hours[i] = 8 - i64(i)
-print(hours, " ", hours[day.one])
+func main() void:
+    hours map[day, i64] = {}
+    loop i in day:
+        hours[i] = 8 - i64(i)
+    print(hours, " ", hours[day.one])
 ```
 
 ```الناتج
@@ -81,13 +83,15 @@ enum dir: i8
     left = -1
     middle
     right
-hh = state.NotFound
-value, err = state(500)
-if err != nil:
-    value = state.done
-print(hh, " ", i64(hh), " ", size_of(state), " ", value)
-loop a in dir:
-    print(a, " = ", i64(a))
+
+func main() void:
+    hh = state.NotFound
+    value, err = state(500)
+    if err != nil:
+        value = state.done
+    print(hh, " ", i64(hh), " ", size_of(state), " ", value)
+    loop a in dir:
+        print(a, " = ", i64(a))
 ```
 
 ```الناتج
@@ -101,6 +105,9 @@ right = 1
 ```ميم
 enum color: u8
     red = 300
+
+func main() void:
+    print("not reached")
 ```
 
 ```خطأ
@@ -133,9 +140,10 @@ func area(sh shape) f64:
             return 0.0
     return 0.0
 
-print(area(shape.circle(1.0)))
-print(area(shape.rect(3.0, 4.0)))
-print(area(shape.point_only))
+func main() void:
+    print(area(shape.circle(1.0)))
+    print(area(shape.rect(3.0, 4.0)))
+    print(area(shape.point_only))
 ```
 
 ```الناتج
@@ -158,8 +166,9 @@ func show(n result) void:
         case result.fail(_, code):
             print("failed:", code)
 
-show(result.passed(42))
-show(result.fail("error", 404))
+func main() void:
+    show(result.passed(42))
+    show(result.fail("error", 404))
 ```
 
 ```الناتج
@@ -178,10 +187,12 @@ failed:404
 enum Signal:
     red
     green
-a = Signal.red
-match a:
-    case Signal.red:
-        print("stop")
+
+func main() void:
+    a = Signal.red
+    match a:
+        case Signal.red:
+            print("stop")
 ```
 
 ```خطأ
@@ -189,9 +200,9 @@ match a:
 --- stdout ---
 --- stderr ---
 
-[semantic error E0388] line 5:1 - the 'match' on the enum 'Signal' does not name: green
-   5 | match a:
-     | ^~~~~
+[semantic error E0388] line 7:5 - the 'match' on the enum 'Signal' does not name: green
+   7 |     match a:
+     |     ^~~~~
   hint: name every member in a 'case', or add  case _:  for the rest.
 ```
 

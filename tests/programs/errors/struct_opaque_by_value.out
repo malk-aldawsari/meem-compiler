@@ -1,23 +1,23 @@
 --- stderr ---
 
-[semantic error E0478] line 3:12 - the opaque struct 'c_file' is not used by value: it has no fields and no size
-   3 | x c_file = c_file()
+[semantic error E0478] line 5:16 - the opaque struct 'c_file' is not used by value: it has no fields and no size
+   5 |     x c_file = c_file()
+     |                ^~~~~~
+  hint: use it as a pointer: pointer[c_file], which comes from a C function, is passed to one, and is compared with nil; it is never dereferenced with deref and never indexed.
+
+[semantic error E0478] line 6:19 - the opaque struct 'c_file' is not used by value: it has no fields and no size
+   6 |     print(size_of(c_file))
+     |                   ^~~~~~
+  hint: use it as a pointer: pointer[c_file], which comes from a C function, is passed to one, and is compared with nil; it is never dereferenced with deref and never indexed.
+
+[semantic error E0478] line 7:12 - the opaque struct 'c_file' is not used by value: it has no fields and no size
+   7 |     q list[c_file] = []
      |            ^~~~~~
   hint: use it as a pointer: pointer[c_file], which comes from a C function, is passed to one, and is compared with nil; it is never dereferenced with deref and never indexed.
 
-[semantic error E0478] line 4:15 - the opaque struct 'c_file' is not used by value: it has no fields and no size
-   4 | print(size_of(c_file))
-     |               ^~~~~~
-  hint: use it as a pointer: pointer[c_file], which comes from a C function, is passed to one, and is compared with nil; it is never dereferenced with deref and never indexed.
-
-[semantic error E0478] line 5:8 - the opaque struct 'c_file' is not used by value: it has no fields and no size
-   5 | q list[c_file] = []
-     |        ^~~~~~
-  hint: use it as a pointer: pointer[c_file], which comes from a C function, is passed to one, and is compared with nil; it is never dereferenced with deref and never indexed.
-
-[semantic error E0252] line 7:21 - the type of the assigned value 'pointer[struct nafdha_c]' does not match the declared type 'pointer[struct c_file]'
-   7 | f pointer[c_file] = n
-     |                     ^
+[semantic error E0252] line 9:25 - the type of the assigned value 'pointer[struct nafdha_c]' does not match the declared type 'pointer[struct c_file]'
+   9 |     f pointer[c_file] = n
+     |                         ^
   hint: no conversion between pointer types: every pointer[T] points at a slot of that very type T.
 
 could not finish: 4 errors found.

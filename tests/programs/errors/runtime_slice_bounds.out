@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0323] line 2:9 - the index 5 is outside the slice's bounds (its length is 3)
-  print(sh[5])
+[runtime error E0323] line 3:13 - the index 5 is outside the slice's bounds (its length is 3)
+      print(sh[5])
 --- exit: 3 ---

@@ -1,8 +1,8 @@
 --- stderr ---
 
-[semantic error E0125] 23c_extern_forbidden.me:3:7 - the function or struct 'root_c' is not defined
-   3 | print(sqrt(9))
-     |       ^~~~
+[semantic error E0125] 23c_extern_forbidden.me:5:11 - the function or struct 'root_c' is not defined
+   5 |     print(sqrt(9))
+     |           ^~~~
   note: in arithmetic.me, line 9: return root_c(x)
   hint: define the function with 'func' before calling it (its definition must appear in the file before the first call).
 

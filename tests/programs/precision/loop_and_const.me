@@ -1,16 +1,18 @@
 // م4: متغير الحلقة لا يتجاوز ثابتاً ولا يغيّر نوع متغير موجود
 const k = 1
-loop k in range(2):
-    print(k)
-z = "text"
-loop z in range(3):
-    print(z)
-name = 5
-loop name in ["a", "b"]:
-    print(name)
-// نفس النوع: مسموح كما كان
-r = 0
-loop r in range(2):
-    print(r)
-loop r in [7, 8]:
-    print(r)
+
+func main() void:
+    loop k in range(2):
+        print(k)
+    z = "text"
+    loop z in range(3):
+        print(z)
+    name = 5
+    loop name in ["a", "b"]:
+        print(name)
+    // نفس النوع: مسموح كما كان
+    r = 0
+    loop r in range(2):
+        print(r)
+    loop r in [7, 8]:
+        print(r)

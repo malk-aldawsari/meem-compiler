@@ -1,7 +1,7 @@
 --- stderr ---
 
-[lexical error E0006] line 3:1 - the indentation (4) does not match any earlier level
-   3 |     print(2)
-     | ^~~~
-  hint: to come back to an earlier block use exactly the same number of spaces it has (the levels open now: 8 or 0).
+[lexical error E0006] line 4:1 - the indentation (8) does not match any earlier level
+   4 |         print(2)
+     | ^~~~~~~~
+  hint: to come back to an earlier block use exactly the same number of spaces it has (the levels open now: 12 or 4 or 0).
 --- exit: 2 ---

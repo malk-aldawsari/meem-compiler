@@ -36,13 +36,14 @@ meem --version
 
 **بأدوات بايثون بدل المثبّت:** `pip install .` أو `pipx install .` من مجلد المجمّع (يثبّت `llvmlite` معه، والأمر `meem`).
 
-**بلا تثبيت:** `python -m my_compiler file.me` من المجلد الذي يحوي مجلد `my_compiler`.
+**بلا تثبيت:** `python -m my_compiler run file.me` من المجلد الذي يحوي مجلد `my_compiler`.
 
 ## الأوامر
 
 ```
-meem file.me                 ترجمة الملف وتشغيله
-meem file.me -- a b          ما بعد «--» وسائط للبرنامج (os.args)
+meem run file.me             ترجمة الملف وتشغيله (منذ 0.20.0؛ و«meem file.me» حُذفت)
+meem run                     يشغّل main.me من المجلد الحالي
+meem run file.me -- a b      ما بعد «--» وسائط للبرنامج (os.args)
 meem --check file.me         فحص دون تنفيذ
 meem --fix file.me           نسخة بالصيغ الجديدة (file_fixed.me) بجوار الأصل
 meem --version             رقم الإصدار:  meem 0.5.0
@@ -50,6 +51,11 @@ meem --help                المساعدة كاملة
 ```
 
 خيارات التشغيل: `--strict`، `--debug-mem`، `--release`، `--fast`، `--no-ffi`، `--emit-ir`، `--full-buffered`، `--debug`.
+
+**الترحيل من 0.19 (الصيغة الواحدة):** `scripts/migrate_0_20.py` تحوّل برنامجاً أو مجلداً كاملاً إلى صيغة 0.20
+(`loop` وحدها، و`pointer.field`، و`contains` و`copy(sub(...))`، و`_ =`، وحذف `trait`/`impl`، و`func main() void`)،
+وتعمل على `.me` وعلى مقاطع `ميم` في صفحات `.md`، و`--check` للتقرير وحده، و`--only=` لمرحلة بعينها. التفاصيل في
+[handbook/migration/0.19-to-0.20.md](handbook/migration/0.19-to-0.20.md).
 
 **الترحيل من 0.18 (معالجة الأخطاء):** `scripts/err2go.py` تحوّل برنامجاً أو مجلداً كاملاً إلى صيغة 0.19
 (`(T, error?)` والتفكيك والفحص)، وتعمل على `.me` وعلى مقاطع `ميم` في صفحات `.md`، و`--check` للتقرير

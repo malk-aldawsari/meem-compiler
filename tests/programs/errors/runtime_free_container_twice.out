@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0347] line 3:1 - freeing a container whose value is nil (was it freed before?)
-  free(q)
+[runtime error E0347] line 4:5 - freeing a container whose value is nil (was it freed before?)
+      free(q)
 --- exit: 3 ---

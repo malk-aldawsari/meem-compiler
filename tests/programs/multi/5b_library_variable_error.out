@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0582] library_state.me:2:1 - a variable is outside the functions: a program's statements live in 'main'
+   2 | count = 0
+     | ^
+  hint: outside the functions there are only: import, const, struct, enum, errors, extern and func. put them inside this file's functions (a module has no 'main'), or make the value a top-level  const. scripts/migrate_0_20.py converts a program written for 0.19.
+--- exit: 2 ---

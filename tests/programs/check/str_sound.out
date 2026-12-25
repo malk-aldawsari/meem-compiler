@@ -1,7 +1,7 @@
 --- stderr ---
 
-[semantic error E0274] line 3:3 - this expression does no work as a statement of its own
-   3 | x + 1
-     |   ^
+[semantic error E0274] line 4:7 - this expression does no work as a statement of its own
+   4 |     x + 1
+     |       ^
   hint: use print(...) to show the value, or assign it to a variable.
 --- exit: 2 ---

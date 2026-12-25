@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error] line 3:5 - unhandled error: OutOfRange
-      panic("unhandled error: " + error_name(err))
+[runtime error] line 4:9 - unhandled error: OutOfRange
+          panic("unhandled error: " + error_name(err))
 --- exit: 3 ---

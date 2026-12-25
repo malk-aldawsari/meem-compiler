@@ -14,6 +14,8 @@ import tempfile
 import time
 import unittest
 
+from .sources import as_program
+
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCALE = int(os.environ.get("MEEM_STRESS_SCALE", "1"))
 
@@ -25,14 +27,14 @@ class StressTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="meem-stress-") as tmp:
             path = os.path.join(tmp, "program.me")
             with open(path, "w", encoding="utf-8") as f:
-                f.write(source)
+                f.write(as_program(source))  # 0.20.0 (البند 1): جمل المستوى الأعلى في main
             start = time.monotonic()
             def cap():
                 import resource
                 soft, hard = resource.getrlimit(resource.RLIMIT_AS)
                 limit = memory_cap if hard == resource.RLIM_INFINITY else min(memory_cap, hard)
                 resource.setrlimit(resource.RLIMIT_AS, (limit, hard))
-            proc = subprocess.run([sys.executable, "-m", "my_compiler.main", path, *options],
+            proc = subprocess.run([sys.executable, "-m", "my_compiler.main", "run", path, *options],
                                   stdin=subprocess.DEVNULL, capture_output=True, cwd=PROJECT_ROOT, timeout=timeout,
                                   env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONPATH=PROJECT_ROOT),
                                   preexec_fn=cap if memory_cap else None)

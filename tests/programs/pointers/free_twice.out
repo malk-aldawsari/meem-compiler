@@ -1,5 +1,5 @@
 freed
 --- stderr ---
-[runtime error E0349] line 7:1 - freeing a pointer whose value is nil (was it freed before?)
-  free(n)
+[runtime error E0349] line 9:5 - freeing a pointer whose value is nil (was it freed before?)
+      free(n)
 --- exit: 3 ---

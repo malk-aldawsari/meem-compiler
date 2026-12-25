@@ -19,10 +19,11 @@
 بصورتها، أياً كان نوعها، بلا تحويل منك:
 
 ```ميم
-age = 30
-print("age: ", age, " and the length: ", 1.75, " ", true)
-print("sum: ", 1 + 2)
-print([1, 2], " ", {"a": 1})
+func main() void:
+    age = 30
+    print("age: ", age, " and the length: ", 1.75, " ", true)
+    print("sum: ", 1 + 2)
+    print([1, 2], " ", {"a": 1})
 ```
 
 ```الناتج
@@ -40,11 +41,12 @@ sum: 3
 مرجَعة، مفتاح قاموس:
 
 ```ميم
-greeting = "oh " + "hey"
-name = "Zack"
-sentence = greeting + " " + name + "!"
-print(sentence)
-print(len(sentence), " ", "a" + "b" == "ab")
+func main() void:
+    greeting = "oh " + "hey"
+    name = "Zack"
+    sentence = greeting + " " + name + "!"
+    print(sentence)
+    print(len(sentence), " ", "a" + "b" == "ab")
 ```
 
 ```الناتج
@@ -57,9 +59,10 @@ oh hey Zack!
 لإدخال قيمة غير نصية في نص حوّلها بـ`str(...)`:
 
 ```ميم
-count_altlab = 12
-message = "in class " + str(count_altlab) + " students, and the average " + str(87.5)
-print(message)
+func main() void:
+    count_altlab = 12
+    message = "in class " + str(count_altlab) + " students, and the average " + str(87.5)
+    print(message)
 ```
 
 ```الناتج
@@ -81,7 +84,8 @@ in class 12 students, and the average 87.5
 اطبعها بالفاصلة.
 
 ```ميم
-print("[" + str(42) + "] [" + str(2.0) + "] [" + str(true) + "] [" + str('x') + "] [" + str(nil) + "]")
+func main() void:
+    print("[" + str(42) + "] [" + str(2.0) + "] [" + str(true) + "] [" + str('x') + "] [" + str(nil) + "]")
 ```
 
 ```الناتج
@@ -106,10 +110,11 @@ print("[" + str(42) + "] [" + str(2.0) + "] [" + str(true) + "] [" + str('x') + 
 `x += tail` على نص اختصار لـ`x = x + tail`:
 
 ```ميم
-line = ""
-loop z in range(1, 4):
-    line += str(z) + " "
-print(line, "|")
+func main() void:
+    line = ""
+    loop z in range(1, 4):
+        line += str(z) + " "
+    print(line, "|")
 ```
 
 ```الناتج
@@ -137,13 +142,14 @@ print(line, "|")
   فتحرير نص استُعمل مفتاحاً لا يمسّ القاموس.
 
 ```ميم
-x = arena(system)
-closure reset(x)
-greeting = concat("hello ", 3, " times", x)
-name = sub("welcome everyone", 6)
-monotonic = "temporary " + str(1)
-print(greeting, " | ", name, " | ", monotonic)
-free(monotonic)
+func main() void:
+    x = arena(system)
+    closure reset(x)
+    greeting = concat("hello ", 3, " times", x)
+    name = sub("welcome everyone", 6)
+    monotonic = "temporary " + str(1)
+    print(greeting, " | ", name, " | ", monotonic)
+    free(monotonic)
 ```
 
 ```الناتج
@@ -176,9 +182,10 @@ O(ن) في الكتاب حتى ذلك.
 - `+` داخل `print` صحيح أيضاً حين تريد النص نفسه، والناتج واحد:
 
 ```ميم
-z = 3
-print("the value ", z)
-print("the value " + str(z))
+func main() void:
+    z = 3
+    print("the value ", z)
+    print("the value " + str(z))
 ```
 
 ```الناتج

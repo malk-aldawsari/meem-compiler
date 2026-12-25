@@ -10,54 +10,54 @@
      |     ^~~
   hint: write the field's type, like: age i64 = value (or run --fix and it writes them for you)
 
-[semantic error E0577] line 8:1 - the variable 'sh' is assigned and never read
-   8 | sh = person("Alice")
-     | ^~
-  hint: read it, or drop the value with '_ = ...', or remove the line.
-
-[semantic error E0392] line 9:1 - the old form for defining an array was removed
-   9 | m[3] = [1, 2, 3]
-     | ^
-  hint: write: m array[item_type, 3] = [...] (or run --fix and it writes them for you)
-
-[semantic error E0577] line 9:2 - the variable 'm' is assigned and never read
-   9 | m[3] = [1, 2, 3]
-     |  ^
-  hint: read it, or drop the value with '_ = ...', or remove the line.
-
-[semantic error E0392] line 10:1 - the old form for defining an array was removed
-  10 | m[3] = [4, 5, 6]
-     | ^
-  hint: to assign the whole array again write: m = [...] (or run --fix and it writes them for you)
-
-[semantic error E0577] line 11:1 - the variable 'q' is assigned and never read
-  11 | q = []
-     | ^
-  hint: read it, or drop the value with '_ = ...', or remove the line.
-
-[semantic error E0398] line 11:5 - an empty list with no item type
-  11 | q = []
-     |     ^
-  hint: give the type at the definition, like: name list[str] = [] (or run --fix and it writes them for you)
-
-[semantic error E0577] line 12:1 - the variable 'd' is assigned and never read
-  12 | d = {}
-     | ^
-  hint: read it, or drop the value with '_ = ...', or remove the line.
-
-[semantic error E0398] line 12:5 - an empty map with no item type
-  12 | d = {}
-     |     ^
-  hint: give the type at the definition, like: name map[str, f64] = {} (or run --fix and it writes them for you)
-
-[semantic warning E0400] line 14:9 - (in a function that was never called) an empty list with no item type
-  14 |     l = []
+[semantic warning E0400] line 9:9 - (in a function that was never called) an empty list with no item type
+   9 |     l = []
      |         ^
   hint: give the type at the definition, like: name list[str] = [] (or run --fix and it writes them for you)
 
-[semantic error E0110] line 16:5 - the field 'y' of the struct 'point' has no default value and its value must be passed
-  16 | n = point(1)
-     |     ^~~~~
+[semantic error E0577] line 13:5 - the variable 'sh' is assigned and never read
+  13 |     sh = person("Alice")
+     |     ^~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0392] line 14:5 - the old form for defining an array was removed
+  14 |     m[3] = [1, 2, 3]
+     |     ^
+  hint: write: m array[item_type, 3] = [...] (or run --fix and it writes them for you)
+
+[semantic error E0577] line 14:6 - the variable 'm' is assigned and never read
+  14 |     m[3] = [1, 2, 3]
+     |      ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0392] line 15:5 - the old form for defining an array was removed
+  15 |     m[3] = [4, 5, 6]
+     |     ^
+  hint: to assign the whole array again write: m = [...] (or run --fix and it writes them for you)
+
+[semantic error E0577] line 16:5 - the variable 'q' is assigned and never read
+  16 |     q = []
+     |     ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0398] line 16:9 - an empty list with no item type
+  16 |     q = []
+     |         ^
+  hint: give the type at the definition, like: name list[str] = [] (or run --fix and it writes them for you)
+
+[semantic error E0577] line 17:5 - the variable 'd' is assigned and never read
+  17 |     d = {}
+     |     ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0398] line 17:9 - an empty map with no item type
+  17 |     d = {}
+     |         ^
+  hint: give the type at the definition, like: name map[str, f64] = {} (or run --fix and it writes them for you)
+
+[semantic error E0110] line 18:9 - the field 'y' of the struct 'point' has no default value and its value must be passed
+  18 |     n = point(1)
+     |         ^~~~~
   hint: pass its value in order or by name (point(y = ...)), or give it a default value in the definition: y i64 = ...
 
 could not finish: 11 errors found, and 1 warning.

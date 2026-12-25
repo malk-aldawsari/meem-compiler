@@ -1,54 +1,48 @@
-// التحكم: اذا / غير ذلك / طالما / لكل / حالات / توقف / تجاوز
-x = 7
-if x > 5:
-    print("big")
-else:
-    print("small")
-
-if x == 0:
-    print("zero")
-else:
-    if x < 10:
-        print("one slot")
+func main() void:
+    // التحكم: اذا / غير ذلك / طالما / لكل / حالات / توقف / تجاوز
+    x = 7
+    if x > 5:
+        print("big")
     else:
-        print("more")
-
-if x > 0: print("positive")
-
-z = 0
-loop z < 5:
-    z = z + 1
-    if z == 2:
-        skip
-    if z == 4:
-        stop
-    print(z)
-print("after the loop: ", z)
-
-loop y in [1, 2, 3]:
-    loop k in [10, 20]:
-        print(y * k)
-
-day = 3
-match day:
-    case 1:
-        print("Sunday")
-    case 2 or 3:
-        print("Monday or Tuesday")
-    case _:
-        print("another day")
-
-color = "green"
-match color:
-    case "red":
-        print("stop")
-    case "green":
-        print("go")
-    case _:
-        print("wait")
-
-match 99:
-    case 1:
-        print("one")
-    case _:
-        print("default")
+        print("small")
+    if x == 0:
+        print("zero")
+    else:
+        if x < 10:
+            print("one slot")
+        else:
+            print("more")
+    if x > 0: print("positive")
+    z = 0
+    loop z < 5:
+        z = z + 1
+        if z == 2:
+            skip
+        if z == 4:
+            stop
+        print(z)
+    print("after the loop: ", z)
+    loop y in [1, 2, 3]:
+        loop k in [10, 20]:
+            print(y * k)
+    day = 3
+    match day:
+        case 1:
+            print("Sunday")
+        case 2 or 3:
+            print("Monday or Tuesday")
+        case _:
+            print("another day")
+    color = "green"
+    match color:
+        case "red":
+            print("stop")
+        case "green":
+            print("go")
+        case _:
+            print("wait")
+    match 99:
+        case 1:
+            print("one")
+        case _:
+            print("default")

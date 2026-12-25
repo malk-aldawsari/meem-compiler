@@ -15,6 +15,8 @@ import tempfile
 import time
 import unittest
 
+from .sources import as_program
+
 from .. import build
 from .test_memory import without_default_info
 
@@ -97,7 +99,7 @@ class StdModuleTests(unittest.TestCase):
     def write(self, source, name="program.me"):
         path = os.path.join(self.tmp.name, name)
         with open(path, "w", encoding="utf-8") as f:
-            f.write(source)
+            f.write(as_program(source))      # 0.20.0 (البند 1): جمل المستوى الأعلى في main
         return path
 
     def launch(self, command, stdin, variables):
@@ -124,7 +126,7 @@ class StdModuleTests(unittest.TestCase):
 
     def direct(self, source, *options, args=(), stdin=b""):
         path = self.write(source)
-        command = self.compiler() + [path, "--strict", *options]
+        command = self.compiler() + ["run", path, "--strict", *options]
         if args:
             command += ["--", *args]
         return self.launch(command, stdin, self.variables())

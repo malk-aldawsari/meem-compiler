@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0421] line 5:1 - a double free: the slot was already freed
-  free(b, k)
+[runtime error E0421] line 6:5 - a double free: the slot was already freed
+      free(b, k)
 --- exit: 3 ---

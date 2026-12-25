@@ -1,6 +1,8 @@
 no_default
 func greeting(name str, m allocator) str:
     return "hello " + name
-n = concat("a", system)
-n += "!"
-print(greeting("meem", system))
+
+func main() void:
+    n = concat("a", system)
+    n += "!"
+    print(greeting("meem", system))

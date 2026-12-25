@@ -57,8 +57,8 @@ PROGRAM = "meem"
 HELP = """meem — the Meem language compiler
 
 Usage:
-  meem file.me [options]            compile the file and run it
-  meem file.me [options] -- args    what follows "--" are the program's own arguments (os.args)
+  meem run file.me [options]        compile the file and run it (the file: main.me by default)
+  meem run file.me [options] -- args  what follows "--" are the program's own arguments (os.args)
   meem --check file.me [options]    check the file without running it
   meem build file.me [-o out]       build a standalone executable that runs without Meem or Python
   meem --fix file.me                write a copy in the new forms (file_fixed.me) beside the original
@@ -123,7 +123,11 @@ the standard library, the file's directory, libraries/ beside the main file, the
 MEEM_PATH environment variable. The details are in docs/cli.md, and the tools' output contract in
 docs/tools-contract.md."""
 
-USAGE = "error: please name the source file. For example:  meem main.me\nFor help:  meem --help"
+USAGE = ("error: please name the command and the file. For example:  meem run main.me\n"
+         "For help:  meem --help")
+
+# 0.20.0 (البند 1): «meem run» و«meem build» بلا ملف تبحثان عن هذا الاسم في المجلد الحالي
+DEFAULT_MAIN = "main.me"
 
 # ===================================================================
 #  خيارات سطر الأوامر: مصدرها الواحد. المحلل (parse_args) يقرؤها، و meem --list-options [--json] يعرضها للأدوات.
@@ -394,7 +398,7 @@ def self_test():
         result = json.loads(proc.stdout.decode("utf-8"))
         found = (proc.returncode, result.get("version"), result.get("ok"),
                  [d.get("line") for d in result.get("diagnostics", [])])
-        wanted = (EXIT_COMPILE_ERROR, CHECK_JSON_VERSION, False, [2])
+        wanted = (EXIT_COMPILE_ERROR, CHECK_JSON_VERSION, False, [3])
         return None if found == wanted else f"expected {wanted} and got {found}"
 
     def prints(expected):
@@ -407,12 +411,17 @@ def self_test():
                     + (f" ({err[-1]})" if err else ""))
         return check
 
+    # 0.20.0 (البند 1): كل برنامج في  func main() void:‎، والتشغيل بـ«run»
     steps = [
-        ("compiling a program and running it", 'print("meem " + str(6 * 7))\n', [], prints("meem 42\n")),
-        ("importing the math module", 'import math\nprint(math.max(2.0, 5.0))\n', [], prints("5.0\n")),
-        ("calling a C function from libm", 'extern "m" func cos_(x f64) f64 as "cos"\nprint(cos_(0.0))\n', [], prints("1.0\n")),
+        ("compiling a program and running it", 'func main() void:\n    print("meem " + str(6 * 7))\n',
+         ["run"], prints("meem 42\n")),
+        ("importing the math module", 'import math\nfunc main() void:\n    print(math.max(2.0, 5.0))\n',
+         ["run"], prints("5.0\n")),
+        ("calling a C function from libm",
+         'extern "m" func cos_(x f64) f64 as "cos"\nfunc main() void:\n    print(cos_(0.0))\n', ["run"], prints("1.0\n")),
         # 0.20.0 (البند 3): السطر الأول يطبع، فلا مُسنَد بلا قراءة يضيف تشخيصاً ثانياً
-        ("the check with JSON output", 'print(1)\nprint(undefined_name)\n', ["--check", "--json"], check_json),
+        ("the check with JSON output", 'func main() void:\n    print(1)\n    print(undefined_name)\n',
+         ["--check", "--json"], check_json),
     ]
     started = time.perf_counter()
     try:
@@ -680,12 +689,18 @@ def run():
         args, values, positional = parse_args(sys.argv[1:])
         overlays = read_overlays(values.get("--overlay", []))
         building = bool(positional) and positional[0] == "build"
-        if building:
+        # 0.20.0 (البند 1، قرار المالك 5): التشغيل أمرٌ باسمه: meem run file.me
+        running = bool(positional) and positional[0] == "run"
+        if building or running:
             positional = positional[1:]
             if not positional:
-                raise UsageError("build needs the source file. For example: meem build myprogram.me -o myprogram")
-        elif any(option in values for option in ("-o", "--target", "--link-arg")) or \
-                args & {"--static", "--dynamic", "--emit-obj", "-O", "-O0", "--cpu=native"}:
+                if not os.path.exists(DEFAULT_MAIN):
+                    verb = "build" if building else "run"
+                    raise UsageError(f"{verb} needs the source file, or a {DEFAULT_MAIN} in this directory. "
+                                     f"For example: meem {verb} myprogram.me")
+                positional = [DEFAULT_MAIN]
+        if not building and (any(option in values for option in ("-o", "--target", "--link-arg"))
+                             or args & {"--static", "--dynamic", "--emit-obj", "-O", "-O0", "--cpu=native"}):
             raise UsageError("the build options (-o, -O0, --cpu=native, --static, --dynamic, --emit-obj, --target, "
                              "--link-arg) come with build")
     except UsageError as e:
@@ -795,6 +810,16 @@ def run():
         sys.exit(check_source(code_text, name, as_json, strict, allow_ffi, overlays, allow_unsafe, no_default,
                                   allow_system, from_stdin=True, warn_unproven=warn_unproven,
                                   strict_memory=strict_memory))
+
+    # 0.20.0 (البند 1): التشغيل المباشر بلا أمر حُذف؛ والأدوات (--check و--fix وقوائم الوحدات) كما كانت
+    tool = bool(args & {"--check", "--fix"})
+    if not (building or running or tool):
+        if positional:
+            print(f"error: 'meem {positional[0]}' was removed in 0.20.0: write  meem run {positional[0]}\n"
+                  f"for help:  {PROGRAM} --help", file=sys.stderr)
+        else:
+            print(USAGE, file=sys.stderr)
+        sys.exit(EXIT_USAGE)
 
     if not positional:
         print(USAGE, file=sys.stderr)

@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0350] line 4:1 - a double free: the container was already freed (under another name holding it)
-  free(b)
+[runtime error E0350] line 5:5 - a double free: the container was already freed (under another name holding it)
+      free(b)
 --- exit: 3 ---

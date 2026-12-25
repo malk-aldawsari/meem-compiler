@@ -11,17 +11,8 @@ func length_point(n point) i64:
     return n.x + n.y
 func parent() point:
     return vector(0, 0)
-m = vector(1, 2)
-print(length_point(m))
-n point = vector(3, 4)
-n2 = point(1, 2)
-n2 = m
-points list[point] = []
-append(points, m)
-print(parent())
 struct player2:
     name str
-l player = player2("Alice")
 struct node:
     value i64
     next node
@@ -30,15 +21,6 @@ struct tree:
     children list[tree]
 struct grid:
     cells array[grid, 2]
-a = player()
-b = player(health = 5)
-c = player("Alice", age = 3)
-d = player("Alice", name = "Sam")
-h = player(name = "Alice", 50)
-l2 = player("Alice", 1.5)
-zz = player("Alice", 1, 2)
-print(length_point(n = n2))
-print(len(str = "a"))
 struct missing:
     items list
     lashya_fyh void
@@ -46,11 +28,8 @@ struct missing:
     odd unknown
 struct old:
     value
-q1 = old(1)
-q2 = old("text")
 struct old2:
     value = 0
-q3 = old2(2.5)
 func awla() i64:
     struct local:
         q i64 = 1
@@ -59,12 +38,10 @@ func thanyh() f64:
     struct local:
         q f64 = 1.5
     return local().q
-print(awla(), thanyh())
 struct point:
     z i64
 struct malq:
     value
-malqat list[malq] = []
 struct holder:
     thing malq
 struct first:
@@ -74,6 +51,30 @@ struct second:
     pairs array[third, 2]
 struct third:
     q i64
-g = not_defined_bad(1)
 struct not_defined_bad:
     q i64
+
+func main() void:
+    m = vector(1, 2)
+    print(length_point(m))
+    n point = vector(3, 4)
+    n2 = point(1, 2)
+    n2 = m
+    points list[point] = []
+    append(points, m)
+    print(parent())
+    l player = player2("Alice")
+    a = player()
+    b = player(health = 5)
+    c = player("Alice", age = 3)
+    d = player("Alice", name = "Sam")
+    h = player(name = "Alice", 50)
+    l2 = player("Alice", 1.5)
+    zz = player("Alice", 1, 2)
+    print(length_point(n = n2))
+    print(len(str = "a"))
+    q1 = old(1)
+    q2 = old("text")
+    q3 = old2(2.5)
+    print(awla(), thanyh())
+    malqat list[malq] = []

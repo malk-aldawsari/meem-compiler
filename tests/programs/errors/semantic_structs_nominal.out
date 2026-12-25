@@ -5,178 +5,173 @@
      |            ^
   hint: 'point' and 'vector' are two different structs even when their fields match: a struct's type is its name, not the shape of its fields. Build the value with point(...).
 
-[semantic error E0179] line 15:20 - the argument for the parameter 'n' in the function 'length_point' must be of type 'struct point' but 'struct vector' was passed
-  15 | print(length_point(m))
-     |                    ^
-  hint: 'point' and 'vector' are two different structs even when their fields match: a struct's type is its name, not the shape of its fields. Build the value with point(...).
-
-[semantic error E0252] line 16:11 - the type of the assigned value 'struct vector' does not match the declared type 'struct point'
-  16 | n point = vector(3, 4)
-     |           ^
-  hint: 'point' and 'vector' are two different structs even when their fields match: a struct's type is its name, not the shape of its fields. Build the value with point(...).
-
-[semantic error E0408] line 18:1 - cannot assign a value of type 'struct vector' to the variable 'n2' of type 'struct point'
-  18 | n2 = m
-     | ^
-  hint: 'point' and 'vector' are two different structs even when their fields match: a struct's type is its name, not the shape of its fields. Build the value with point(...).
-
-[semantic error E0411] line 20:16 - the value's type 'struct vector' does not match the list's item type 'struct point'
-  20 | append(points, m)
-     |                ^
-  hint: 'point' and 'vector' are two different structs even when their fields match: a struct's type is its name, not the shape of its fields. Build the value with point(...).
-
-[semantic error E0252] line 24:12 - the type of the assigned value 'struct player2' does not match the declared type 'struct player'
-  24 | l player = player2("Alice")
-     |            ^
-  hint: 'player' and 'player2' are two different structs and one does not stand in for the other.
-
-[semantic error E0166] line 27:10 - the struct 'node' holds itself by value in the field 'next' (its size would be infinite)
-  27 |     next node
+[semantic error E0166] line 18:10 - the struct 'node' holds itself by value in the field 'next' (its size would be infinite)
+  18 |     next node
      |          ^~~~
   hint: to refer to a struct of the same type use pointer[node], and for several of them list[node].
 
-[semantic error E0166] line 32:17 - the struct 'grid' holds itself by value in the field 'cells' (its size would be infinite)
-  32 |     cells array[grid, 2]
+[semantic error E0166] line 23:17 - the struct 'grid' holds itself by value in the field 'cells' (its size would be infinite)
+  23 |     cells array[grid, 2]
      |                 ^~~~
   hint: to refer to a struct of the same type use pointer[grid], and for several of them list[grid].
 
-[semantic error E0110] line 33:5 - the field 'name' of the struct 'player' has no default value and its value must be passed
-  33 | a = player()
-     |     ^~~~~~
-  hint: pass its value in order or by name (player(name = ...)), or give it a default value in the definition: name str = ...
-
-[semantic error E0110] line 34:5 - the field 'name' of the struct 'player' has no default value and its value must be passed
-  34 | b = player(health = 5)
-     |     ^~~~~~
-  hint: pass its value in order or by name (player(name = ...)), or give it a default value in the definition: name str = ...
-
-[semantic error E0162] line 35:21 - the struct 'player' has no field named 'age'
-  35 | c = player("Alice", age = 3)
-     |                     ^~~
-  hint: the fields: name, health
-
-[semantic error E0423] line 36:21 - the field 'name' was given a value more than once when building the struct 'player'
-  36 | d = player("Alice", name = "Sam")
-     |                     ^~~~
-  hint: drop one of the two values: the field takes one value, in order or by name.
-
-[semantic error E0426] line 37:28 - a value with no name after named values when building the struct 'player'
-  37 | h = player(name = "Alice", 50)
-     |                            ^
-  hint: the values in order come first and the named ones after, like: player(value, field = value)
-
-[semantic error E0463] line 38:22 - the fraction literal 1.5 where an integer 'i64' is expected
-  38 | l2 = player("Alice", 1.5)
-     |                      ^
-  hint: write an integer, or convert with a rounding: math.round(...)
-
-[semantic error E0425] line 39:6 - the struct 'player' has only 2 fields, got 3 values
-  39 | zz = player("Alice", 1, 2)
-     |      ^~~~~~
-  hint: the fields: name, health
-
-[semantic error E0135] line 40:20 - named values (name = value) are only for building structs, and 'length_point' is not a struct
-  40 | print(length_point(n = n2))
-     |                    ^
-  hint: pass the arguments in order, or use '==' if you meant a comparison.
-
-[semantic error E0135] line 41:11 - named values (name = value) are only for building structs, and 'len' is not a struct
-  41 | print(len(str = "a"))
-     |           ^~~
-  hint: pass the arguments in order, or use '==' if you meant a comparison.
-
-[semantic error E0244] line 43:11 - the type of the field 'items' is not fully specified: 'list'
-  43 |     items list
+[semantic error E0244] line 25:11 - the type of the field 'items' is not fully specified: 'list'
+  25 |     items list
      |           ^~~~
   hint: write the item type, like:  list[i64]  map[str, f64]  array[i64, 3]
 
-[semantic error E0208] line 44:16 - the field 'lashya_fyh' cannot be of type 'void'
-  44 |     lashya_fyh void
+[semantic error E0208] line 26:16 - the field 'lashya_fyh' cannot be of type 'void'
+  26 |     lashya_fyh void
      |                ^~~~
 
-[semantic error E0406] line 45:17 - the default value of the field 'count' is of type 'str' but the field is of type 'i64'
-  45 |     count i64 = "text"
+[semantic error E0406] line 27:17 - the default value of the field 'count' is of type 'str' but the field is of type 'i64'
+  27 |     count i64 = "text"
      |                 ^
   hint: strings are not turned into numbers on their own.
 
-[semantic error E0106] line 46:5 - the field 'odd' has no default value and comes after the field 'count', which has one
-  46 |     odd unknown
+[semantic error E0106] line 28:5 - the field 'odd' has no default value and comes after the field 'count', which has one
+  28 |     odd unknown
      |     ^
   hint: put the fields that have default values at the end of the struct, or give this field a default value.
 
-[semantic error E0249] line 46:9 - unknown type 'unknown'
-  46 |     odd unknown
+[semantic error E0249] line 28:9 - unknown type 'unknown'
+  28 |     odd unknown
      |         ^~~~~~~
   hint: the available types: i64, f64 (and the other widths), str, char, bool, map, list, array, or the name of a defined struct.
 
-[semantic error E0391] line 48:5 - the field 'value' in the struct 'old' has no type
-  48 |     value
+[semantic error E0391] line 30:5 - the field 'value' in the struct 'old' has no type
+  30 |     value
      |     ^~~~~
   hint: write the field's type, like: value i64 (or run --fix and it writes them for you)
 
-[semantic error E0577] line 49:1 - the variable 'q1' is assigned and never read
-  49 | q1 = old(1)
-     | ^~
-  hint: read it, or drop the value with '_ = ...', or remove the line.
-
-[semantic error E0202] line 50:10 - the value of the field 'value' is of type 'str' but the field in the struct 'old' is of type 'i64'
-  50 | q2 = old("text")
-     |          ^
-  hint: the field's type was inferred from the first time the struct was built (line 49). Write the type in the struct's definition to settle it yourself.
-
-[semantic error E0391] line 52:5 - the field 'value' in the struct 'old2' has no type
-  52 |     value = 0
+[semantic error E0391] line 32:5 - the field 'value' in the struct 'old2' has no type
+  32 |     value = 0
      |     ^~~~~
   hint: write the field's type, like: value i64 = value (or run --fix and it writes them for you)
 
-[semantic error E0463] line 53:11 - the fraction literal 2.5 where an integer 'i64' is expected
-  53 | q3 = old2(2.5)
-     |           ^
-  hint: write an integer, or convert with a rounding: math.round(...)
-
-[semantic error E0165] line 59:5 - the struct 'local' is already defined (line 55)
-  59 |     struct local:
+[semantic error E0165] line 38:5 - the struct 'local' is already defined (line 34)
+  38 |     struct local:
      |     ^
   hint: struct names are unique in the whole program even when they are defined inside different functions; pick another name.
 
-[semantic error E0246] line 61:19 - the returned value's type 'i64' does not match the declared return type 'f64' of the function 'thanyh'
-  61 |     return local().q
+[semantic error E0246] line 40:19 - the returned value's type 'i64' does not match the declared return type 'f64' of the function 'thanyh'
+  40 |     return local().q
      |                   ^
 
-[semantic error E0165] line 63:1 - the struct 'point' is already defined (line 1)
-  63 | struct point:
+[semantic error E0165] line 41:1 - the struct 'point' is already defined (line 1)
+  41 | struct point:
      | ^
   hint: struct names are unique in the whole program even when they are defined inside different functions; pick another name.
 
-[semantic error E0391] line 66:5 - the field 'value' in the struct 'malq' has no type
-  66 |     value
+[semantic error E0391] line 44:5 - the field 'value' in the struct 'malq' has no type
+  44 |     value
      |     ^~~~~
   hint: write the field's type, like: value i64 (or run --fix and it writes them for you)
 
-[semantic error E0214] line 67:21 - cannot build an empty list of type 'list[struct malq]': the item type is not fully specified
-  67 | malqat list[malq] = []
-     |                     ^
-  hint: the type holds a struct whose fields have no types, so its type is not settled yet; write its fields' types in its definition (or run --fix).
-
-[semantic error E0244] line 69:11 - the type of the field 'thing' is not fully specified: 'malq'
-  69 |     thing malq
+[semantic error E0244] line 46:11 - the type of the field 'thing' is not fully specified: 'malq'
+  46 |     thing malq
      |           ^~~~
   hint: the struct 'malq' is defined with fields that have no types, so its type is not settled yet; write its fields' types (or run --fix).
 
-[semantic error E0163] line 71:10 - the struct 'second' is defined after 'first' and is not held by value before it is defined
-  71 |     last second
+[semantic error E0163] line 48:10 - the struct 'second' is defined after 'first' and is not held by value before it is defined
+  48 |     last second
      |          ^~~~~~
   hint: define 'second' before 'first', or make the field pointer[second] or list[second].
 
-[semantic error E0163] line 74:17 - the struct 'third' is defined after 'second' and is not held by value before it is defined
-  74 |     pairs array[third, 2]
+[semantic error E0163] line 51:17 - the struct 'third' is defined after 'second' and is not held by value before it is defined
+  51 |     pairs array[third, 2]
      |                 ^~~~~
   hint: define 'third' before 'second', or make the field pointer[third] or list[third].
 
-[semantic error E0125] line 77:5 - the function or struct 'not_defined_bad' is not defined
-  77 | g = not_defined_bad(1)
-     |     ^~~~~~~~~~~~~~~
-  hint: define the function with 'func' before calling it (its definition must appear in the file before the first call).
+[semantic error E0179] line 59:24 - the argument for the parameter 'n' in the function 'length_point' must be of type 'struct point' but 'struct vector' was passed
+  59 |     print(length_point(m))
+     |                        ^
+  hint: 'point' and 'vector' are two different structs even when their fields match: a struct's type is its name, not the shape of its fields. Build the value with point(...).
 
-could not finish: 36 errors found.
+[semantic error E0252] line 60:15 - the type of the assigned value 'struct vector' does not match the declared type 'struct point'
+  60 |     n point = vector(3, 4)
+     |               ^
+  hint: 'point' and 'vector' are two different structs even when their fields match: a struct's type is its name, not the shape of its fields. Build the value with point(...).
+
+[semantic error E0408] line 62:5 - cannot assign a value of type 'struct vector' to the variable 'n2' of type 'struct point'
+  62 |     n2 = m
+     |     ^
+  hint: 'point' and 'vector' are two different structs even when their fields match: a struct's type is its name, not the shape of its fields. Build the value with point(...).
+
+[semantic error E0411] line 64:20 - the value's type 'struct vector' does not match the list's item type 'struct point'
+  64 |     append(points, m)
+     |                    ^
+  hint: 'point' and 'vector' are two different structs even when their fields match: a struct's type is its name, not the shape of its fields. Build the value with point(...).
+
+[semantic error E0252] line 66:16 - the type of the assigned value 'struct player2' does not match the declared type 'struct player'
+  66 |     l player = player2("Alice")
+     |                ^
+  hint: 'player' and 'player2' are two different structs and one does not stand in for the other.
+
+[semantic error E0110] line 67:9 - the field 'name' of the struct 'player' has no default value and its value must be passed
+  67 |     a = player()
+     |         ^~~~~~
+  hint: pass its value in order or by name (player(name = ...)), or give it a default value in the definition: name str = ...
+
+[semantic error E0110] line 68:9 - the field 'name' of the struct 'player' has no default value and its value must be passed
+  68 |     b = player(health = 5)
+     |         ^~~~~~
+  hint: pass its value in order or by name (player(name = ...)), or give it a default value in the definition: name str = ...
+
+[semantic error E0162] line 69:25 - the struct 'player' has no field named 'age'
+  69 |     c = player("Alice", age = 3)
+     |                         ^~~
+  hint: the fields: name, health
+
+[semantic error E0423] line 70:25 - the field 'name' was given a value more than once when building the struct 'player'
+  70 |     d = player("Alice", name = "Sam")
+     |                         ^~~~
+  hint: drop one of the two values: the field takes one value, in order or by name.
+
+[semantic error E0426] line 71:32 - a value with no name after named values when building the struct 'player'
+  71 |     h = player(name = "Alice", 50)
+     |                                ^
+  hint: the values in order come first and the named ones after, like: player(value, field = value)
+
+[semantic error E0463] line 72:26 - the fraction literal 1.5 where an integer 'i64' is expected
+  72 |     l2 = player("Alice", 1.5)
+     |                          ^
+  hint: write an integer, or convert with a rounding: math.round(...)
+
+[semantic error E0425] line 73:10 - the struct 'player' has only 2 fields, got 3 values
+  73 |     zz = player("Alice", 1, 2)
+     |          ^~~~~~
+  hint: the fields: name, health
+
+[semantic error E0135] line 74:24 - named values (name = value) are only for building structs, and 'length_point' is not a struct
+  74 |     print(length_point(n = n2))
+     |                        ^
+  hint: pass the arguments in order, or use '==' if you meant a comparison.
+
+[semantic error E0135] line 75:15 - named values (name = value) are only for building structs, and 'len' is not a struct
+  75 |     print(len(str = "a"))
+     |               ^~~
+  hint: pass the arguments in order, or use '==' if you meant a comparison.
+
+[semantic error E0577] line 76:5 - the variable 'q1' is assigned and never read
+  76 |     q1 = old(1)
+     |     ^~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0202] line 77:14 - the value of the field 'value' is of type 'str' but the field in the struct 'old' is of type 'i64'
+  77 |     q2 = old("text")
+     |              ^
+  hint: the field's type was inferred from the first time the struct was built (line 76). Write the type in the struct's definition to settle it yourself.
+
+[semantic error E0463] line 78:15 - the fraction literal 2.5 where an integer 'i64' is expected
+  78 |     q3 = old2(2.5)
+     |               ^
+  hint: write an integer, or convert with a rounding: math.round(...)
+
+[semantic error E0214] line 80:25 - cannot build an empty list of type 'list[struct malq]': the item type is not fully specified
+  80 |     malqat list[malq] = []
+     |                         ^
+  hint: the type holds a struct whose fields have no types, so its type is not settled yet; write its fields' types in its definition (or run --fix).
+
+could not finish: 35 errors found.
 --- exit: 2 ---

@@ -1,5 +1,5 @@
 2
 --- stderr ---
-[runtime error E0402] line 6:6 - using a pointer after it was freed: the slot was made on line 7 and freed on line 11
+[runtime error E0402] line 6:6 - using a pointer after it was freed: the slot was made on line 9 and freed on line 13
       z.value += 1
 --- exit: 3 ---

@@ -5,5 +5,7 @@ func nwah(b u8) u8:
     return b & 7
 func twlh(b u8) u8:
     return (b >> 3) & 31
-b = build(5, 17)
-print(b, " ", nwah(b), " ", twlh(b))
+const b = build(5, 17)
+
+func main() void:
+    print(b, " ", nwah(b), " ", twlh(b))

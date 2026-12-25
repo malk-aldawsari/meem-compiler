@@ -1,38 +1,40 @@
-// الحاويات بلا عدّ (0.7.0، الخطوة 4): قائمة_من ونسخ بمخصص، والتكبير من مخصص الحاوية، وحرر، والإسناد يشارك
-x = arena(system)
-closure reset(x)
-q = list_of([1, 2, 3], x)
-loop z in range(0, 100):
-    append(q, z)
-d map[str, list[i64]] = {"a": [1]}
-n = copy(d, x)
-append(n["a"], 2)
-print(len(q), " ", q[102], " ", d, " ", n)
-k = tracker(system)
-l = list_of([7], k)
-free(l, k)
-m = copy([[1], [2]], k)
-_ = m
-reset(k)
-q = [1, 2, 3]
-loop z in range(0, 100):
-    append(q, z)
-b = q
-append(b, 99)
-print(len(q), " ", q[102])
-d map[str, list[i64]] = {}
-loop z in range(0, 50):
-    d["m" + str(z)] = [z]
-remove(d, "m3")
-print(len(d), " ", d["m7"], " ", contains(d, "m3"))
-n = copy(d)
-append(n["m1"], 5)
-print(d["m1"], " ", n["m1"])
-free(q)
-free(d)
 func made(z i64) list[i64]:
     return [z, z * 2]
-total = 0
-loop z in range(0, 1000):
-    total += made(z)[1]
-print(total)
+
+func main() void:
+    // الحاويات بلا عدّ (0.7.0، الخطوة 4): قائمة_من ونسخ بمخصص، والتكبير من مخصص الحاوية، وحرر، والإسناد يشارك
+    x = arena(system)
+    closure reset(x)
+    q = list_of([1, 2, 3], x)
+    loop z in range(0, 100):
+        append(q, z)
+    d map[str, list[i64]] = {"a": [1]}
+    n = copy(d, x)
+    append(n["a"], 2)
+    print(len(q), " ", q[102], " ", d, " ", n)
+    k = tracker(system)
+    l = list_of([7], k)
+    free(l, k)
+    m = copy([[1], [2]], k)
+    _ = m
+    reset(k)
+    q = [1, 2, 3]
+    loop z in range(0, 100):
+        append(q, z)
+    b = q
+    append(b, 99)
+    print(len(q), " ", q[102])
+    d map[str, list[i64]] = {}
+    loop z in range(0, 50):
+        d["m" + str(z)] = [z]
+    remove(d, "m3")
+    print(len(d), " ", d["m7"], " ", contains(d, "m3"))
+    n = copy(d)
+    append(n["m1"], 5)
+    print(d["m1"], " ", n["m1"])
+    free(q)
+    free(d)
+    total = 0
+    loop z in range(0, 1000):
+        total += made(z)[1]
+    print(total)

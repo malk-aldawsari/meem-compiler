@@ -1,11 +1,12 @@
-// النصوص: بناء نص من 400 ألف قطعة بالإلحاق، ثم البحث فيه (عدّ الظهور بالتقسيم، واستبدال)
-n = "" + str(0)
-loop z in range(0, 400000):
-    n += "word" + str(z % 1000) + " "
-print(len(n))
-times = 0
-loop round in range(0, 20):
-    times += len(split(n, "word77 ")) - 1
-print(times)
-fallback = replace(n, "word5", "k")
-print(len(fallback))
+func main() void:
+    // النصوص: بناء نص من 400 ألف قطعة بالإلحاق، ثم البحث فيه (عدّ الظهور بالتقسيم، واستبدال)
+    n = "" + str(0)
+    loop z in range(0, 400000):
+        n += "word" + str(z % 1000) + " "
+    print(len(n))
+    times = 0
+    loop round in range(0, 20):
+        times += len(split(n, "word77 ")) - 1
+    print(times)
+    fallback = replace(n, "word5", "k")
+    print(len(fallback))

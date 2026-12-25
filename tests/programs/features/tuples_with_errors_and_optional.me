@@ -9,30 +9,32 @@ func use() (i64, error?):
     if err != nil:
         return err
     return e * 10 + b, nil
-value, err = use()
-if err != nil:
-    value = -1
-print(value)
-outside, rest, err = safe_divide(1, 0)
-if err != nil:
-    outside = 0
-    rest = 0
-print(outside, " ", rest)
 func name_and_length(x str) (name str, length_ i64):
     return (x + "!", len(x))
-a, l = name_and_length("meem")
-print(a, " ", l)
-free(a)
 func total(zz (x i64, y i64)) i64:
     return zz.x + zz.y
-zz (x i64, y i64) = (3, 4)
-print(total(zz), " ", total((10, 20)))
-zz.x = 100
-print(zz)
 struct point:
     x i64
-q point? = nil
-print(q)
-q = point(5)
-if q != nil:
-    print(q.x)
+
+func main() void:
+    value, err = use()
+    if err != nil:
+        value = -1
+    print(value)
+    outside, rest, err = safe_divide(1, 0)
+    if err != nil:
+        outside = 0
+        rest = 0
+    print(outside, " ", rest)
+    a, l = name_and_length("meem")
+    print(a, " ", l)
+    free(a)
+    zz (x i64, y i64) = (3, 4)
+    print(total(zz), " ", total((10, 20)))
+    zz.x = 100
+    print(zz)
+    q point? = nil
+    print(q)
+    q = point(5)
+    if q != nil:
+        print(q.x)

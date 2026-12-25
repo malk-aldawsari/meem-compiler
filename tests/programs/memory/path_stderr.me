@@ -26,24 +26,25 @@ func monotonic(n i64, m allocator) (i64, error?):
         return err
     return deref(e) * 2, nil
 
-k = tracker(default)
-passing, err = child(2, k)
-if err != nil:
-    passing = list_of([-1], k)
-print(len(passing))
-free(passing, k)
-failing, e = child(5, k)
-if e != nil:
-    print("failed: ", e)
-    failing = list_of([-1], k)
-print(failing)
-free(failing, k)
-value, err = monotonic(1, k)
-if err != nil:
-    value = -1
-value2, err = monotonic(7, k)
-if err != nil:
-    value2 = -1
-print(value, " ", value2)
-reset(k)
-print("ended")
+func main() void:
+    k = tracker(default)
+    passing, err = child(2, k)
+    if err != nil:
+        passing = list_of([-1], k)
+    print(len(passing))
+    free(passing, k)
+    failing, e = child(5, k)
+    if e != nil:
+        print("failed: ", e)
+        failing = list_of([-1], k)
+    print(failing)
+    free(failing, k)
+    value, err = monotonic(1, k)
+    if err != nil:
+        value = -1
+    value2, err = monotonic(7, k)
+    if err != nil:
+        value2 = -1
+    print(value, " ", value2)
+    reset(k)
+    print("ended")

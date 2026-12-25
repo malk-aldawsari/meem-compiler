@@ -1,9 +1,10 @@
 --- stderr ---
 [memory] note: blocks not freed from default: 14 (270 bytes), returned to the system at exit
+  line 16: 1 block, 20 bytes
   line 15: 1 block, 20 bytes
   line 14: 1 block, 20 bytes
   line 13: 1 block, 20 bytes
-  line 12: 1 block, 20 bytes
+  line 12: 1 block, 19 bytes
   line 11: 1 block, 19 bytes
   line 10: 1 block, 19 bytes
   line 9: 1 block, 19 bytes
@@ -13,5 +14,4 @@
   line 5: 1 block, 19 bytes
   line 4: 1 block, 19 bytes
   line 3: 1 block, 19 bytes
-  line 2: 1 block, 19 bytes
 --- exit: 0 ---

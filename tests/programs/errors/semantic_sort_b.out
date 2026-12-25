@@ -1,18 +1,18 @@
 --- stderr ---
 
-[semantic error E0237] line 7:12 - the comparator of 'sort_by' is of type 'func(i64, i64) bool' but 'func(i64, i64) i64' was found
-   7 | sort_by(z, qbl)
-     |            ^
+[semantic error E0237] line 9:16 - the comparator of 'sort_by' is of type 'func(i64, i64) bool' but 'func(i64, i64) i64' was found
+   9 |     sort_by(z, qbl)
+     |                ^
   hint: a comparator is a function that takes two items and returns true if the first comes before the second.
 
-[semantic error E0237] line 8:12 - the comparator of 'sort_by' is of type 'func(i64, i64) bool' but 'func(str, str) bool' was found
-   8 | sort_by(z, nsy)
-     |            ^
+[semantic error E0237] line 10:16 - the comparator of 'sort_by' is of type 'func(i64, i64) bool' but 'func(str, str) bool' was found
+  10 |     sort_by(z, nsy)
+     |                ^
   hint: a comparator is a function that takes two items and returns true if the first comes before the second.
 
-[semantic error E0076] line 9:9 - 'sort_by' works with lists but the type 'i64' was found
-   9 | sort_by(5, nsy)
-     |         ^
+[semantic error E0076] line 11:13 - 'sort_by' works with lists but the type 'i64' was found
+  11 |     sort_by(5, nsy)
+     |             ^
 
 could not finish: 3 errors found.
 --- exit: 2 ---

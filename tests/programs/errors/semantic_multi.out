@@ -1,51 +1,51 @@
 --- stderr ---
 
-[semantic error E0252] line 1:9 - the type of the assigned value 'str' does not match the declared type 'i64'
-   1 | x i64 = "text"
-     |         ^
+[semantic error E0252] line 4:13 - the type of the assigned value 'str' does not match the declared type 'i64'
+   4 |     x i64 = "text"
+     |             ^
 
-[semantic error E0138] line 2:7 - the variable 'not_defined' is not defined in this scope
-   2 | print(not_defined)
-     |       ^~~~~~~~~~~
+[semantic error E0138] line 5:11 - the variable 'not_defined' is not defined in this scope
+   5 |     print(not_defined)
+     |           ^~~~~~~~~~~
   hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
 
-[semantic error E0577] line 3:1 - the variable 'counter' is assigned and never read
-   3 | counter = 5
-     | ^~~~~~~
+[semantic error E0577] line 6:5 - the variable 'counter' is assigned and never read
+   6 |     counter = 5
+     |     ^~~~~~~
   hint: did you mean 'count'?
 
-[semantic error E0138] line 4:7 - the variable 'count' is not defined in this scope
-   4 | print(count + 1)
-     |       ^~~~~
+[semantic error E0138] line 7:11 - the variable 'count' is not defined in this scope
+   7 |     print(count + 1)
+     |           ^~~~~
   hint: did you mean 'counter'?
 
-[semantic error E0225] line 6:1 - the value of the constant 't' cannot be changed
-   6 | t = 3
-     | ^
+[semantic error E0225] line 8:5 - the value of the constant 't' cannot be changed
+   8 |     t = 3
+     |     ^
   hint: constants do not change after they are defined; use an ordinary variable if you want to change the value.
 
-[semantic error E0249] line 7:3 - unknown type 'number'
-   7 | y number = 4
-     |   ^~~~~~
+[semantic error E0249] line 9:7 - unknown type 'number'
+   9 |     y number = 4
+     |       ^~~~~~
   hint: did you mean 'i64'?
 
-[semantic error E0187] line 8:5 - every item of the list must be of the same type (expected 'i64' and found 'str')
-   8 | q = [1, "two"]
-     |     ^
+[semantic error E0187] line 10:9 - every item of the list must be of the same type (expected 'i64' and found 'str')
+  10 |     q = [1, "two"]
+     |         ^
 
-[semantic error E0049] line 9:1 - 'stop' cannot be used outside a loop
-   9 | stop
-     | ^~~~
+[semantic error E0049] line 11:5 - 'stop' cannot be used outside a loop
+  11 |     stop
+     |     ^~~~
   hint: it is only used inside a 'loop'.
 
-[semantic error E0226] line 10:9 - cannot add 'i64' and 'str' with '+': the two types differ and there is no automatic conversion
-  10 | print(5 + "five")
-     |         ^
+[semantic error E0226] line 12:13 - cannot add 'i64' and 'str' with '+': the two types differ and there is no automatic conversion
+  12 |     print(5 + "five")
+     |             ^
   hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
 
-[semantic error E0257] line 11:4 - the condition of 'if' must be a boolean value (true/false) but it is of type 'i64'
-  11 | if 5:
-     |    ^
+[semantic error E0257] line 13:8 - the condition of 'if' must be a boolean value (true/false) but it is of type 'i64'
+  13 |     if 5:
+     |        ^
   hint: use a comparison like:  x != 0   or   x > 5
 
 could not finish: 10 errors found.

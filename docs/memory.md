@@ -17,11 +17,12 @@
 القسم 0). فالبرنامج القصير لا يكتب سطراً زائداً:
 
 ```ميم
-name = "meem"
-greeting = "hello " + name
-numbers = [1, 2, 3]
-append(numbers, 4)
-print(greeting, " ", numbers)
+func main() void:
+    name = "meem"
+    greeting = "hello " + name
+    numbers = [1, 2, 3]
+    append(numbers, 4)
+    print(greeting, " ", numbers)
 ```
 
 ```الناتج
@@ -33,13 +34,14 @@ hello meem [1, 2, 3, 4]
 `b = q` اسمان للقائمة نفسها، كما كان دائماً. والنص قيمة لا تتغير: `b = n` ثم `n += "!"` لا يغيّر ما في `b`.
 
 ```ميم
-q = [1]
-b = q
-append(b, 2)
-n = "a" + str(1)
-m = n
-n += "!"
-print(q, " ", m, " ", n)
+func main() void:
+    q = [1]
+    b = q
+    append(b, 2)
+    n = "a" + str(1)
+    m = n
+    n += "!"
+    print(q, " ", m, " ", n)
 ```
 
 ```الناتج
@@ -55,13 +57,14 @@ print(q, " ", m, " ", n)
 - **الساحة** تجمع كل ما يُبنى في مرحلة، وتعيده دفعة واحدة بـ`reset`: لا `free` لكل قيمة.
 
 ```ميم
-total = 0
-loop round in range(0, 3):
-    arena = arena(default)
-    closure reset(arena)                      // كل ما بنته الدورة يعود في نهايتها
-    words = split(concat("a b c ", round, arena), " ", arena)
-    total += len(words)
-print(total)
+func main() void:
+    total = 0
+    loop round in range(0, 3):
+        arena = arena(default)
+        closure reset(arena)                      // كل ما بنته الدورة يعود في نهايتها
+        words = split(concat("a b c ", round, arena), " ", arena)
+        total += len(words)
+    print(total)
 ```
 
 ```الناتج
@@ -132,8 +135,8 @@ C؛ مكتبة تستدعيها من خيط آخر خارج ما تضمنه ال
 
 | الأمر | ما يفعله |
 |---|---|
-| `meem b.me` (منذ 0.10.0) | الكاشف نفسه بلا تقرير عند النهاية؛ `--release` يلغيه ([memory-safety.md](memory-safety.md)) |
-| `meem b.me --debug-mem` | الافتراضي كاشف حول النظام. التحرير المزدوج، والتحرير بغير المخصص الحاجز، والاستعمال بعد التحرير (للخانات والشرائح وكتل الساحة بعد `reset`) أخطاء تشغيل. عند النهاية: ما لم يُحرَّر من الخانات بموضعه، وما لم يُحرَّر من الافتراضي **معلومة**، ومن مخصص صريح **إنذار** (القرار 5) |
+| `meem run b.me` (منذ 0.10.0) | الكاشف نفسه بلا تقرير عند النهاية؛ `--release` يلغيه ([memory-safety.md](memory-safety.md)) |
+| `meem run b.me --debug-mem` | الافتراضي كاشف حول النظام. التحرير المزدوج، والتحرير بغير المخصص الحاجز، والاستعمال بعد التحرير (للخانات والشرائح وكتل الساحة بعد `reset`) أخطاء تشغيل. عند النهاية: ما لم يُحرَّر من الخانات بموضعه، وما لم يُحرَّر من الافتراضي **معلومة**، ومن مخصص صريح **إنذار** (القرار 5) |
 | `meem build b.me --debug-mem` | الكاشف نفسه في الملف المبني |
 | `tracker(parent)` | مخصص كاشف صريح يعمل في التشغيل العادي أيضاً، ويبلّغ عند `reset` أو النهاية |
 

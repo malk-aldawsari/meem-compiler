@@ -9,11 +9,12 @@ struct point:
     x i64
     y i64 = 0
 
-a = point(3, 4)
-b = a
-b.x = 10
-c = point(y = 7, x = 1)
-print(a, " ", b.x, " ", c, " ", point(5))
+func main() void:
+    a = point(3, 4)
+    b = a
+    b.x = 10
+    c = point(y = 7, x = 1)
+    print(a, " ", b.x, " ", c, " ", point(5))
 ```
 
 ```الناتج
@@ -32,7 +33,9 @@ point { x: 3, y: 4 } 10 point { x: 1, y: 7 } point { x: 5, y: 0 }
 ```ميم
 struct point:
     x i64
-a = point(1, 2)
+
+func main() void:
+    a = point(1, 2)
 ```
 
 ```خطأ
@@ -40,9 +43,9 @@ a = point(1, 2)
 --- stdout ---
 --- stderr ---
 
-[semantic error E0425] line 3:5 - the struct 'point' has only 1 field, got 2 values
-   3 | a = point(1, 2)
-     |     ^~~~~
+[semantic error E0425] line 5:9 - the struct 'point' has only 1 field, got 2 values
+   5 |     a = point(1, 2)
+     |         ^~~~~
   hint: the fields: x
 ```
 

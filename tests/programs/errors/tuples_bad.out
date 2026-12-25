@@ -1,33 +1,33 @@
 --- stderr ---
 
-[semantic error E0486] line 1:6 - a tuple value with no known type: its type comes from its place
-   1 | zz = (1, 2)
-     |      ^
-  hint: write a tuple where its type is known: a return in a function whose return type is a tuple, or a variable with its type: n (quotient i64, rest i64) = (3, 1), or an item in a list whose type is known.
-
-[semantic warning E0400] line 3:12 - (in a function that was never called) the tuple '(a i64, b i64)' has 2 fields but the value holds 3
-   3 |     return (1, 2, 3)
+[semantic warning E0400] line 2:12 - (in a function that was never called) the tuple '(a i64, b i64)' has 2 fields but the value holds 3
+   2 |     return (1, 2, 3)
      |            ^
   hint: write a value for every field in order: (a, b)
 
-[semantic error E0488] line 5:16 - the field 'b' in the tuple is of type 'i64' but the value is of type 'str'
-   5 |     return (1, "s")
+[semantic error E0488] line 4:16 - the field 'b' in the tuple is of type 'i64' but the value is of type 'str'
+   4 |     return (1, "s")
      |                ^
   hint: strings are not turned into numbers on their own.
 
-[semantic error E0490] line 6:1 - the destructuring has 3 names and the tuple '(a i64, b i64)' has 2 fields
-   6 | a, b, c = g()
-     | ^
+[semantic error E0486] line 7:10 - a tuple value with no known type: its type comes from its place
+   7 |     zz = (1, 2)
+     |          ^
+  hint: write a tuple where its type is known: a return in a function whose return type is a tuple, or a variable with its type: n (quotient i64, rest i64) = (3, 1), or an item in a list whose type is known.
+
+[semantic error E0490] line 8:5 - the destructuring has 3 names and the tuple '(a i64, b i64)' has 2 fields
+   8 |     a, b, c = g()
+     |     ^
   hint: a name for every field in order (a, b), and _ for a field you do not want.
 
-[semantic error E0489] line 7:8 - destructuring is for a tuple, and the value is of type 'i64'
-   7 | d, h = 5
-     |        ^
+[semantic error E0489] line 9:12 - destructuring is for a tuple, and the value is of type 'i64'
+   9 |     d, h = 5
+     |            ^
   hint: q, r = f() where f returns a tuple:  func f() (quotient i64, rest i64):
 
-[semantic error E0162] line 9:9 - the struct '(a i64, b i64)' has no field named 'c'
-   9 | print(n.c)
-     |         ^
+[semantic error E0162] line 11:13 - the struct '(a i64, b i64)' has no field named 'c'
+  11 |     print(n.c)
+     |             ^
   hint: the available fields: a, b
 
 could not finish: 5 errors found, and 1 warning.

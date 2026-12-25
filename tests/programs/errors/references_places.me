@@ -16,10 +16,12 @@ func made() point:
     return point(1, 2)
 
 const fixed = 5
-small i32 = 7
-numbers = [point(1, 2)]
-lends_its_parameter(made())
-counts(&fixed)
-counts(&small)
-takes_reference(&made())
-takes_reference(&numbers[0])
+
+func main() void:
+    small i32 = 7
+    numbers = [point(1, 2)]
+    lends_its_parameter(made())
+    counts(&fixed)
+    counts(&small)
+    takes_reference(&made())
+    takes_reference(&numbers[0])

@@ -1,7 +1,6 @@
 -1
 25
 13
-3
 --- stderr ---
 
 [semantic warning E0271] 2_shadow.me:4:1 - defining the function 'square' here shadows 'square' imported from 'library'

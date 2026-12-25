@@ -5,23 +5,25 @@ struct point:
     y f64
 func bad2(a point, b point) f64:
     return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
-a = point(0.0, 0.0)
-print(a.bad2(point(3.0, 4.0)))
-q = [3, 1, 2]
-q.sort()
-q.append(9)
-print(q, " ", q.len(), " [", "  hi  ".trim().upper(), "]")
-m = "data/log.txt"
-value = m.extension()
-if value == nil:
-    value = ""
-value2 = m.file_name()
-if value2 == nil:
-    value2 = ""
-print(value2, " ", value, " ", "log".extension() == nil)
+const a = point(0.0, 0.0)
 func double(x i64) i64:
     return x * 2
 struct box:
     f func(i64) i64
-z = box(double)
-print(z.f(21))
+
+func main() void:
+    print(a.bad2(point(3.0, 4.0)))
+    q = [3, 1, 2]
+    q.sort()
+    q.append(9)
+    print(q, " ", q.len(), " [", "  hi  ".trim().upper(), "]")
+    m = "data/log.txt"
+    value = m.extension()
+    if value == nil:
+        value = ""
+    value2 = m.file_name()
+    if value2 == nil:
+        value2 = ""
+    print(value2, " ", value, " ", "log".extension() == nil)
+    z = box(double)
+    print(z.f(21))

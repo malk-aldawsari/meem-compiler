@@ -14,17 +14,19 @@ func load_numbers() (i64, error?):
     if e != nil:
         return error.SettingsUnavailable from e
     return value, nil
-k, e = load_numbers()
-if e != nil:
-    print(e)
-    print(error_name(e), " [", message(e), "] ", errno(e), " ", e == error.SettingsUnavailable)
-    x = cause(e)
-    if x != nil:
-        print("cause: ", x, " | its message: ", message(x), " | its cause: ", cause(x))
-    match e:
-        case error.SettingsUnavailable:
-            print("match by name")
-        case _:
-            print("no")
-    k = -1
-print(k, " ", str(error.BadNumbers with "text"), " ", error.PermissionDenied)
+
+func main() void:
+    k, e = load_numbers()
+    if e != nil:
+        print(e)
+        print(error_name(e), " [", message(e), "] ", errno(e), " ", e == error.SettingsUnavailable)
+        x = cause(e)
+        if x != nil:
+            print("cause: ", x, " | its message: ", message(x), " | its cause: ", cause(x))
+        match e:
+            case error.SettingsUnavailable:
+                print("match by name")
+            case _:
+                print("no")
+        k = -1
+    print(k, " ", str(error.BadNumbers with "text"), " ", error.PermissionDenied)

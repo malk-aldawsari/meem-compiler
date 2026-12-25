@@ -1,23 +1,23 @@
 --- stderr ---
 
-[semantic error E0198] line 1:12 - the bitwise operation '&' is only for integers but the type 'bool' was found
-   1 | print(true & false)
-     |            ^
+[semantic error E0198] line 2:16 - the bitwise operation '&' is only for integers but the type 'bool' was found
+   2 |     print(true & false)
+     |                ^
   hint: for the logical operation use 'and'.
 
-[semantic error E0239] line 2:7 - the bitwise not '~' is only for integers but the type 'bool' was found
-   2 | print(~true)
-     |       ^
+[semantic error E0239] line 3:11 - the bitwise not '~' is only for integers but the type 'bool' was found
+   3 |     print(~true)
+     |           ^
   hint: for a logical not use '!'.
 
-[semantic error E0198] line 3:11 - the bitwise operation '|' is only for integers but the type 'f64' was found
-   3 | print(1.5 | 2)
-     |           ^
+[semantic error E0198] line 4:15 - the bitwise operation '|' is only for integers but the type 'f64' was found
+   4 |     print(1.5 | 2)
+     |               ^
   hint: the bitwise operations are on integers (in two's complement).
 
-[semantic error E0198] line 4:11 - the bitwise operation '<<' is only for integers but the type 'str' was found
-   4 | print("a" << 1)
-     |           ^~
+[semantic error E0198] line 5:15 - the bitwise operation '<<' is only for integers but the type 'str' was found
+   5 |     print("a" << 1)
+     |               ^~
   hint: the bitwise operations are on integers (in two's complement).
 
 could not finish: 4 errors found.

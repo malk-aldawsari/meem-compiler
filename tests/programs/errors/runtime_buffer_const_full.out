@@ -1,7 +1,7 @@
 --- stderr ---
 
-[semantic error E0577] line 2:1 - the variable 'a' is assigned and never read
-   2 | a = alloc(i64, 100, m)
-     | ^
+[semantic error E0577] line 3:5 - the variable 'a' is assigned and never read
+   3 |     a = alloc(i64, 100, m)
+     |     ^
   hint: read it, or drop the value with '_ = ...', or remove the line.
 --- exit: 2 ---

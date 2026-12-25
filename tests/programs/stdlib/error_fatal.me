@@ -3,6 +3,8 @@ func div(a i64, b i64) i64:
     if b == 0:
         panic("divide: the divisor is zero (a = " + str(a) + ")")
     return a / b
-print(div(10, 2))
-print(div(7, 0))
-print("not printed")
+
+func main() void:
+    print(div(10, 2))
+    print(div(7, 0))
+    print("not printed")

@@ -1,68 +1,68 @@
 --- stderr ---
 
-[semantic error E0414] line 1:5 - 'alloc_raw' is only written inside a 'danger' region
-   1 | k = alloc_raw(i64, 3)
-     |     ^~~~~~~~~
+[semantic error E0414] line 5:9 - 'alloc_raw' is only written inside a 'danger' region
+   5 |     k = alloc_raw(i64, 3)
+     |         ^~~~~~~~~
   hint: put it in a  danger:  block, or in a function defined with  danger func ...
 
-[semantic error E0577] line 2:1 - the variable 'x' is assigned and never read
-   2 | x i32 = 5
-     | ^
+[semantic error E0577] line 6:5 - the variable 'x' is assigned and never read
+   6 |     x i32 = 5
+     |     ^
   hint: read it, or drop the value with '_ = ...', or remove the line.
 
-[semantic error E0577] line 3:1 - the variable 'n' is assigned and never read
-   3 | n = alloc(str, 3)
-     | ^
+[semantic error E0577] line 7:5 - the variable 'n' is assigned and never read
+   7 |     n = alloc(str, 3)
+     |     ^
   hint: read it, or drop the value with '_ = ...', or remove the line.
 
-[semantic error E0060] line 4:18 - 'fixed_buffer' takes a slice[byte], not 'i64'
-   4 | m = fixed_buffer(5)
-     |                  ^
+[semantic error E0060] line 8:22 - 'fixed_buffer' takes a slice[byte], not 'i64'
+   8 |     m = fixed_buffer(5)
+     |                      ^
   hint: like:  a = fixed_buffer(alloc(byte, 4096))
 
-[semantic error E0055] line 6:16 - 'slice' takes a pointer to a block but 'i64' was found
-   6 |     sh = slice(5, 3)
-     |                ^
+[semantic error E0055] line 10:20 - 'slice' takes a pointer to a block but 'i64' was found
+  10 |         sh = slice(5, 3)
+     |                    ^
   hint: the form: slice(raw_alloc(i64, 100), 100); and alloc(i64, 100) returns a slice directly. For memory from C: raw_slice(pointer, type, length).
 
-[semantic error E0059] line 7:15 - 'piece' takes a slice but 'i64' was found
-   7 |     q = chunk(5, 0, 1)
-     |               ^
+[semantic error E0059] line 11:19 - 'piece' takes a slice but 'i64' was found
+  11 |         q = chunk(5, 0, 1)
+     |                   ^
   hint: for part of a str use cut(text, start, end).
 
-[semantic error E0205] line 8:10 - no cast from 'i64' to 'pointer[i64]'
-   8 |     hh = convert(5, pointer[i64])
-     |          ^~~~~~~
+[semantic error E0205] line 12:14 - no cast from 'i64' to 'pointer[i64]'
+  12 |         hh = convert(5, pointer[i64])
+     |              ^~~~~~~
   hint: what is available: pointer[A] to pointer[B], pointer[T] to raw_pointer and back, slice[A] to slice[B]. For memory from C: raw_slice(pointer, type, length). For converting values: i64(...), f64(...), str(...).
 
-[semantic error E0256] line 9:19 - the third argument to 'alloc' is an allocator (of type 'allocator'), not 'i64'
-   9 | a = alloc(i64, 3, 7)
-     |                   ^
+[semantic error E0256] line 13:23 - the third argument to 'alloc' is an allocator (of type 'allocator'), not 'i64'
+  13 |     a = alloc(i64, 3, 7)
+     |                       ^
   hint: the allocators: system, default, arena(parent), tracker(parent), fixed_buffer(slice).
 
-[semantic error E0577] line 10:1 - the variable 'l' is assigned and never read
-  10 | l = [1, 2]
-     | ^
+[semantic error E0577] line 14:5 - the variable 'l' is assigned and never read
+  14 |     l = [1, 2]
+     |     ^
   hint: read it, or drop the value with '_ = ...', or remove the line.
 
-[semantic error E0414] line 11:12 - 'unchecked' indexing is only written inside a 'danger' region
-  11 | unchecked l[0] = 3
-     |            ^~~~~~~
+[semantic error E0414] line 15:16 - 'unchecked' indexing is only written inside a 'danger' region
+  15 |     unchecked l[0] = 3
+     |                ^~~~~~~
   hint: put it in a  danger:  block, or in a function defined with  danger func ...
 
-[semantic error E0414] line 14:7 - calling the danger function 'f' is only written inside a 'danger' region
-  14 | print(f())
-     |       ^
+[semantic error E0414] line 16:11 - calling the danger function 'f' is only written inside a 'danger' region
+  16 |     print(f())
+     |           ^
   hint: put it in a  danger:  block, or in a function defined with  danger func ...
 
-[semantic error E0460] line 15:7 - 'i8' on a fraction needs a rounding: math.trunc, floor, ceil or round
-  15 | print(i8(1.5))
-     |       ^~
+[semantic error E0460] line 17:11 - 'i8' on a fraction needs a rounding: math.trunc, floor, ceil or round
+  17 |     print(i8(1.5))
+     |           ^~
   hint: trunc(x) rounds toward zero, and then i8(...) if the width is needed
 
-[semantic error E0046] line 17:11 - 'unchecked' comes before an indexing or a conversion to a fixed-size type: unchecked container[index], unchecked i8(x)
-  17 |     print(unchecked len(l))
-     |           ^~~~~~~~~
+[semantic error E0046] line 19:15 - 'unchecked' comes before an indexing or a conversion to a fixed-size type: unchecked container[index], unchecked i8(x)
+  19 |         print(unchecked len(l))
+     |               ^~~~~~~~~
 
 could not finish: 13 errors found.
 --- exit: 2 ---

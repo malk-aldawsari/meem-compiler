@@ -11,19 +11,21 @@ func k() f64:
     loop false:
         q = 1.5
     return q
-print(f(), " ", c(), " ", k())
-if false:
-    shared_name_later = 9
-print(shared_name_later)
-// معرّف في كل الفروع: لا تحذير
-if true:
-    sure = 1
-else:
-    sure = 2
-print(sure)
-match 2:
-    case 1:
-        from_cases = "a"
-    case _:
-        from_cases = "b"
-print(from_cases)
+
+func main() void:
+    print(f(), " ", c(), " ", k())
+    if false:
+        shared_name_later = 9
+    print(shared_name_later)
+    // معرّف في كل الفروع: لا تحذير
+    if true:
+        sure = 1
+    else:
+        sure = 2
+    print(sure)
+    match 2:
+        case 1:
+            from_cases = "a"
+        case _:
+            from_cases = "b"
+    print(from_cases)

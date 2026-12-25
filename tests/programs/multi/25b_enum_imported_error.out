@@ -1,13 +1,13 @@
 --- stderr ---
 
-[semantic error E0104] 25b_enum_imported_error.me:5:5 - the enum 'color' is defined in more than one imported file: 'colors1.me' and 'colors2.me'
-   5 | a = color.red
-     |     ^~~~~
+[semantic error E0104] 25b_enum_imported_error.me:6:9 - the enum 'color' is defined in more than one imported file: 'colors1.me' and 'colors2.me'
+   6 |     a = color.red
+     |         ^~~~~
   hint: write the name qualified: colors1.color or colors2.color
 
-[semantic error E0080] 25b_enum_imported_error.me:6:12 - 'secret' is private to the module 'colors1' (defined there with 'private')
-   6 | b = colors1.secret.hidden
-     |            ^~~~~~
+[semantic error E0080] 25b_enum_imported_error.me:7:16 - 'secret' is private to the module 'colors1' (defined there with 'private')
+   7 |     b = colors1.secret.hidden
+     |                ^~~~~~
 
 could not finish: 2 errors found.
 --- exit: 2 ---

@@ -1,7 +1,8 @@
 // مكتبة بترويسة بلا_افتراضي تُستورد (الترويسة ليست جملة تنفيذية)، ويستدعيها برنامج عادي بمخصص وبلا مخصص
 import strings_explicit
 
-x = arena(system)
-closure reset(x)
-print(strings_explicit.greeting("meem", x))
-print(strings_explicit.greeting("world"))
+func main() void:
+    x = arena(system)
+    closure reset(x)
+    print(strings_explicit.greeting("meem", x))
+    print(strings_explicit.greeting("world"))

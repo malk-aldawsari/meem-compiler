@@ -1,8 +1,12 @@
 import init_a
-// تهيئة متغير المكتبة تستدعي دالة من وحدة مستوردة: المستورَد يُهيَّأ أولاً
-stock list[i64] = [result_a(), multiple]
-func add_to_stock(q i64) i64:
-    append(stock, q)
-    return len(stock)
+// ثابت المكتبة يُهيَّأ بنداء دالة من وحدة مستورَدة: المستورَد يُهيَّأ أولاً (منذ 0.20.0 لا متغيرات هنا)
+const stock = [result_a(), multiple]
+
+func stock_sum() i64:
+    total = 0
+    loop q in stock:
+        total = total + q
+    return total
+
 func stock_list() list[i64]:
     return stock

@@ -1,5 +1,5 @@
 1
 --- stderr ---
-[runtime error E0404] line 4:9 - the remainder of a division by zero
-  print(x % y)
+[runtime error E0404] line 5:13 - the remainder of a division by zero
+      print(x % y)
 --- exit: 3 ---

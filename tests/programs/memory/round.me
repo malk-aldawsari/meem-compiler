@@ -9,5 +9,6 @@ func abn_round(name str) i64:
     append(n.children, n)             // القائمة تحوي هيكلاً حقله القائمة نفسها
     return len(n.children)
 
-sound = node("sound" + str(1), [node("son" + str(1))])
-print(abn_round("a"), " ", abn_round("b"), " ", sound)
+func main() void:
+    sound = node("sound" + str(1), [node("son" + str(1))])
+    print(abn_round("a"), " ", abn_round("b"), " ", sound)

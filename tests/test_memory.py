@@ -17,6 +17,8 @@ import sys
 import tempfile
 import unittest
 
+from .sources import as_program
+
 from .. import codegen
 from . import test_golden
 
@@ -36,17 +38,17 @@ def run_source(source, *options, stdin=b"", mutate=None, report=False):
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "program.me")
         with open(path, "w", encoding="utf-8") as f:
-            f.write(source)
+            f.write(as_program(source))      # 0.20.0 (البند 1): جمل المستوى الأعلى في main
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONPATH=PROJECT_ROOT)
         env.pop(REPORT_ENV, None)
         if report:
             env[REPORT_ENV] = "1"
             options = (*options, "--debug-mem")
-        command = [sys.executable, "-m", "my_compiler.main", path, *options]
+        command = [sys.executable, "-m", "my_compiler.main", "run", path, *options]
         if mutate:
             script = ("import sys\nfrom my_compiler import codegen, runtime_lib, main\n" + mutate
                       + "\nsys.argv = ['meem'] + sys.argv[1:]\nmain.run()\n")
-            command = [sys.executable, "-c", script, path, *options]
+            command = [sys.executable, "-c", script, "run", path, *options]
         proc = subprocess.run(command, input=stdin, capture_output=True, cwd=tmp, env=env, timeout=120)
         ir_path = os.path.join(tmp, "program.ll")
         ir_text = None
@@ -131,11 +133,12 @@ class ManagedValueDetectorTests(unittest.TestCase):
         code, out, err, _ = run_source(self.PROGRAM, report=True)
         self.assertEqual((code, out), (0, "211\n"))
         self.assertTrue(err.startswith("[memory] slots not freed: 1 of 1 (16 bytes)\n"
-                                       "  line 4: pointer[struct box] × 1\n"), err)
+                                       "  line 6: pointer[struct box] × 1\n"), err)
         # القائمتان والقاموس: رأس وبيانات لكل قائمة، ورأس ومفاتيح وقيم للقاموس، بسطر إنشائها
+        # (الأسطر داخل main منذ 0.20.0: سطران بعد مواضعها القديمة)
         self.assertEqual(default_blocks(err), 7, err)
-        self.assertIn("  line 5: ", err)
-        self.assertIn("  line 4: ", err)
+        self.assertIn("  line 7: ", err)
+        self.assertIn("  line 6: ", err)
 
     def test_debug_mem_reports_leaks_and_is_silent_when_all_is_freed(self):
         self.assertEqual(run_source(self.PROGRAM, "--debug-mem")[2], run_source(self.PROGRAM, report=True)[2])
@@ -197,7 +200,7 @@ def run_program(path, debug):
         options = [o for o in options if o not in ("--debug-mem", "--debug")] + ["--release"]
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONPATH=PROJECT_ROOT)
     env.pop(REPORT_ENV, None)
-    proc = subprocess.run([sys.executable, "-m", "my_compiler.main", path] + options, input=stdin_data,
+    proc = subprocess.run([sys.executable, "-m", "my_compiler.main", "run", path] + options, input=stdin_data,
                           capture_output=True, cwd=PROJECT_ROOT, env=env, timeout=300)
     return proc.returncode, proc.stdout.decode("utf-8", errors="replace"), proc.stderr.decode("utf-8", errors="replace")
 
@@ -337,8 +340,9 @@ class ReferenceCountingTests(unittest.TestCase):
 
     def test_append_reads_the_variable_before_a_call_that_reassigns_it(self):
         program = ('n = "original" + str(1)\n'
-                   'func yghyr() str:\n    global n\n    n = "changed"\n    return "+tail"\n'
-                   'n = n + yghyr()\nprint(n)\n'
+                   # 0.20.0 (البند 1): الدالة تغيّر المتغير بمعامل «&» بدل «global»
+                   'func yghyr(n &str) str:\n    n = "changed"\n    return "+tail"\n'
+                   'n = n + yghyr(&n)\nprint(n)\n'
                    'm = "m" + str(2)\nm = m + m + "!"\nprint(m)\n')
         _count, out = self.buffers(program)
         self.assertEqual(out, "original1+tail\nm2m2!\n")
@@ -354,11 +358,11 @@ class ReferenceCountingTests(unittest.TestCase):
         program = (
             'struct card:\n    name str\n'
             'shared_name_n = "e" + str(0)\n'
-            'func yghyr() str:\n    global shared_name_n\n    shared_name_n = "changed"\n    return "+tail"\n'
+            'func yghyr(target &str) str:\n    target = "changed"\n    return "+tail"\n'   # 0.20.0: «&» بدل «global»
             # 0.20.0 (البند 5): المعامل للقراءة، فالإلحاق على نسخة محلية بدأت بقيمة مستعارة
             'func local(x str) str:\n    y = x\n    y += "!"\n    n = y\n    n += n\n    return n\n'
             'n = "a" + str(1)\nb = n\nn += "b"\nn += n\n'                # حامل آخر، ثم المتغير في ذيله
-            'shared_name_n += yghyr()\n'                                 # الذيل يسند إلى المتغير نفسه
+            'shared_name_n += yghyr(&shared_name_n)\n'                   # الذيل يسند إلى المتغير نفسه
             'q = ["x" + str(1), "y"]\nq[0] += "1"\n'
             'd = {"m": "value" + str(2)}\nd["m"] += "!"\n'
             'bt = card("name" + str(3))\nbt.name += "-" + q[0]\n'
@@ -464,14 +468,14 @@ class ReferenceCountingTests(unittest.TestCase):
             'struct row:\n    slots array[i64, 3]\n'
             'table map[i64, row] = {}\n'
             'loop z in range(0, 40):\n    table[z] = row([z, z + 1, z + 2])\n'
-            'func yrs() i64:\n    global table\n'
+            'func yrs(table &map[i64, row]) i64:\n'                      # 0.20.0: «&» بدل «global»
             '    loop z in range(0, 30):\n        if contains(table, z):\n            remove(table, z)\n'
             '    loop z in range(100, 130):\n        table[z] = row([0, 0, 0])\n'
             '    loop z in range(100, 130):\n        remove(table, z)\n'
             '    return 1\n'
-            'x = table[35].slots[yrs()]\n'                # قراءة: المصفوفة تُنسخ قبل تقييم الفهرس، فالمقروء محدد
+            'x = table[35].slots[yrs(&table)]\n'                # قراءة: المصفوفة تُنسخ قبل تقييم الفهرس، فالمقروء محدد
             'print(len(table), " ", table[35].slots[1], " ", x)\n'
-            'table[36].slots[yrs()] = 7\n'                # كتابة: الموضع قد يكون لمدخل آخر
+            'table[36].slots[yrs(&table)] = 7\n'                # كتابة: الموضع قد يكون لمدخل آخر
             'print(len(table))\n'
         )
         for mode in ({}, {"MEEM_DICT_SMALL": "0"}, {"MEEM_DICT_SMALL": "1000000000"}):

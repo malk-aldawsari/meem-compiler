@@ -1,14 +1,16 @@
 // حاوية[فهرس] = [] حين الحاوية نتيجة استدعاء: القائمة الفارغة تأخذ نوع العنصر (كانت تفشل في توليد الكود)
-all list[list[str]] = [["A", "b"], ["c"]]
+const all list[list[str]] = [["A", "b"], ["c"]]
 func c() list[list[str]]:
     return all
-c()[0] = []
-print(all)
-append(c()[0], "d")
-print(all, " ", len(all[0]))
-table map[str, list[f64]] = {"A": [1, 2]}
+const table map[str, list[f64]] = {"A": [1, 2]}
 func d() map[str, list[f64]]:
     return table
-d()["b"] = []
-d()["c"] = [3]
-print(table)
+
+func main() void:
+    c()[0] = []
+    print(all)
+    append(c()[0], "d")
+    print(all, " ", len(all[0]))
+    d()["b"] = []
+    d()["c"] = [3]
+    print(table)

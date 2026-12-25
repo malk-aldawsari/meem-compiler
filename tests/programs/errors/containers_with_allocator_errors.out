@@ -1,13 +1,13 @@
 --- stderr ---
 
-[semantic error E0564] line 1:5 - 'list_of' needs an allocator since 0.20.0: it is the allocator form of a form the language already has
-   1 | q = list_of(5)
-     |     ^~~~~~~
+[semantic error E0564] line 2:9 - 'list_of' needs an allocator since 0.20.0: it is the allocator form of a form the language already has
+   2 |     q = list_of(5)
+     |         ^~~~~~~
   hint: concat(a, b, m) builds a str from an allocator, and a + b from the default; list_of(q, m) builds a list from an allocator, and [ ... ] from the default.
 
-[semantic error E0063] line 2:10 - 'copy' works with lists, maps, structs, arrays and strings but the type 'i64' was found
-   2 | d = copy(5, system)
-     |          ^
+[semantic error E0063] line 3:14 - 'copy' works with lists, maps, structs, arrays and strings but the type 'i64' was found
+   3 |     d = copy(5, system)
+     |              ^
   hint: single values are copied on assignment on their own.
 
 could not finish: 2 errors found.

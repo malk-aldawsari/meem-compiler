@@ -20,21 +20,22 @@ danger func worker(arg raw_pointer) raw_pointer:
         _ = open(sh.lock2)
     return nil
 
-danger:
-    counter = alloc_raw(i64, 1)
-    counter[0] = 0
-    lock2 = alloc_raw(u8, 64)
-    _ = hyy_lock(convert(lock2, raw_pointer), nil)
-    sh = new(shared(counter, convert(lock2, raw_pointer)))
-    m1 = alloc_raw(u64, 1)
-    m2 = alloc_raw(u64, 1)
-    a = anshy_khyt(convert(m1, raw_pointer), nil, worker, convert(sh, raw_pointer))
-    b = anshy_khyt(convert(m2, raw_pointer), nil, worker, convert(sh, raw_pointer))
-    c = antzr_khyt(m1[0], nil)
-    d = antzr_khyt(m2[0], nil)
-    print("with a lock: ", counter[0], " (", a + b + c + d, ")")
-    free(counter)
-    free(lock2)
-    free(sh)
-    free(m1)
-    free(m2)
+func main() void:
+    danger:
+        counter = alloc_raw(i64, 1)
+        counter[0] = 0
+        lock2 = alloc_raw(u8, 64)
+        _ = hyy_lock(convert(lock2, raw_pointer), nil)
+        sh = new(shared(counter, convert(lock2, raw_pointer)))
+        m1 = alloc_raw(u64, 1)
+        m2 = alloc_raw(u64, 1)
+        a = anshy_khyt(convert(m1, raw_pointer), nil, worker, convert(sh, raw_pointer))
+        b = anshy_khyt(convert(m2, raw_pointer), nil, worker, convert(sh, raw_pointer))
+        c = antzr_khyt(m1[0], nil)
+        d = antzr_khyt(m2[0], nil)
+        print("with a lock: ", counter[0], " (", a + b + c + d, ")")
+        free(counter)
+        free(lock2)
+        free(sh)
+        free(m1)
+        free(m2)

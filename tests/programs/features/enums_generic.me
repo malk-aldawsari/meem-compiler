@@ -23,41 +23,38 @@ func show_text(r result[str]) void:
         case result.fail(x):
             print("failed on line ", x)
 
-// بناء صريح: نتيجة[عدد64].تم(5)
-show_count(result[i64].done(5))
-show_count(result[i64].fail(12))
-
-// نسخة أخرى بنوع آخر
-show_text(result[str].done("hello"))
-show_text(result[str].fail(3))
-
 // بناء بالاستنتاج من الحمولة: ن = كسر64
-r = result.done(2.5)
-match r:
-    case result.done(q):
-        print("inferred: ", q)
-    case result.fail(x):
-        print("failed ", x)
+const r = result.done(2.5)
 
-// معاملان: كل عضو يحدد واحداً، فالبناء الصريح يحددهما معاً
-a2 = either[str, i64].left("left")
-match a2:
-    case either.left(q):
-        print("left: ", q)
-    case either.right(q):
-        print("right: ", q)
-
-b = either[str, i64].right(9)
-match b:
-    case either.left(q):
-        print("left: ", q)
-    case either.right(q):
-        print("right: ", q)
-
-// حمولة حاوية: ن = قائمة[عدد64]
-c = result.done([1, 2, 3])
-match c:
-    case result.done(q):
-        print("length: ", len(q))
-    case result.fail(x):
-        print("failed ", x)
+func main() void:
+    // بناء صريح: نتيجة[عدد64].تم(5)
+    show_count(result[i64].done(5))
+    show_count(result[i64].fail(12))
+    // نسخة أخرى بنوع آخر
+    show_text(result[str].done("hello"))
+    show_text(result[str].fail(3))
+    match r:
+        case result.done(q):
+            print("inferred: ", q)
+        case result.fail(x):
+            print("failed ", x)
+    // معاملان: كل عضو يحدد واحداً، فالبناء الصريح يحددهما معاً
+    a2 = either[str, i64].left("left")
+    match a2:
+        case either.left(q):
+            print("left: ", q)
+        case either.right(q):
+            print("right: ", q)
+    b = either[str, i64].right(9)
+    match b:
+        case either.left(q):
+            print("left: ", q)
+        case either.right(q):
+            print("right: ", q)
+    // حمولة حاوية: ن = قائمة[عدد64]
+    c = result.done([1, 2, 3])
+    match c:
+        case result.done(q):
+            print("length: ", len(q))
+        case result.fail(x):
+            print("failed ", x)

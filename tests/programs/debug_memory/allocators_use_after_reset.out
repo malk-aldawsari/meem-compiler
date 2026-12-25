@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0402] line 4:7 - using a pointer after it was freed: the slot was made on line 2 and freed on line 3
-  print(deref(a))
+[runtime error E0402] line 5:11 - using a pointer after it was freed: the slot was made on line 3 and freed on line 4
+      print(deref(a))
 --- exit: 3 ---

@@ -1,12 +1,14 @@
 no_default
 func greeting(name str, m allocator) str:
     return "hello " + name
-q = [1, 2]
-d = {"a": 1}
-n = str(5)
-b = greeting("meem")
-e = new(1)
-k = alloc(i64, 3)
-l = default
-n += "!"
 no_default
+
+func main() void:
+    q = [1, 2]
+    d = {"a": 1}
+    n = str(5)
+    b = greeting("meem")
+    e = new(1)
+    k = alloc(i64, 3)
+    l = default
+    n += "!"

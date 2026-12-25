@@ -1,17 +1,17 @@
 // The manual pointer: 'new' takes a cell on the heap and 'free' gives it back. What you take by hand, you free by hand.
-// Run it:  meem 3_pointer.me --debug-mem   (the detector prints nothing: every cell was freed)
+// Run it:  meem run 3_pointer.me --debug-mem   (the detector prints nothing: every cell was freed)
 struct node:
     value i64
     taly pointer[node]
 
-head pointer[node] = nil
-loop z in range(1, 4):
-    head = new(node(z, head))        // three cells, each pointing at the one before it
-
-total = 0
-loop head != nil:
-    total += head.value
-    taly = head.taly                  // keep the next one before the cell is freed
-    free(head)                         // the cell comes back, and 'head' becomes nil
-    head = taly
-print(total)
+func main() void:
+    head pointer[node] = nil
+    loop z in range(1, 4):
+        head = new(node(z, head))        // three cells, each pointing at the one before it
+    total = 0
+    loop head != nil:
+        total += head.value
+        taly = head.taly                  // keep the next one before the cell is freed
+        free(head)                         // the cell comes back, and 'head' becomes nil
+        head = taly
+    print(total)

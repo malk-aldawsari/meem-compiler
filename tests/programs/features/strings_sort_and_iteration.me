@@ -1,43 +1,44 @@
-// ترتيب النصوص بنقاط الترميز، لكل على حروف النص، والأرقام الهندية في عدد() و كسر()
-print("ا" < "ب", " ", "مرحبا" < "وداعا", " ", "ب" <= "ب", " ", "abc" > "abd", " ", "" < "ا", " ", "أ" < "ا", " ", "كتاب" >= "كتب")
-count_letters = 0
-loop hh in "مَرحبا 👨 ab":
-    count_letters += 1
-    if hh == ' ':
-        skip
-    if hh == 'b':
-        stop
-    print(hh)
-print(count_letters)
-loop hh in "":
-    print("لا يُطبع")
-text1 = "سلام"
-loop hh in text1:
-    text1 = text1 + "!"
-print(text1)
-value, err = parse("٤٥", i64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value2, err = parse("٣.٥", f64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value3, err = parse("-١٢", i64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value4, err = parse("1٢3", i64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value5, err = parse(" ٧ ", i64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-print(value + 1, " ", value2 * 2, " ", value3, " ", value4, " ", value5)
-names = ["موز", "تفاح", "عنب", "برتقال"]
-min = names[0]
-loop x in names:
-    if x < min:
-        min = x
-print(min)
-value, err = parse("٤ه", i64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-print(value)
+func main() void:
+    // ترتيب النصوص بنقاط الترميز، لكل على حروف النص، والأرقام الهندية في عدد() و كسر()
+    print("ا" < "ب", " ", "مرحبا" < "وداعا", " ", "ب" <= "ب", " ", "abc" > "abd", " ", "" < "ا", " ", "أ" < "ا", " ", "كتاب" >= "كتب")
+    count_letters = 0
+    loop hh in "مَرحبا 👨 ab":
+        count_letters += 1
+        if hh == ' ':
+            skip
+        if hh == 'b':
+            stop
+        print(hh)
+    print(count_letters)
+    loop hh in "":
+        print("لا يُطبع")
+    text1 = "سلام"
+    loop hh in text1:
+        text1 = text1 + "!"
+    print(text1)
+    value, err = parse("٤٥", i64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value2, err = parse("٣.٥", f64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value3, err = parse("-١٢", i64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value4, err = parse("1٢3", i64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value5, err = parse(" ٧ ", i64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    print(value + 1, " ", value2 * 2, " ", value3, " ", value4, " ", value5)
+    names = ["موز", "تفاح", "عنب", "برتقال"]
+    min = names[0]
+    loop x in names:
+        if x < min:
+            min = x
+    print(min)
+    value, err = parse("٤ه", i64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    print(value)

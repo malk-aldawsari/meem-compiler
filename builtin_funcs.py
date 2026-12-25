@@ -737,8 +737,6 @@ class Free(Builtin):
         if container and node.sem_free_nulls:
             an.freed_containers.add(freed_container_key(target, an.is_deref_call(target)))
         if isinstance(target, VarNode):
-            if an.is_undeclared_global(target.name):
-                raise an.global_write_error(target.name, target)
             symbol = an.lookup_variable(target.name, target)
             if symbol.is_const:
                 an.raise_error(

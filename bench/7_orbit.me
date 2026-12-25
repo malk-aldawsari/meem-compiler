@@ -3,22 +3,24 @@ func atwl(a str, b str) str:
     if len(a) >= len(b):
         return a
     return b
-names list[str] = []
-loop z in range(0, 1000):
-    append(names, "name" + str(z))
-index map[str, list[str]] = {}
-loop z in range(0, 100):
-    index["set" + str(z)] = []
-mj = 0
-loop round in range(0, 300):
+
+func main() void:
+    names list[str] = []
     loop z in range(0, 1000):
-        n = names[z]
-        m = names[(z * 7 + round) % 1000]
-        t = atwl(n, m)
-        row = index["set" + str(z % 100)]
-        if len(row) < 50:
-            append(row, t)
-        else:
-            row[(z + round) % 50] = t
-        mj += len(t)
-print(mj, " ", len(index["set7"]))
+        append(names, "name" + str(z))
+    index map[str, list[str]] = {}
+    loop z in range(0, 100):
+        index["set" + str(z)] = []
+    mj = 0
+    loop round in range(0, 300):
+        loop z in range(0, 1000):
+            n = names[z]
+            m = names[(z * 7 + round) % 1000]
+            t = atwl(n, m)
+            row = index["set" + str(z % 100)]
+            if len(row) < 50:
+                append(row, t)
+            else:
+                row[(z + round) % 50] = t
+            mj += len(t)
+    print(mj, " ", len(index["set7"]))

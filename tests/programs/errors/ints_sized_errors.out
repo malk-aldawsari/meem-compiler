@@ -1,52 +1,52 @@
 --- stderr ---
 
-[semantic error E0457] line 2:10 - the literal 300 is outside the range of 'u8' (0 to 255)
-   2 | b byte = 300
-     |          ^
+[semantic error E0457] line 3:14 - the literal 300 is outside the range of 'u8' (0 to 255)
+   3 |     b byte = 300
+     |              ^
   hint: pick a wider type, or write a value inside the range.
 
-[semantic error E0458] line 4:9 - '*' between 'i32' and 'f64': no type holds them both
-   4 | print(n * 2.5)
-     |         ^
+[semantic error E0458] line 5:13 - '*' between 'i32' and 'f64': no type holds them both
+   5 |     print(n * 2.5)
+     |             ^
   hint: convert one of them explicitly: f64(...) or i32(...)
 
-[semantic error E0458] line 7:9 - '<' between 'u64' and 'i64': no type holds them both
-   7 | print(t < k)
-     |         ^
+[semantic error E0458] line 8:13 - '<' between 'u64' and 'i64': no type holds them both
+   8 |     print(t < k)
+     |             ^
   hint: convert one of them explicitly: i64(...) or u64(...)
 
-[semantic error E0459] line 8:9 - 'i64' is not assigned to 'i32' implicitly: the value may not fit
-   8 | y i32 = k
-     |         ^
+[semantic error E0459] line 9:13 - 'i64' is not assigned to 'i32' implicitly: the value may not fit
+   9 |     y i32 = k
+     |             ^
   hint: narrowing is explicit and its range is checked: i32(value)
 
-[semantic error E0461] line 9:7 - '-' on 'u64': an unsigned type has no negative
-   9 | print(-t)
-     |       ^
+[semantic error E0461] line 10:11 - '-' on 'u64': an unsigned type has no negative
+  10 |     print(-t)
+     |           ^
   hint: convert it to a signed type first: i64(x)
 
-[semantic error E0460] line 10:7 - 'i32' on a fraction needs a rounding: math.trunc, floor, ceil or round
-  10 | print(i32(2.5))
-     |       ^~~
+[semantic error E0460] line 11:11 - 'i32' on a fraction needs a rounding: math.trunc, floor, ceil or round
+  11 |     print(i32(2.5))
+     |           ^~~
   hint: trunc(x) rounds toward zero, and then i32(...) if the width is needed
 
-[semantic error E0457] line 11:9 - the literal 1e+39 is outside the range of 'f32' (-3.4028235e38 to 3.4028235e38)
-  11 | f f32 = 1e39
-     |         ^
+[semantic error E0457] line 12:13 - the literal 1e+39 is outside the range of 'f32' (-3.4028235e38 to 3.4028235e38)
+  12 |     f f32 = 1e39
+     |             ^
   hint: pick f64, or write a value inside the range.
 
-[semantic error E0465] line 12:9 - no function 'not_present' is called with a dot on a value of type 'i64'
-  12 | print(k.not_present())
-     |         ^~~~~~~~~~~
+[semantic error E0465] line 13:13 - no function 'not_present' is called with a dot on a value of type 'i64'
+  13 |     print(k.not_present())
+     |             ^~~~~~~~~~~
   hint: a dot call x.f(...) is f(x, ...): define the function or import it.
 
-[semantic error E0252] line 15:16 - the type of the assigned value 'list[i64]' does not match the declared type 'list[f64]'
-  15 | qk list[f64] = [big]
-     |                ^
-
-[semantic error E0252] line 16:20 - the type of the assigned value 'map[str, i64]' does not match the declared type 'map[str, f64]'
-  16 | dk map[str, f64] = {"a": big}
+[semantic error E0252] line 16:20 - the type of the assigned value 'list[i64]' does not match the declared type 'list[f64]'
+  16 |     qk list[f64] = [big]
      |                    ^
+
+[semantic error E0252] line 17:24 - the type of the assigned value 'map[str, i64]' does not match the declared type 'map[str, f64]'
+  17 |     dk map[str, f64] = {"a": big}
+     |                        ^
 
 could not finish: 10 errors found.
 --- exit: 2 ---

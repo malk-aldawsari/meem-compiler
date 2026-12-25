@@ -4,23 +4,23 @@
    8 |     shmal
      |     ^~~~~
 
-[semantic error E0388] line 12:1 - the 'match' on the enum 'color' does not name: green
-  12 | match l:
-     | ^~~~~
+[semantic error E0388] line 14:5 - the 'match' on the enum 'color' does not name: green
+  14 |     match l:
+     |     ^~~~~
   hint: name every member in a 'case', or add  case _:  for the rest.
 
-[semantic error E0102] line 15:12 - the enum 'color' has no member named 'yellow'
-  15 | print(color.yellow)
-     |            ^
+[semantic error E0102] line 17:16 - the enum 'color' has no member named 'yellow'
+  17 |     print(color.yellow)
+     |                ^
   hint: its members: red, green
 
-[semantic error E0229] line 16:9 - cannot compare the different types 'color' and 'dir'
-  16 | print(l == dir.shmal)
-     |         ^~
+[semantic error E0229] line 18:13 - cannot compare the different types 'color' and 'dir'
+  18 |     print(l == dir.shmal)
+     |             ^~
 
-[semantic error E0093] line 17:11 - 'color(...)' takes a number (the member's number from 0), not 'str'
-  17 | z = color("1")
-     |           ^
+[semantic error E0093] line 19:15 - 'color(...)' takes a number (the member's number from 0), not 'str'
+  19 |     z = color("1")
+     |               ^
 
 could not finish: 5 errors found.
 --- exit: 2 ---

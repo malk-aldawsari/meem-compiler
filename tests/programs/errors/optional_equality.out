@@ -1,7 +1,7 @@
 --- stderr ---
 
-[semantic error E0537] line 4:9 - '==' between two optional values ('i64?') is not supported
-   4 | print(x == y)
-     |         ^~
+[semantic error E0537] line 5:13 - '==' between two optional values ('i64?') is not supported
+   5 |     print(x == y)
+     |             ^~
   hint: check for 'nil' first (if x != nil) so the type is narrowed inside the block.
 --- exit: 2 ---

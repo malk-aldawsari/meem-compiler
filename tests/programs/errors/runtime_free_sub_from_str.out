@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0345] line 3:1 - freeing part of a str: free the str that fills its buffer (not a part of it and not one appended after it), or it was already freed under another name
-  free(b)
+[runtime error E0345] line 4:5 - freeing part of a str: free the str that fills its buffer (not a part of it and not one appended after it), or it was already freed under another name
+      free(b)
 --- exit: 3 ---

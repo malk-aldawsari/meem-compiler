@@ -2,13 +2,15 @@
 struct node:
     value i64
     next pointer[node] = nil
-head pointer[node] = nil
-loop z in range(100):
-    head = new(node(z, head))
-total = 0
-loop head != nil:
-    total += head.value
-    next2 = head.next
-    free(head)
-    head = next2
-print(total)
+
+func main() void:
+    head pointer[node] = nil
+    loop z in range(100):
+        head = new(node(z, head))
+    total = 0
+    loop head != nil:
+        total += head.value
+        next2 = head.next
+        free(head)
+        head = next2
+    print(total)

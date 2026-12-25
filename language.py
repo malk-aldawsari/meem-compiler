@@ -62,12 +62,14 @@ FEATURES = ("check", "json", "stdin", "list-keywords", "strict", "fix", "debug-m
             # 0.17.0: مكتبة المجموعات بميم، وخيارا التحذيرات والذاكرة («traits» حُذفت في 0.20.0)
             "collections-library", "warn-unproven", "strict-memory",
             # 0.17.1: الأُسّ في الحرفيات العشرية (1e9 و1.5e-3، منذ 0.12.0 ولم تكن معلَنة)
-            "number-exponent")
+            "number-exponent",
+            # 0.20.0 (البند 1): func main() إلزامية، ولا متغيرات خارج الدوال، و«global» حُذفت
+            "main-function")
 
 
 # عقد الأدوات (docs/tools-contract.md): رقم يزيد عند أي تغيير كاسر في خرج --json أو في معاني حقوله أو في
 # رموز الخروج. إضافة حقل جديد ليست كسراً.
-TOOLS_CONTRACT_VERSION = 2
+TOOLS_CONTRACT_VERSION = 3
 
 # دور كل كلمة مفتاحية، بأسماء ثابتة لا تُترجم
 KEYWORD_ROLES = {
@@ -77,7 +79,7 @@ KEYWORD_ROLES = {
     "danger": "unsafe", "unchecked": "unchecked", "no_default": "no_default",
     "stop": "break", "skip": "continue", "return": "return", "closure": "defer",
     "func": "function_definition", "struct": "struct_definition", "cstruct": "c_struct_definition", "packed": "packed_modifier", "const": "constant_declaration",
-    "global": "global_declaration", "import": "import", "as": "alias", "private": "private_modifier",
+    "import": "import", "as": "alias", "private": "private_modifier",
     "extern": "extern_declaration", "and": "and", "or": "or",
     "error": "error_value", "errors": "error_set",
     "enum": "enum_definition",
@@ -150,8 +152,6 @@ KEYWORDS = [
     Keyword("packed", "declaration", "after cstruct: a struct with no padding between the fields:  "
             "cstruct packed Name:", contextual=True),
     Keyword("const", "declaration", "define a constant that never changes:  const name = value"),
-    Keyword("global", "declaration",
-            "inside a function: assigning to the name changes the global variable:  global name, name"),
     Keyword("import", "declaration",
             "import a module or a file:  import math   or   import \"tools/text\"   (at the top of the file)"),
     Keyword("as", "declaration",

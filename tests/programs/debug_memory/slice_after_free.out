@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0401] line 4:9 - using a slice after its block was freed: the block was made on line 1 and freed on line 3
-  print(sh[0])
+[runtime error E0401] line 5:13 - using a slice after its block was freed: the block was made on line 2 and freed on line 4
+      print(sh[0])
 --- exit: 3 ---

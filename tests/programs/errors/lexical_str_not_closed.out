@@ -1,7 +1,7 @@
 --- stderr ---
 
-[lexical error E0007] line 1:8 - an unclosed double quote
-   1 | name = "mohamed
-     |        ^~~~~~~~
+[lexical error E0007] line 2:12 - an unclosed double quote
+   2 |     name = "mohamed
+     |            ^~~~~~~~
   hint: add a " at the end of the text.
 --- exit: 2 ---

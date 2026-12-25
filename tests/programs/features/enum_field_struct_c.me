@@ -4,5 +4,7 @@ enum kind_block: u8
 cstruct cell:
     kind_ kind_block
     height u8
-e = cell(kind_block.wall, 3)
-print(e, " ", size_of(cell))
+
+func main() void:
+    e = cell(kind_block.wall, 3)
+    print(e, " ", size_of(cell))

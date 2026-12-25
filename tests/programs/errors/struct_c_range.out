@@ -4,6 +4,6 @@ name_const_name { len: 2, letters: [109, 101, 0, 0] }
 0
 0
 --- stderr ---
-[runtime error E0328] line 11:16 - the value 256 is outside the range of 'u8' (0 to 255)
-  a.letters[3] = u8(n)
+[runtime error E0328] line 12:20 - the value 256 is outside the range of 'u8' (0 to 255)
+      a.letters[3] = u8(n)
 --- exit: 3 ---

@@ -10,31 +10,33 @@ enum dir: i8
     left = -1
     const_name_ = 0
     right
-hh = state.NotFound
-print(hh, " ", i64(hh), " ", size_of(state), " ", size_of(color), " ", size_of(dir))
-loop l in color:
-    print(l, "=", i64(l))
-loop a in dir:
-    print(a, "=", i64(a))
-value, err = state(500)
-if err != nil:
-    value = state.done
-value2, err = state(201)
-if err != nil:
-    value2 = state.done
-value3, err = color(5)
-if err != nil:
-    value3 = color.red
-value4, err = dir(-1)
-if err != nil:
-    value4 = dir.right
-print(value, " ", value2, " ", value3, " ", value4)
-match hh:
-    case state.done:
-        print("done")
-    case state.NotFound or state.server_error:
-        print("failed")
-d map[state, str] = {state.done: "OK"}
-d[state.server_error] = "ERR"
-print(d, " ", hh == state.NotFound, " ", str(dir.left))
-free(d)
+
+func main() void:
+    hh = state.NotFound
+    print(hh, " ", i64(hh), " ", size_of(state), " ", size_of(color), " ", size_of(dir))
+    loop l in color:
+        print(l, "=", i64(l))
+    loop a in dir:
+        print(a, "=", i64(a))
+    value, err = state(500)
+    if err != nil:
+        value = state.done
+    value2, err = state(201)
+    if err != nil:
+        value2 = state.done
+    value3, err = color(5)
+    if err != nil:
+        value3 = color.red
+    value4, err = dir(-1)
+    if err != nil:
+        value4 = dir.right
+    print(value, " ", value2, " ", value3, " ", value4)
+    match hh:
+        case state.done:
+            print("done")
+        case state.NotFound or state.server_error:
+            print("failed")
+    d map[state, str] = {state.done: "OK"}
+    d[state.server_error] = "ERR"
+    print(d, " ", hh == state.NotFound, " ", str(dir.left))
+    free(d)

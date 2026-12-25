@@ -2,10 +2,6 @@
 struct row:
     slots array[i64, 3]
 
-table = [[1, 2, 3], [4, 5, 6]]
-rows = [row([10, 20, 30])]
-dict = {"a": [7, 8, 9]}
-
 func box() list[i64]:
     print("the container")
     return [10, 20, 30]
@@ -18,29 +14,30 @@ func text_box() str:
     print("the str")
     return "peace"
 
-// الفهرس يكبّر القائمة التي قُرئت منها الحاوية (يتحرك مخزنها)
-func grows() i64:
-    global rows
+// الفهرس يكبّر القائمة التي قُرئت منها الحاوية (يتحرك مخزنها). ومنذ 0.20.0 تُعار بـ«&»
+func grows(rows &list[row]) i64:
     loop z in range(0, 200):
         append(rows, row([z, z, z]))
     return 2
 
 // الفهرس يستبدل القائمة الداخلية التي قُرئت قبله: القيمة المقروءة تبقى حية
-func replaces() i64:
-    global table
+func replaces(table &list[list[i64]]) i64:
     table[0] = [100, 200, 300]
     return 1
 
-func removes() i64:
-    global dict
+func removes(dict &map[str, list[i64]]) i64:
     remove(dict, "a")
     return 0
 
-print(box()[index(1)])
-print(text_box()[index(2)])
-print(rows[0].slots[grows()], " ", len(rows))
-print(table[0][replaces()], " ", table[0][1])
-print(dict["a"][removes()], " ", len(dict))
-table[1][index(0)] = 40
-table[1][index(2)] += 1
-print(table[1])
+func main() void:
+    table = [[1, 2, 3], [4, 5, 6]]
+    rows = [row([10, 20, 30])]
+    dict map[str, list[i64]] = {"a": [7, 8, 9]}
+    print(box()[index(1)])
+    print(text_box()[index(2)])
+    print(rows[0].slots[grows(&rows)], " ", len(rows))
+    print(table[0][replaces(&table)], " ", table[0][1])
+    print(dict["a"][removes(&dict)], " ", len(dict))
+    table[1][index(0)] = 40
+    table[1][index(2)] += 1
+    print(table[1])

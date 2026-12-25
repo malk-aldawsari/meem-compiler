@@ -1,23 +1,23 @@
 --- stderr ---
 
-[semantic error E0065] line 2:11 - 'c_str' takes a str but 'i64' was found
-   2 | e = c_str(5)
-     |           ^
+[semantic error E0065] line 3:15 - 'c_str' takes a str but 'i64' was found
+   3 |     e = c_str(5)
+     |               ^
   hint: c_str(s) copies the str's bytes and adds a zero at the end.
 
-[semantic error E0414] line 3:5 - 'from_c_str' is only written inside a 'danger' region
-   3 | n = from_c_str(c_str("a"))
-     |     ^~~~~~~~~~
+[semantic error E0414] line 4:9 - 'from_c_str' is only written inside a 'danger' region
+   4 |     n = from_c_str(c_str("a"))
+     |         ^~~~~~~~~~
   hint: put it in a  danger:  block, or in a function defined with  danger func ...
 
-[semantic error E0062] line 5:20 - 'from_c_str' takes a c_str (pointer[u8]) but 'str' was found
-   5 |     z = from_c_str("a")
-     |                    ^
+[semantic error E0062] line 6:24 - 'from_c_str' takes a c_str (pointer[u8]) but 'str' was found
+   6 |         z = from_c_str("a")
+     |                        ^
   hint: for a raw_pointer from C: from_c_str(cast(p, c_str)).
 
-[semantic error E0395] line 6:18 - cannot compare 'pointer[u8]' with 'str'
-   6 | print(c_str("a") == "a")
-     |                  ^~
+[semantic error E0395] line 7:22 - cannot compare 'pointer[u8]' with 'str'
+   7 |     print(c_str("a") == "a")
+     |                      ^~
   hint: a pointer is compared with a pointer of its type, or with nil. To compare what it points at write deref(pointer).
 
 could not finish: 4 errors found.

@@ -23,8 +23,9 @@ func max[n](a n, b n) n:
         return a
     return b
 
-print(max(10, 20))
-print(max(1.5, 0.5))
+func main() void:
+    print(max(10, 20))
+    print(max(1.5, 0.5))
 ```
 
 ```الناتج
@@ -40,8 +41,9 @@ print(max(1.5, 0.5))
 func swap[n, m](a n, b m) m:
     return b
 
-print(swap(100, "text"))
-print(swap("text", 3.14))
+func main() void:
+    print(swap(100, "text"))
+    print(swap("text", 3.14))
 ```
 
 ```الناتج
@@ -64,8 +66,9 @@ struct pair[a, b]:
     first a
     second b
 
-zz = pair("Oscar", 31)
-print(zz.first, " ", zz.second)
+func main() void:
+    zz = pair("Oscar", 31)
+    print(zz.first, " ", zz.second)
 ```
 
 ```الناتج
@@ -83,9 +86,10 @@ Oscar 31
 struct box[n]:
     items list[n]
 
-y = box[i64]([])
-append(y.items, 7)
-print(len(y.items), " ", y.items[0])
+func main() void:
+    y = box[i64]([])
+    append(y.items, 7)
+    print(len(y.items), " ", y.items[0])
 ```
 
 ```الناتج
@@ -134,8 +138,10 @@ func show(r result[i64]) void:
         case result.fail(x):
             print("failed on line ", x)
 
-show(result[i64].done(5))
-r = result.done(2.5)          // ن = كسر64 من الحمولة
+const r = result.done(2.5)          // ن = كسر64 من الحمولة
+
+func main() void:
+    show(result[i64].done(5))
 ```
 
 ```الناتج
@@ -173,8 +179,9 @@ struct point:
     x i64
     y i64
 
-a = point(1, 2)
-print(a == point(1, 2), " ", a < point(1, 3), " ", a != point(3, 4), " ", a >= point(1, 2))
+func main() void:
+    a = point(1, 2)
+    print(a == point(1, 2), " ", a < point(1, 3), " ", a != point(3, 4), " ", a >= point(1, 2))
 ```
 
 ```الناتج
@@ -214,7 +221,8 @@ func min[n](a n, b n) n:
         return a
     return b
 
-print(min(7, 3), " ", min("b", "a"))
+func main() void:
+    print(min(7, 3), " ", min("b", "a"))
 ```
 
 ```الناتج
@@ -233,9 +241,10 @@ struct key:
     number i64
     name str
 
-d map[key, i64] = {}
-d[key(1, "A")] = 10
-print(len(d), " ", d[key(1, "A")])
+func main() void:
+    d map[key, i64] = {}
+    d[key(1, "A")] = 10
+    print(len(d), " ", d[key(1, "A")])
 ```
 
 ```الناتج

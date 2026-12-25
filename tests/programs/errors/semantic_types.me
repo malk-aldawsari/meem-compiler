@@ -1,29 +1,31 @@
-a list[i64] = ["text"]
-b list[str] = [1, 2]
-c map[str, i64] = {"a": "b"}
-d map[f64, i64] = {}
-h list[i64, str] = []
-q2 map[str] = {}
-zz array[i64] = [1]
-hh array[i64, 3] = [1, 2]
-t i64[str] = 5
-i list[number] = []
-k list[void] = []
-l array[i64, 0] = []
-m list[i64] = {}
-n list[list[i64]] = [[1], ["a"]]
-x list[i64] = []
-x = ["text"]
-append(x, [])
+const m list[i64] = {}
 func f(q list[str]) list[i64]:
     return q
-print(f([1, 2]))
-print(f(["a"]))
 func c(m array[i64, 2]) i64:
     return m[0]
-print(c([1, 2, 3]))
-unknown = []
-print([])
 struct point:
     x i64 = 0
-points list[point] = []
+
+func main() void:
+    a list[i64] = ["text"]
+    b list[str] = [1, 2]
+    c map[str, i64] = {"a": "b"}
+    d map[f64, i64] = {}
+    h list[i64, str] = []
+    q2 map[str] = {}
+    zz array[i64] = [1]
+    hh array[i64, 3] = [1, 2]
+    t i64[str] = 5
+    i list[number] = []
+    k list[void] = []
+    l array[i64, 0] = []
+    n list[list[i64]] = [[1], ["a"]]
+    x list[i64] = []
+    x = ["text"]
+    append(x, [])
+    print(f([1, 2]))
+    print(f(["a"]))
+    print(c([1, 2, 3]))
+    unknown = []
+    print([])
+    points list[point] = []

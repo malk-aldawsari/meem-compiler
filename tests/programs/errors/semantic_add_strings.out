@@ -1,53 +1,53 @@
 --- stderr ---
 
-[semantic error E0226] line 3:21 - cannot add 'str' and 'i64' with '+': the two types differ and there is no automatic conversion
-   3 | print("the number " + x)
-     |                     ^
+[semantic error E0226] line 7:25 - cannot add 'str' and 'i64' with '+': the two types differ and there is no automatic conversion
+   7 |     print("the number " + x)
+     |                         ^
   hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
 
-[semantic error E0226] line 4:9 - cannot add 'i64' and 'str' with '+': the two types differ and there is no automatic conversion
-   4 | print(x + "text")
-     |         ^
+[semantic error E0226] line 8:13 - cannot add 'i64' and 'str' with '+': the two types differ and there is no automatic conversion
+   8 |     print(x + "text")
+     |             ^
   hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
 
-[semantic error E0226] line 5:15 - cannot add 'str' and 'list[i64]' with '+': the two types differ and there is no automatic conversion
-   5 | print("list " + [1, 2])
-     |               ^
+[semantic error E0226] line 9:19 - cannot add 'str' and 'list[i64]' with '+': the two types differ and there is no automatic conversion
+   9 |     print("list " + [1, 2])
+     |                   ^
   hint: '+' joins a str with a str only. Inside print separate the values with a comma: print("the value ", x)   or join an item or a field of it after converting it: "..." + str(a[0])
 
-[semantic error E0226] line 6:15 - cannot add 'str' and 'bool' with '+': the two types differ and there is no automatic conversion
-   6 | print("bool " + true)
-     |               ^
-  hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
-
-[semantic error E0226] line 7:19 - cannot add 'str' and 'f64' with '+': the two types differ and there is no automatic conversion
-   7 | print("fraction " + 1.5)
+[semantic error E0226] line 10:19 - cannot add 'str' and 'bool' with '+': the two types differ and there is no automatic conversion
+  10 |     print("bool " + true)
      |                   ^
   hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
 
-[semantic error E0226] line 8:9 - cannot add 'str' and 'nil' with '+': the two types differ and there is no automatic conversion
-   8 | y = "a" + nil
-     |         ^
-  hint: '+' joins a str with a str only. Inside print separate the values with a comma: print("the value ", x)   or join an item or a field of it after converting it: "..." + str(a[0])
-
-[semantic error E0226] line 11:14 - cannot add 'str' and 'struct point' with '+': the two types differ and there is no automatic conversion
-  11 | z = "point " + point(1)
-     |              ^
-  hint: '+' joins a str with a str only. Inside print separate the values with a comma: print("the value ", x)   or join an item or a field of it after converting it: "..." + str(a[0])
-
-[semantic error E0226] line 12:10 - cannot add 'char' and 'str' with '+': the two types differ and there is no automatic conversion
-  12 | hh = 'a' + "b"
-     |          ^
+[semantic error E0226] line 11:23 - cannot add 'str' and 'f64' with '+': the two types differ and there is no automatic conversion
+  11 |     print("fraction " + 1.5)
+     |                       ^
   hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
 
-[semantic error E0577] line 13:1 - the variable 'k' is assigned and never read
-  13 | k = "a"
-     | ^
+[semantic error E0226] line 12:13 - cannot add 'str' and 'nil' with '+': the two types differ and there is no automatic conversion
+  12 |     y = "a" + nil
+     |             ^
+  hint: '+' joins a str with a str only. Inside print separate the values with a comma: print("the value ", x)   or join an item or a field of it after converting it: "..." + str(a[0])
+
+[semantic error E0226] line 13:18 - cannot add 'str' and 'struct point' with '+': the two types differ and there is no automatic conversion
+  13 |     z = "point " + point(1)
+     |                  ^
+  hint: '+' joins a str with a str only. Inside print separate the values with a comma: print("the value ", x)   or join an item or a field of it after converting it: "..." + str(a[0])
+
+[semantic error E0226] line 14:14 - cannot add 'char' and 'str' with '+': the two types differ and there is no automatic conversion
+  14 |     hh = 'a' + "b"
+     |              ^
+  hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
+
+[semantic error E0577] line 15:5 - the variable 'k' is assigned and never read
+  15 |     k = "a"
+     |     ^
   hint: read it, or drop the value with '_ = ...', or remove the line.
 
-[semantic error E0224] line 17:18 - cannot convert pointer[i64] into a str
-  17 | tt = "m: " + str(water)
-     |                  ^
+[semantic error E0224] line 19:22 - cannot convert pointer[i64] into a str
+  19 |     tt = "m: " + str(water)
+     |                      ^
   hint: convert what it points at: str(deref(pointer)); and the pointer itself is printed with print(...) directly.
 
 could not finish: 10 errors found.

@@ -556,12 +556,7 @@ class Resolver:
             self.error(
                 f"'{member}' is private to the module '{imported.name}' (defined there with 'private')", node, length=len(member),
             )
-        elif member in imported.variables:
-            self.error(
-                f"'{member}' is a variable private to the module '{imported.name}'", node,
-                hint="a module's non-constant variables are not imported; a module exposes its state through functions, or define it as 'const'.",
-                length=len(member),
-            )
+        # 0.20.0 (البند 1): لا متغيرات في الوحدات، فلا «متغير خاص بالوحدة» (E0083 متقاعد)
         elif want == "constant" and imported.exports(member):
             self.error(
                 f"'{alias}.{member}' is a function or a struct, not a constant", node,

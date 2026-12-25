@@ -2,8 +2,8 @@ ran 1
 cleanup inside the function
 top-level closure
 --- stderr ---
-[runtime error E0353] line 18:5 - unhandled error: disabled
+[runtime error E0353] line 12:1 - unhandled error: disabled
   raised in: line 8 (start)
-  then:      line 18
-      return err
+  then:      line 19 (main)
+  func main() error?:
 --- exit: 3 ---

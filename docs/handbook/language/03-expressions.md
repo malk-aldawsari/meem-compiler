@@ -13,10 +13,11 @@
 - الفهرسة `q[f]` من 0؛ خارج الحدود خطأ تشغيل. `map[key]` لمفتاح غائب خطأ تشغيل (افحص بـ`contains` أو `has`).
 
 ```ميم
-print(2 + 3 * 4, " ", -7 / 2, " ", -7 % 2, " ", 1 / 2.0)
-print("a" + "b", " ", "b" > "a", " ", 6 & 3, " ", 1 << 4)
-q = {"a": 1}
-print(contains(q, "b") or q["a"] == 1)
+func main() void:
+    print(2 + 3 * 4, " ", -7 / 2, " ", -7 % 2, " ", 1 / 2.0)
+    print("a" + "b", " ", "b" > "a", " ", 6 & 3, " ", 1 << 4)
+    q = {"a": 1}
+    print(contains(q, "b") or q["a"] == 1)
 ```
 
 ```الناتج
@@ -33,12 +34,13 @@ true
 يُغلق حتى آخر الملف خطأ بموضعه (`E0434`).
 
 ```ميم
-prices = {
-    "bread": 2,      // بالريال
-    "dates": 30,
-}
-print(prices["bread"] + prices["dates"],
-     " riyals")
+func main() void:
+    prices = {
+        "bread": 2,      // بالريال
+        "dates": 30,
+    }
+    print(prices["bread"] + prices["dates"],
+         " riyals")
 ```
 
 ```الناتج
@@ -54,7 +56,8 @@ print(prices["bread"] + prices["dates"],
 **أخطاء محتملة.**
 
 ```ميم
-print("age " + 30)
+func main() void:
+    print("age " + 30)
 ```
 
 ```خطأ
@@ -62,23 +65,24 @@ print("age " + 30)
 --- stdout ---
 --- stderr ---
 
-[semantic error E0226] line 1:14 - cannot add 'str' and 'i64' with '+': the two types differ and there is no automatic conversion
-   1 | print("age " + 30)
-     |              ^
+[semantic error E0226] line 2:18 - cannot add 'str' and 'i64' with '+': the two types differ and there is no automatic conversion
+   2 |     print("age " + 30)
+     |                  ^
   hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
 ```
 
 
 ```ميم
-q = [1, 2]
-print(q[5])
+func main() void:
+    q = [1, 2]
+    print(q[5])
 ```
 
 ```خطأ
 رمز الخروج: 3
 --- stdout ---
 --- stderr ---
-[runtime error E0321] line 2:8 - the index 5 is out of bounds (the size is 2)
-  print(q[5])
+[runtime error E0321] line 3:12 - the index 5 is out of bounds (the size is 2)
+      print(q[5])
 ```
 

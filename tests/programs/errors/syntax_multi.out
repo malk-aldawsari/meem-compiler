@@ -1,23 +1,23 @@
 --- stderr ---
 
-[syntax error E0024] line 1:5 - an incomplete expression: expected a value but found the end of the line
-   1 | x = 
-     |     ^
+[syntax error E0024] line 4:9 - an incomplete expression: expected a value but found the end of the line
+   4 |     x = 
+     |         ^
   hint: complete the expression with a value or a variable (after '=' or '+', say).
 
-[syntax error E0019] line 2:9 - the line ended abruptly: expected ':'
-   2 | if x > 3
-     |         ^
+[syntax error E0019] line 5:13 - the line ended abruptly: expected ':'
+   5 |     if x > 3
+     |             ^
   hint: did you forget the ':' at the end of the condition line?
 
-[syntax error E0019] line 4:8 - the line ended abruptly: expected ')'
-   4 | print(x
-     |        ^
+[syntax error E0019] line 6:12 - the line ended abruptly: expected ')'
+   6 |     print(x
+     |            ^
   hint: did you forget to close the call bracket of 'print', or a comma ',' between the arguments?
 
-[syntax error E0035] line 5:11 - expected the type of the parameter 'a' but found ','
-   5 | func add(a, b) i64:
-     |           ^
+[syntax error E0035] line 7:15 - expected the type of the parameter 'a' but found ','
+   7 |     func add(a, b) i64:
+     |               ^
   hint: every parameter is written like this: name type — for example:  func add(a i64, b i64) i64:
 
 could not finish: 4 errors found.

@@ -4,16 +4,20 @@ struct node:
     next pointer[node] = nil
 func make(q i64) pointer[i64]:
     return new(q)
-head pointer[node] = nil
-loop z in range(5):
-    head = new(node(z, head))
-a = make(1)
-b = make(2)
-c = new("text")
-d = new([1, 2, 3])
-_ = len(deref(c)) + len(deref(d))
-free(b)
-old = head
-head = head.next
-free(old)
-print("ended: ", head.value, " ", deref(a))
+
+func main() void:
+    // تسريب مقصود لتجربة التقرير: داخل danger (قرار المالك 3 في 0.20.0)
+    danger:
+        head pointer[node] = nil
+        loop z in range(5):
+            head = new(node(z, head))
+        a = make(1)
+        b = make(2)
+        c = new("text")
+        d = new([1, 2, 3])
+        _ = len(deref(c)) + len(deref(d))
+        free(b)
+        old = head
+        head = head.next
+        free(old)
+        print("ended: ", head.value, " ", deref(a))

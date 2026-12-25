@@ -48,16 +48,17 @@
 - `free(q, m)` بمخصص غير الذي حجزها خطأ تشغيل؛ ومع `--debug-mem` تحرير حاوية حُرّرت عبر اسم آخر خطأ تشغيل.
 
 ```ميم
-x = arena(system)
-closure reset(x)
-numbers = list_of([1, 2], x)
-loop z in range(3, 6):
-    append(numbers, z)
-tree map[str, list[i64]] = copy({"a": [1]}, x)
-append(tree["a"], 2)
-monotonic = [9, 9]
-print(numbers, " ", tree, " ", len(monotonic))
-free(monotonic)
+func main() void:
+    x = arena(system)
+    closure reset(x)
+    numbers = list_of([1, 2], x)
+    loop z in range(3, 6):
+        append(numbers, z)
+    tree map[str, list[i64]] = copy({"a": [1]}, x)
+    append(tree["a"], 2)
+    monotonic = [9, 9]
+    print(numbers, " ", tree, " ", len(monotonic))
+    free(monotonic)
 ```
 
 ```الناتج
@@ -76,10 +77,12 @@ free(monotonic)
 no_default
 func greeting(name str, m allocator) str:
     return concat("hello ", name, m)
-x = arena(system)
-closure reset(x)
-q = list_of([1, 2], x)
-print(greeting("meem", x), " ", q)
+
+func main() void:
+    x = arena(system)
+    closure reset(x)
+    q = list_of([1, 2], x)
+    print(greeting("meem", x), " ", q)
 ```
 
 ```الناتج
@@ -107,10 +110,11 @@ func total_stage(count_points i64) i64:
         total += make(z, x).y
     return total
 
-print(total_stage(1000))
-d = make(7)                       // المخصص متروك: الافتراضي
-closure free(d)
-print(d.y)
+func main() void:
+    print(total_stage(1000))
+    d = make(7)                       // المخصص متروك: الافتراضي
+    closure free(d)
+    print(d.y)
 ```
 
 ```الناتج

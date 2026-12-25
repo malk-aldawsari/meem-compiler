@@ -6,9 +6,10 @@ func numbers(n i64) (list[i64], error?):
     append(q, n)
     return q, nil
 
-want = false
-q, err = numbers(-1)
-if want:
-    if err != nil:              // فحصٌ في فرع لا يُنفَّذ: المحلل يراه قراءةً للخطأ ولا يثبت الترتيب
-        print("checked")
-print(len(q))
+func main() void:
+    want = false
+    q, err = numbers(-1)
+    if want:
+        if err != nil:              // فحصٌ في فرع لا يُنفَّذ: المحلل يراه قراءةً للخطأ ولا يثبت الترتيب
+            print("checked")
+    print(len(q))

@@ -4,7 +4,9 @@ struct box:
     new bool = true
 func free(x i64) i64:
     return x + 1
-y = box(4)
-print(y.deref, " ", y.new, " ", free(1))
-m = new(y)
-print(m.deref, " ", m.deref)
+
+func main() void:
+    y = box(4)
+    print(y.deref, " ", y.new, " ", free(1))
+    m = new(y)
+    print(m.deref, " ", m.deref)

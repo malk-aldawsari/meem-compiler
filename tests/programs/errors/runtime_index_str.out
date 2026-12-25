@@ -1,5 +1,5 @@
 c
 --- stderr ---
-[runtime error E0325] line 4:8 - the index 3 is outside the str's bounds (the length is 3)
-  print(x[f])
+[runtime error E0325] line 5:12 - the index 3 is outside the str's bounds (the length is 3)
+      print(x[f])
 --- exit: 3 ---

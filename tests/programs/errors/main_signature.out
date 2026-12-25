@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0584] line 2:1 - 'main' takes no parameters
+   2 | func main(count i64) i64:
+     | ^~~~
+  hint: the program's arguments are read with  os.args()  from the 'os' module, not as parameters of 'main'.
+--- exit: 2 ---

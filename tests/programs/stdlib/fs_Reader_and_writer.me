@@ -34,22 +34,24 @@ func read_sample(path str) (i64, error?):
         free(line)
         count_ += 1
     return count_, nil
-path = "reader_writer_test.txt"
-e = write_sample(path)
-if e != nil:
-    print(e)
-value, err = read_sample(path)
-if err != nil:
-    value = -1
-print(value, " lines")
-e = fs.write_line(fs.stdout(), "to standard output")
-if e != nil:
-    print(e)
-e = fs.remove_file(path)
-if e != nil:
-    print(e)
-fallback, e = fs.open_read("no_such_file.txt")
-if e != nil:
-    print(e)
-    fallback = fs.stdin()
-_ = fallback
+const path = "reader_writer_test.txt"
+
+func main() void:
+    e = write_sample(path)
+    if e != nil:
+        print(e)
+    value, err = read_sample(path)
+    if err != nil:
+        value = -1
+    print(value, " lines")
+    e = fs.write_line(fs.stdout(), "to standard output")
+    if e != nil:
+        print(e)
+    e = fs.remove_file(path)
+    if e != nil:
+        print(e)
+    fallback, e = fs.open_read("no_such_file.txt")
+    if e != nil:
+        print(e)
+        fallback = fs.stdin()
+    _ = fallback

@@ -19,6 +19,6 @@ field in a function's result: 5
 array in a map from a function: [50, 20]
 compound index and right-hand side: [10, 25]
 --- stderr ---
-[runtime error E0321] line 121:2 - the index 400002 is out of bounds (the size is 400002)
-  q[len(q)] += prints()
+[runtime error E0321] line 121:6 - the index 400002 is out of bounds (the size is 400002)
+      q[len(q)] += prints()
 --- exit: 3 ---

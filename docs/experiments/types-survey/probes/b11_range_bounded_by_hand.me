@@ -7,7 +7,9 @@ func shhr_from(n i64) !month:
     if n < 1 or n > 12:
         return error.shhr_wrong with n
     return month(u8(n))
-print(shhr_from(3) iferr month(1), " ")
-shhr_from(13) iferr e:
-    print(e)
-    month(1)
+
+func main() void:
+    print(shhr_from(3) iferr month(1), " ")
+    shhr_from(13) iferr e:
+        print(e)
+        month(1)

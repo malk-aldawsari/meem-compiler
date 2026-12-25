@@ -1,5 +1,5 @@
 12
 --- stderr ---
-[runtime error] line 8:5 - unhandled error: InvalidFormat
-      panic("unhandled error: " + error_name(err))
+[runtime error] line 9:9 - unhandled error: InvalidFormat
+          panic("unhandled error: " + error_name(err))
 --- exit: 3 ---

@@ -5,9 +5,9 @@
      |     ^~~~~
   hint: read it, or drop the value with '_ = ...', or remove the line.
 
-[semantic error E0577] line 7:1 - the variable 'totl' is assigned and never read
-   7 | totl = 3
-     | ^~~~
+[semantic error E0577] line 8:5 - the variable 'totl' is assigned and never read
+   8 |     totl = 3
+     |     ^~~~
   hint: did you mean 'total'?
 
 could not finish: 2 errors found.

@@ -1,19 +1,21 @@
-k = alloc_raw(i64, 3)
-x i32 = 5
-n = alloc(str, 3)
-m = fixed_buffer(5)
-danger:
-    sh = slice(5, 3)
-    q = chunk(5, 0, 1)
-    hh = convert(5, pointer[i64])
-a = alloc(i64, 3, 7)
-l = [1, 2]
-unchecked l[0] = 3
 danger func f() i64:
     return 1
-print(f())
-print(i8(1.5))
-danger:
-    print(unchecked len(l))
-sub = chunk(alloc(i64, 4), 1, 2)
-free(sub)
+
+func main() void:
+    k = alloc_raw(i64, 3)
+    x i32 = 5
+    n = alloc(str, 3)
+    m = fixed_buffer(5)
+    danger:
+        sh = slice(5, 3)
+        q = chunk(5, 0, 1)
+        hh = convert(5, pointer[i64])
+    a = alloc(i64, 3, 7)
+    l = [1, 2]
+    unchecked l[0] = 3
+    print(f())
+    print(i8(1.5))
+    danger:
+        print(unchecked len(l))
+    sub = chunk(alloc(i64, 4), 1, 2)
+    free(sub)

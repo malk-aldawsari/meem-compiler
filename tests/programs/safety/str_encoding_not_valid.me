@@ -10,22 +10,24 @@ func check(x str) void:
     if len(x) > 0:
         last = x[len(x) - 1]
         print("الأخير بديل؟ ", last == '�', "  الأول بديل؟ ", x[0] == '�', "  قص(1)=", len(copy(sub(x, 1))))
-loop line in range(7):
-    value = read_line()
-    if value == nil:
-        value = ""
-    check(value)
-value2, err = parse("٠٫٥", f64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value3, err = parse("3٫25", f64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value4, err = parse("٣٫٥", f64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-print(value4 + 1, " ", value3, " ", value2)
-value5, err = parse("٣٫٥", i64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-print(value5)
+
+func main() void:
+    loop line in range(7):
+        value = read_line()
+        if value == nil:
+            value = ""
+        check(value)
+    value2, err = parse("٠٫٥", f64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value3, err = parse("3٫25", f64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value4, err = parse("٣٫٥", f64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    print(value4 + 1, " ", value3, " ", value2)
+    value5, err = parse("٣٫٥", i64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    print(value5)

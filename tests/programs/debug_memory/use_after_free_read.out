@@ -1,6 +1,6 @@
 5
 nil true
 --- stderr ---
-[runtime error E0402] line 7:7 - using a pointer after it was freed: the slot was made on line 2 and freed on line 5
-  print(deref(b))
+[runtime error E0402] line 8:11 - using a pointer after it was freed: the slot was made on line 3 and freed on line 6
+      print(deref(b))
 --- exit: 3 ---

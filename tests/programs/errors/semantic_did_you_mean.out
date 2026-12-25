@@ -1,111 +1,111 @@
 --- stderr ---
 
-[semantic error E0125] line 7:7 - the function or struct 'MaxOf' is not defined
-   7 | print(MaxOf(1, 2))
-     |       ^~~~~
-  hint: did you mean 'max_of'?
-
-[semantic error E0138] line 8:7 - the variable 'totalgrades' is not defined in this scope
-   8 | print(totalgrades)
-     |       ^~~~~~~~~~~
-  hint: did you mean 'total_grades'?
-
-[semantic error E0125] line 9:5 - the function or struct 'TaskList' is not defined
-   9 | m = TaskList()
-     |     ^~~~~~~~
-  hint: did you mean 'task_list'?
-
-[semantic error E0138] line 10:7 - the variable 'Total_Grades' is not defined in this scope
-  10 | print(Total_Grades)
-     |       ^~~~~~~~~~~~
-  hint: did you mean 'total_grades'?
-
-[semantic error E0138] line 11:7 - the variable 'printed' is not defined in this scope
-  11 | print(printed)
-     |       ^~~~~~~
-  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
-
-[semantic error E0125] line 12:1 - the function or struct 'PRINT' is not defined
-  12 | PRINT(1)
-     | ^~~~~
-  hint: did you mean 'print'?
-
-[semantic error E0125] line 13:1 - the function or struct 'LEN' is not defined
-  13 | LEN("text")
-     | ^~~
-  hint: did you mean 'len'?
-
-[semantic error E0042] line 14:1 - 'append' only works with lists but 'total_grades' is of type 'i64'
-  14 | append(total_grades, 1)
-     | ^
-
-[semantic error E0577] line 15:1 - the variable 'q' is assigned and never read
-  15 | q list[i64] = []
-     | ^
-  hint: did you mean 'q1'?
-
-[semantic error E0156] line 16:3 - the type 'LIST' does not take item types in brackets
-  16 | r LIST[i64] = []
-     |   ^~~~
-  hint: did you mean 'list'?
-
-[semantic error E0577] line 17:1 - the variable 'x' is assigned and never read
-  17 | x i64 = total_grades
-     | ^
-  hint: read it, or drop the value with '_ = ...', or remove the line.
-
-[semantic error E0158] line 18:19 - the type 'i64' has no fields
-  18 | print(max_of(1, 2).field)
-     |                   ^
-  hint: dot access (value.field) is only for structs.
-
-[semantic error E0162] line 20:23 - the struct 'task_list' has no field named 'taskcount'
-  20 | print(h.task_count, h.taskcount)
-     |                       ^~~~~~~~~
-  hint: did you mean 'task_count'?
-
-[semantic error E0391] line 23:5 - the field 'target' in the struct 'old' has no type
-  23 |     target = nil
+[semantic error E0391] line 8:5 - the field 'target' in the struct 'old' has no type
+   8 |     target = nil
      |     ^~~~~~
   hint: write the field's type, like: target the type = value (or run --fix and it writes them for you)
 
-[semantic error E0409] line 25:13 - the value's type 'pointer[i64]' does not match the type of the field 'target', which is 'nil'
-  25 | q1.target = new(1)
-     |             ^
+[semantic error E0125] line 12:11 - the function or struct 'MaxOf' is not defined
+  12 |     print(MaxOf(1, 2))
+     |           ^~~~~
+  hint: did you mean 'max_of'?
+
+[semantic error E0138] line 13:11 - the variable 'totalgrades' is not defined in this scope
+  13 |     print(totalgrades)
+     |           ^~~~~~~~~~~
+  hint: did you mean 'total_grades'?
+
+[semantic error E0125] line 14:9 - the function or struct 'TaskList' is not defined
+  14 |     m = TaskList()
+     |         ^~~~~~~~
+  hint: did you mean 'task_list'?
+
+[semantic error E0138] line 15:11 - the variable 'Total_Grades' is not defined in this scope
+  15 |     print(Total_Grades)
+     |           ^~~~~~~~~~~~
+  hint: did you mean 'total_grades'?
+
+[semantic error E0138] line 16:11 - the variable 'printed' is not defined in this scope
+  16 |     print(printed)
+     |           ^~~~~~~
+  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
+
+[semantic error E0125] line 17:5 - the function or struct 'PRINT' is not defined
+  17 |     PRINT(1)
+     |     ^~~~~
+  hint: did you mean 'print'?
+
+[semantic error E0125] line 18:5 - the function or struct 'LEN' is not defined
+  18 |     LEN("text")
+     |     ^~~
+  hint: did you mean 'len'?
+
+[semantic error E0042] line 19:5 - 'append' only works with lists but 'total_grades' is of type 'i64'
+  19 |     append(total_grades, 1)
+     |     ^
+
+[semantic error E0577] line 20:5 - the variable 'q' is assigned and never read
+  20 |     q list[i64] = []
+     |     ^
+  hint: did you mean 'q1'?
+
+[semantic error E0156] line 21:7 - the type 'LIST' does not take item types in brackets
+  21 |     r LIST[i64] = []
+     |       ^~~~
+  hint: did you mean 'list'?
+
+[semantic error E0577] line 22:5 - the variable 'x' is assigned and never read
+  22 |     x i64 = total_grades
+     |     ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0158] line 23:23 - the type 'i64' has no fields
+  23 |     print(max_of(1, 2).field)
+     |                       ^
+  hint: dot access (value.field) is only for structs.
+
+[semantic error E0162] line 25:27 - the struct 'task_list' has no field named 'taskcount'
+  25 |     print(h.task_count, h.taskcount)
+     |                           ^~~~~~~~~
+  hint: did you mean 'task_count'?
+
+[semantic error E0409] line 27:17 - the value's type 'pointer[i64]' does not match the type of the field 'target', which is 'nil'
+  27 |     q1.target = new(1)
+     |                 ^
   hint: write the field's type in the struct's definition, like: target pointer[i64] = nil
 
-[semantic error E0411] line 27:17 - the value's type 'pointer[i64]' does not match the list's item type 'nil'
-  27 | append(farghat, new(1))
-     |                 ^
+[semantic error E0411] line 29:21 - the value's type 'pointer[i64]' does not match the list's item type 'nil'
+  29 |     append(farghat, new(1))
+     |                     ^
   hint: declare the list's item type when it is defined, like: name list[pointer[i64]] = [nil]
 
-[semantic error E0411] line 28:14 - the value's type 'pointer[f64]' does not match the list's item type 'nil'
-  28 | farghat[0] = new(2.5)
-     |              ^
+[semantic error E0411] line 30:18 - the value's type 'pointer[f64]' does not match the list's item type 'nil'
+  30 |     farghat[0] = new(2.5)
+     |                  ^
   hint: declare the list's item type when it is defined, like: name list[pointer[f64]] = [nil]
 
-[semantic error E0412] line 30:16 - the value's type 'pointer[str]' does not match the map's value type 'nil'
-  30 | map_empty[2] = new("text")
-     |                ^
+[semantic error E0412] line 32:20 - the value's type 'pointer[str]' does not match the map's value type 'nil'
+  32 |     map_empty[2] = new("text")
+     |                    ^
   hint: declare the map's value type when it is defined, like: name map[i64, pointer[str]] = {...}
 
-[semantic error E0436] line 31:1 - 'mtghyr_empty' starts with the value nil and no type
-  31 | mtghyr_empty = nil
-     | ^~~~~~~~~~~~
+[semantic error E0436] line 33:5 - 'mtghyr_empty' starts with the value nil and no type
+  33 |     mtghyr_empty = nil
+     |     ^~~~~~~~~~~~
   hint: write its optional type: mtghyr_empty str? = nil (or i64?, list[str]?...)
 
-[semantic error E0436] line 33:1 - 'Numeric' starts with the value nil and no type
-  33 | Numeric = nil
-     | ^~~~~~~
+[semantic error E0436] line 35:5 - 'Numeric' starts with the value nil and no type
+  35 |     Numeric = nil
+     |     ^~~~~~~
   hint: write its optional type: Numeric str? = nil (or i64?, list[str]?...)
 
-[semantic error E0229] line 35:11 - cannot compare the different types 'str' and 'i64'
-  35 | print("a" < 1, 'a' < "a")
-     |           ^
+[semantic error E0229] line 37:15 - cannot compare the different types 'str' and 'i64'
+  37 |     print("a" < 1, 'a' < "a")
+     |               ^
 
-[semantic error E0220] line 36:11 - cannot iterate over the type 'i64'
-  36 | loop z in 5:
-     |           ^
+[semantic error E0220] line 38:15 - cannot iterate over the type 'i64'
+  38 |     loop z in 5:
+     |               ^
   hint: iteration is available for arrays and lists (their items), maps (their keys), strings (their characters) and an enum (its members), and over range(start, end).
 
 could not finish: 22 errors found.

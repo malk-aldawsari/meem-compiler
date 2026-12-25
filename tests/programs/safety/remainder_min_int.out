@@ -1,5 +1,5 @@
 before -8
 --- stderr ---
-[runtime error E0375] line 4:9 - the result of '%' is outside the integer range: the smallest integer with -1 as the divisor
-  print(x % y)
+[runtime error E0375] line 5:13 - the result of '%' is outside the integer range: the smallest integer with -1 as the divisor
+      print(x % y)
 --- exit: 3 ---

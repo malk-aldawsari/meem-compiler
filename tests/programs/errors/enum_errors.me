@@ -8,10 +8,12 @@ enum dir:
     shmal
 enum empty_:
     x
-l = color.red
-match l:
-    case color.red:
-        print(1)
-print(color.yellow)
-print(l == dir.shmal)
-z = color("1")
+
+func main() void:
+    l = color.red
+    match l:
+        case color.red:
+            print(1)
+    print(color.yellow)
+    print(l == dir.shmal)
+    z = color("1")

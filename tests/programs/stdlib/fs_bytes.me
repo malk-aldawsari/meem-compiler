@@ -1,17 +1,5 @@
 // الملفات الثنائية (منذ 0.14.0): الملف كله بايتات، والقراءة بكتل في شريحة، والنسخ بكتل، والانتقال والموضع
 import fs
-sh = alloc(byte, 6)
-loop f in range(6):
-    sh[f] = u8(f * 50)
-e = fs.write_file_bytes("تجربة_ثنائي.bin", sh)
-if e != nil:
-    print(e)
-free(sh)
-b, e = fs.read_file_bytes("تجربة_ثنائي.bin")
-if e != nil:
-    panic("؟")
-print(b, " ", len(b))
-free(b)
 func copy_file(mn str, to str) (i64, error?):
     q, err = fs.open_read(mn)
     if err != nil:
@@ -35,31 +23,45 @@ func copy_file(mn str, to str) (i64, error?):
             return err
         total += n
     return total, nil
-value, err = copy_file("تجربة_ثنائي.bin", "تجربة_نسخة.bin")
-if err != nil:
-    value = -1
-print(value)
-q, e = fs.open_read("تجربة_نسخة.bin")
-if e != nil:
-    panic("؟")
-e = fs.seek(q, 4)
-if e != nil:
-    print(e)
-value2, err = fs.position(q)
-if err != nil:
-    value2 = -1
-print(value2)
-k2 = alloc(byte, 8)
-value3, err = fs.read_bytes(q, k2)
-if err != nil:
-    value3 = -1
-print(value3, " ", k2)
-free(k2)
-fs.close(q)
-missing, e = fs.open_read("/لا/يوجد")
-if e != nil:
-    print(e)
-    missing = q
-_ = missing
-_ = fs.remove_file("تجربة_ثنائي.bin")
-_ = fs.remove_file("تجربة_نسخة.bin")
+
+func main() void:
+    sh = alloc(byte, 6)
+    loop f in range(6):
+        sh[f] = u8(f * 50)
+    e = fs.write_file_bytes("تجربة_ثنائي.bin", sh)
+    if e != nil:
+        print(e)
+    free(sh)
+    b, e = fs.read_file_bytes("تجربة_ثنائي.bin")
+    if e != nil:
+        panic("؟")
+    print(b, " ", len(b))
+    free(b)
+    value, err = copy_file("تجربة_ثنائي.bin", "تجربة_نسخة.bin")
+    if err != nil:
+        value = -1
+    print(value)
+    q, e = fs.open_read("تجربة_نسخة.bin")
+    if e != nil:
+        panic("؟")
+    e = fs.seek(q, 4)
+    if e != nil:
+        print(e)
+    value2, err = fs.position(q)
+    if err != nil:
+        value2 = -1
+    print(value2)
+    k2 = alloc(byte, 8)
+    value3, err = fs.read_bytes(q, k2)
+    if err != nil:
+        value3 = -1
+    print(value3, " ", k2)
+    free(k2)
+    fs.close(q)
+    missing, e = fs.open_read("/لا/يوجد")
+    if e != nil:
+        print(e)
+        missing = q
+    _ = missing
+    _ = fs.remove_file("تجربة_ثنائي.bin")
+    _ = fs.remove_file("تجربة_نسخة.bin")

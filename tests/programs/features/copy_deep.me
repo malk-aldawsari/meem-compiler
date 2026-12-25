@@ -10,96 +10,93 @@ struct player:
     hqybth bag
     points list[list[i64]] = [[1, 2], [3]]
 
-// قائمة داخل هيكل داخل قائمة
-team list[player] = [player("Alice", bag("leather")), player("Mona", bag("cloth"))]
-append(team[0].hqybth.goods, "Sven")
-team[0].hqybth.prices["Sven"] = 10
-copy = copy(team)
-append(copy[0].hqybth.goods, "shield")
-copy[0].hqybth.prices["shield"] = 20
-append(copy[0].hqybth.pockets[1], 99)
-append(copy[1].points[0], 7)
-copy[1].name = "Hope"
-append(copy, player("Zack", bag("silk")))
-print("original: ", team)
-print("copy: ", copy)
-
-// الإسناد: الهيكل يُنسخ بالقيمة وقوائمه الداخلية مشتركة
-a = player("Sam", bag("linen"))
-b = a
-b.name = "Nora"
-append(b.hqybth.goods, "shared")
-print("assign: ", a.name, " ", a.hqybth.goods, " | ", b.name, " ", b.hqybth.goods)
-// نسخ() على هيكل: مستقل تماماً
-c = copy(a)
-append(c.hqybth.goods, "private")
-c.hqybth.prices["private"] = 1
-append(c.points[1], 4)
-print("struct copy: ", a.hqybth.goods, " ", a.hqybth.prices, " ", a.points, " | ", c.hqybth.goods, " ", c.hqybth.prices, " ", c.points)
-
-// قاموس قيمه هياكل فيها حاويات، وقاموس قيمه قوائم
-record map[str, bag] = {"a": bag("first")}
-record2 = copy(record)
-append(record2["a"].goods, "new")
-record2["b"] = bag("second")
-print("map of structs: ", record["a"].goods, " ", len(record), " | ", record2["a"].goods, " ", len(record2))
-index map[str, list[i64]] = {"s": [1, 2]}
-index2 = copy(index)
-append(index2["s"], 3)
-print("map of lists: ", index, " | ", index2)
-
-// مصفوفة قوائم، ومصفوفة هياكل، ونسخ() على مصفوفة
-grid array[list[i64], 2] = [[1], [2]]
-grid2 = copy(grid)
-append(grid2[0], 5)
-print("array of lists: ", grid, " | ", grid2)
-bags array[bag, 2] = [bag("a"), bag("b")]
-bags2 = copy(bags)
-append(bags2[1].goods, "purpose")
-print("array of structs: ", bags[1].goods, " | ", bags2[1].goods)
-
-// النصوص لا تُنسخ (ثابتة)، والقيم البسيطة كما كانت
-words = ["a", "b"]
-words2 = copy(words)
-words2[0] = "c"
-print("strings: ", words, " | ", words2)
 struct point:
     x i64
     y i64
-n = copy(point(1, 2))
-n.x = 9
-print("struct with no containers: ", n)
 
 // التشارك داخل النسخة: حقلان يشيران إلى قائمة واحدة. في الأصل تعديل أحدهما يظهر في الآخر؛
 // في النسخة يصير كل حقل قائمة مستقلة (كل مرجع يُنسخ على حدة)
 struct pair:
     first list[i64]
     second list[i64]
-shared = [1]
-zz = pair(shared, shared)
-append(zz.first, 2)
-print("the original is shared: ", zz.first, " ", zz.second)
-zz2 = copy(zz)
-append(zz2.first, 3)
-print("the copy is independent in both fields: ", zz2.first, " ", zz2.second, " | original: ", zz.first)
-pairs = [shared, shared]
-pairs2 = copy(pairs)
-append(pairs2[0], 9)
-print("list of two references: ", pairs, " | ", pairs2)
 
-// قاموس قيمه مصفوفات فيها قوائم
-cabinets map[str, array[list[i64], 2]] = {"a": [[1], [2]]}
-cabinets2 = copy(cabinets)
-append(cabinets2["a"][1], 5)
-cabinets2["b"] = [[7], [8]]
-print("map of arrays of lists: ", cabinets, " | ", cabinets2)
-// مصفوفة داخل مصفوفة فيها قوائم، وقاموس داخلها
-grids array[array[list[i64], 2], 2] = [[[1], [2]], [[3], [4]]]
-grids2 = copy(grids)
-append(grids2[1][0], 6)
-print("array of arrays: ", grids, " | ", grids2)
-tables array[map[str, list[str]], 2] = [{"a": ["s"]}, {}]
-tables2 = copy(tables)
-append(tables2[0]["a"], "f")
-tables2[1]["b"] = ["e"]
-print("array of maps: ", tables, " | ", tables2)
+func main() void:
+    // قائمة داخل هيكل داخل قائمة
+    team list[player] = [player("Alice", bag("leather")), player("Mona", bag("cloth"))]
+    append(team[0].hqybth.goods, "Sven")
+    team[0].hqybth.prices["Sven"] = 10
+    copy = copy(team)
+    append(copy[0].hqybth.goods, "shield")
+    copy[0].hqybth.prices["shield"] = 20
+    append(copy[0].hqybth.pockets[1], 99)
+    append(copy[1].points[0], 7)
+    copy[1].name = "Hope"
+    append(copy, player("Zack", bag("silk")))
+    print("original: ", team)
+    print("copy: ", copy)
+    // الإسناد: الهيكل يُنسخ بالقيمة وقوائمه الداخلية مشتركة
+    a = player("Sam", bag("linen"))
+    b = a
+    b.name = "Nora"
+    append(b.hqybth.goods, "shared")
+    print("assign: ", a.name, " ", a.hqybth.goods, " | ", b.name, " ", b.hqybth.goods)
+    // نسخ() على هيكل: مستقل تماماً
+    c = copy(a)
+    append(c.hqybth.goods, "private")
+    c.hqybth.prices["private"] = 1
+    append(c.points[1], 4)
+    print("struct copy: ", a.hqybth.goods, " ", a.hqybth.prices, " ", a.points, " | ", c.hqybth.goods, " ", c.hqybth.prices, " ", c.points)
+    // قاموس قيمه هياكل فيها حاويات، وقاموس قيمه قوائم
+    record map[str, bag] = {"a": bag("first")}
+    record2 = copy(record)
+    append(record2["a"].goods, "new")
+    record2["b"] = bag("second")
+    print("map of structs: ", record["a"].goods, " ", len(record), " | ", record2["a"].goods, " ", len(record2))
+    index map[str, list[i64]] = {"s": [1, 2]}
+    index2 = copy(index)
+    append(index2["s"], 3)
+    print("map of lists: ", index, " | ", index2)
+    // مصفوفة قوائم، ومصفوفة هياكل، ونسخ() على مصفوفة
+    grid array[list[i64], 2] = [[1], [2]]
+    grid2 = copy(grid)
+    append(grid2[0], 5)
+    print("array of lists: ", grid, " | ", grid2)
+    bags array[bag, 2] = [bag("a"), bag("b")]
+    bags2 = copy(bags)
+    append(bags2[1].goods, "purpose")
+    print("array of structs: ", bags[1].goods, " | ", bags2[1].goods)
+    // النصوص لا تُنسخ (ثابتة)، والقيم البسيطة كما كانت
+    words = ["a", "b"]
+    words2 = copy(words)
+    words2[0] = "c"
+    print("strings: ", words, " | ", words2)
+    n = copy(point(1, 2))
+    n.x = 9
+    print("struct with no containers: ", n)
+    shared = [1]
+    zz = pair(shared, shared)
+    append(zz.first, 2)
+    print("the original is shared: ", zz.first, " ", zz.second)
+    zz2 = copy(zz)
+    append(zz2.first, 3)
+    print("the copy is independent in both fields: ", zz2.first, " ", zz2.second, " | original: ", zz.first)
+    pairs = [shared, shared]
+    pairs2 = copy(pairs)
+    append(pairs2[0], 9)
+    print("list of two references: ", pairs, " | ", pairs2)
+    // قاموس قيمه مصفوفات فيها قوائم
+    cabinets map[str, array[list[i64], 2]] = {"a": [[1], [2]]}
+    cabinets2 = copy(cabinets)
+    append(cabinets2["a"][1], 5)
+    cabinets2["b"] = [[7], [8]]
+    print("map of arrays of lists: ", cabinets, " | ", cabinets2)
+    // مصفوفة داخل مصفوفة فيها قوائم، وقاموس داخلها
+    grids array[array[list[i64], 2], 2] = [[[1], [2]], [[3], [4]]]
+    grids2 = copy(grids)
+    append(grids2[1][0], 6)
+    print("array of arrays: ", grids, " | ", grids2)
+    tables array[map[str, list[str]], 2] = [{"a": ["s"]}, {}]
+    tables2 = copy(tables)
+    append(tables2[0]["a"], "f")
+    tables2[1]["b"] = ["e"]
+    print("array of maps: ", tables, " | ", tables2)

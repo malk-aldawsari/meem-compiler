@@ -5,45 +5,45 @@
      |                     ^
   hint: join them with an explicit allocator: concat(a, b, alloc); two constants are folded.
 
-[semantic error E0258] line 4:5 - a literal value that allocates from the default allocator: the unit is in no_default mode (nothing allocates from the default allocator)
-   4 | q = [1, 2]
-     |     ^
-  hint: write it as list_of([...], a) with an explicit allocator, so it is built there directly.
-
-[semantic error E0258] line 5:5 - a literal value that allocates from the default allocator: the unit is in no_default mode (nothing allocates from the default allocator)
-   5 | d = {"a": 1}
-     |     ^
-  hint: write it as copy({...}, a) with an explicit allocator, so it is built there directly.
-
-[semantic error E0258] line 6:5 - 'str' with no allocator allocates from the default one (or frees to it): the unit is in no_default mode (nothing allocates from the default allocator)
-   6 | n = str(5)
-     |     ^~~
-  hint: pass the allocator last: str(..., a).
-
-[semantic error E0258] line 7:5 - the last allocator argument to 'greeting' is left out: the unit is in no_default mode (nothing allocates from the default allocator)
-   7 | b = greeting("meem")
-     |     ^~~~~~~~
-  hint: pass the allocator last: greeting(..., a).
-
-[semantic error E0258] line 8:5 - 'new' with no allocator allocates from the default one: the unit is in no_default mode (nothing allocates from the default allocator)
-   8 | e = new(1)
-     |     ^~~
-  hint: new(value, a).
-
-[semantic error E0258] line 9:5 - 'alloc' with no allocator allocates from the default one (or frees to it): the unit is in no_default mode (nothing allocates from the default allocator)
-   9 | k = alloc(i64, 3)
-     |     ^~~~~
-  hint: pass the allocator last: alloc(..., a).
-
-[semantic error E0258] line 10:5 - 'default' is named: the unit is in no_default mode (nothing allocates from the default allocator)
-  10 | l = default
-     |     ^~~~~~~
-  hint: pass an explicit allocator (a parameter, or system, or an arena).
-
-[semantic error E0044] line 12:1 - 'no_default' is a header written at the top of the file before any statement
-  12 | no_default
+[semantic error E0044] line 4:1 - 'no_default' is a header written at the top of the file before any statement
+   4 | no_default
      | ^~~~~~~~~~
   hint: move it to the first line of the file (after the comments).
+
+[semantic error E0258] line 7:9 - a literal value that allocates from the default allocator: the unit is in no_default mode (nothing allocates from the default allocator)
+   7 |     q = [1, 2]
+     |         ^
+  hint: write it as list_of([...], a) with an explicit allocator, so it is built there directly.
+
+[semantic error E0258] line 8:9 - a literal value that allocates from the default allocator: the unit is in no_default mode (nothing allocates from the default allocator)
+   8 |     d = {"a": 1}
+     |         ^
+  hint: write it as copy({...}, a) with an explicit allocator, so it is built there directly.
+
+[semantic error E0258] line 9:9 - 'str' with no allocator allocates from the default one (or frees to it): the unit is in no_default mode (nothing allocates from the default allocator)
+   9 |     n = str(5)
+     |         ^~~
+  hint: pass the allocator last: str(..., a).
+
+[semantic error E0258] line 10:9 - the last allocator argument to 'greeting' is left out: the unit is in no_default mode (nothing allocates from the default allocator)
+  10 |     b = greeting("meem")
+     |         ^~~~~~~~
+  hint: pass the allocator last: greeting(..., a).
+
+[semantic error E0258] line 11:9 - 'new' with no allocator allocates from the default one: the unit is in no_default mode (nothing allocates from the default allocator)
+  11 |     e = new(1)
+     |         ^~~
+  hint: new(value, a).
+
+[semantic error E0258] line 12:9 - 'alloc' with no allocator allocates from the default one (or frees to it): the unit is in no_default mode (nothing allocates from the default allocator)
+  12 |     k = alloc(i64, 3)
+     |         ^~~~~
+  hint: pass the allocator last: alloc(..., a).
+
+[semantic error E0258] line 13:9 - 'default' is named: the unit is in no_default mode (nothing allocates from the default allocator)
+  13 |     l = default
+     |         ^~~~~~~
+  hint: pass an explicit allocator (a parameter, or system, or an arena).
 
 could not finish: 8 errors found, and 1 warning.
 --- exit: 2 ---

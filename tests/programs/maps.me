@@ -1,33 +1,28 @@
-// القواميس
-ages = {"Adam": 25, "Michael": 30, "Sarah": 22}
-print(ages)
-print(ages["Michael"])
-ages["Adam"] = 26
-ages["Karl"] = 28
-print(ages)
-print(len(ages))
-
-loop name in ages:
-    print(name, ": ", ages[name])
-
-squares = {1: 1, 2: 4, 3: 9}
-print(squares[3])
-squares[4] = 16
-print(len(squares))
-print(squares)
-
-descriptions = {"a": "alef", "b": "bah"}
-print(descriptions["b"])
-
-empty map[str, i64] = {}
-print(len(empty))
-
-// القاموس مرجعي: النسخة تشارك نفس البيانات
-copy = ages
-copy["new"] = 1
-print(len(ages))
-
-total = 0
-loop m in squares:
-    total = total + squares[m]
-print(total)
+func main() void:
+    // القواميس
+    ages = {"Adam": 25, "Michael": 30, "Sarah": 22}
+    print(ages)
+    print(ages["Michael"])
+    ages["Adam"] = 26
+    ages["Karl"] = 28
+    print(ages)
+    print(len(ages))
+    loop name in ages:
+        print(name, ": ", ages[name])
+    squares = {1: 1, 2: 4, 3: 9}
+    print(squares[3])
+    squares[4] = 16
+    print(len(squares))
+    print(squares)
+    descriptions = {"a": "alef", "b": "bah"}
+    print(descriptions["b"])
+    empty map[str, i64] = {}
+    print(len(empty))
+    // القاموس مرجعي: النسخة تشارك نفس البيانات
+    copy = ages
+    copy["new"] = 1
+    print(len(ages))
+    total = 0
+    loop m in squares:
+        total = total + squares[m]
+    print(total)

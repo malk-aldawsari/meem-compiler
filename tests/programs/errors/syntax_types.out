@@ -1,28 +1,28 @@
 --- stderr ---
 
-[syntax error E0035] line 1:12 - expected ']' but found '='
-   1 | a list[i64 = []
-     |            ^
+[syntax error E0035] line 2:16 - expected ']' but found '='
+   2 |     a list[i64 = []
+     |                ^
   hint: did you forget to close the type 'list[...]' with ']'? examples: list[i64]   map[str, i64]   array[i64, 3]
 
-[syntax error E0035] line 2:8 - expected a type inside 'list[...]' but found ']'
-   2 | b list[] = []
-     |        ^
-  hint: examples: list[i64]   map[str, i64]   array[i64, 3]
-
-[syntax error E0035] line 3:12 - expected a type inside 'map[...]' but found '='
-   3 | c map[str, = {}
+[syntax error E0035] line 3:12 - expected a type inside 'list[...]' but found ']'
+   3 |     b list[] = []
      |            ^
   hint: examples: list[i64]   map[str, i64]   array[i64, 3]
 
-[syntax error E0035] line 4:18 - expected ']' but found ')'
-   4 | func f(q list[i64) i64:
-     |                  ^
+[syntax error E0035] line 4:16 - expected a type inside 'map[...]' but found '='
+   4 |     c map[str, = {}
+     |                ^
+  hint: examples: list[i64]   map[str, i64]   array[i64, 3]
+
+[syntax error E0035] line 5:22 - expected ']' but found ')'
+   5 |     func f(q list[i64) i64:
+     |                      ^
   hint: did you forget to close the type 'list[...]' with ']'? examples: list[i64]   map[str, i64]   array[i64, 3]
 
-[syntax error E0035] line 6:13 - expected '=' but found '['
-   6 | d list[i64] []
-     |             ^
+[syntax error E0035] line 7:17 - expected '=' but found '['
+   7 |     d list[i64] []
+     |                 ^
   hint: the form is:  d list[i64] = value
 
 could not finish: 5 errors found.

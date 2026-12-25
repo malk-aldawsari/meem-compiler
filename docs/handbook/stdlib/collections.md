@@ -13,7 +13,9 @@ The item type is inferred from the list, so it is not written explicitly.
 
 ```ميم
 import collections
-print(stack_len(stack_of([1, 2, 3])))
+
+func main() void:
+    print(stack_len(stack_of([1, 2, 3])))
 ```
 
 ```الناتج
@@ -28,7 +30,9 @@ A queue from items, the first of them the front of the queue.
 
 ```ميم
 import collections
-print(queue_len(queue_of([1, 2])))
+
+func main() void:
+    print(queue_len(queue_of([1, 2])))
 ```
 
 ```الناتج
@@ -43,7 +47,9 @@ A set from the items of a list (a repeat is merged). It requires that T be hasha
 
 ```ميم
 import collections
-print(set_len(set_of([3, 1, 3])))
+
+func main() void:
+    print(set_len(set_of([3, 1, 3])))
 ```
 
 ```الناتج
@@ -72,7 +78,9 @@ The top of the stack without taking it, or nil.
 
 ```ميم
 import collections
-print(collections.top(stack_of([1, 2, 3])))
+
+func main() void:
+    print(collections.top(stack_of([1, 2, 3])))
 ```
 
 ```الناتج
@@ -87,7 +95,9 @@ How many items the stack holds.
 
 ```ميم
 import collections
-print(collections.stack_len(stack_of([5])))
+
+func main() void:
+    print(collections.stack_len(stack_of([5])))
 ```
 
 ```الناتج
@@ -124,7 +134,9 @@ How many items the queue holds.
 
 ```ميم
 import collections
-print(collections.queue_len(queue_of([5, 6])))
+
+func main() void:
+    print(collections.queue_len(queue_of([5, 6])))
 ```
 
 ```الناتج
@@ -154,7 +166,9 @@ Is `item` in the set?
 
 ```ميم
 import collections
-print(collections.set_has(set_of([1, 2]), 2))
+
+func main() void:
+    print(collections.set_has(set_of([1, 2]), 2))
 ```
 
 ```الناتج
@@ -176,7 +190,9 @@ How many items the set holds.
 
 ```ميم
 import collections
-print(collections.set_len(set_of([1, 1])))
+
+func main() void:
+    print(collections.set_len(set_of([1, 1])))
 ```
 
 ```الناتج

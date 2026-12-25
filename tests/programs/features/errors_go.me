@@ -35,57 +35,11 @@ func numbers(n i64) (list[i64], error?):
         return error.OutOfRange
     return q, nil
 
-e = closure_order(false)
-if e != nil:
-    print("never reached")
-e = closure_order(true)
-if e != nil:
-    print("caught: ", e, " ", e == error.empty, " ", str(e) + "!")
-
-value, err = point_from([4])
-if err != nil:
-    value = point(0, 0)
-value2, err = point_from([])
-if err != nil:
-    value2 = point(-1, -1)
-print(value, " ", value2)
-
-q1, err = numbers(2)
-if err != nil:
-    q1 = [9]
-q2, err = numbers(5)
-if err != nil:
-    q2 = [9]
-print(q1, " ", q2)
-free(q1)
-
-loop z in range(0, 5):
-    x, e2 = first([])
-    if e2 != nil:
-        if z == 2:
-            stop
-        skip
-    print("never reached", x)
-print("after the loop")
-
 func to_number(n str) (i64, error?):
     value, err = parse(n, i64)
     if err != nil:
         return err
     return value, nil
-loop text in ["12", "s", "99999999999999999999"]:
-    number, err3 = to_number(text)
-    kind = 0
-    match err3:
-        case nil:
-            kind = 1
-        case error.InvalidFormat:
-            kind = -1
-        case error.OutOfRange:
-            kind = -2
-        case _:
-            kind = -3
-    print(text, " ← ", number, " ", kind)
 
 func deep() error?:
     return error.NotFound with "the file", 7
@@ -94,30 +48,12 @@ func wrapper() error?:
     if err != nil:
         return error.SystemFailure from err with "while reading"
     return nil
-err4 = wrapper()
-if err4 != nil:
-    print(error_name(err4), " | ", message(err4))
-    reason = cause(err4)
-    if reason != nil:
-        print("its cause: ", error_name(reason), " | ", message(reason))
 
-zero, _ = first([])
-print("zeroed: ", zero)
-_ = closure_order(false)
-
-// الحاوية من نداء قد يفشل: قراءتها قبل فحص الخطأ خطأ تشغيل لا انهيار (E0559) — هنا تُفحص فتسلم
-list_value, err5 = numbers(2)
-if err5 != nil:
-    list_value = [0]
-print(len(list_value))
-free(list_value)
 // والنص الفارغ لا nil عند الفشل
 func text_of(n i64) (str, error?):
     if n < 0:
         return error.OutOfRange
     return "value", nil
-t, _ = text_of(-1)
-print("[", t, "] ", len(t), " ", t == "")
 
 // a function that returns an error (decision 3c), called from a generic function with no constraint
 struct source:
@@ -131,13 +67,74 @@ func read_label[n](r n) str:
     if err != nil:
         return "?"
     return value
-print(read_label(source("seen")), " ", read_label(source("")))
 
-// الخطأ في متغير عام يخرج من يد الدالة (القرار 2و): يُخزَّن ليُقرأ لاحقاً
-last error? = nil
-func remember(n i64) void:
-    global last
-    _, last = first([])
-remember(1)
-if last != nil:
-    print("stored: ", error_name(last))
+// 0.20.0 (البند 1): لا متغيرات خارج الدوال، فالخطأ يُرجَع ليخزّنه المستدعي ويقرأه لاحقاً
+func remember(n i64) error?:
+    _, err = first([])
+    return err
+
+func main() void:
+    e = closure_order(false)
+    if e != nil:
+        print("never reached")
+    e = closure_order(true)
+    if e != nil:
+        print("caught: ", e, " ", e == error.empty, " ", str(e) + "!")
+    value, err = point_from([4])
+    if err != nil:
+        value = point(0, 0)
+    value2, err = point_from([])
+    if err != nil:
+        value2 = point(-1, -1)
+    print(value, " ", value2)
+    q1, err = numbers(2)
+    if err != nil:
+        q1 = [9]
+    q2, err = numbers(5)
+    if err != nil:
+        q2 = [9]
+    print(q1, " ", q2)
+    free(q1)
+    loop z in range(0, 5):
+        x, e2 = first([])
+        if e2 != nil:
+            if z == 2:
+                stop
+            skip
+        print("never reached", x)
+    print("after the loop")
+    loop text in ["12", "s", "99999999999999999999"]:
+        number, err3 = to_number(text)
+        kind = 0
+        match err3:
+            case nil:
+                kind = 1
+            case error.InvalidFormat:
+                kind = -1
+            case error.OutOfRange:
+                kind = -2
+            case _:
+                kind = -3
+        print(text, " ← ", number, " ", kind)
+    err4 = wrapper()
+    if err4 != nil:
+        print(error_name(err4), " | ", message(err4))
+        reason = cause(err4)
+        if reason != nil:
+            print("its cause: ", error_name(reason), " | ", message(reason))
+    zero, _ = first([])
+    print("zeroed: ", zero)
+    _ = closure_order(false)
+    // الحاوية من نداء قد يفشل: قراءتها قبل فحص الخطأ خطأ تشغيل لا انهيار (E0559) — هنا تُفحص فتسلم
+    list_value, err5 = numbers(2)
+    if err5 != nil:
+        list_value = [0]
+    print(len(list_value))
+    free(list_value)
+    t, _ = text_of(-1)
+    print("[", t, "] ", len(t), " ", t == "")
+    print(read_label(source("seen")), " ", read_label(source("")))
+    // الخطأ يخرج من يد الدالة (القرار 2و): يُخزَّن عند المستدعي ليُقرأ لاحقاً
+    last = remember(1)
+    if last != nil:
+        print("stored: ", error_name(last))

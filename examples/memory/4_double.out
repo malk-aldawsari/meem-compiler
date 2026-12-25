@@ -1,5 +1,5 @@
 5
 --- stderr ---
-[runtime error E0405] line 7:1 - a double free: the slot was made on line 3 and freed on line 6
-  free(n)               // an error: the cell was already freed
+[runtime error E0405] line 8:5 - a double free: the slot was made on line 4 and freed on line 7
+      free(n)               // an error: the cell was already freed
 --- exit: 3 ---

@@ -17,25 +17,24 @@ func push_two(m &collections.Stack[i64]) void:
 func length_ay[n](k collections.Stack[n]) i64:
     return collections.stack_len(k)
 
-k collections.Stack[i64] = make()
-value = collections.top(k)
-if value == nil:
-    value = -1
-print(length_mwhl(k), " ", value)
-collections.free_stack(&k)
-
-hh = holder(collections.stack_of(["Alef"]))
-value2 = collections.top(hh.k)
-if value2 == nil:
-    value2 = ""
-print(length_ay(hh.k), " ", value2)
-collections.free_stack(&hh.k)
-
-empty list[i64] = []
-m = collections.stack_of(empty)
-push_two(&m)
-value3 = collections.pop(&m)
-if value3 == nil:
-    value3 = -1
-print(value3, " ", length_ay(m))
-collections.free_stack(&m)
+func main() void:
+    k collections.Stack[i64] = make()
+    value = collections.top(k)
+    if value == nil:
+        value = -1
+    print(length_mwhl(k), " ", value)
+    collections.free_stack(&k)
+    hh = holder(collections.stack_of(["Alef"]))
+    value2 = collections.top(hh.k)
+    if value2 == nil:
+        value2 = ""
+    print(length_ay(hh.k), " ", value2)
+    collections.free_stack(&hh.k)
+    empty list[i64] = []
+    m = collections.stack_of(empty)
+    push_two(&m)
+    value3 = collections.pop(&m)
+    if value3 == nil:
+        value3 = -1
+    print(value3, " ", length_ay(m))
+    collections.free_stack(&m)

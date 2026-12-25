@@ -8,13 +8,15 @@ func positive(n i64) i64:
     if n > 0:
         return n
     panic("negative")
-print(positive(3))
-x, err = div(2)
-if err != nil:
-    os.exit(4)
-print(x)
-y, err = div(0)
-if err != nil:
-    print("no division by zero")
-    os.exit(4)
-print("not printed", y)
+
+func main() void:
+    print(positive(3))
+    x, err = div(2)
+    if err != nil:
+        os.exit(4)
+    print(x)
+    y, err = div(0)
+    if err != nil:
+        print("no division by zero")
+        os.exit(4)
+    print("not printed", y)

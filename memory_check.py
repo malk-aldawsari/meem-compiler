@@ -17,7 +17,7 @@
 from .ast_nodes import (
     ASTNode, TypeExpr, VarNode, StringNode, BinaryOpNode, ListNode, DictNode, FuncCallNode, AssignNode, ReturnNode,
     IndexAssignNode, AugAssignNode, SetFieldNode, StructInitNode, GetFieldNode, IndexNode, ForInNode, WhileNode, IfNode,
-    SwitchNode, CaseNode, DeferNode, FuncDefNode, BreakNode, ContinueNode, GlobalDeclNode, BoolNode, NoneNode,
+    SwitchNode, CaseNode, DeferNode, FuncDefNode, BreakNode, ContinueNode, BoolNode, NoneNode,
     UnaryOpNode, CallExprNode, UnsafeBlockNode,
 )
 from .builtin_funcs import BUILTINS
@@ -277,7 +277,10 @@ class MemoryCheck:
             if s.extern or body is None or self.is_std(module):
                 continue
             self.an.enter_module(module)
-            self.check_body(body, s.node.name, s.params, in_function=True)
+            # 0.20.0 (البند 1): main هي المستوى الأعلى القديم — تُنفَّذ مرة، ونهايتها نهاية البرنامج، فما
+            # حجزته مرة واحدة ليس تسريباً (وما في حلقة فيها يبقى تسريباً كما كان في المستوى الأعلى)
+            entry = s.node.name == "main" and self.is_main_module(module)
+            self.check_body(body, s.node.name, s.params, in_function=not entry)
         modules = program.modules if program is not None else [None]
         for module in modules:
             if module is not None and module.is_std:
@@ -285,6 +288,11 @@ class MemoryCheck:
             self.an.enter_module(module.key if module is not None else None)
             top = module.nodes if module is not None else nodes
             self.check_body(top, None, [], in_function=False)
+
+    def is_main_module(self, module_key):
+        """هل هذه وحدة البرنامج الرئيسي (أو ملفٌ واحد بلا وحدات)؟"""
+        context = self.an.contexts.get(module_key) if module_key is not None else None
+        return context is None or context["module"].is_main
 
     def is_std(self, module_key):
         context = self.an.contexts.get(module_key) if module_key is not None else None
@@ -317,14 +325,12 @@ class MemoryCheck:
         """التحذيران E0471 وE0472 لكل محلي يُسند إليه حجز ضمني في جسم دالة (أو حلقة في المستوى الأعلى)."""
         assigned = {}               # المتغير -> [(العقدة، المسار، نوع الحجز)]
         other = set()               # متغيرات أُسند إليها ما ليس حجزاً جديداً
-        declared_global = set()
+        declared_global = set()      # 0.20.0 (البند 1): لا متغيرات خارج الدوال، فتبقى فارغة
         dead = set()
 
         def visit(node, parent, path):
             if isinstance(node, FuncDefNode):
                 return
-            if isinstance(node, GlobalDeclNode):
-                declared_global.update(n[0] if isinstance(n, (list, tuple)) else n for n in node.names)
             if isinstance(node, IfNode) and isinstance(node.condition, BoolNode) and not node.condition.value:
                 dead.add(id(node.body))
             if isinstance(node, AssignNode):
@@ -466,8 +472,6 @@ class MemoryCheck:
                     value = getattr(node, attr, None)
                     if isinstance(value, str) and isinstance(node, (IndexNode, IndexAssignNode)) and value not in local:
                         names.add(value)
-                if isinstance(node, GlobalDeclNode):
-                    names.update(n[0] if isinstance(n, (list, tuple)) else n for n in node.names)
                 for child in kids(node):
                     if not isinstance(child, FuncDefNode):
                         scan(child)

@@ -56,9 +56,9 @@ def words_compared_in(module_file):
 
 
 # كلمات أُزيلت من اللغة ويعرفها المحلل اللغوي ليقول «أُزيلت في كذا» ويرشد إلى البديل
-# (0.19.0: try وiferr وerr_closure، و0.20.0: trait وimpl):
+# (0.19.0: try وiferr وerr_closure، و0.20.0: trait وimpl وglobal):
 # ليست محجوزة، وتصلح أسماءً عادية، فلا تُنتظر في جداول language.py
-REMOVED_WORDS = {"try", "iferr", "err_closure", "trait", "impl"}
+REMOVED_WORDS = {"try", "iferr", "err_closure", "trait", "impl", "global"}
 
 
 class LanguageTableTests(unittest.TestCase):
@@ -201,7 +201,7 @@ class LanguageTableTests(unittest.TestCase):
 
     def test_check_reads_source_from_stdin_without_running_it(self):
         env = dict(os.environ, PYTHONPATH=PROJECT_ROOT)
-        source = 'print("this must not be printed")\nprint(not_defined)\n'
+        source = 'func main() void:\n    print("this must not be printed")\n    print(not_defined)\n'
         proc = subprocess.run(
             [sys.executable, "-m", "my_compiler.main", "--check", "--json", "--stdin", "file.me"],
             input=source.encode("utf-8"), capture_output=True, cwd=PROJECT_ROOT, env=env, timeout=60,
@@ -210,7 +210,7 @@ class LanguageTableTests(unittest.TestCase):
         result = json.loads(proc.stdout.decode("utf-8"))
         self.assertFalse(result["ok"])
         self.assertEqual(result["file"], "file.me")
-        self.assertEqual((result["diagnostics"][0]["line"], result["diagnostics"][0]["column"]), (2, 7))
+        self.assertEqual((result["diagnostics"][0]["line"], result["diagnostics"][0]["column"]), (3, 11))
         self.assertNotIn("this must not be printed", proc.stdout.decode("utf-8").replace(source, ""))
 
 

@@ -8,6 +8,8 @@ func pop(n i64) (i64, error?):
     if err != nil:
         return err
     return value, nil
-_, err = pop(20)
-if err != nil:
-    return err
+
+func main() error?:
+    _, err = pop(20)
+    if err != nil:
+        return err

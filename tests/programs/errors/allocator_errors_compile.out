@@ -1,33 +1,33 @@
 --- stderr ---
 
-[semantic error E0577] line 2:1 - the variable 'a' is assigned and never read
-   2 | a = new("text", x)
-     | ^
+[semantic error E0577] line 6:5 - the variable 'a' is assigned and never read
+   6 |     a = new("text", x)
+     |     ^
   hint: read it, or drop the value with '_ = ...', or remove the line.
 
-[semantic error E0256] line 3:12 - the second argument to 'new' is an allocator (of type 'allocator'), not 'i64'
-   3 | b = new(1, 5)
-     |            ^
+[semantic error E0256] line 7:16 - the second argument to 'new' is an allocator (of type 'allocator'), not 'i64'
+   7 |     b = new(1, 5)
+     |                ^
   hint: the allocators: system, default, arena(parent), tracker(parent), fixed_buffer(slice).
 
-[semantic error E0256] line 4:11 - the arena's parent is an allocator (of type 'allocator'), not 'i64'
-   4 | c = arena(5)
+[semantic error E0256] line 8:15 - the arena's parent is an allocator (of type 'allocator'), not 'i64'
+   8 |     c = arena(5)
+     |               ^
+  hint: the allocators: system, default, arena(parent), tracker(parent), fixed_buffer(slice).
+
+[semantic error E0256] line 10:13 - the second argument to 'free' is an allocator (of type 'allocator'), not 'i64'
+  10 |     free(d, 3)
+     |             ^
+  hint: the allocators: system, default, arena(parent), tracker(parent), fixed_buffer(slice).
+
+[semantic error E0577] line 12:5 - the variable 'e' is assigned and never read
+  12 |     e = new(q, x)
+     |     ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0124] line 13:11 - the function 'f' needs 2 arguments, got none
+  13 |     print(f())
      |           ^
-  hint: the allocators: system, default, arena(parent), tracker(parent), fixed_buffer(slice).
-
-[semantic error E0256] line 6:9 - the second argument to 'free' is an allocator (of type 'allocator'), not 'i64'
-   6 | free(d, 3)
-     |         ^
-  hint: the allocators: system, default, arena(parent), tracker(parent), fixed_buffer(slice).
-
-[semantic error E0577] line 8:1 - the variable 'e' is assigned and never read
-   8 | e = new(q, x)
-     | ^
-  hint: read it, or drop the value with '_ = ...', or remove the line.
-
-[semantic error E0124] line 11:7 - the function 'f' needs 2 arguments, got none
-  11 | print(f())
-     |       ^
   hint: the definition: func f(n i64, m allocator) i64
 
 could not finish: 6 errors found.

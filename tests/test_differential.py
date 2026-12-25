@@ -76,7 +76,7 @@ def run_compiler(source, *options):
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "program.me")
         with open(path, "w", encoding="utf-8") as f:
-            f.write(source)
+            f.write(source)          # fuzz_gen يولّد البرنامج بـ main (0.20.0، البند 1)
         # تقرير القيم المُدارة الباقية (مع --debug-mem): شرط «صفر باقٍ» يُفحص على كل بذرة
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONPATH=PROJECT_ROOT, MEEM_RC_REPORT="1")
         if EXTERNAL_COMMAND:
@@ -99,7 +99,7 @@ def run_compiler(source, *options):
                                           env={"PATH": "/meem-test-no-such-directory"}, timeout=60)
             else:
                 proc = subprocess.run(
-                    [sys.executable, "-m", "my_compiler.main", path, *options],
+                    [sys.executable, "-m", "my_compiler.main", "run", path, *options],
                     stdin=subprocess.DEVNULL, capture_output=True, cwd=PROJECT_ROOT, env=env, timeout=60,
                 )
             findings = report.findings()

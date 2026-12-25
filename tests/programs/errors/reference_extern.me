@@ -1,3 +1,5 @@
 // البند 5: الدالة الخارجية تأخذ مؤشراً صريحاً لا مرجعاً
 extern "c" func gettime(out &i64) i64 as "time"
-print(gettime(0))
+
+func main() void:
+    print(gettime(0))

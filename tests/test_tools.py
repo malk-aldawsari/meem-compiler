@@ -7,6 +7,8 @@ import sys
 import tempfile
 import unittest
 
+from .sources import as_program
+
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 OLD_STYLE = '''m[3] = [1, 2, 3]    // مصفوفة قديمة
@@ -24,6 +26,7 @@ struct player:
 l = player("علي")
 print(l)
 '''
+OLD_STYLE = as_program(OLD_STYLE)       # 0.20.0 (البند 1): الجمل في main
 
 NEW_STYLE = '''m array[i64, 3] = [1, 2, 3]    // مصفوفة قديمة
 m = [4, 5, 6]
@@ -40,6 +43,7 @@ struct player:
 l = player("علي")
 print(l)
 '''
+NEW_STYLE = as_program(NEW_STYLE)
 
 
 def run(*args, cwd=PROJECT_ROOT, stdin=None):
@@ -70,20 +74,20 @@ class ToolTests(unittest.TestCase):
         fixed = self.path.replace(".me", "_fixed.me")
         self.assertEqual(run(self.path, "--fix")[0], 0)
         with open(fixed, "a", encoding="utf-8") as f:
-            f.write('if false:\n    q_ = 1\nprint(q_)\n')       # E0268: غير مثبت، فلا يظهر افتراضياً
+            f.write('    if false:\n        q_ = 1\n    print(q_)\n')   # E0268 في آخر main: غير مثبت، فلا يظهر افتراضياً
         # الوضع الافتراضي: البرنامج يعمل بلا تحذير
-        code, out, err = run(fixed)
+        code, out, err = run("run", fixed)
         self.assertEqual(code, 0)
         self.assertNotIn("[semantic warning", err)
         self.assertIn("[4, 5, 6][1][]{}", out)
 
         # بالخيار: تحذير ولا يمنع التنفيذ
-        code, out, err = run(fixed, "--warn-unproven")
+        code, out, err = run("run", fixed, "--warn-unproven")
         self.assertEqual(code, 0)
         self.assertIn("[semantic warning E0268", err)
 
         # ومعه --strict: خطأ يمنع التنفيذ
-        code, out, err = run(fixed, "--warn-unproven", "--strict")
+        code, out, err = run("run", fixed, "--warn-unproven", "--strict")
         self.assertEqual(code, 2)                       # لم يُنفَّذ شيء
         self.assertEqual(out, "")                       # ناتج البرنامج نفسه لا يظهر، والخطأ على stderr
         self.assertIn("[semantic error", err)
@@ -105,8 +109,8 @@ class ToolTests(unittest.TestCase):
         self.assertIn("no warnings", out)
 
         # الأصل لا يُترجم (صيغ مُزالة)، والمصحَّح يعمل مع --strict بناتج الصيغ القديمة كما كانت في 0.7
-        self.assertEqual(run(self.path)[:2], (2, ""))
-        code_fixed, out_fixed, _ = run(fixed_path, "--strict")
+        self.assertEqual(run("run", self.path)[:2], (2, ""))
+        code_fixed, out_fixed, _ = run("run", fixed_path, "--strict")
         self.assertEqual((code_fixed, out_fixed),
                          (0, "[4, 5, 6][1][]{}\nplayer { name: علي, health: 100, goods: [], site: [0.5, 1.5] }\n"))
 
@@ -124,8 +128,8 @@ class ToolTests(unittest.TestCase):
             if not name.endswith(".me") or os.path.exists(os.path.join(folder, name[:-5] + ".args")):
                 continue
             path = os.path.join(folder, name)
-            plain_code, plain_out, _ = run(path)
-            code, out, err = run(path, "--debug-mem")
+            plain_code, plain_out, _ = run("run", path)
+            code, out, err = run("run", path, "--debug-mem")
             self.assertEqual((code, out), (plain_code, plain_out), name)
             if code == 0:
                 self.assertIn("[memory]", err, name)
@@ -136,21 +140,21 @@ class ToolTests(unittest.TestCase):
 
     def test_fix_renames_names_that_became_keywords_in_0_7(self):
         """برنامج من 0.6.0 يسمّي متغيراً «خاتمه» ودالة «خطر»: لا يُحلَّل في 0.7.0، و--fix يعيد تسميتهما ويعمل."""
-        old = ('func danger(n i64) bool:\n    return n > 10\nclosure = "تمت"\n'
-               'if danger(20):\n    print(closure, " خاتمه")\n')
-        modern = 'q = [1]\nclosure free(q)\ndanger:\n    print(1)\n'
+        old = as_program('func danger(n i64) bool:\n    return n > 10\nclosure = "تمت"\n'
+                         'if danger(20):\n    print(closure, " خاتمه")\n')
+        modern = as_program('q = [1]\nclosure free(q)\ndanger:\n    print(1)\n')
         with tempfile.TemporaryDirectory() as tmp:
             source = os.path.join(tmp, "old.me")
             with open(source, "w", encoding="utf-8") as f:
                 f.write(old)
-            self.assertEqual(run(source)[0], 2)
+            self.assertEqual(run("run", source)[0], 2)
             code, out, _ = run(source, "--fix")
             self.assertEqual(code, 0, out)
             with open(os.path.join(tmp, "old_fixed.me"), encoding="utf-8") as f:
                 fixed = f.read()
             self.assertEqual(fixed, old.replace("danger(", "danger_(").replace('closure = ', 'closure_ = ')
                              .replace("print(closure,", "print(closure_,"))
-            self.assertEqual(run(os.path.join(tmp, "old_fixed.me"))[:2], (0, 'تمت خاتمه\n'))
+            self.assertEqual(run("run", os.path.join(tmp, "old_fixed.me"))[:2], (0, 'تمت خاتمه\n'))
             # الكلمة في صيغتها لا تُمسّ
             with open(source, "w", encoding="utf-8") as f:
                 f.write(modern)

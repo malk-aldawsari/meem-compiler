@@ -6,7 +6,7 @@ value1 {b: second2}
 5
 --- stderr ---
 [memory] note: blocks not freed from default: 3 (80 bytes), returned to the system at exit
-  line 23: 2 blocks, 56 bytes
-  line 14: 1 block, 24 bytes
+  line 27: 2 blocks, 56 bytes
+  line 18: 1 block, 24 bytes
   hint: a repeated allocation on one line (a loop, most likely) is returned with  closure free(...)  right after it is made, or with an arena for the stage
 --- exit: 0 ---

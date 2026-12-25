@@ -4,9 +4,6 @@ enum day:
     one
     two
 
-loop i in day:
-    print(i, " ", i64(i))
-
 func count_days() i64:
     n = 0
     loop i in day:
@@ -14,14 +11,17 @@ func count_days() i64:
         if i == day.one:
             skip
     return n
-print(count_days())
 
-hours = {day.seven: 8, day.two: 6}
-hours[day.one] = 4
-print(hours, " ", hours[day.one], " ", contains(hours, day.two))
-remove(hours, day.seven)
-print(keys(hours), " ", values(hours))
-loop i in hours:
-    print(i, ": ", hours[i])
-m map[day, str] = {}
-print(m[day.seven])
+func main() void:
+    loop i in day:
+        print(i, " ", i64(i))
+    print(count_days())
+    hours = {day.seven: 8, day.two: 6}
+    hours[day.one] = 4
+    print(hours, " ", hours[day.one], " ", contains(hours, day.two))
+    remove(hours, day.seven)
+    print(keys(hours), " ", values(hours))
+    loop i in hours:
+        print(i, ": ", hours[i])
+    m map[day, str] = {}
+    print(m[day.seven])

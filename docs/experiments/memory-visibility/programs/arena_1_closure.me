@@ -3,7 +3,9 @@ func twlha(z i64) i64:
     n = "قيمة " + str(z)
     closure free(n)
     return len(n)
-mj = 0
-loop z in range(1000000):
-    mj += twlha(z)
-print(mj)
+
+func main() void:
+    mj = 0
+    loop z in range(1000000):
+        mj += twlha(z)
+    print(mj)

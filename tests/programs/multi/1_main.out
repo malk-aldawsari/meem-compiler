@@ -1,7 +1,6 @@
 --- direct functions ---
 25
 36
-call count: 2
 welcome Alice
 --- struct ---
 25
@@ -9,5 +8,4 @@ welcome Alice
 3.14159
 --- by qualified name ---
 49
-3
 --- exit: 0 ---

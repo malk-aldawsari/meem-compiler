@@ -44,12 +44,12 @@ from .ast_nodes import (
     NumberNode, FloatNode, StringNode, CharNode, BoolNode, NoneNode,
     VarNode, IndexNode, BinaryOpNode, UnaryOpNode, ArrayNode,
     ListNode, DictNode, AssignNode, ConstAssignNode, IndexAssignNode, AugAssignNode,
-    GlobalDeclNode, BreakNode, ContinueNode, ForInNode, WhileNode, IfNode,
+    BreakNode, ContinueNode, ForInNode, WhileNode, IfNode,
     CaseNode, SwitchNode, StructDefNode, StructInitNode, GetFieldNode, SetFieldNode,
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, DeferNode, DefaultAllocatorNode, UnsafeBlockNode,
     NoDefaultNode,
     UncheckedNode, ErrorSetNode, ErrorValueNode, ErrorContextNode, EnumDefNode, CallExprNode,
-    TaggedUnionPatternNode, RefNode,
+    TaggedUnionPatternNode, RefNode, ImportNode, DerefAssignNode,
 )
 
 
@@ -148,6 +148,22 @@ NORETURN_CALLS = frozenset({"panic", "os.exit"})
 # فيُرفض عند هذا العمق برسالته لا بـ E0385 المضلِّلة. وفوق GENERIC_INSTANCE_WARN نسخة تحذير استشاري (س9).
 GENERIC_DEPTH_LIMIT = 10
 GENERIC_INSTANCE_WARN = 256
+
+
+# 0.20.0 (البند 1): خارج الدوال التعريفات وحدها — بلا شيفرة تُنفَّذ وبلا متغيرات
+TOP_LEVEL_NODES = (ImportNode, ConstAssignNode, StructDefNode, EnumDefNode, ErrorSetNode,
+                   ExternFuncNode, FuncDefNode, NoDefaultNode)
+
+# اسم ما يُكتب في رسالة «هذه الجملة داخل دالة»، بحسب نوع العقدة
+TOP_LEVEL_WHAT = {
+    "AssignNode": "a variable", "IndexAssignNode": "an assignment to an item",
+    "DerefAssignNode": "an assignment through a pointer", "AugAssignNode": "an assignment",
+    "SetFieldNode": "an assignment to a field", "FuncCallNode": "a call", "CallExprNode": "a call",
+    "IfNode": "an 'if'", "SwitchNode": "a 'match'", "ForInNode": "a 'loop'", "WhileNode": "a 'loop'",
+    "UnsafeBlockNode": "a 'danger' block", "UncheckedNode": "an 'unchecked' block",
+    "DeferNode": "a 'closure'", "ReturnNode": "a 'return'", "BreakNode": "a 'stop'",
+    "ContinueNode": "a 'skip'", "DestructureNode": "an assignment",
+}
 
 
 def mangle_generic(name, type_args):
@@ -383,9 +399,6 @@ class SemanticAnalyzer:
             if exported and module.key not in imported:
                 return (f"'{name}' is defined in the module '{module.name}', which this file has not imported "
                         f"(an import does not pass through modules); add at the top of the file: import {module.name}")
-            if not callable_wanted and module.key in imported and name in module.variables:
-                return (f"'{name}' is a variable private to the module '{module.name}': a module's non-constant variables "
-                        "are not imported; a module exposes them through functions.")
         return None
 
     # --------------------------------------------------------- الواجهة العامة
@@ -459,13 +472,17 @@ class SemanticAnalyzer:
         }
         if program is None:
             nodes[:] = hoist_c_structs(nodes)
+            self.check_top_level_declarations(nodes)
+            main_node = self.check_main_exists(nodes)
             self.decl_frames.append({"vars": {}, "reads": set()})    # 0.20.0 (البند 3)
             self.analyze_block(nodes)
             self.close_decl_frame(top_level=True)
+            self.analyze_main(main_node)             # 0.20.0 (البند 1): main مستدعاة من نقطة البدء
             self.error_pendings_check(None, "program")   # 0.19.0: خطأ لم يُفحص في المستوى الأعلى
         else:
             for module in program.modules:
                 module.nodes[:] = hoist_c_structs(module.nodes)
+            main_node = self.check_main_exists(program.main.nodes)
             self.program = program
             self.warnings.extend(program.warnings)
             for module in program.modules:
@@ -477,9 +494,12 @@ class SemanticAnalyzer:
             for module in program.modules:
                 self.enter_module(module.key)
                 self.current_scope = self.main_scope
+                self.check_top_level_declarations(module.nodes)   # 0.20.0 (البند 1): في سياق ملفها
                 self.decl_frames.append({"vars": {}, "reads": set()})    # 0.20.0 (البند 3)
                 self.analyze_block(module.nodes)
                 self.close_decl_frame(top_level=True)
+                if module is program.main:
+                    self.analyze_main(main_node)     # 0.20.0 (البند 1): main مستدعاة من نقطة البدء
                 self.error_pendings_check(None, "module")   # 0.19.0: خطأ لم يُفحص في المستوى الأعلى
         if not self.errors:
             # تحليلة الهروب الواحدة: ملخص لكل دالة، وتحذيرا الذاكرة E0471 وE0472 (0.13.0، memory_check.py)، قبل فحص
@@ -495,6 +515,74 @@ class SemanticAnalyzer:
         return self.errors, self.warnings
 
     SYSTEM_MODULES = ("fs", "os")
+
+    # ------------------------------------- المستوى الأعلى وmain (0.20.0، البند 1)
+
+    def check_top_level_declarations(self, nodes):
+        """خارج الدوال التعريفات وحدها: import وconst وstruct وenum وerrors وextern وfunc."""
+        outside = [n for n in nodes if not isinstance(n, TOP_LEVEL_NODES)]
+        if not outside:
+            return
+        node = outside[0]
+        what = TOP_LEVEL_WHAT.get(type(node).__name__, "this statement")
+        extra = len(outside) - 1
+        more = (f" and {extra} more statement{'s' if extra > 1 else ''} like it in this file."
+                if extra else "")
+        # ملف مكتبة لا main فيه: جمله تنتقل إلى دوالّه هي
+        library = self.module is not None and not self.module.is_main
+        where = ("put them inside this file's functions (a module has no 'main'), or make the value a "
+                 "top-level  const" if library else
+                 "put the statements in  func main() void:  — and what a function of yours reads from them "
+                 "becomes a parameter or a top-level const")
+        self.report(
+            f"{what} is outside the functions: a program's statements live in 'main'", node,
+            hint=("outside the functions there are only: import, const, struct, enum, errors, extern and func. "
+                  f"{where}. scripts/migrate_0_20.py converts a program written for 0.19." + more),
+        )
+
+    def check_main_exists(self, nodes):
+        """الملف الرئيسي فيه  func main() void  (أو  func main() error?)، بلا معاملات. ترجع عقدتها."""
+        mains = [n for n in nodes if isinstance(n, FuncDefNode) and n.name == "main"]
+        if not mains:
+            where = nodes[0] if nodes else None
+            self.report(
+                "the program has no  func main() void", where,
+                hint=("the program starts at 'main': write  func main() void:  and put the statements in it. "
+                      "scripts/migrate_0_20.py converts a program written for 0.19."),
+            )
+            return
+        node = mains[0]
+        if node.params:
+            self.report(
+                "'main' takes no parameters", node, length=len("main"),
+                hint=("the program's arguments are read with  os.args()  from the 'os' module, "
+                      "not as parameters of 'main'."),
+            )
+            return None
+        ret = node.return_type
+        fallible = bool(getattr(ret, "fallible", False))
+        written = str(ret) if ret is not None else "void"
+        if not fallible and written != "void":
+            self.report(
+                f"'main' returns '{written}': it returns nothing, or an error with  error?", node,
+                length=len("main"),
+                hint=("write  func main() void:  — or  func main() error?:  to end the program with an "
+                      "unhandled error. to end it with a number use  os.exit(n)."),
+            )
+            return None
+        # يقرؤه مولّد الكود: نداء 'main' من نقطة البدء، وخطأها خطأ لم يُعالَج
+        node.sem_main_fallible = fallible
+        return node
+
+    def analyze_main(self, node):
+        """جسم main يُحلَّل كأي دالة مستدعاة: نقطة البدء تناديها، فأخطاؤها أخطاء لا تحذيرات «لم تُستدعَ»."""
+        if node is None:
+            return
+        info = next((i for i in self.function_infos if i["node"] is node), None)
+        if info is None or info["ret_type"] == UNKNOWN:
+            return
+        node.sem_main_ret = info["ret_type"]      # يقرؤه مولّد الكود لتوقيع النداء من نقطة البدء
+        self.instantiate(info, (), node)
 
     def check_system_imports(self, program):
         """--no-system: برنامج المستخدم لا يستورد وحدتي الملفات والنظام (لا ملفات ولا بيئة ولا وسائط ولا إنهاء)."""
@@ -936,64 +1024,21 @@ class SemanticAnalyzer:
         self.check_assigned(name, node)
         return symbol
 
-    # ---------------------------------------------- المتغيرات العامة داخل الدوال
-
-    def global_write_error(self, name, node, column=None):
-        return self.make_error(
-            f"'{name}' is a global variable and cannot be changed inside the function '{self.current_func['name']}' without declaring that",
-            node,
-            hint=f"add the line \"global {name}\" at the start of the function to change the global variable, or pick another name if you want a local one.",
-            length=len(name), column=column,
-        )
-
-    def is_undeclared_global(self, name):
-        """اسم يُقرأ داخل دالة من النطاق العام دون تصريح 'global' ودون متغير محلي يحجبه."""
-        return (self.current_func is not None
-                and not self.current_scope.contains_locally(name)
-                and self.main_scope.contains_locally(name))
+    # ---------------------------------------------- الإسناد إلى اسم من المستوى الأعلى
 
     def assignment_symbol(self, name, node):
         """الرمز الذي سيُسند إليه، أو None إن كان الإسناد سينشئ متغيراً جديداً.
 
-        داخل الدوال: الإسناد إلى اسم غير محلي ينشئ متغيراً محلياً (يحجب العام إن وُجد)،
-        إلا إذا قرأت الدالة المتغير العام قبل ذلك — فهذا خطأ يُرجَّح أن المقصود به 'global'.
+        0.20.0 (البند 1): لا متغيرات خارج الدوال، فما في المستوى الأعلى ثابت. الإسناد إليه داخل دالة
+        يرجع رمزه ليقول المحلل «قيمة الثابت لا تتغير»، لا متغيراً محلياً يحجبه بصمت.
         """
         if self.current_func is None or self.current_scope.contains_locally(name):
             return self.current_scope.lookup(name)
-        if name in self.current_func["global_reads"] and self.main_scope.contains_locally(name):
-            raise self.global_write_error(name, node)
-        return None
-
-    def visit_GlobalDeclNode(self, node):
-        if self.current_func is None:
-            self.raise_error(
-                "'global' is only used inside functions", node,
-                hint="outside functions every variable is global already.", length=len("global"),
-            )
-        scope = self.current_scope
-        for name, column in node.names:
-            main_entry = self.main_scope.symbols.get(name)
-            if scope.contains_locally(name):
-                if scope.symbols[name] is not main_entry:
-                    self.report(
-                        f"'{name}' is defined locally in the function before it is declared global", node,
-                        hint=f"put \"global {name}\" at the start of the function before any assignment to it, and do not use the same name for a parameter.",
-                        length=len(name), column=column,
-                    )
-                continue
-            if main_entry is None:
-                self.report(
-                    f"there is no global variable named '{name}'", node,
-                    hint=did_you_mean(
-                        name, self.main_scope.symbols.keys(),
-                        extra="define the variable outside the functions before the first call to this one.",
-                    ),
-                    length=len(name), column=column,
-                )
-                continue
-            scope.symbols[name] = main_entry      # الاسم المحلي يشير إلى المتغير العام نفسه
-            if name in self.assigned_stack[0]:
-                self.assigned.add(name)
+        if self.main_scope.contains_locally(name):
+            symbol = self.main_scope.lookup(name)
+            if symbol is not None and symbol.is_const:
+                return symbol
+        # ثابت مستورد يُذكر باسمه (math.e مثلاً) يحجبه المحلي كما في 0.19: «e» اسم شائع لخطأ
         return None
 
     # ------------------------------------------------------ تحليل القيم والأنواع
@@ -1811,6 +1856,7 @@ class SemanticAnalyzer:
             # وهي خطأ ترجمة. وما لا يُثبت (الفحص في فرع، أو إهمال بـ_) يبقى حرساً وقت التشغيل
             pending_err = self.failure_zero_vars[node.name]
             if pending_err in self.error_pendings:
+                self.mark_read(node.name)       # قُرئت فعلاً: لا يُضاف إلى الخطأ «مُسنَد ولا يُقرأ» مضلِّل
                 self.raise_error(
                     f"the container '{node.name}' is read before the error in '{pending_err}' is checked",
                     node, length=len(node.name),
@@ -2300,7 +2346,6 @@ class SemanticAnalyzer:
                         hint=f"write its optional type: {node.var_name} str? = nil (or i64?, list[str]?...)",
                         length=len(node.var_name),
                     )
-            self.warn_shadowed_global(node)
             self.warn_type_name(node.var_name, node, "the variable")
             symbol = Symbol(node.var_name, var_type)
             symbol.def_line = node.line
@@ -2310,27 +2355,6 @@ class SemanticAnalyzer:
                 # 0.20.0 (البند 3): يُفحص أنه يُقرأ. والخطأ المعلَّق له فحصه هو (0.19.0)
                 self.declare_read_check(node.var_name, node)
         return None
-
-    def warn_shadowed_global(self, node):
-        """
-        إسناد داخل دالة إلى اسم يطابق متغيراً من أعلى الملف، بلا «عام» وبلا تصريح نوع: يُنشئ متغيراً محلياً
-        بصمت. يُحذَّر منه حين يكون المتغير العام معرَّفاً في الملف قبل الدالة (فصاحب الدالة رآه على الأرجح)؛
-        اسم عام يأتي تعريفه بعد الدالة مصادفة أسماء في الغالب. التحذير استشاري: لا يصير خطأ مع --strict.
-        """
-        if self.current_func is None or node.expected_type:
-            return
-        entry = self.main_scope.symbols.get(node.var_name)
-        if entry is None or entry["symbol"].is_const:
-            return
-        defined_at = getattr(entry["symbol"], "def_line", None)
-        if defined_at is None or defined_at >= self.current_func["node"].line:
-            return
-        name = node.var_name
-        self.warn_advisory(
-            f"this assignment creates a local variable that shadows the global '{name}'", node,
-            hint=f"if you meant to change the global, add \"global {name}\" at the start of the function; and if you meant a local variable, give it another name.",
-            length=len(name),
-        )
 
     # ------------------------------------------------------------- الفهرسة
 
@@ -2572,8 +2596,6 @@ class SemanticAnalyzer:
                                   through=not isinstance(target, VarNode))
         op_text = node.op + "="
         if isinstance(target, VarNode):
-            if self.is_undeclared_global(target.name):
-                raise self.global_write_error(target.name, target)
             self.no_read_mark += 1          # 0.20.0 (البند 3): الهدف كتابة لا قراءة
             try:
                 symbol = self.lookup_variable(target.name, target)
@@ -2833,10 +2855,19 @@ class SemanticAnalyzer:
     def check_loop_variable(self, node, elem_type):
         """متغير الحلقة لا يتجاوز ثابتاً ولا يغيّر نوع متغير موجود في النطاق نفسه."""
         name = node.item_name
+        column = node.column + len("loop") + 1
         if not self.current_scope.contains_locally(name):
+            # 0.20.0 (البند 1): الجمل كلها في دوال، فثابت المستوى الأعلى لا يحجبه متغير حلقة بصمت
+            # (كما لا يحجبه إسناد: assignment_symbol يرجع الثابت)
+            symbol = self.assignment_symbol(name, node)
+            if symbol is not None and symbol.is_const:
+                self.report(
+                    f"the constant '{name}' cannot be used as the loop variable", node,
+                    hint="constants do not change after they are defined; pick another name for the loop variable.",
+                    length=len(name), column=column,
+                )
             return
         existing = self.current_scope.lookup(name)
-        column = node.column + len("loop") + 1
         # 0.20.0 (البند 5): معامل للقراءة لا يصلح متغير حلقة (الحلقة تسند إليه كل دورة)
         self.check_place_writable(name, node, "it cannot be the loop variable", length=len(name), column=column)
         if existing.is_const:
@@ -4618,26 +4649,14 @@ class SemanticAnalyzer:
     def visit_ReturnNode(self, node):
         func = self.current_func
         if func is None:
-            # 0.19.0: «return err» في المستوى الأعلى تُنهي البرنامج بخطأ لم يُعالَج (E0353 بمساره)
-            carried = node.error_expr if node.error_expr is not None else node.value_expr
-            both = node.error_expr is not None and node.value_expr is not None
-            if carried is not None and not both:
-                carried_type = self.analyze_value(carried)
-                if carried_type in ("error", ("opt", "error"), UNKNOWN):
-                    if isinstance(carried, VarNode):
-                        self.error_read(carried.name)
-                    node.sem_top_level_error = True
-                    return
-                self.raise_error(
-                    f"'return' in the top level takes an error, and '{type_to_arabic(carried_type)}' was found",
-                    node, length=len("return"),
-                    hint="in the top level  return err  ends the program with an unhandled error; "
-                         "to end it with a number use  os.exit(n)")
+            # 0.20.0 (البند 1): لا جمل خارج الدوال، فلا «return err» في المستوى الأعلى كما كان في 0.19
             if node.value_expr is not None:
                 self.analyze_value(node.value_expr)
+            if node.error_expr is not None:
+                self.analyze_value(node.error_expr)
             self.raise_error(
                 "'return' cannot be used outside a function", node,
-                hint="to end the program it is enough for the statements to end; 'return' belongs to functions.", length=len("return"),
+                hint="the program's statements live in  func main() void:  and 'return' belongs inside a function.", length=len("return"),
             )
         ret = func["ret_type"]
         if is_fallible(ret):

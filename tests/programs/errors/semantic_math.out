@@ -1,19 +1,19 @@
 --- stderr ---
 
-[semantic error E0168] semantic_math.me:3:12 - the module 'math' does not hold 'root_of'
-   3 | print(math.root_of(4))
-     |            ^~~~~~~
-  hint: what it holds: sqrt, pow, abs, abs_int, floor, ceil, round, trunc, round_to, min, max, min_int, max_int, sin, cos, tan, asin, acos, atan, atan2, to_radians, to_degrees, log, log10, log2, exp, gcd, lcm, is_nan, is_inf, format_float, format_int, pi, e
-
-[semantic error E0168] semantic_math.me:4:12 - the module 'math' does not hold 'root_c'
-   4 | print(math.root_c(4))
-     |            ^~~~~~
-  hint: what it holds: sqrt, pow, abs, abs_int, floor, ceil, round, trunc, round_to, min, max, min_int, max_int, sin, cos, tan, asin, acos, atan, atan2, to_radians, to_degrees, log, log10, log2, exp, gcd, lcm, is_nan, is_inf, format_float, format_int, pi, e
-
-[semantic warning E0271] semantic_math.me:5:1 - defining the name 'pi' here shadows 'pi' imported from 'math'
-   5 | pi = 3
+[semantic warning E0271] semantic_math.me:3:1 - defining the name 'pi' here shadows 'pi' imported from 'math'
+   3 | const pi = 3
      | ^
   hint: inside this file 'pi' is your definition; the imported one stays available under the qualified name math.pi
+
+[semantic error E0168] semantic_math.me:6:16 - the module 'math' does not hold 'root_of'
+   6 |     print(math.root_of(4))
+     |                ^~~~~~~
+  hint: what it holds: sqrt, pow, abs, abs_int, floor, ceil, round, trunc, round_to, min, max, min_int, max_int, sin, cos, tan, asin, acos, atan, atan2, to_radians, to_degrees, log, log10, log2, exp, gcd, lcm, is_nan, is_inf, format_float, format_int, pi, e
+
+[semantic error E0168] semantic_math.me:7:16 - the module 'math' does not hold 'root_c'
+   7 |     print(math.root_c(4))
+     |                ^~~~~~
+  hint: what it holds: sqrt, pow, abs, abs_int, floor, ceil, round, trunc, round_to, min, max, min_int, max_int, sin, cos, tan, asin, acos, atan, atan2, to_radians, to_degrees, log, log10, log2, exp, gcd, lcm, is_nan, is_inf, format_float, format_int, pi, e
 
 could not finish: 2 errors found, and 1 warning.
 --- exit: 2 ---

@@ -1,23 +1,23 @@
 --- stderr ---
 
-[syntax error E0035] line 1:7 - expected '(' but found '5'
-   1 | print 5
-     |       ^
+[syntax error E0035] line 4:11 - expected '(' but found '5'
+   4 |     print 5
+     |           ^
   hint: the form is: print(value, value, ...)
 
-[syntax error E0017] line 2:4 - the left side of '+=' cannot be modified
-   2 | 10 += 1
-     |    ^~
+[syntax error E0017] line 5:8 - the left side of '+=' cannot be modified
+   5 |     10 += 1
+     |        ^~
   hint: you can modify a variable, an item by index a[i], a struct's field value.field, or deref(pointer).
 
-[syntax error E0019] line 3:8 - the line ended abruptly: expected '('
-   3 | x = len
-     |        ^
+[syntax error E0019] line 6:12 - the line ended abruptly: expected '('
+   6 |     x = len
+     |            ^
   hint: the form is: len(collection)
 
-[syntax error E0019] line 6:11 - the line ended abruptly: expected ':'
-   6 | elif false
-     |           ^
+[syntax error E0019] line 9:15 - the line ended abruptly: expected ':'
+   9 |     elif false
+     |               ^
   hint: did you forget the ':' at the end of the condition line?
 
 could not finish: 4 errors found.

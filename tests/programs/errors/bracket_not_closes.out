@@ -1,7 +1,7 @@
 --- stderr ---
 
-[lexical error E0434] line 3:5 - the bracket '[' was opened on line 3 and never closed
-   3 | q = [1, 2
-     |     ^
+[lexical error E0434] line 4:9 - the bracket '[' was opened on line 4 and never closed
+   4 |     q = [1, 2
+     |         ^
   hint: close it with ']'; an expression in brackets runs across lines until it is closed, so everything after it is read inside it.
 --- exit: 2 ---

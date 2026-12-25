@@ -220,12 +220,6 @@ class ImportNode(ASTNode):
     def shown_target(self):
         return f'"{self.target}"' if self.quoted else self.target
 
-class GlobalDeclNode(ASTNode):
-    """عام س, ص — يجعل الإسناد داخل الدالة يعدّل المتغير العام. names: [(الاسم، العمود)]."""
-    def __init__(self, names, line=0, column=0):
-        super().__init__(line, column)
-        self.names = names
-
 class BreakNode(ASTNode):
     def __init__(self, line=0, column=0):
         super().__init__(line, column)

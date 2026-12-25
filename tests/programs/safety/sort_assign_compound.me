@@ -1,50 +1,51 @@
-// 'variable += f()' حين تعدّل الدالة المتغير نفسه عبر 'global':
-// تُقرأ قيمة المتغير قبل تقييم الطرف الأيمن (كما في بايثون)، فتعديل الدالة يُستبدل بالنتيجة.
-counter = 10
-func clear() i64:
-    global counter
+// 0.20.0 (البند 1): الدالة تعدّل متغيّر مستدعيها بـ«&» (كانت «global»)
+func clear(counter &i64) i64:
     counter = 0
     return 5
-func double() i64:
-    global counter
+func double(counter &i64) i64:
     counter = counter * 2
     return counter
 
-counter += clear()
-print("add: ", counter)
-counter -= double()
-print("subtract: ", counter)
-counter = 3
-counter *= double()
-print("multiply: ", counter)
-counter = 100
-counter /= clear()
-print("divide: ", counter)
-counter = 17
-counter %= clear()
-print("remainder: ", counter)
-// الطرف الأيمن تعبير فيه الدالة والمتغير معاً: المتغير داخل التعبير يُقرأ بعد الاستدعاء
-counter = 10
-counter += clear() + counter
-print("expression: ", counter)
-// كسر
-float = 1.5
-func change() f64:
-    global float
+func change(float &f64) f64:
     float = 100.0
     return 0.25
-float += change()
-print("fraction: ", float)
-// داخل دالة على متغير عام
+// داخل دالة: المتغير المحلي يُعار للدالة التي تصفّره
 func run() void:
-    global counter
     counter = 7
-    counter += clear()
+    counter += clear(&counter)
     print("inside a function: ", counter)
-run()
-// متغير محلي لا تمسّه الدالة: لا يتغير شيء
+// دالة لا تمسّ متغير مستدعيها (المعامل للقراءة): لا يتغير شيء
+func five(counter i64) i64:
+    return 5
 func local() i64:
     counter = 4
-    counter += clear()
+    counter += five(counter)
     return counter
-print("local: ", local())
+
+func main() void:
+    // 'variable += f()' حين تعدّل الدالة المتغير نفسه عبر '&':
+    // تُقرأ قيمة المتغير قبل تقييم الطرف الأيمن (كما في بايثون)، فتعديل الدالة يُستبدل بالنتيجة.
+    counter = 10
+    counter += clear(&counter)
+    print("add: ", counter)
+    counter -= double(&counter)
+    print("subtract: ", counter)
+    counter = 3
+    counter *= double(&counter)
+    print("multiply: ", counter)
+    counter = 100
+    counter /= clear(&counter)
+    print("divide: ", counter)
+    counter = 17
+    counter %= clear(&counter)
+    print("remainder: ", counter)
+    // الطرف الأيمن تعبير فيه الدالة والمتغير معاً: المتغير داخل التعبير يُقرأ بعد الاستدعاء
+    counter = 10
+    counter += clear(&counter) + counter
+    print("expression: ", counter)
+    // كسر
+    float = 1.5
+    float += change(&float)
+    print("fraction: ", float)
+    run()
+    print("local: ", local())

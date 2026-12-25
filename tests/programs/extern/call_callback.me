@@ -13,13 +13,14 @@ danger func atba_block(k pointer[i32], n i64) void:
         line += str(k[f]) + " "
     print(line)
 
-danger:
-    k = alloc_raw(i32, 6)
-    values = [5, -2, 9, 0, 3, 3]
-    loop f in range(0, 6):
-        k[f] = i32(values[f])
-    sort(convert(k, raw_pointer), 6, size_of(i32), compare_tsaady)
-    atba_block(k, 6)
-    sort(convert(k, raw_pointer), 6, size_of(i32), compare_tnazly)
-    atba_block(k, 6)
-    free(k)
+func main() void:
+    danger:
+        k = alloc_raw(i32, 6)
+        values = [5, -2, 9, 0, 3, 3]
+        loop f in range(0, 6):
+            k[f] = i32(values[f])
+        sort(convert(k, raw_pointer), 6, size_of(i32), compare_tsaady)
+        atba_block(k, 6)
+        sort(convert(k, raw_pointer), 6, size_of(i32), compare_tnazly)
+        atba_block(k, 6)
+        free(k)

@@ -1,7 +1,7 @@
 --- stderr ---
 
-[semantic error E0476] line 4:1 - the variable 'calc' named after the function 'calc'
-   4 | calc = 5
-     | ^~~~
+[semantic error E0476] line 6:5 - the variable 'calc' named after the function 'calc'
+   6 |     calc = 5
+     |     ^~~~
   hint: the variable shadows the function 'calc'; give it a name that says what is in it (like calc_value).
 --- exit: 2 ---

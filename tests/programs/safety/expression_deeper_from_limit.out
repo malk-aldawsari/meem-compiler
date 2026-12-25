@@ -1,7 +1,7 @@
 --- stderr ---
 
-[syntax error E0012] line 1:2007 - the expression is deeper than the compiler supports (more than 500 levels of brackets or chained operations)
-   1 | …1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + …
+[syntax error E0012] line 2:2011 - the expression is deeper than the compiler supports (more than 500 levels of brackets or chained operations)
+   2 | …1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + …
      |                                                    ^
   hint: split the expression across several statements using intermediate variables.
 --- exit: 2 ---

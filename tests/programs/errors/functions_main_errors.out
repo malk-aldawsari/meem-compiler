@@ -1,35 +1,35 @@
 --- stderr ---
 
-[semantic error E0073] line 2:12 - 'find' takes a str or a list but the type 'i64' was found
-   2 | print(find(5, "a"))
-     |            ^
-
-[semantic error E0081] line 3:16 - 'contains' on a list whose items are 'list[i64]' is not supported
-   3 | print(contains([[1]], [1]))
+[semantic error E0073] line 3:16 - 'find' takes a str or a list but the type 'i64' was found
+   3 |     print(find(5, "a"))
      |                ^
+
+[semantic error E0081] line 4:20 - 'contains' on a list whose items are 'list[i64]' is not supported
+   4 |     print(contains([[1]], [1]))
+     |                    ^
   hint: searching by equality is for lists of integers, fractions, strings, characters and booleans; for anything else write a loop.
 
-[semantic error E0054] line 4:6 - 'sort' on a list whose items are 'bool' is not supported
-   4 | sort([true])
-     |      ^
+[semantic error E0054] line 5:10 - 'sort' on a list whose items are 'bool' is not supported
+   5 |     sort([true])
+     |          ^
   hint: sorting is for lists of integers, fractions and strings.
 
-[semantic error E0150] line 5:13 - the position in 'insert' is an integer, not 'str'
-   5 | insert([1], "a", 2)
-     |             ^
+[semantic error E0150] line 6:17 - the position in 'insert' is an integer, not 'str'
+   6 |     insert([1], "a", 2)
+     |                 ^
 
-[semantic error E0411] line 6:16 - the value's type 'str' does not match the list's item type 'i64'
-   6 | insert([1], 0, "a")
-     |                ^
+[semantic error E0411] line 7:20 - the value's type 'str' does not match the list's item type 'i64'
+   7 |     insert([1], 0, "a")
+     |                    ^
   hint: strings are not turned into numbers on their own.
 
-[semantic error E0078] line 7:12 - 'keys' works with maps but the type 'list[i64]' was found
-   7 | print(keys([1]))
-     |            ^
+[semantic error E0078] line 8:16 - 'keys' works with maps but the type 'list[i64]' was found
+   8 |     print(keys([1]))
+     |                ^
 
-[semantic error E0177] line 8:12 - argument number 1 to 'trim' must be a str but the type 'i64' was found
-   8 | print(trim(3))
-     |            ^
+[semantic error E0177] line 9:16 - argument number 1 to 'trim' must be a str but the type 'i64' was found
+   9 |     print(trim(3))
+     |                ^
 
 could not finish: 7 errors found.
 --- exit: 2 ---

@@ -4,9 +4,11 @@ struct node:
     next pointer[node] = nil
 func inc(z pointer[node]) void:
     z.value += 1
-head = new(node(1))
-history = [head]
-inc(history[0])
-print(head.value)
-free(head)
-inc(history[0])
+
+func main() void:
+    head = new(node(1))
+    history = [head]
+    inc(history[0])
+    print(head.value)
+    free(head)
+    inc(history[0])

@@ -5,9 +5,9 @@
      |     ^~~~~
   hint: the variable shadows the function 'total'; give it a name that says what is in it (like total_value).
 
-[semantic error E0476] line 109:1 - the variable 'total' named after the function 'total'
- 109 | total = 0
-     | ^~~~~
+[semantic error E0476] line 101:5 - the variable 'total' named after the function 'total'
+ 101 |     total = 0
+     |     ^~~~~
   hint: the variable shadows the function 'total'; give it a name that says what is in it (like total_value).
 
 could not finish: 2 errors found.

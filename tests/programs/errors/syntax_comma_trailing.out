@@ -1,33 +1,33 @@
 --- stderr ---
 
-[syntax error E0386] line 1:10 - an extra comma in the arguments of 'print': there is no value after it
-   1 | print("A", )
-     |          ^
+[syntax error E0386] line 5:14 - an extra comma in the arguments of 'print': there is no value after it
+   5 |     print("A", )
+     |              ^
   hint: remove the extra comma, or add the missing value. For example: print(value, value)
 
-[syntax error E0386] line 2:10 - an extra comma in the arguments of 'print': there is no value after it
-   2 | print("A",, "b")
-     |          ^
+[syntax error E0386] line 6:14 - an extra comma in the arguments of 'print': there is no value after it
+   6 |     print("A",, "b")
+     |              ^
   hint: remove the extra comma, or add the missing value. For example: print(value, value)
 
-[syntax error E0387] line 3:7 - an extra comma in the arguments of 'print': there is no value before it
-   3 | print(, "A")
-     |       ^
+[syntax error E0387] line 7:11 - an extra comma in the arguments of 'print': there is no value before it
+   7 |     print(, "A")
+     |           ^
   hint: remove the extra comma, or add the missing value. For example: print(value, value)
 
-[syntax error E0035] line 4:11 - expected ')' but found the text "b"
-   4 | print("A" "b")
-     |           ^~~
+[syntax error E0035] line 8:15 - expected ')' but found the text "b"
+   8 |     print("A" "b")
+     |               ^~~
   hint: did you forget to close the call bracket of 'print', or a comma ',' between the arguments?
 
-[syntax error E0386] line 5:24 - an extra comma in the arguments of 'read_line': there is no value after it
-   5 | x = read_line("message", )
-     |                        ^
+[syntax error E0386] line 9:28 - an extra comma in the arguments of 'read_line': there is no value after it
+   9 |     x = read_line("message", )
+     |                            ^
   hint: remove the extra comma, or add the missing value. For example: read_line(value, value)
 
-[syntax error E0386] line 8:13 - an extra comma in the arguments of 'add': there is no value after it
-   8 | y = add(1, 2, )
-     |             ^
+[syntax error E0386] line 10:17 - an extra comma in the arguments of 'add': there is no value after it
+  10 |     y = add(1, 2, )
+     |                 ^
   hint: remove the extra comma, or add the missing value. For example: add(value, value)
 
 could not finish: 6 errors found.

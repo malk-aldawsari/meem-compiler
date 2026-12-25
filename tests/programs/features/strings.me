@@ -1,83 +1,79 @@
-// عمليات النصوص: فهرسة، قص، تقسيم، دمج، استبدال، حروف كبيرة/صغيرة
-x = "مرحبا بالعالم"
-print(x[0])
-print(x[5])
-print(x[len(x) - 1])
-print(x[0] == 'م')
-hh char = "abc"[1]
-print(hh)
-print("طول: ", len(x))
-letters = 0
-loop f in range(len(x)):
-    if x[f] == 'ا':
-        letters += 1
-print(letters)
-
-// قص
-print(copy(sub(x, 0, 5)))
-print(copy(sub(x, 6)))
-print(copy(sub(x, 6, 9)))
-print("[", copy(sub(x, 3, 3)), "]")
-print("[", copy(sub(x, 5, 2)), "]")
-print(copy(sub(x, -5, 3)))
-print(copy(sub(x, 10, 100)))
-print("[", copy(sub(x, 50)), "]")
-print(copy(sub("hello world", 6)))
-print(copy(sub("ab€cd😀ef", 2, 6)))
-
-// تقسيم
-ajzaa = split("تفاح,موز,عنب", ",")
-print(ajzaa)
-print(len(ajzaa), " ", ajzaa[1])
-print(split("ا--ب--ج", "--"))
-print(split("بلا فاصل", ","))
-print(split(",ا,,ب,", ","))
-print(len(split("", ",")))
-loop word in split("واحد اثنان ثلاثة", " "):
-    print("- ", word)
-append(ajzaa, "كرز")
-print(ajzaa)
-
-// دمج
-print(join(ajzaa, " + "))
-print(join(["وحيد"], ", "))
-print("[", join(split("ا ب ج", " "), ""), "]")
-empty = split("س", "س")
-print(join(empty, "|"))
-print(join(split("2024-01-15", "-"), "/"))
-
-// استبدال
-print(replace("مرحبا يا علي يا علي", "علي", "سارة"))
-print(replace("aaa", "a", "bb"))
-print(replace("aaa", "aa", "b"))
-print(replace("بلا تغيير", "س", "ص"))
-print("[", replace("احذف المسافات كلها", " ", ""), "]")
-print(replace(replace("ا.ب.ج", ".", "-"), "-", " "))
-
-// حروف كبيرة / صغيرة (للحروف اللاتينية؛ العربية لا تتغير)
-print(upper("Hello World 123"))
-print(lower("Hello World 123"))
-print(upper("مرحبا abc"))
-print(lower("ÉCOLE Zz"))
-parent = "MiXeD"
-print(upper(parent), " ", lower(parent), " ", parent)
-
 // تركيب العمليات
 func address(text_raw str) str:
     if len(text_raw) == 0:
         return ""
     return upper(copy(sub(text_raw, 0, 1))) + lower(copy(sub(text_raw, 1)))
-words = split("hELLO wORLD fROM tests", " ")
-spare = copy(words)
-loop f in range(len(words)):
-    words[f] = address(words[f])
-print(join(words, " "))
-print(join(spare, " "))
 
 func reversed(n str) str:
     result = ""
     loop f in range(len(n) - 1, -1, -1):
         result = result + str(n[f])
     return result
-print(reversed("سلام"))
-print(reversed("abc"))
+
+func main() void:
+    // عمليات النصوص: فهرسة، قص، تقسيم، دمج، استبدال، حروف كبيرة/صغيرة
+    x = "مرحبا بالعالم"
+    print(x[0])
+    print(x[5])
+    print(x[len(x) - 1])
+    print(x[0] == 'م')
+    hh char = "abc"[1]
+    print(hh)
+    print("طول: ", len(x))
+    letters = 0
+    loop f in range(len(x)):
+        if x[f] == 'ا':
+            letters += 1
+    print(letters)
+    // قص
+    print(copy(sub(x, 0, 5)))
+    print(copy(sub(x, 6)))
+    print(copy(sub(x, 6, 9)))
+    print("[", copy(sub(x, 3, 3)), "]")
+    print("[", copy(sub(x, 5, 2)), "]")
+    print(copy(sub(x, -5, 3)))
+    print(copy(sub(x, 10, 100)))
+    print("[", copy(sub(x, 50)), "]")
+    print(copy(sub("hello world", 6)))
+    print(copy(sub("ab€cd😀ef", 2, 6)))
+    // تقسيم
+    ajzaa = split("تفاح,موز,عنب", ",")
+    print(ajzaa)
+    print(len(ajzaa), " ", ajzaa[1])
+    print(split("ا--ب--ج", "--"))
+    print(split("بلا فاصل", ","))
+    print(split(",ا,,ب,", ","))
+    print(len(split("", ",")))
+    loop word in split("واحد اثنان ثلاثة", " "):
+        print("- ", word)
+    append(ajzaa, "كرز")
+    print(ajzaa)
+    // دمج
+    print(join(ajzaa, " + "))
+    print(join(["وحيد"], ", "))
+    print("[", join(split("ا ب ج", " "), ""), "]")
+    empty = split("س", "س")
+    print(join(empty, "|"))
+    print(join(split("2024-01-15", "-"), "/"))
+    // استبدال
+    print(replace("مرحبا يا علي يا علي", "علي", "سارة"))
+    print(replace("aaa", "a", "bb"))
+    print(replace("aaa", "aa", "b"))
+    print(replace("بلا تغيير", "س", "ص"))
+    print("[", replace("احذف المسافات كلها", " ", ""), "]")
+    print(replace(replace("ا.ب.ج", ".", "-"), "-", " "))
+    // حروف كبيرة / صغيرة (للحروف اللاتينية؛ العربية لا تتغير)
+    print(upper("Hello World 123"))
+    print(lower("Hello World 123"))
+    print(upper("مرحبا abc"))
+    print(lower("ÉCOLE Zz"))
+    parent = "MiXeD"
+    print(upper(parent), " ", lower(parent), " ", parent)
+    words = split("hELLO wORLD fROM tests", " ")
+    spare = copy(words)
+    loop f in range(len(words)):
+        words[f] = address(words[f])
+    print(join(words, " "))
+    print(join(spare, " "))
+    print(reversed("سلام"))
+    print(reversed("abc"))

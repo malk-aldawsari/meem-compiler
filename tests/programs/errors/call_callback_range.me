@@ -5,6 +5,7 @@ func compare(a raw_pointer, b raw_pointer) i32:
     big = 5000000000
     return i32(big)
 
-danger:
-    k = alloc_raw(i64, 2)
-    sort(convert(k, raw_pointer), 2, 8, compare)
+func main() void:
+    danger:
+        k = alloc_raw(i64, 2)
+        sort(convert(k, raw_pointer), 2, 8, compare)

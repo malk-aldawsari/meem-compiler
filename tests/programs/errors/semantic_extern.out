@@ -33,58 +33,58 @@
   11 | extern func abs(x i32) i32 as "abs"
      | ^~~~~~
 
-[semantic error E0124] line 13:7 - the function 'abs' needs 1 argument, got none
-  13 | print(abs())
-     |       ^~~
-  hint: the declaration: extern func abs(x i32) i32
-
-[semantic error E0124] line 14:7 - the function 'abs' needs 1 argument, got 2 arguments
-  14 | print(abs(1, 2))
-     |       ^~~
-  hint: the declaration: extern func abs(x i32) i32
-
-[semantic error E0180] line 15:11 - the argument for the parameter 'x' in the extern function 'abs' must be of type 'i32' (i32) but 'str' was passed
-  15 | print(abs("text"))
-     |           ^
-
-[semantic error E0463] line 16:11 - the fraction literal 1.5 where an integer 'i32' is expected
-  16 | print(abs(1.5))
-     |           ^
-  hint: write an integer, or convert with a rounding: math.round(...)
-
-[semantic error E0180] line 17:12 - the argument for the parameter 'x' in the extern function 'sqrt' must be of type 'f64' (f64) but 'str' was passed
-  17 | print(sqrt("4"))
-     |            ^
-
-[semantic error E0252] line 18:9 - the type of the assigned value 'i32' does not match the declared type 'str'
-  18 | x str = abs(1)
-     |         ^
-
-[semantic error E0135] line 19:11 - named values (name = value) are only for building structs, and 'abs' is not a struct
-  19 | print(abs(x = 1))
-     |           ^
-  hint: pass the arguments in order, or use '==' if you meant a comparison.
-
-[semantic error E0182] line 21:5 - an 'extern' declaration is only at the top level of the file, not inside a function
-  21 |     extern func local(x i64) i64 as "abs"
+[semantic error E0182] line 14:5 - an 'extern' declaration is only at the top level of the file, not inside a function
+  14 |     extern func local(x i64) i64 as "abs"
      |     ^~~~~~
 
-[semantic error E0252] line 24:17 - the type of the assigned value 'i64' does not match the declared type 'raw_pointer'
-  24 | m raw_pointer = 5
-     |                 ^
+[semantic error E0124] line 18:11 - the function 'abs' needs 1 argument, got none
+  18 |     print(abs())
+     |           ^~~
+  hint: the declaration: extern func abs(x i32) i32
 
-[semantic error E0074] line 26:13 - 'deref' needs a pointer but the argument is of type 'raw_pointer'
-  26 | print(deref(m2))
+[semantic error E0124] line 19:11 - the function 'abs' needs 1 argument, got 2 arguments
+  19 |     print(abs(1, 2))
+     |           ^~~
+  hint: the declaration: extern func abs(x i32) i32
+
+[semantic error E0180] line 20:15 - the argument for the parameter 'x' in the extern function 'abs' must be of type 'i32' (i32) but 'str' was passed
+  20 |     print(abs("text"))
+     |               ^
+
+[semantic error E0463] line 21:15 - the fraction literal 1.5 where an integer 'i32' is expected
+  21 |     print(abs(1.5))
+     |               ^
+  hint: write an integer, or convert with a rounding: math.round(...)
+
+[semantic error E0180] line 22:16 - the argument for the parameter 'x' in the extern function 'sqrt' must be of type 'f64' (f64) but 'str' was passed
+  22 |     print(sqrt("4"))
+     |                ^
+
+[semantic error E0252] line 23:13 - the type of the assigned value 'i32' does not match the declared type 'str'
+  23 |     x str = abs(1)
      |             ^
+
+[semantic error E0135] line 24:15 - named values (name = value) are only for building structs, and 'abs' is not a struct
+  24 |     print(abs(x = 1))
+     |               ^
+  hint: pass the arguments in order, or use '==' if you meant a comparison.
+
+[semantic error E0252] line 26:21 - the type of the assigned value 'i64' does not match the declared type 'raw_pointer'
+  26 |     m raw_pointer = 5
+     |                     ^
+
+[semantic error E0074] line 28:17 - 'deref' needs a pointer but the argument is of type 'raw_pointer'
+  28 |     print(deref(m2))
+     |                 ^
   hint: a pointer is made with new(value), and its type is pointer[the value's type].
 
-[semantic error E0130] line 27:10 - the operation '+' is not supported for the types 'raw_pointer' and 'i64'
-  27 | print(m2 + 1, m2 < m2, "" + m2)
-     |          ^
+[semantic error E0130] line 29:14 - the operation '+' is not supported for the types 'raw_pointer' and 'i64'
+  29 |     print(m2 + 1, m2 < m2, "" + m2)
+     |              ^
 
-[semantic error E0074] line 28:6 - 'free' needs a pointer but the argument is of type 'raw_pointer'
-  28 | free(m2)
-     |      ^
+[semantic error E0074] line 30:10 - 'free' needs a pointer but the argument is of type 'raw_pointer'
+  30 |     free(m2)
+     |          ^
   hint: a pointer is made with new(value), and its type is pointer[the value's type].
 
 could not finish: 19 errors found.

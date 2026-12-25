@@ -8,6 +8,6 @@ box { its_content: other5 } | changed
 true true
 m1 | 2
 --- stderr ---
-[runtime error E0430] line 42:5 - using the str after it was freed (it was made on line 38 and freed on line 41)
-      print(m)
+[runtime error E0430] line 42:9 - using the str after it was freed (it was made on line 38 and freed on line 41)
+          print(m)
 --- exit: 3 ---

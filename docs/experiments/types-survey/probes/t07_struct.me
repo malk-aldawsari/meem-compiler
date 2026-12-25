@@ -4,7 +4,9 @@ struct point:
 struct kht:
     from point
     to point
-e = kht(point(1.0), point(x = 3.0, y = 4.0))
-b = e
-b.from.x = 9.0
-print(e, " ", b.from.x, " ", size_of(kht))
+
+func main() void:
+    e = kht(point(1.0), point(x = 3.0, y = 4.0))
+    b = e
+    b.from.x = 9.0
+    print(e, " ", b.from.x, " ", size_of(kht))

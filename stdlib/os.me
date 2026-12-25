@@ -48,7 +48,7 @@ struct DateTime:
 /// nothing was given.
 /// The strings are views over the arguments themselves (not copied, not freed); the list comes from
 /// the allocator `a` if passed, otherwise from the default.
-/// In a direct run they are what follows "--":  meem program.meem -- a b   and in a built file:
+/// In a direct run they are what follows "--":  meem run program.me -- a b   and in a built file:
 /// ./program a b
 /// example: len(args())  ←  0
 func args(a allocator) list[str]:

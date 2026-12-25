@@ -3,4 +3,6 @@ extern func length_sy(n str) u64 as "strlen"
 func wrapper(n str) i64:
     danger:
         return i64(length_sy(n))
-print(wrapper("meem"))
+
+func main() void:
+    print(wrapper("meem"))

@@ -4,5 +4,7 @@ struct point:
 func write(n pointer[point]) void:
     print("inside the function")
     n.x = 5
-write(new(point(1)))
-write(nil)
+
+func main() void:
+    write(new(point(1)))
+    write(nil)

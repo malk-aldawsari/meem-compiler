@@ -39,7 +39,6 @@
 | `cstruct` | — | definition | نعم | a struct with C layout (field order and the platform's alignment) whose fields are C types, and whose pointer is passed to extern:  cstruct Name:   and with no padding:  cstruct packed Name: |
 | `packed` | — | declaration | نعم | after cstruct: a struct with no padding between the fields:  cstruct packed Name: |
 | `const` | — | declaration | — | define a constant that never changes:  const name = value |
-| `global` | — | declaration | — | inside a function: assigning to the name changes the global variable:  global name, name |
 | `import` | — | declaration | — | import a module or a file:  import math   or   import "tools/text"   (at the top of the file) |
 | `as` | — | declaration | نعم | a qualified name for the imported module:  import library as lib   then   lib.function(...); and the function's name in C after an extern declaration |
 | `extern` | — | definition | — | declare a function from a C library:  extern "m" func sqrt(x f64) f64 as "sqrt"   (with no body) |

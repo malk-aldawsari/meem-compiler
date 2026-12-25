@@ -3,4 +3,6 @@ func fyb(n i64) i64:
     if n < 2:
         return n
     return fyb(n - 1) + fyb(n - 2)
-print(fyb(40))
+
+func main() void:
+    print(fyb(40))

@@ -1,0 +1,78 @@
+// منذ 0.20.0 (البند 1): لا متغيرات خارج الدوال. ما كان «عاماً» صار ثابتاً في المستوى الأعلى،
+// أو معاملاً للقراءة، أو معاملاً مُعاراً بـ«&» حين تغيّره الدالة لمستدعيها.
+const limit = 3
+
+func read_shared(counter i64) i64:
+    return counter + limit
+
+func inc(counter &i64) void:
+    counter = counter + 1
+
+func compound_add(counter &i64, float &f64, amount i64) void:
+    counter += amount
+    float *= 2
+
+func local_yhjb(counter i64) i64:
+    // معامل للقراءة ومتغير محلي باسم آخر: لا يتغير شيء عند المستدعي
+    local_counter = 100
+    return local_counter + counter - counter
+
+func update_boxes(record &list[i64], ages &map[str, i64]) void:
+    append(record, 2)
+    record[0] = 10
+    ages["Sarah"] = 22
+
+func swap_name(name &str, new str) void:
+    name = new
+
+func kharjya(counter &i64) i64:
+    inc(&counter)
+    return read_shared(counter)
+
+// ثابت عُرّف بعد تعريف الدالة وقبل استدعائها
+func later() i64:
+    return late * 2
+const late = 21
+
+// متغير الحلقة يُمرَّر وسيطاً (منذ 0.20.0 لا يرى أحدٌ متغيرات غيره)
+func square_of(z i64) i64:
+    return z * z
+
+func factorial(ndaaat &i64, n i64) i64:
+    ndaaat += 1
+    if n <= 1:
+        return 1
+    return n * factorial(&ndaaat, n - 1)
+
+func main() void:
+    counter = 0
+    name = "Alice"
+    record = [1]
+    ages = {"Alice": 30}
+    float = 1.5
+    print(read_shared(counter))
+    inc(&counter)
+    inc(&counter)
+    print(counter)
+    compound_add(&counter, &float, 10)
+    print(counter)
+    print(float)
+    print(local_yhjb(counter))
+    print(counter)
+    update_boxes(&record, &ages)
+    print(record)
+    print(ages)
+    swap_name(&name, "Sarah")
+    print(name)
+    print(kharjya(&counter))
+    print(later())
+    loop z in range(1, 4):
+        print(square_of(z))
+    // عدّاد يُعار للعودية
+    ndaaat = 0
+    print(factorial(&ndaaat, 5))
+    print(ndaaat)
+    // «global» لم تعد كلمة محجوزة منذ 0.20.0: اسم عادي كغيره
+    global = 2024
+    global += 1
+    print(global)

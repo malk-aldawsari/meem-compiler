@@ -1,5 +1,5 @@
 9223372036854775807 -9223372036854775808 42 0 7
 --- stderr ---
-[runtime error] line 19:5 - unhandled error: OutOfRange
-      panic("unhandled error: " + error_name(err))
+[runtime error] line 20:9 - unhandled error: OutOfRange
+          panic("unhandled error: " + error_name(err))
 --- exit: 3 ---

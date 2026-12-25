@@ -1,5 +1,6 @@
-q = [1, 2, 3]
-loop x in q:
-    free(q)
-    q = [9]
-    print(x)
+func main() void:
+    q = [1, 2, 3]
+    loop x in q:
+        free(q)
+        q = [9]
+        print(x)

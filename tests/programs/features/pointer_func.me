@@ -30,20 +30,6 @@ func sub(a i64, b i64) i64:
 func greet(n str) void:
     print("hi ", n)
 
-print(apply(double, [1, 2, 3]))
-print(apply(pick(true), [1, 2, 3]))
-ops = [op("add", sum), op("subtract", sub)]
-loop z in ops:
-    f = z.run
-    print(z.name, " ", f(7, 3))
-print(ops[0])
-tt func(str) void = greet
-tt("meem")
-
-// المساواة: الدالة نفسها
-f1 = double
-print(f1 == double, " ", f1 == square_of, " ", f1 != square_of)
-
 // الهياكل والمصفوفات معاملاتٍ وإرجاعاً، والعودية عبر المؤشر
 struct point:
     x i64
@@ -58,5 +44,18 @@ func count_tnazlya(n i64) i64:
     self = count_tnazlya
     return 1 + self(n - 1)
 
-hh = move
-print(hh(point(1, 2), [10, 20]), " ", count_tnazlya(5))
+func main() void:
+    print(apply(double, [1, 2, 3]))
+    print(apply(pick(true), [1, 2, 3]))
+    ops = [op("add", sum), op("subtract", sub)]
+    loop z in ops:
+        f = z.run
+        print(z.name, " ", f(7, 3))
+    print(ops[0])
+    tt func(str) void = greet
+    tt("meem")
+    // المساواة: الدالة نفسها
+    f1 = double
+    print(f1 == double, " ", f1 == square_of, " ", f1 != square_of)
+    hh = move
+    print(hh(point(1, 2), [10, 20]), " ", count_tnazlya(5))

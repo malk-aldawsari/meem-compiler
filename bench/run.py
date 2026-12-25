@@ -9,7 +9,7 @@
 الأعمدة:
   مبني          meem build (ساكن، musl، O2 افتراضياً)؛ و«-O0» بلا O2، و«native» بـ --cpu=native
   حركي          meem build --dynamic (glibc النظام)
-  مباشر         meem program.me (فيه زمن الترجمة)
+  مباشر         meem run program.me (فيه زمن الترجمة)
   بأسلوب C      نسخة البرنامج بمصفوفات ثابتة، مبنيةً (حيث وُجدت)
   C / Rust      gcc -O2  و  rustc -O
 والتجارب (bench/meem_variant.py، للقياس فقط): o2ir، o2ir+native، بلا فحوص، بلا عدّ.
@@ -104,7 +104,7 @@ def main():
         runs["مبني"] = measure([exe("meem")], rounds)
         build_meem(source, exe("dyn"), ["--dynamic"])
         runs["حركي"] = measure([exe("dyn")], rounds)
-        runs["مباشر"] = measure([PY, "-m", "my_compiler.main", os.path.join(HERE, source)], rounds, env=meem_env())
+        runs["مباشر"] = measure([PY, "-m", "my_compiler.main", "run", os.path.join(HERE, source)], rounds, env=meem_env())
         build_meem(source, exe("opt"), ["-O0"])
         runs["مبني -O0"] = measure([exe("opt")], rounds)
         build_meem(source, exe("native"), ["--cpu=native"])

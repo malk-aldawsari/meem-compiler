@@ -13,6 +13,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -35,6 +36,12 @@ def resolve(folder, source):
     found = sorted((len(name.split("_")), name) for name in os.listdir(folder)
                    if name.startswith(prefix) and os.path.splitext(name)[1] in (".م", ".meem", ".me"))
     return os.path.join(folder, found[0][1]) if found else path
+
+
+def has_run_command(version_text):
+    """هل يأخذ هذا المجمّع أمر «run»؟ (منذ 0.20.0؛ وما قبله يأخذ الملف وحده)"""
+    found = re.search(r"(\d+)\.(\d+)", version_text)
+    return found is None or (int(found.group(1)), int(found.group(2))) >= (0, 20)
 
 
 def main():
@@ -67,7 +74,9 @@ def main():
                 print(f"  {name}: تعذّر البناء: {row[name]['error'][-160:]}")
                 continue
             built = bench.measure([exe], rounds)
-            direct = bench.measure(command + [path], rounds, env=bench.meem_env())
+            # 0.20.0: التشغيل بأمر «run»، والمجمّع القديم (قبلها) يأخذ الملف وحده
+            running = command + (["run", path] if has_run_command(version[name]) else [path])
+            direct = bench.measure(running, rounds, env=bench.meem_env())
             outputs += [built.pop("out"), direct.pop("out")]
             row[name] = {"مبني": built, "مباشر": direct}
             print(f"  {name:<4} مبني {built['wall']:7.3f} ث ±{built['stdev']:.3f} ذاكرة {built['peak_mb']} م.ب   "

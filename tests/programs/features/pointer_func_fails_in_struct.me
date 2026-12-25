@@ -14,15 +14,17 @@ func start(stages list[stage], input str) (str, error?):
         if e != nil:
             return error.fail_stage from e with m.name
     return n, nil
-q list[stage] = [stage("A", grow), stage("b", grow)]
-value, err = start(q, "s")
-if err != nil:
-    value = "?"
-print(value)
-append(q, stage("c", empty_yfshl))
-result, e = start(q, "f")
-if e != nil:
-    print(e)
-    result = ""
-print("[", result, "]")
-free(q)
+
+func main() void:
+    q list[stage] = [stage("A", grow), stage("b", grow)]
+    value, err = start(q, "s")
+    if err != nil:
+        value = "?"
+    print(value)
+    append(q, stage("c", empty_yfshl))
+    result, e = start(q, "f")
+    if e != nil:
+        print(e)
+        result = ""
+    print("[", result, "]")
+    free(q)

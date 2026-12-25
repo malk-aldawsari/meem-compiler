@@ -1,49 +1,49 @@
 --- stderr ---
 
-[semantic error E0125] line 4:5 - the function or struct 'count' is not defined
-   4 | n = count("12")
-     |     ^~~~~
-  hint: did you mean 'concat'?
-
-[semantic error E0125] line 5:5 - the function or struct 'count' is not defined
-   5 | b = count(2.5)
-     |     ^~~~~
-  hint: did you mean 'concat'?
-
-[semantic error E0125] line 6:5 - the function or struct 'count' is not defined
-   6 | c = count(true)
-     |     ^~~~~
-  hint: did you mean 'concat'?
-
-[semantic error E0125] line 7:5 - the function or struct 'count' is not defined
-   7 | d = count(color.red)
-     |     ^~~~~
-  hint: did you mean 'concat'?
-
-[semantic error E0125] line 8:5 - the function or struct 'ksr' is not defined
-   8 | k = ksr(3)
-     |     ^~~
-  hint: did you mean 'str'?
-
-[semantic error E0125] line 9:10 - the function or struct 'ksr' is not defined
-   9 | h, err = ksr("2.5")
-     |          ^~~
-  hint: did you mean 'str'?
-
-[semantic error E0138] line 10:4 - the variable 'err' is not defined in this scope
-  10 | if err != nil:
-     |    ^~~
-  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
-
-[semantic error E0577] line 11:5 - the variable 'h' is assigned and never read
-  11 |     h = 0.0
-     |     ^
-  hint: read it, or drop the value with '_ = ...', or remove the line.
-
-[semantic warning E0400] line 13:12 - (in a function that was never called) the function or struct 'count' is not defined
-  13 |     return count(1.5)
+[semantic warning E0400] line 5:12 - (in a function that was never called) the function or struct 'count' is not defined
+   5 |     return count(1.5)
      |            ^~~~~
   hint: did you mean 'concat'?
+
+[semantic error E0125] line 8:9 - the function or struct 'count' is not defined
+   8 |     n = count("12")
+     |         ^~~~~
+  hint: did you mean 'concat'?
+
+[semantic error E0125] line 9:9 - the function or struct 'count' is not defined
+   9 |     b = count(2.5)
+     |         ^~~~~
+  hint: did you mean 'concat'?
+
+[semantic error E0125] line 10:9 - the function or struct 'count' is not defined
+  10 |     c = count(true)
+     |         ^~~~~
+  hint: did you mean 'concat'?
+
+[semantic error E0125] line 11:9 - the function or struct 'count' is not defined
+  11 |     d = count(color.red)
+     |         ^~~~~
+  hint: did you mean 'concat'?
+
+[semantic error E0125] line 12:9 - the function or struct 'ksr' is not defined
+  12 |     k = ksr(3)
+     |         ^~~
+  hint: did you mean 'str'?
+
+[semantic error E0125] line 13:14 - the function or struct 'ksr' is not defined
+  13 |     h, err = ksr("2.5")
+     |              ^~~
+  hint: did you mean 'str'?
+
+[semantic error E0138] line 14:8 - the variable 'err' is not defined in this scope
+  14 |     if err != nil:
+     |        ^~~
+  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
+
+[semantic error E0577] line 15:9 - the variable 'h' is assigned and never read
+  15 |         h = 0.0
+     |         ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
 
 could not finish: 8 errors found, and 1 warning.
 --- exit: 2 ---

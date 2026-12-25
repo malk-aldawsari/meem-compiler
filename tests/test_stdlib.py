@@ -16,6 +16,7 @@ import tempfile
 import unittest
 
 from .. import modules
+from .sources import as_program
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EXAMPLE = "example:"
@@ -27,11 +28,11 @@ def run_source(source):
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "program.me")
         with open(path, "w", encoding="utf-8") as f:
-            f.write(source)
+            f.write(as_program(source))      # 0.20.0 (البند 1): جمل المستوى الأعلى في main
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONPATH=PROJECT_ROOT)
         env.pop("MEEM_STDLIB", None)
         proc = subprocess.run(
-            [sys.executable, "-m", "my_compiler.main", path, "--strict"],
+            [sys.executable, "-m", "my_compiler.main", "run", path, "--strict"],
             stdin=subprocess.DEVNULL, capture_output=True, cwd=tmp, env=env, timeout=120,
         )
     return proc.returncode, proc.stdout.decode("utf-8"), proc.stderr.decode("utf-8")

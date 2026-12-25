@@ -1,0 +1,7 @@
+--- stderr ---
+
+[syntax error E0586] line 3:5 - 'global' was removed in 0.20.0: there are no variables outside the functions
+   3 |     global counter
+     |     ^~~~~~
+  hint: every variable lives in a function now: pass it as a parameter, take it with '&' to change it, or make it  const  at the top level if it never changes. scripts/migrate_0_20.py converts a program written for 0.19.
+--- exit: 2 ---

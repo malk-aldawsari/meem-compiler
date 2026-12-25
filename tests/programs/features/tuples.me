@@ -1,17 +1,5 @@
 func section(a i64, b i64) (outside i64, rest i64):
     return (a / b, a % b)
-e, b = section(7, 2)
-print(e, " ", b)
-n = section(9, 4)
-print(n, " ", n.outside, " ", n.rest)
-_, b2 = section(17, 5)
-print(b2)
-places list[(x f32, y f32)] = [(1.0, 2.0), (3.5, 0.0)]
-append(places, (5.0, 6.0))
-loop (x_axis, y_axis) in places:
-    print(x_axis + y_axis)
-print(places)
-free(places)
 func bounds(q list[i64]) (min i64, max i64):
     y = q[0]
     k = q[0]
@@ -21,10 +9,24 @@ func bounds(q list[i64]) (min i64, max i64):
         if z > k:
             k = z
     return (y, k)
-hh = bounds([3, 9, 1])
-print(hh.min, " ", hh.max)
-m (name str, age i64)? = nil
-print(m)
-m = ("Stella", 30)
-if m != nil:
-    print(m.name, " ", m.age)
+
+func main() void:
+    e, b = section(7, 2)
+    print(e, " ", b)
+    n = section(9, 4)
+    print(n, " ", n.outside, " ", n.rest)
+    _, b2 = section(17, 5)
+    print(b2)
+    places list[(x f32, y f32)] = [(1.0, 2.0), (3.5, 0.0)]
+    append(places, (5.0, 6.0))
+    loop (x_axis, y_axis) in places:
+        print(x_axis + y_axis)
+    print(places)
+    free(places)
+    hh = bounds([3, 9, 1])
+    print(hh.min, " ", hh.max)
+    m (name str, age i64)? = nil
+    print(m)
+    m = ("Stella", 30)
+    if m != nil:
+        print(m.name, " ", m.age)

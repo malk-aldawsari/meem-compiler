@@ -28,29 +28,26 @@ struct wrapper:
     name str
     pos point
 
-print(size_of(point), " ", size_of(mixed), " ", size_of(packed), " ", size_of(ends))
-
 extern func copy_file(to pointer[point], mn pointer[point], n u64) raw_pointer as "memcpy"
 extern func fill(m pointer[mixed], value i32, n u64) raw_pointer as "memset"
 
-m = new(point(3, 4))
-n = new(point(0, 0))
-copy_file(n, m, size_of(point))
-q = deref(n)
-print(q.x, " ", q.y)
-free(m)
-free(n)
-
-e = new(mixed(1, 2.5, -3, [4, 5, 6], point(7, 8), nil))
-fill(e, 255, size_of(mixed))
-k = deref(e)
-print(k.a, " ", k.c, " ", k.d[2], " ", k.h.x)
-free(e)
-
-g = wrapper("meem", point(-1, 2))
-g.pos.y = 20
-print(g.name, " ", g.pos.x, " ", g.pos.y)
-
-// الاسم كلمة سياقية: يبقى اسماً عادياً بلا اسم بعده
-cstruct = 5
-print(cstruct)
+func main() void:
+    print(size_of(point), " ", size_of(mixed), " ", size_of(packed), " ", size_of(ends))
+    m = new(point(3, 4))
+    n = new(point(0, 0))
+    copy_file(n, m, size_of(point))
+    q = deref(n)
+    print(q.x, " ", q.y)
+    free(m)
+    free(n)
+    e = new(mixed(1, 2.5, -3, [4, 5, 6], point(7, 8), nil))
+    fill(e, 255, size_of(mixed))
+    k = deref(e)
+    print(k.a, " ", k.c, " ", k.d[2], " ", k.h.x)
+    free(e)
+    g = wrapper("meem", point(-1, 2))
+    g.pos.y = 20
+    print(g.name, " ", g.pos.x, " ", g.pos.y)
+    // الاسم كلمة سياقية: يبقى اسماً عادياً بلا اسم بعده
+    cstruct = 5
+    print(cstruct)

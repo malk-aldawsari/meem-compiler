@@ -1,19 +1,19 @@
 --- stderr ---
 
-[semantic error E0476] line 3:1 - the variable 'i64' named after the builtin type 'i64'
-   3 | i64 = 3
-     | ^~~
-  hint: the same name as a type and as a value confuses the reader; give it a name that says what is in it (like i64_now).
-
-[semantic error E0476] line 4:1 - the variable 'point' named after the struct 'point'
-   4 | point = 4
-     | ^~~~~
-  hint: the same name as a type and as a value confuses the reader; give it a name that says what is in it (like point_now).
-
-[semantic error E0476] line 5:1 - the parameter 'str' named after the builtin type 'str'
-   5 | func f(str i64) i64:
+[semantic error E0476] line 3:1 - the parameter 'str' named after the builtin type 'str'
+   3 | func f(str i64) i64:
      | ^~~
   hint: the same name as a type and as a value confuses the reader; give it a name that says what is in it (like str_now).
+
+[semantic error E0476] line 7:5 - the variable 'i64' named after the builtin type 'i64'
+   7 |     i64 = 3
+     |     ^~~
+  hint: the same name as a type and as a value confuses the reader; give it a name that says what is in it (like i64_now).
+
+[semantic error E0476] line 8:5 - the variable 'point' named after the struct 'point'
+   8 |     point = 4
+     |     ^~~~~
+  hint: the same name as a type and as a value confuses the reader; give it a name that says what is in it (like point_now).
 
 could not finish: 3 errors found.
 --- exit: 2 ---

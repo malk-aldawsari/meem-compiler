@@ -1,7 +1,7 @@
 --- stderr ---
 
-[semantic error E0119] line 4:25 - the function 'first' cannot be taken as a value: its parameter or return types are not fully specified
-   4 | f func(list[i64]) i64 = first
-     |                         ^~~~~
+[semantic error E0119] line 6:29 - the function 'first' cannot be taken as a value: its parameter or return types are not fully specified
+   6 |     f func(list[i64]) i64 = first
+     |                             ^~~~~
   hint: a function pointer is one instance with fixed types: write the types in full (list[i64], not list).
 --- exit: 2 ---

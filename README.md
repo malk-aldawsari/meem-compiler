@@ -48,7 +48,7 @@ meem --self-test              # should print: the self-check passed
 Then:
 
 ```sh
-meem program.me               # compile and run
+meem run program.me           # compile and run
 meem build program.me -o prog # build an executable
 meem --help
 ```

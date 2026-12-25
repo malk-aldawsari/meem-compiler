@@ -4,6 +4,7 @@ struct holder:
     name str
     items list[i64]
 
-a = holder("x", [1])
-b = holder("x", [1])
-print(a == b)
+func main() void:
+    a = holder("x", [1])
+    b = holder("x", [1])
+    print(a == b)

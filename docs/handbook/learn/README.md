@@ -24,9 +24,14 @@
 
 **الهدف:** أن تطبع نصاً وأعداداً، وتعرف أن `print` تأخذ قيماً كثيرة.
 
+**قبل كل شيء:** منذ 0.20.0 يبدأ البرنامج من `func main() void:`، وجمله مزاحة تحتها بأربع مسافات.
+وخارج الدوال التعريفات وحدها (`import` و`const` و`struct` و`enum` و`errors` و`extern` و`func`).
+ويُشغَّل الملف بـ`meem run file.me`.
+
 ```ميم
-print("hello world")
-print("my age ", 12, " years")
+func main() void:
+    print("hello world")
+    print("my age ", 12, " years")
 ```
 
 ```الناتج
@@ -44,9 +49,10 @@ my age 12 years
 **الهدف:** أن تحفظ قيمة باسم وتحسب بها، وتفرّق بين القسمة الصحيحة والكسرية.
 
 ```ميم
-length = 7
-width = 2
-print(length * width, " ", length / width, " ", f64(length) / 2)
+func main() void:
+    length = 7
+    width = 2
+    print(length * width, " ", length / width, " ", f64(length) / 2)
 ```
 
 ```الناتج
@@ -66,10 +72,11 @@ print(length * width, " ", length / width, " ", f64(length) / 2)
 **الهدف:** أن تقرأ سطراً من المستخدم وتحوّله عدداً.
 
 ```ميم
-name = read_line("what is your name? ")
-if name == nil:
-    name = ""
-print("welcome ", name)
+func main() void:
+    name = read_line("what is your name? ")
+    if name == nil:
+        name = ""
+    print("welcome ", name)
 ```
 
 ```الناتج
@@ -87,13 +94,14 @@ what is your name? welcome
 **الهدف:** أن تختار بين طريقين بـ`if` و`else`.
 
 ```ميم
-grade = 75
-if grade >= 90:
-    print("excellent")
-elif grade >= 60:
-    print("passing")
-else:
-    print("failing")
+func main() void:
+    grade = 75
+    if grade >= 90:
+        print("excellent")
+    elif grade >= 60:
+        print("passing")
+    else:
+        print("failing")
 ```
 
 ```الناتج
@@ -110,14 +118,15 @@ passing
 **الهدف:** أن تكرر بـ`loop` و`range`، وتوقف التكرار بـ`stop`.
 
 ```ميم
-total = 0
-loop z in range(1, 11):
-    total += z
-print(total)
-n = 1
-loop n < 100:
-    n *= 2
-print(n)
+func main() void:
+    total = 0
+    loop z in range(1, 11):
+        total += z
+    print(total)
+    n = 1
+    loop n < 100:
+        n *= 2
+    print(n)
 ```
 
 ```الناتج
@@ -135,10 +144,11 @@ print(n)
 **الهدف:** أن تضيف إلى قائمة وترتبها وتبحث فيها.
 
 ```ميم
-grades = [70, 95, 82]
-append(grades, 60)
-sort(grades)
-print(grades, " ", len(grades), " ", find(grades, 95))
+func main() void:
+    grades = [70, 95, 82]
+    append(grades, 60)
+    sort(grades)
+    print(grades, " ", len(grades), " ", find(grades, 95))
 ```
 
 ```الناتج
@@ -155,11 +165,12 @@ print(grades, " ", len(grades), " ", find(grades, 95))
 **الهدف:** أن تربط مفتاحاً بقيمة، وتمر على المفاتيح بترتيب إدراجها.
 
 ```ميم
-ages = {"Sarah": 30, "Alice": 25}
-ages["Mona"] = 28
-loop name in ages:
-    print(name, ": ", ages[name])
-print(keys(ages))
+func main() void:
+    ages = {"Sarah": 30, "Alice": 25}
+    ages["Mona"] = 28
+    loop name in ages:
+        print(name, ": ", ages[name])
+    print(keys(ages))
 ```
 
 ```الناتج
@@ -181,7 +192,9 @@ Mona: 28
 ```ميم
 func area(t f64, z f64) f64:
     return t * z
-print(area(2.5, 4.0))
+
+func main() void:
+    print(area(2.5, 4.0))
 ```
 
 ```الناتج
@@ -201,9 +214,11 @@ print(area(2.5, 4.0))
 struct talb:
     name str
     grade i64
-t = talb("Lily", 91)
-print(t.name, " ", t.grade)
-print(t)
+
+func main() void:
+    t = talb("Lily", 91)
+    print(t.name, " ", t.grade)
+    print(t)
 ```
 
 ```الناتج
@@ -221,9 +236,10 @@ talb { name: Lily, grade: 91 }
 **الهدف:** أن تقسم النص وتبحث فيه وتقص فراغاته.
 
 ```ميم
-line = "  apple, banana, grapes  "
-qta = split(trim(line), ", ")
-print(qta, " ", contains(line, "banana"), " ", starts_with(qta[0], "ap"))
+func main() void:
+    line = "  apple, banana, grapes  "
+    qta = split(trim(line), ", ")
+    print(qta, " ", contains(line, "banana"), " ", starts_with(qta[0], "ap"))
 ```
 
 ```الناتج
@@ -241,7 +257,9 @@ print(qta, " ", contains(line, "banana"), " ", starts_with(qta[0], "ap"))
 
 ```ميم
 import math
-print(math.sqrt(81.0), " ", math.format_float(math.pi, 2))
+
+func main() void:
+    print(math.sqrt(81.0), " ", math.format_float(math.pi, 2))
 ```
 
 ```الناتج
@@ -259,14 +277,16 @@ print(math.sqrt(81.0), " ", math.format_float(math.pi, 2))
 
 ```ميم
 import fs
-err = fs.write_file("list.txt", "bread\nmilk\n")
-if err != nil:
-    return err
-value, err = fs.read_lines("list.txt")
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-loop purpose in value:
-    print("- ", purpose)
+
+func main() error?:
+    err = fs.write_file("list.txt", "bread\nmilk\n")
+    if err != nil:
+        return err
+    value, err = fs.read_lines("list.txt")
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    loop purpose in value:
+        print("- ", purpose)
 ```
 
 ```الناتج
@@ -276,7 +296,7 @@ loop purpose in value:
 
 
 
-**أخطاء شائعة:** نسيان فحص الخطأ (خطأ ترجمة `E0540` يقول ما يُكتب)؛ و`return err` في المستوى الأعلى تنهي البرنامج برمز 3.
+**أخطاء شائعة:** نسيان فحص الخطأ (خطأ ترجمة `E0540` يقول ما يُكتب)؛ و`return err` من `func main() error?:` تنهي البرنامج برمز 3.
 
 **المرجع:** [fs.md](../stdlib/fs.md)
 
@@ -285,10 +305,11 @@ loop purpose in value:
 **الهدف:** أن تعرف أن ما يُحجز يعود عند الخروج، ومتى تكتب `closure free` في الحلقات الطويلة.
 
 ```ميم
-loop z in range(0, 3):
-    n = "line " + str(z)
-    closure free(n)
-    print(n)
+func main() void:
+    loop z in range(0, 3):
+        n = "line " + str(z)
+        closure free(n)
+        print(n)
 ```
 
 ```الناتج
@@ -315,7 +336,7 @@ loop z in range(0, 1000):
     n = "line " + str(z)
 ```
 
-وما يطبعه `meem program.me --debug-mem` في آخره:
+وما يطبعه `meem run program.me --debug-mem` في آخره:
 
 ```
 [memory] note: blocks not freed from default: 1000 (26890 bytes), returned to the system at exit

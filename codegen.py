@@ -25,7 +25,7 @@ from .ast_nodes import (
     ASTNode, NumberNode, FloatNode, StringNode, CharNode, BoolNode, NoneNode,
     VarNode, IndexNode, BinaryOpNode, UnaryOpNode, ArrayNode,
     ListNode, DictNode, AssignNode, ConstAssignNode, IndexAssignNode, AugAssignNode, DerefAssignNode, RefNode,
-    GlobalDeclNode, BreakNode, ContinueNode, ForInNode, WhileNode, IfNode,
+    BreakNode, ContinueNode, ForInNode, WhileNode, IfNode,
     CaseNode, SwitchNode, StructDefNode, StructInitNode, GetFieldNode, SetFieldNode,
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, ImportNode, StructFieldNode, DeferNode,
     ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, ErrorContextNode,
@@ -145,11 +145,9 @@ def c_library_candidates(name, platform, find_library):
 
 
 def global_declared_names(node, found=None):
-    """أسماء المتغيرات العامة التي تصرّح دالةٌ ما بأنها تسند إليها (عام س): كل ما عداها لا يتغير أثناء استدعاء."""
+    """0.20.0 (البند 1): لا متغيرات خارج الدوال، فلا اسم عام يتغير أثناء استدعاء. تبقى للتوافق الداخلي."""
     found = set() if found is None else found
-    if isinstance(node, GlobalDeclNode):
-        found.update(name for name, _column in node.names)
-    elif isinstance(node, (list, tuple)):
+    if isinstance(node, (list, tuple)):
         for item in node:
             global_declared_names(item, found)
     elif isinstance(node, ASTNode):
@@ -4310,13 +4308,6 @@ class CodeGenerator:
             self.builder.branch(continue_bb)
             return "CONTINUE"
 
-        elif isinstance(node, GlobalDeclNode):
-            for name, _column in node.names:
-                entry = self.main_table.symbols.get(name)
-                if entry is None or not self.in_function:
-                    raise self.error(f"there is no global variable named '{name}' to declare here", node)
-                self.symbol_table.symbols[name] = entry    # الاسم المحلي يشير إلى المتغير العام نفسه
-
         elif isinstance(node, ExternFuncNode):
             self.symbol_table.define_function(node.name, {"node": node, "extern": True, "module": self.module_key})
 
@@ -4326,33 +4317,6 @@ class CodeGenerator:
                 "module": self.module_key,
                 "compiled_versions": {}
             })
-
-        elif isinstance(node, ReturnNode) and getattr(node, "sem_top_level_error", False):
-            carried = node.error_expr if node.error_expr is not None else node.value_expr
-            code, _ = self.eval_expr(carried)
-            code = self.error_site(code, node)         # خطوة في مسار الخطأ كما في تمريره
-            failing = self.builder.icmp_unsigned("!=", code, I32(0), name="has_error")
-            bad = self.builder.append_basic_block("top_error")
-            done = self.builder.append_basic_block("top_end")
-            self.builder.cbranch(failing, bad, done)
-            self.builder.position_at_end(bad)
-            self.emit_defers(0, on_error=True)
-            from . import error_context
-            context = error_context.runtime(self)
-            self.emit_runtime_error_if(I1(1), node, "unhandled error: %s",
-                                       lambda: [context.format_with_trace(code)[0]])
-            self.builder.unreachable()
-            self.builder.position_at_end(done)
-            self.emit_defers(0, on_error=False)
-            if self.frame.exit_bb is not None:
-                self.builder.branch(self.frame.exit_bb)
-            else:                                  # المستوى الأعلى: لا كتلة خروج، فالخروج بـexit(0)
-                exit_fn = self.module.globals.get("exit")
-                if exit_fn is None:
-                    exit_fn = ir.Function(self.module, ir.FunctionType(ir.VoidType(), [I32]), name="exit")
-                self.builder.call(exit_fn, [I32(0)])
-                self.builder.unreachable()
-            return "RETURN"
 
         elif isinstance(node, ReturnNode) and is_fallible(self.current_ret_type):
             ret = self.current_ret_type
@@ -5030,6 +4994,36 @@ class CodeGenerator:
             self.symbol_table = self.main_table
             self.execute_top_level(module.nodes)
 
+    def call_main(self):
+        """
+        0.20.0 (البند 1): نقطة البدء تنادي  func main()  بعد ثوابت الوحدات. وإن كانت  main() error?
+        فخطؤها خطأ لم يُعالَج: المسار يُطبع، والخروج برمز 3 (كما كان «return err» في المستوى الأعلى).
+        """
+        if self.builder.block.is_terminated:
+            return
+        func_data = self.symbol_table.get_function("main")
+        if func_data is None:               # يمنعه المحلل الدلالي؛ وبلا محلل (اختبار داخلي) لا نداء
+            return
+        node = func_data["node"]
+        fallible = getattr(node, "sem_main_fallible", False)
+        ret_info = getattr(node, "sem_main_ret", ("fallible", "void") if fallible else "void")
+        llvm_func, ret_type = self.function_instance("main", [], ret_info, node)
+        result = self.builder.call(llvm_func, [], name="main_result" if fallible else "")
+        if not is_fallible(ret_type):
+            return
+        code = self.builder.extract_value(result, 0, name="main_error")
+        failing = self.builder.icmp_unsigned("!=", code, I32(0), name="main_failed")
+        bad = self.builder.append_basic_block("main_error_exit")
+        done = self.builder.append_basic_block("main_end")
+        self.builder.cbranch(failing, bad, done)
+        self.builder.position_at_end(bad)
+        from . import error_context
+        context = error_context.runtime(self)
+        self.emit_runtime_error_if(I1(1), node, "unhandled error: %s",
+                                   lambda: [context.format_with_trace(code)[0]])
+        self.builder.unreachable()
+        self.builder.position_at_end(done)
+
     def execute_top_level(self, nodes):
         """جمل المستوى الأعلى لملف: كتلة كغيرها، فخاتماتها تُنفَّذ عند نهاية جمله (نهاية البرنامج للملف الرئيسي)."""
         self.defer_frames = [[]]
@@ -5053,6 +5047,7 @@ class CodeGenerator:
                 self.execute_program(ast_nodes)
             else:
                 self.execute_top_level(ast_nodes)
+            self.call_main()            # 0.20.0 (البند 1): البرنامج يبدأ من main
         finally:
             if self.shadow_path:
                 self.shadow_write()     # يُكتب التقرير ولو أوقف خطأٌ التوليد (الاختلاف قد يكون سببه)

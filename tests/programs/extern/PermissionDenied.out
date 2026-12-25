@@ -5,9 +5,9 @@
      | ^~~~~~
   hint: extern functions are called without the compiler checking what they do; use the standard library's modules, or run without --no-ffi if you trust the program.
 
-[semantic error E0125] line 3:7 - the function or struct 'sqrt' is not defined
-   3 | print(sqrt(4))
-     |       ^~~~
+[semantic error E0125] line 5:11 - the function or struct 'sqrt' is not defined
+   5 |     print(sqrt(4))
+     |           ^~~~
   hint: did you mean 'sort'?
 
 could not finish: 2 errors found.

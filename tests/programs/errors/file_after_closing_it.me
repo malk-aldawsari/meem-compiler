@@ -1,8 +1,10 @@
 import fs
-q, e = fs.open_read("/")
-if e != nil:
-    panic("no file")
-b = q
-fs.close(q)
-print("closed")
-fs.close(b)
+
+func main() void:
+    q, e = fs.open_read("/")
+    if e != nil:
+        panic("no file")
+    b = q
+    fs.close(q)
+    print("closed")
+    fs.close(b)

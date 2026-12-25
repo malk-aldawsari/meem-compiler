@@ -1,5 +1,5 @@
 freed once
 --- stderr ---
-[runtime error E0405] line 8:1 - a double free: the slot was made on line 4 and freed on line 6
-  free(b)
+[runtime error E0405] line 10:5 - a double free: the slot was made on line 6 and freed on line 8
+      free(b)
 --- exit: 3 ---

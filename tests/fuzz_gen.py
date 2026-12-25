@@ -213,10 +213,13 @@ class Gen:
         if c < 0.93 and self.vars["struct"]:
             v = r.choice(self.vars["struct"])
             return f"{v}.count", f"{v}.count"
-        if c < 0.95 and self.funcs:
-            fname, argc = r.choice(self.funcs)
+        # 0.20.0: دالة تأخذ «&عدد» تُنادى حيث يُرى ذلك العدد (في main، أو في دالة هو معاملها)
+        callable_here = [f for f in self.funcs if f[2] is None or f[2] in self.vars["int"]]
+        if c < 0.95 and callable_here:
+            fname, argc, changes = r.choice(callable_here)
             args = [self.int_e(d - 1) for _ in range(argc)]
-            return f"{fname}({', '.join(a for a, _ in args)})", f"{fname}({', '.join(p for _, p in args)})"
+            ours = [a for a, _ in args] + ([f"&{changes}"] if changes else [])
+            return f"{fname}({', '.join(ours)})", f"{fname}({', '.join(p for _, p in args)})"
         a, pa = self.float_e(1)
         return f"math.trunc({a} / 1000000000.0)", f"toint(div({pa}, 1000000000.0))"
 
@@ -344,8 +347,10 @@ class Gen:
 
     # -------- الجمل
     def emit(self, ind, lang, py):
-        """سطر ميم وما يقابله في المرجع. وpy=None: سطر ميم وحده (تفكيك خطأ لا مقابل له)."""
-        self.lang.append("    " * ind + lang)
+        """سطر ميم وما يقابله في المرجع. وpy=None: سطر ميم وحده (تفكيك خطأ لا مقابل له)،
+        وlang=None: سطر المرجع وحده (مثل «global» في بايثون، وقد زالت من ميم في 0.20.0)."""
+        if lang is not None:
+            self.lang.append("    " * ind + lang)
         if py is not None:
             self.py.append("    " * ind + py)
 
@@ -695,15 +700,18 @@ class Gen:
         params = [self.name("and") for _ in range(argc)]
         saved = {k: list(v) for k, v in self.vars.items()}
         self.vars = {k: [] for k in self.vars}
-        # الدالة تقرأ الأعداد العامة مباشرة، وتعدّل واحداً منها بعد التصريح بـ 'عام'
-        self.vars["int"] = list(params) + list(self.globals)
-        self.emit(0, f"func {fname}({', '.join(p + ' i64' for p in params)}) i64:", f"def {fname}({', '.join(params)}):")
-        if self.globals and self.r.random() < 0.6:
-            g = self.r.choice(self.globals)
+        # 0.20.0 (البند 1): لا متغيرات خارج الدوال: الدالة ترى معاملاتها، وتعدّل عدداً من أعداد main بمعامل «&»
+        changes = self.r.choice(self.globals) if self.globals and self.r.random() < 0.6 else None
+        self.vars["int"] = list(params) + ([changes] if changes else [])
+        signature = [p + " i64" for p in params]
+        if changes is not None:
+            signature.append(f"{changes} &i64")
+        self.emit(0, f"func {fname}({', '.join(signature)}) i64:", f"def {fname}({', '.join(params)}):")
+        if changes is not None:
             e, pe = self.int_e(2)
             op, f = self.r.choice([("+", "add"), ("-", "sub"), ("*", "mul")])
-            self.emit(1, f"global {g}", f"global {g}")
-            self.emit(1, f"{g} = ({g} {op} {e})", f"{g} = {f}({g}, {pe})")
+            self.emit(1, None, f"global {changes}")
+            self.emit(1, f"{changes} = ({changes} {op} {e})", f"{changes} = {f}({changes}, {pe})")
         if self.r.random() < 0.6:
             e, pe = self.bool_e(2)
             a, pa = self.int_e(2)
@@ -712,7 +720,7 @@ class Gen:
         a, pa = self.int_e(3)
         self.emit(1, f"return {a}", f"return {pa}")
         self.vars = saved
-        self.funcs.append((fname, argc))
+        self.funcs.append((fname, argc, changes))
 
     def aug_targets(self):
         """
@@ -735,9 +743,11 @@ class Gen:
 
             saved = {k: list(v) for k, v in self.vars.items()}
             self.vars = {k: [] for k in self.vars}
-            self.vars["int"] = [p] + list(self.globals)
-            self.emit(0, f"func {fname}({p} i64) i64:", f"def {fname}({p}):")
-            self.emit(1, f"global {lst}, {dct}, {rec}", f"global {lst}, {dct}, {rec}")
+            self.vars["int"] = [p]            # 0.20.0: أعداد main لا تُرى في الدالة
+            # 0.20.0 (البند 1): ما كانت تعدّله بـ«global» صار معاملاتٍ مُعارة بـ«&»
+            self.emit(0, f"func {fname}({p} i64, {lst} &list[i64], {dct} &map[str, i64], {rec} &Rec) i64:",
+                      f"def {fname}({p}):")
+            self.emit(1, None, f"global {lst}, {dct}, {rec}")
             for _ in range(r.randint(1, 4)):
                 c = r.random()
                 e, pe = self.int_e(1)
@@ -768,7 +778,7 @@ class Gen:
 
             for _ in range(r.randint(2, 5)):
                 arg, parg = self.int_e(1)
-                call, pcall = f"{fname}({arg})", f"{fname}({parg})"
+                call, pcall = f"{fname}({arg}, &{lst}, &{dct}, &{rec})", f"{fname}({parg})"
                 if r.random() < 0.25:
                     k = r.choice([2, 3, 7])
                     op, f = r.choice([("/=", "div"), ("%=", "mod")])
@@ -1387,7 +1397,11 @@ class Gen:
             self.emit(0, "    return err", None)
             self.py += [f"    {self.check_name}(-1)", "except MeemErr:", '    raise RuntimeErrorExit("unhandled")']
         # رياضيات.بتر (الكسر إلى صحيح منذ 0.12.0): الاستيراد أول البرنامج
-        return 'import math\n' + "\n".join(self.lang) + "\n", PRELUDE + "\n".join(self.py) + "\n"
+        text = 'import math\n' + "\n".join(self.lang) + "\n"
+        # 0.20.0 (البند 1): جمل المستوى الأعلى تصير جسم main (و«return err» فيها تجعلها ترجع error?)
+        from ..scripts.migrate_0_20 import pass_1_main
+        text = pass_1_main(text)
+        return text, PRELUDE + "\n".join(self.py) + "\n"
 
 
 def generate(seed, wrap=False, mem_bug=None):

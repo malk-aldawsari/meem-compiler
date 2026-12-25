@@ -1,17 +1,14 @@
 --- stderr ---
 
-[semantic error E0090] 18c_module_as_value.me:3:7 - 'library' is an imported module, not a value
-   3 | print(library)
-     |       ^~~~~~~
+[semantic error E0090] 18c_module_as_value.me:5:11 - 'library' is an imported module, not a value
+   5 |     print(library)
+     |           ^~~~~~~
   hint: write what you want from it after the dot: library.name or library.function(...)
 
-[semantic error E0090] 18c_module_as_value.me:4:5 - 'library' is an imported module, not a value
-   4 | x = library
-     |     ^~~~~~~
+[semantic error E0090] 18c_module_as_value.me:6:9 - 'library' is an imported module, not a value
+   6 |     x = library
+     |         ^~~~~~~
   hint: write what you want from it after the dot: library.name or library.function(...)
 
-[semantic error E0577] library.me:10:1 - the variable 'count_alastdaaaat' is assigned and never read
-  hint: read it in one of this file's functions, or remove the line.
-
-could not finish: 3 errors found.
+could not finish: 2 errors found.
 --- exit: 2 ---

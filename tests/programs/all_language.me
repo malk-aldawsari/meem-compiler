@@ -4,42 +4,8 @@ import math
 // ملف يحتوي كل كلمة وصيغة في اللغة: يُستعمل لاختبار المجمّع ولاختبار تلوين المحرر.
 // الاختبار tests/test_language.py يفشل إن أضيفت كلمة إلى اللغة ولم تُضف هنا.
 
-// ---- الأنواع والقيم الثابتة والأعداد والنصوص والرموز
-name str = "Alice"
-letter char = 'm'
-age i64 = 25
-metre_length f64 = 1.75
-active bool = true
-stopped = false
-empty str? = nil
 const t = 3.14
 const limit i64 = 100
-escape = "line\ntab\t\"quote\" \\ end"
-chars = ['a', '\n', '\'']
-indic = 42 + 7
-small = 0.5
-
-// ---- القوائم والمصفوفات والقواميس
-numbers list = [1, 2, 3]
-table array[i64, 3] = [10, 20, 30]
-spaces list[f64] = []
-index map[str, list[i64]] = {}
-_ = len(spaces) + len(index)
-ages map = {"Alice": 30, "Sarah": 25}
-copy = copy(numbers)
-append(copy, 4)
-remove(ages, "Alice")
-
-// ---- المعاملات
-calc = (age + 5 - 2) * 3 / 4 % 7
-age += 1
-age -= 1
-age *= 2
-age /= 2
-age %= 50
-comparison = age == 25 and age != 0 and age < 99 and age > 1 and age <= 25 and age >= 25
-flag = !stopped or active
-sentence = "age: " + str(age) + " years"
 
 // ---- الهياكل والدوال
 struct point:
@@ -54,9 +20,8 @@ func add(a i64, b i64) i64:
 func greeting(mn str) void:
     print("hi ", mn)
 
-counter = 0
-func inc() void:
-    global counter
+// 0.20.0 (البند 1): العدّاد يُعار بـ«&» (كان عاماً)
+func inc(counter &i64) void:
     counter += 1
 
 func pairs(hta i64) list[i64]:
@@ -68,64 +33,7 @@ func pairs(hta i64) list[i64]:
 func first(m array) i64:
     return m[0]
 
-// 'Basil' و'packed' سياقيتان: اسمان عاديان خارج صيغتهما (و«عام» و«اخطاء» محجوزتان منذ 0.11.0)
-year = 2024
-as = 1
-
-// ---- الشروط
-if age > 60:
-    print("big")
-elif age > 18:
-    print("adult")
-else:
-    print("small")
-if contains(ages, "Sarah"): print(ages["Sarah"])
-
-match letter:
-    case 'a' or 'b':
-        print("first")
-    case 'm':
-        print("meem")
-    case _:
-        print("other")
-
-// ---- الحلقات
-round = 0
-loop:
-    round += 1
-    if round == 2:
-        skip
-    if round > 3:
-        stop
-loop number in numbers:
-    print(number)
-loop f in range(len(name)):
-    print(name[f])
-
-// ---- بقية الدوال المدمجة
-entry = read_line("enter a number: ")
-if entry == nil:
-    entry = "0"
-second = read_line()
-if second == nil:
-    second = "0"
-value, err = parse(second, f64)
-if err != nil:
-    value = 0.0
-value2, err = parse(entry, i64)
-if err != nil:
-    value2 = 0
-print((value2) + 1, " ", (value) * 2, " ", str(true))
-words = split("apple,banana", ",")
-print(join(words, " + "), " ", copy(sub(name, 0, 2)), " ", replace(name, "e", "w"))
-print(upper("abc"), lower("XYZ"))
-
-n = point(3)
-inc()
-greeting(name)
-print(add(n.x2, n.y), " ", pairs(7), " ", counter, " ", year, " ", as, " ", first(table))
-print(calc, " ", comparison, " ", flag, " ", sentence, " ", indic, " ", small, " ", t + f64(limit))
-print(escape, chars, table, copy, ages, empty, metre_length)
+const n = point(3)
 // المؤشرات: خانة على الكومة تُنشأ بـ جديد، تُقرأ وتُكتب بـ محتوى، وتُحرَّر بـ حرر (هنا بـ خاتمه عند الخروج)
 func mthal_ptr() i64:
     m pointer[i64] = new(41)
@@ -133,36 +41,16 @@ func mthal_ptr() i64:
     deref(m) += 1
     value = deref(m)
     return value
-print("pointer: ", mthal_ptr())
 // المخصصات (0.7.0): النظام والافتراضي، ساحة تُعاد كلها بـ اعد، وكاشف يبلّغ عمّا لم يُحرَّر؛ والمخصص الأخير يجوز تركه
 func slot_from(value i64, m allocator) pointer[i64]:
     return new(value, m)
-x_arena = arena(system)
-k_kashf = tracker(default)
-e_arena = slot_from(1, x_arena)
-e_kashf = slot_from(2, k_kashf)
-e_default = slot_from(3)
-print("allocators: ", deref(e_arena) + deref(e_kashf) + deref(e_default))
-free(e_kashf, k_kashf)
-free(e_default)
-reset(k_kashf)
-reset(x_arena)
 // من الوحدة المستوردة: الاسم مباشرة، والاسم المؤهَّل؛ و«خاص» تخفي التعريف عمّن يستورد هذا الملف
 private func inner() str:
     return tt.welcome("meem")
-print(inner(), " ", welcome("Alice"), " ", tt.greeting_aftradya)
 // دالة من مكتبة C، ومؤشر خام منها
 extern "m" func root_trbyay(x2 f64) f64 as "sqrt"
 extern func grab_memory(baytat u64) raw_pointer as "malloc"
 extern func release_memory(m raw_pointer) void as "free"
-memory raw_pointer = grab_memory(8)
-print("extern: ", root_trbyay(81), " ", memory != nil)
-release_memory(memory)
-// خطأ المبرمج الذي لا يُكمَل بعده
-if len(entry) < 0:
-    panic("negative length")
-// نهاية الإدخال (بعد أن قُرئ كله)
-print("end of input: ", eof())
 // الطبقة المنخفضة: احجز (شريحة) وحاول_احجز وقطعة وحجم_النوع ومخزن_ثابت والتحويل إلى الأنواع ثابتة الحجم وحقولها؛
 // وداخل خطر: احجز_خام وشريحة وشريحة_خام وحوّل وبلا_فحص
 struct color:
@@ -173,40 +61,6 @@ danger func total_block(k pointer[i32], n i64) i64:
     loop q in chunk(slice(k, n), 0, n):
         total += q
     return total
-block = alloc(i32, 4)
-closure free(block)
-block[3] = 7
-color_ = color(u8(i64(i8(100)) + i64(u32(1))))
-buffer = fixed_buffer(alloc(byte, 64))
-attempt, err = try_alloc(i64, 1, buffer)
-if err != nil:
-    attempt = alloc(i64, 1)
-print("low: ", len(chunk(block, 1, 4)), " ", size_of(i32), " ", attempt != nil, " ", color_)
-danger:
-    raw_ = alloc_raw(i32, 4)
-    closure free(raw_)
-    unchecked raw_[0] = 5
-    raw_[3] = 7
-    baytat slice[byte] = convert(slice(raw_, 4), slice[byte])
-    word = convert(raw_, pointer[u32])
-    from_c = grab_memory(16)
-    raw = raw_slice(from_c, byte, 16)
-    print("low: ", total_block(raw_, 4), " ", word[3], " ", len(baytat), " ", len(raw), " ", unchecked u8(-1))
-    release_memory(from_c)
-print("cast: ", i8(1) + i16(2) + i32(3) + u8(4) + u16(5) + i64(u32(6)) + i64(u64(7)) + byte(8), " ", f32(0.5), " ", f64(f32(0.25)))
-value3, err = parse("7", i16)
-if err != nil:
-    value3 = 0
-print("wrapping: ", wrapping_add(i8(127), i8(1)), " ", wrapping_sub(u8(0), 1), " ", wrapping_mul(u8(16), 16), " ", wrapping(300, byte), " ", value3)
-arena_text = arena(system)
-print("strings: ", concat("a", 1, true, arena_text), " ", sub("hello", 1, 3), " ", copy(sub("hello", 0, 2), arena_text))
-reset(arena_text)
-box = list_of([1, 2], arena(system))
-print("containers: ", box, " ", copy({"m": [1]}, system))
-free(box)
-// عمليات البتات (0.7.0)
-btat = 12
-print("bits: ", btat & 10, " ", btat | 3, " ", btat ^ 5, " ", ~btat, " ", 1 << 4, " ", -16 >> 2)
 // هيكل_سي (بعد 0.7.0): تخطيط C، والمعبّأ بلا حشو
 cstruct file_head:
     kind u8
@@ -214,21 +68,6 @@ cstruct file_head:
 cstruct packed head_maba:
     kind u8
     len i32
-print("cstruct: ", size_of(file_head), " ", size_of(head_maba))
-// نص_سي (بعد 0.7.0): نسخة منتهية بصفر لـ C، ومن_نص_سي يعرضها بلا نسخ داخل خطر
-text_c = c_str("C")
-danger:
-    print("c_str: ", from_c_str(text_c))
-free(text_c)
-// الدوال الرئيسية (بعد 0.7.0)
-ranked = [3, 1, 2]
-insert(ranked, 0, 9)
-remove(ranked, 0)
-sort(ranked)
-reverse(ranked)
-sort_by(ranked, akbr_awla)
-map_main = {"a": 1}
-print("main: ", ranked, " ", find("meem", "ym"), " ", contains(ranked, 2), " ", trim(" m "), " ", starts_with("meem", "m"), " ", ends_with("meem", "m"), " ", keys(map_main), " ", values(map_main))
 // معالجة الأخطاء (0.19.0): (ت، error?)، وأخطاء البرنامج، والتفكيك، والفحص، والتمرير
 errors:
     negative
@@ -245,36 +84,10 @@ func two_roots(a i64, b i64) (i64, error?):
     if err != nil:
         return err
     return x2 + y, nil
-e_result, e = two_roots(16, -1)
-if e != nil:
-    print("error: ", e, " ", e == error.negative)
-    print(error_name(e), " [", message(e), "] ", cause(e), " ", errno(e))
-    e_result = -1
-value4, err = two_roots(16, 9)
-if err != nil:
-    value4 = 0
-print("errors: ", value4, " ", e_result)
 // التعداد (بعد 0.7.0)
 enum season:
     summer
     winter
-f_ = season.winter
-match f_:
-    case season.summer:
-        print("enum: hot")
-    case season.winter:
-        value5, err = season(0)
-        if err != nil:
-            value5 = season.winter
-        print("enum: ", f_, " ", i64(f_), " ", value5)
-// النص بالبايت (0.14.0)
-text_bayt = "meem"
-baytat_mym = bytes(text_bayt)
-value6, err = str_from_bytes(baytat_mym)
-if err != nil:
-    value6 = "?"
-print(byte_len(text_bayt), " ", byte_at(text_bayt, 0), " ", byte_slice(text_bayt, 2, 4), " ", find_byte(text_bayt, "m", 1), " ", value6)
-free(baytat_mym)
 // 0.20.0 (item 4): no trait and no impl. '<' is derived for every struct, and a function of your
 // own takes its place; a generic function takes its type parameter with no constraint.
 struct grade:
@@ -295,9 +108,190 @@ struct pair_of_grades:
     low grade
     high grade
 
-d_a = grade(3)
-d_b = grade(7)
-// the written 'func <' takes precedence, '==' is derived, and a nested struct is compared field by field
-print("derived: ", describe_(asghr_(d_a, d_b)), " ", d_a == grade(3), " ", asghr_(9, 4), " ",
-      pair_of_grades(d_a, d_b) == pair_of_grades(grade(3), grade(7)), " ",
-      pair_of_grades(d_a, d_a) < pair_of_grades(d_a, d_b))
+func main() void:
+    // ---- الأنواع والقيم الثابتة والأعداد والنصوص والرموز
+    name str = "Alice"
+    letter char = 'm'
+    age i64 = 25
+    metre_length f64 = 1.75
+    active bool = true
+    stopped = false
+    empty str? = nil
+    escape = "line\ntab\t\"quote\" \\ end"
+    chars = ['a', '\n', '\'']
+    indic = 42 + 7
+    small = 0.5
+    // ---- القوائم والمصفوفات والقواميس
+    numbers list = [1, 2, 3]
+    table array[i64, 3] = [10, 20, 30]
+    spaces list[f64] = []
+    index map[str, list[i64]] = {}
+    _ = len(spaces) + len(index)
+    ages map = {"Alice": 30, "Sarah": 25}
+    copy = copy(numbers)
+    append(copy, 4)
+    remove(ages, "Alice")
+    // ---- المعاملات
+    calc = (age + 5 - 2) * 3 / 4 % 7
+    age += 1
+    age -= 1
+    age *= 2
+    age /= 2
+    age %= 50
+    comparison = age == 25 and age != 0 and age < 99 and age > 1 and age <= 25 and age >= 25
+    flag = !stopped or active
+    sentence = "age: " + str(age) + " years"
+    counter = 0
+    // 'Basil' و'packed' سياقيتان: اسمان عاديان خارج صيغتهما (و«عام» و«اخطاء» محجوزتان منذ 0.11.0)
+    year = 2024
+    as = 1
+    // ---- الشروط
+    if age > 60:
+        print("big")
+    elif age > 18:
+        print("adult")
+    else:
+        print("small")
+    if contains(ages, "Sarah"): print(ages["Sarah"])
+    match letter:
+        case 'a' or 'b':
+            print("first")
+        case 'm':
+            print("meem")
+        case _:
+            print("other")
+    // ---- الحلقات
+    round = 0
+    loop:
+        round += 1
+        if round == 2:
+            skip
+        if round > 3:
+            stop
+    loop number in numbers:
+        print(number)
+    loop f in range(len(name)):
+        print(name[f])
+    // ---- بقية الدوال المدمجة
+    entry = read_line("enter a number: ")
+    if entry == nil:
+        entry = "0"
+    second = read_line()
+    if second == nil:
+        second = "0"
+    value, err = parse(second, f64)
+    if err != nil:
+        value = 0.0
+    value2, err = parse(entry, i64)
+    if err != nil:
+        value2 = 0
+    print((value2) + 1, " ", (value) * 2, " ", str(true))
+    words = split("apple,banana", ",")
+    print(join(words, " + "), " ", copy(sub(name, 0, 2)), " ", replace(name, "e", "w"))
+    print(upper("abc"), lower("XYZ"))
+    inc(&counter)
+    greeting(name)
+    print(add(n.x2, n.y), " ", pairs(7), " ", counter, " ", year, " ", as, " ", first(table))
+    print(calc, " ", comparison, " ", flag, " ", sentence, " ", indic, " ", small, " ", t + f64(limit))
+    print(escape, chars, table, copy, ages, empty, metre_length)
+    print("pointer: ", mthal_ptr())
+    x_arena = arena(system)
+    k_kashf = tracker(default)
+    e_arena = slot_from(1, x_arena)
+    e_kashf = slot_from(2, k_kashf)
+    e_default = slot_from(3)
+    print("allocators: ", deref(e_arena) + deref(e_kashf) + deref(e_default))
+    free(e_kashf, k_kashf)
+    free(e_default)
+    reset(k_kashf)
+    reset(x_arena)
+    print(inner(), " ", welcome("Alice"), " ", tt.greeting_aftradya)
+    memory raw_pointer = grab_memory(8)
+    print("extern: ", root_trbyay(81), " ", memory != nil)
+    release_memory(memory)
+    // خطأ المبرمج الذي لا يُكمَل بعده
+    if len(entry) < 0:
+        panic("negative length")
+    // نهاية الإدخال (بعد أن قُرئ كله)
+    print("end of input: ", eof())
+    block = alloc(i32, 4)
+    closure free(block)
+    block[3] = 7
+    color_ = color(u8(i64(i8(100)) + i64(u32(1))))
+    buffer = fixed_buffer(alloc(byte, 64))
+    attempt, err = try_alloc(i64, 1, buffer)
+    if err != nil:
+        attempt = alloc(i64, 1)
+    print("low: ", len(chunk(block, 1, 4)), " ", size_of(i32), " ", attempt != nil, " ", color_)
+    danger:
+        raw_ = alloc_raw(i32, 4)
+        closure free(raw_)
+        unchecked raw_[0] = 5
+        raw_[3] = 7
+        baytat slice[byte] = convert(slice(raw_, 4), slice[byte])
+        word = convert(raw_, pointer[u32])
+        from_c = grab_memory(16)
+        raw = raw_slice(from_c, byte, 16)
+        print("low: ", total_block(raw_, 4), " ", word[3], " ", len(baytat), " ", len(raw), " ", unchecked u8(-1))
+        release_memory(from_c)
+    print("cast: ", i8(1) + i16(2) + i32(3) + u8(4) + u16(5) + i64(u32(6)) + i64(u64(7)) + byte(8), " ", f32(0.5), " ", f64(f32(0.25)))
+    value3, err = parse("7", i16)
+    if err != nil:
+        value3 = 0
+    print("wrapping: ", wrapping_add(i8(127), i8(1)), " ", wrapping_sub(u8(0), 1), " ", wrapping_mul(u8(16), 16), " ", wrapping(300, byte), " ", value3)
+    arena_text = arena(system)
+    print("strings: ", concat("a", 1, true, arena_text), " ", sub("hello", 1, 3), " ", copy(sub("hello", 0, 2), arena_text))
+    reset(arena_text)
+    box = list_of([1, 2], arena(system))
+    print("containers: ", box, " ", copy({"m": [1]}, system))
+    free(box)
+    // عمليات البتات (0.7.0)
+    btat = 12
+    print("bits: ", btat & 10, " ", btat | 3, " ", btat ^ 5, " ", ~btat, " ", 1 << 4, " ", -16 >> 2)
+    print("cstruct: ", size_of(file_head), " ", size_of(head_maba))
+    // نص_سي (بعد 0.7.0): نسخة منتهية بصفر لـ C، ومن_نص_سي يعرضها بلا نسخ داخل خطر
+    text_c = c_str("C")
+    danger:
+        print("c_str: ", from_c_str(text_c))
+    free(text_c)
+    // الدوال الرئيسية (بعد 0.7.0)
+    ranked = [3, 1, 2]
+    insert(ranked, 0, 9)
+    remove(ranked, 0)
+    sort(ranked)
+    reverse(ranked)
+    sort_by(ranked, akbr_awla)
+    map_main = {"a": 1}
+    print("main: ", ranked, " ", find("meem", "ym"), " ", contains(ranked, 2), " ", trim(" m "), " ", starts_with("meem", "m"), " ", ends_with("meem", "m"), " ", keys(map_main), " ", values(map_main))
+    e_result, e = two_roots(16, -1)
+    if e != nil:
+        print("error: ", e, " ", e == error.negative)
+        print(error_name(e), " [", message(e), "] ", cause(e), " ", errno(e))
+        e_result = -1
+    value4, err = two_roots(16, 9)
+    if err != nil:
+        value4 = 0
+    print("errors: ", value4, " ", e_result)
+    f_ = season.winter
+    match f_:
+        case season.summer:
+            print("enum: hot")
+        case season.winter:
+            value5, err = season(0)
+            if err != nil:
+                value5 = season.winter
+            print("enum: ", f_, " ", i64(f_), " ", value5)
+    // النص بالبايت (0.14.0)
+    text_bayt = "meem"
+    baytat_mym = bytes(text_bayt)
+    value6, err = str_from_bytes(baytat_mym)
+    if err != nil:
+        value6 = "?"
+    print(byte_len(text_bayt), " ", byte_at(text_bayt, 0), " ", byte_slice(text_bayt, 2, 4), " ", find_byte(text_bayt, "m", 1), " ", value6)
+    free(baytat_mym)
+    d_a = grade(3)
+    d_b = grade(7)
+    // the written 'func <' takes precedence, '==' is derived, and a nested struct is compared field by field
+    print("derived: ", describe_(asghr_(d_a, d_b)), " ", d_a == grade(3), " ", asghr_(9, 4), " ",
+          pair_of_grades(d_a, d_b) == pair_of_grades(grade(3), grade(7)), " ",
+          pair_of_grades(d_a, d_a) < pair_of_grades(d_a, d_b))

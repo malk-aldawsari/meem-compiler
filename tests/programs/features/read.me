@@ -1,21 +1,22 @@
-// اقرأ: إدخال المستخدم. ناتجها نص؟ (منذ 0.11.0): لاشيء عند نهاية الإدخال، والسطر الفارغ نص فارغ
-name = read_line("what is your name? ")
-print("hi ", name)
-answer = read_line("how old are you? ")
-if answer == nil:
-    answer = ""
-age, err = parse(answer, i64)
-if err != nil:
-    age = 0
-print("after a year: ", age + 1)
-text = read_line()
-if text == nil:
-    text = ""
-fraction_length, err = parse(text, f64)
-if err != nil:
-    fraction_length = 0.0
-print(fraction_length / 2)
-empty = read_line()
-print("[", empty, "]")
-end = read_line()
-print(end, " ", end == nil)
+func main() void:
+    // اقرأ: إدخال المستخدم. ناتجها نص؟ (منذ 0.11.0): لاشيء عند نهاية الإدخال، والسطر الفارغ نص فارغ
+    name = read_line("what is your name? ")
+    print("hi ", name)
+    answer = read_line("how old are you? ")
+    if answer == nil:
+        answer = ""
+    age, err = parse(answer, i64)
+    if err != nil:
+        age = 0
+    print("after a year: ", age + 1)
+    text = read_line()
+    if text == nil:
+        text = ""
+    fraction_length, err = parse(text, f64)
+    if err != nil:
+        fraction_length = 0.0
+    print(fraction_length / 2)
+    empty = read_line()
+    print("[", empty, "]")
+    end = read_line()
+    print(end, " ", end == nil)

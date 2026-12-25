@@ -4,24 +4,16 @@
 struct point:
     x i64 = 10
     slots list[i64] = [10, 20]
-q list[i64] = [10, 20]
-d map[str, i64] = {"A": 10}
-h = point()
-row array[i64, 2] = [10, 20]
-points = [point()]
-table = {"n": point()}
-fracs list[f64] = [1.5]
 
-func clear() i64:
-    global q, d, h, row
+// 0.20.0 (البند 1): ما كان عاماً صار معاملاً مُعاراً بـ«&»
+func clear(q &list[i64], d &map[str, i64], h &point, row_now &array[i64, 2]) i64:
     q[0] = 0
     d["A"] = 0
     h.x = 0
     h.slots[1] = 0
-    row[0] = 0
+    row_now[0] = 0
     return 5
-func grow() i64:
-    global q, d, points, table
+func grow(q &list[i64], d &map[str, i64], points &list[point], table &map[str, point]) i64:
     loop z in range(100000):
         append(q, 7)
         append(points, point())
@@ -31,70 +23,19 @@ func grow() i64:
     points[0].x = 0
     table["n"].x = 0
     return 3
-func ahdhf_almftah() i64:
-    global d
+func ahdhf_almftah(d &map[str, i64]) i64:
     remove(d, "A")
     return 4
 
-// المعاملات الخمسة على عنصر قائمة تعدّله الدالة
-q[0] += clear()
-print("list +=: ", q[0])
-q[0] -= clear()
-print("list -=: ", q[0])
-q[0] = 6
-q[0] *= clear()
-print("list *=: ", q[0])
-q[0] = 100
-q[0] /= clear()
-print("list /=: ", q[0])
-q[0] = 17
-q[0] %= clear()
-print("list %=: ", q[0])
-// قاموس، حقل، مصفوفة، مصفوفة داخل هيكل
-d["A"] = 10
-d["A"] += clear()
-print("map: ", d["A"])
-h.x = 10
-h.x += clear()
-print("field: ", h.x)
-row[0] = 10
-row[0] -= clear()
-print("array: ", row[0])
-h.slots[1] = 20
-h.slots[1] *= clear()
-print("array in a struct: ", h.slots[1])
-// الدالة تكبّر الحاوية (يتحرك مخزنها) وتعدّل العنصر: النتيجة في موضعه الجديد
-q[0] = 10
-q[1] += grow()
-print("list that grew: ", q[1], " ", len(q))
-points[0].x = 10
-points[0].x += grow()
-print("field in a list that grew: ", points[0].x)
-table["n"].x = 10
-table["n"].slots[0] += grow()
-print("array in a map that grew: ", table["n"].slots[0], " ", table["n"].x)
-d["A"] = 10
-d["A"] += grow()
-print("map that grew: ", d["A"])
-// الدالة تحذف المفتاح: النتيجة تُعاد إدراجها بالمفتاح
-d["A"] += ahdhf_almftah()
-print("key removed: ", d["A"], " ", contains(d, "A"))
-// كسر، وطرف أيمن بلا استدعاء
-fracs[0] += 2
-print("fraction: ", fracs[0])
-q[0] += q[0] + 1
-print("with no call: ", q[0])
 // الحاوية نفسها نتيجة استدعاء، والهدف مصفوفة أو حقل داخل عنصرها، والطرف الأيمن يكبّرها
 struct row:
     m array[i64, 2] = [10, 20]
     z i64 = 10
-rows list[row] = [row()]
-record map[str, row] = {"a": row()}
-func rows2() list[row]:
+func rows2(rows list[row]) list[row]:
     return rows
-func record2() map[str, row]:
+func record2(record map[str, row]) map[str, row]:
     return record
-func scatter() i64:
+func scatter(rows &list[row], record &map[str, row]) i64:
     loop k in range(100000):
         append(rows, row())
     loop k in range(3000):
@@ -103,19 +44,78 @@ func scatter() i64:
     rows[0].z = 0
     record["a"].m[0] = 0
     return 5
-rows2()[0].m[1] += scatter()
-print("array in a function's result: ", rows[0].m, " ", len(rows))
-rows[0].z = 10
-rows2()[0].z -= scatter()
-print("field in a function's result: ", rows[0].z)
-record["a"].m[0] = 10
-record2()["a"].m[0] *= scatter()
-print("array in a map from a function: ", record["a"].m)
-rows[0].m[1] = 20
-rows2()[0].m[len(rows) - len(rows) + 1] += scatter() + rows2()[0].m[1]
-print("compound index and right-hand side: ", rows[0].m)
 // الحدود تُفحص قبل تقييم الطرف الأيمن: لا تُنفَّذ الدالة
 func prints() i64:
     print("this must not be printed")
     return 1
-q[len(q)] += prints()
+
+func main() void:
+    q list[i64] = [10, 20]
+    d map[str, i64] = {"A": 10}
+    h = point()
+    row_now array[i64, 2] = [10, 20]
+    points = [point()]
+    table = {"n": point()}
+    fracs list[f64] = [1.5]
+    // المعاملات الخمسة على عنصر قائمة تعدّله الدالة
+    q[0] += clear(&q, &d, &h, &row_now)
+    print("list +=: ", q[0])
+    q[0] -= clear(&q, &d, &h, &row_now)
+    print("list -=: ", q[0])
+    q[0] = 6
+    q[0] *= clear(&q, &d, &h, &row_now)
+    print("list *=: ", q[0])
+    q[0] = 100
+    q[0] /= clear(&q, &d, &h, &row_now)
+    print("list /=: ", q[0])
+    q[0] = 17
+    q[0] %= clear(&q, &d, &h, &row_now)
+    print("list %=: ", q[0])
+    // قاموس، حقل، مصفوفة، مصفوفة داخل هيكل
+    d["A"] = 10
+    d["A"] += clear(&q, &d, &h, &row_now)
+    print("map: ", d["A"])
+    h.x = 10
+    h.x += clear(&q, &d, &h, &row_now)
+    print("field: ", h.x)
+    row_now[0] = 10
+    row_now[0] -= clear(&q, &d, &h, &row_now)
+    print("array: ", row_now[0])
+    h.slots[1] = 20
+    h.slots[1] *= clear(&q, &d, &h, &row_now)
+    print("array in a struct: ", h.slots[1])
+    // الدالة تكبّر الحاوية (يتحرك مخزنها) وتعدّل العنصر: النتيجة في موضعه الجديد
+    q[0] = 10
+    q[1] += grow(&q, &d, &points, &table)
+    print("list that grew: ", q[1], " ", len(q))
+    points[0].x = 10
+    points[0].x += grow(&q, &d, &points, &table)
+    print("field in a list that grew: ", points[0].x)
+    table["n"].x = 10
+    table["n"].slots[0] += grow(&q, &d, &points, &table)
+    print("array in a map that grew: ", table["n"].slots[0], " ", table["n"].x)
+    d["A"] = 10
+    d["A"] += grow(&q, &d, &points, &table)
+    print("map that grew: ", d["A"])
+    // الدالة تحذف المفتاح: النتيجة تُعاد إدراجها بالمفتاح
+    d["A"] += ahdhf_almftah(&d)
+    print("key removed: ", d["A"], " ", contains(d, "A"))
+    // كسر، وطرف أيمن بلا استدعاء
+    fracs[0] += 2
+    print("fraction: ", fracs[0])
+    q[0] += q[0] + 1
+    print("with no call: ", q[0])
+    rows list[row] = [row()]
+    record map[str, row] = {"a": row()}
+    rows2(rows)[0].m[1] += scatter(&rows, &record)
+    print("array in a function's result: ", rows[0].m, " ", len(rows))
+    rows[0].z = 10
+    rows2(rows)[0].z -= scatter(&rows, &record)
+    print("field in a function's result: ", rows[0].z)
+    record["a"].m[0] = 10
+    record2(record)["a"].m[0] *= scatter(&rows, &record)
+    print("array in a map from a function: ", record["a"].m)
+    rows[0].m[1] = 20
+    rows2(rows)[0].m[len(rows) - len(rows) + 1] += scatter(&rows, &record) + rows2(rows)[0].m[1]
+    print("compound index and right-hand side: ", rows[0].m)
+    q[len(q)] += prints()

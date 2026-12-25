@@ -402,6 +402,237 @@ def pass_4_no_traits(text):
     return "\n".join(out)
 
 
+# ------------------------------------------------- البند 1: main إلزامية
+
+# كلمات تبدأ بها تعريفاتُ المستوى الأعلى (وما سواها جملةٌ تُنفَّذ، فتنتقل إلى main)
+DECL_WORDS = ("import", "const", "struct", "cstruct", "enum", "errors", "extern", "func", "no_default")
+# سوابق لا تكون تعريفاً إلا بكلمة تعريف بعدها («danger:» كتلة خطرة تُنفَّذ، و«private += 1» متغيّر اسمه private)
+MODIFIER_WORDS = ("private", "danger", "packed")
+
+# مدمجات تعدّل وسيطها الأول في مكانه (semantic_analyzer.IN_PLACE_BUILTINS): اسمٌ تمرّ به لا يصير ثابتاً
+IN_PLACE_BUILTINS = ("append", "insert", "sort", "sort_by", "reverse", "remove", "free")
+
+RE_TOP_ASSIGN = re.compile(r"^([A-Za-z_]\w*)(\s+[A-Za-z_][\w\[\]\?,\. ]*?)?\s*=\s*[^=]")
+RE_FUNC_HEAD = re.compile(r"^\s*(private\s+|danger\s+)*func\s+([A-Za-z_]\w*)")
+
+
+def bracket_delta(code):
+    """فرق الأقواس في مقاطع الشيفرة من سطر (النصوص والتعليقات لا تُحسب)."""
+    depth = 0
+    for chunk, is_code in split_code_and_string(code):
+        if not is_code:
+            continue
+        chunk = chunk.split("//")[0]
+        depth += chunk.count("(") + chunk.count("[") + chunk.count("{")
+        depth -= chunk.count(")") + chunk.count("]") + chunk.count("}")
+    return depth
+
+
+def top_level_units(lines):
+    """
+    يقسم أسطر الملف إلى وحدات المستوى الأعلى: (النوع، الأسطر).
+    النوع: "trivia" (فراغ أو تعليق أو #!)، و"decl" (تعريف)، و"stmt" (جملة تُنفَّذ).
+    الوحدة تضم أسطر الاستمرار (أقواس مفتوحة) وكتلتها المزاحة.
+    """
+    units = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+        if not stripped or stripped.startswith("//") or stripped.startswith("#!") or stripped.startswith("/*"):
+            units.append(("trivia", [line]))
+            i += 1
+            continue
+        if line[:1] in (" ", "\t"):        # سطر مزاح لا يتبع رأساً (نادر): يُترك كما هو
+            units.append(("trivia", [line]))
+            i += 1
+            continue
+        block = [line]
+        depth = bracket_delta(line)
+        i += 1
+        while depth > 0 and i < len(lines):          # أسطر الاستمرار داخل الأقواس
+            block.append(lines[i])
+            depth += bracket_delta(lines[i])
+            i += 1
+        head = code_and_comment(block[-1])[0].rstrip()    # آخر سطر الاستمرار هو الذي ينتهي بـ«:»
+        if head.endswith(":"):                        # رأس كتلة: كل ما أزيح تحته منها
+            while i < len(lines):
+                nxt = lines[i]
+                if not nxt.strip():
+                    following = next((l for l in lines[i + 1:] if l.strip()), "")
+                    if following[:1] not in (" ", "\t"):
+                        break
+                    block.append(nxt)
+                    i += 1
+                    continue
+                if nxt[:1] not in (" ", "\t"):
+                    break
+                block.append(nxt)
+                depth = bracket_delta(nxt)
+                i += 1
+                while depth > 0 and i < len(lines):
+                    block.append(lines[i])
+                    depth += bracket_delta(lines[i])
+                    i += 1
+        kind = "stmt"
+        word = re.match(r"[A-Za-z_]\w*", stripped)
+        if word:
+            first = word.group(0)
+            after = re.match(r"[A-Za-z_]\w*", stripped[len(first):].lstrip())
+            second = after.group(0) if after else ""
+            rest = stripped[len(first):].lstrip()
+            # كلمة سياقية اسماً لمتغيّر (cstruct = 5، enum = 0): جملةٌ لا تعريف
+            if first in DECL_WORDS and not re.match(r"[=+\-*/%(\[.,)]", rest):
+                kind = "decl"
+            elif first in MODIFIER_WORDS and second in DECL_WORDS:
+                kind = "decl"      # private func / danger func / packed cstruct (و«danger:» كتلةٌ تُنفَّذ)
+        units.append((kind, block))
+    return units
+
+
+def function_bodies(units, name=None):
+    """أسطر أجسام الدوال (لمعرفة ما تقرؤه من أسماء المستوى الأعلى). name: تُستثنى دالة معاملها بهذا الاسم،
+    فذكرُه فيها قراءةُ معاملها لا قراءة الاسم الذي في المستوى الأعلى."""
+    body = []
+    for kind, block in units:
+        if kind == "decl" and RE_FUNC_HEAD.match(block[0]):
+            header = []
+            for line in block:                      # الترويسة قد تمتد أسطراً حتى «:»
+                header.append(code_and_comment(line)[0])
+                if header[-1].rstrip().endswith(":"):
+                    break
+            head = " ".join(header)
+            params = head.split("(", 1)[1].rsplit(")", 1)[0] if "(" in head else ""
+            if name is not None and re.search(r"(?:^|,)\s*" + re.escape(name) + r"\s", params + " "):
+                continue
+            body.extend(block[1:])
+    return body
+
+
+def mentions_name(lines, name):
+    pattern = re.compile(r"(?<![\w.])" + re.escape(name) + r"(?![\w])")
+    for line in lines:
+        for chunk, is_code in split_code_and_string(line):
+            if is_code and pattern.search(chunk.split("//")[0]):
+                return True
+    return False
+
+
+def written_names(lines):
+    """أسماء يُكتب فيها في هذه الأسطر: إسناد، أو عنصر/حقل، أو مدمجة تعدّل، أو &اسم."""
+    names = set()
+    for line in lines:
+        code = on_code(line, lambda c: c).split("//")[0]
+        for match in re.finditer(r"(?<![\w.])([A-Za-z_]\w*)\s*(?:\[[^\]]*\]|\.[\w.\[\]]*)?\s*(?:\+|-|\*|/|%|\|\||&&)?=(?!=)", code):
+            names.add(match.group(1))
+        for builtin in IN_PLACE_BUILTINS:
+            for match in re.finditer(r"(?<![\w.])" + builtin + r"\s*\(\s*&?\s*([A-Za-z_]\w*)", code):
+                names.add(match.group(1))
+        for match in re.finditer(r"&\s*([A-Za-z_]\w*)", code):
+            names.add(match.group(1))
+    return names
+
+
+REPORT = []          # ملفات تحتاج نقلاً يدوياً (يطبعها main بعد التحويل)
+CURRENT = [""]       # اسم الملف الجاري (للتقرير)
+
+
+def pass_1_main(text):
+    """
+    البند 1: شيفرة المستوى الأعلى تنتقل إلى  func main() void:‎، والتعريفات تبقى خارجها.
+
+    ومتغيّر من المستوى الأعلى تقرؤه دالةٌ في الملف يصير  const  إن لم يُكتب فيه قط (لا إسناداً ولا
+    عنصراً ولا مدمجةً تعدّل ولا ‎&‎)؛ وإن كُتب فيه فلا تحويل آلي: يُسجَّل ليُنقل يداً (معاملاً أو بـ‎&‎).
+    """
+    if not text.strip():
+        return text
+    lines = text.split("\n")
+    units = top_level_units(lines)
+    statements = [i for i, (kind, _) in enumerate(units) if kind == "stmt"]
+    if not statements:
+        return text                     # ملف تعريفات (وحدة مكتبة) أو ملف محوَّل أصلاً
+    for kind, block in units:
+        if kind == "decl":
+            match = RE_FUNC_HEAD.match(block[0])
+            if match and match.group(2) == "main":
+                REPORT.append(f"{CURRENT[0]}: فيه func main وجملٌ خارجها — يُنقل يداً")
+                return text
+
+    bodies = function_bodies(units)
+    statement_lines = {i: [l for l in units[i][1]] for i in statements}
+
+    # اسمٌ يسنده المستوى الأعلى في جملة واحدة بسيطة (لا كتلة)، وتقرؤه دالةٌ في الملف
+    first_assignment, repeated = {}, set()
+    for i in statements:
+        match = RE_TOP_ASSIGN.match(units[i][1][0])
+        if not match:
+            continue
+        name = match.group(1)
+        if name in first_assignment:
+            repeated.add(name)
+            continue
+        first_assignment[name] = i
+
+    promoted, manual = {}, []
+    local_names = set(first_assignment) | written_names(
+        [l for j in statements for l in statement_lines[j]])
+    for name, i in first_assignment.items():
+        if not mentions_name(function_bodies(units, name), name):
+            continue                    # لا تقرؤه دالة: ينتقل إلى main كأي جملة
+        others = [l for j in statements if j != i for l in statement_lines[j]]
+        if name in repeated or name in written_names(bodies) or name in written_names(others):
+            manual.append(name)
+            continue
+        # قيمته لا تصلح ثابتاً إن ذكرت اسماً من جمل المستوى الأعلى (سيصير محلياً في main)
+        value = code_and_comment(statement_lines[i][0])[0].split("=", 1)[1]
+        mentioned = set(re.findall(r"(?<![\w.])([A-Za-z_]\w*)", value))
+        if mentioned & (local_names - {name}):
+            continue
+        promoted[i] = name
+    if manual:
+        REPORT.append(f"{CURRENT[0]}: أسماء تقرؤها الدوالّ ويُكتب فيها: {', '.join(sorted(manual))} — تُنقل يداً")
+
+    head, body, trivia = [], [], []
+    for index, (kind, block) in enumerate(units):
+        if kind == "trivia":
+            trivia.append(block[0])
+            continue
+        if kind == "decl" or index in promoted:
+            head.extend(trivia)
+            trivia = []
+            head.extend(["const " + block[0].lstrip()] + block[1:] if index in promoted else block)
+            continue
+        # جملة: التعليق الملاصق فوقها ينتقل معها
+        attached = []
+        while trivia and trivia[-1].strip().startswith("//"):
+            attached.insert(0, trivia.pop())
+        head.extend(trivia)
+        trivia = []
+        for line in attached + block:
+            body.append(("    " + line) if line.strip() else line)
+    head.extend(trivia)
+
+    while head and not head[-1].strip():
+        head.pop()
+    while body and not body[-1].strip():
+        body.pop()
+    while head and not head[0].strip():
+        head.pop(0)
+    if not any(line.strip() for line in body):
+        # كل جمل المستوى الأعلى صارت ثوابت: لا حاجة إلى main (ملف تعريفات، ووحدة مكتبة غالباً)
+        return "\n".join(head) + ("\n" if text.endswith("\n") else "")
+    squeezed = []            # الفراغ الذي خلّفه نقل الجمل لا يتضاعف
+    for line in head:
+        if not line.strip() and squeezed and not squeezed[-1].strip():
+            continue
+        squeezed.append(line)
+    # «return err» في المستوى الأعلى كانت تُنهي البرنامج بخطأ لم يُعالَج: main ترجع error? لتبقى كذلك
+    returns_error = any(re.match(r"\s+return\s+[^\s]", code_and_comment(line)[0]) for line in body)
+    header = "func main() error?:" if returns_error else "func main() void:"
+    result = "\n".join(squeezed + ([""] if squeezed else []) + [header] + body)
+    return result + "\n" if text.endswith("\n") else result
+
+
 PASSES = {
     "2": ("الحلقة الواحدة loop", pass_2_loop),
     "6": ("نزع المؤشر الضمني للحقول", pass_6_deref_field),
@@ -409,6 +640,7 @@ PASSES = {
     "5": ("المعاملات للقراءة والتعديل بـ&", pass_5_references),
     "3": ("المُسنَد الذي لا يُقرأ، و_ = للإهمال", pass_3_unread),
     "4": ("حذف trait وimpl (المقارنة تُشتق)", pass_4_no_traits),
+    "1": ("main إلزامية (لا جمل خارج الدوال)", pass_1_main),
 }
 
 
@@ -420,19 +652,34 @@ def convert_text(text, passes):
     return text
 
 
+def runs_as_a_program(lines, closing):
+    """هل الكتلة المنتهية عند هذا السطر يتبعها ```الناتج أو ```خطأ؟ (كتلة تُشغَّل: برنامج كامل)."""
+    for line in lines[closing + 1:]:
+        if not line.strip():
+            continue
+        return line.strip().startswith("```الناتج") or line.strip().startswith("```خطأ")
+    return False
+
+
 def convert_markdown(text, passes):
-    """كتل ```ميم وحدها من ملف md."""
+    """
+    كتل ```ميم وحدها من ملف md. وكتلة تتبعها ```الناتج برنامجٌ كامل (تُشغَّل في الاختبارات)،
+    فتأخذ البند 1 (main) كذلك؛ وما عداها مقتطَفٌ يشرح صيغة، فيبقى بلا main.
+    """
+    lines = text.split("\n")
+    fragment_passes = [k for k in passes if k != "1"]
     out = []
     inside = False
     block = []
-    for line in text.split("\n"):
+    for number, line in enumerate(lines):
         stripped = line.strip()
         if not inside and stripped.startswith(FENCE):
             inside = True
             out.append(line)
             continue
         if inside and stripped.startswith("```"):
-            out.append(convert_text("\n".join(block), passes))
+            keys = passes if runs_as_a_program(lines, number) else fragment_passes
+            out.append(convert_text("\n".join(block), keys))
             block = []
             inside = False
             out.append(line)
@@ -442,7 +689,7 @@ def convert_markdown(text, passes):
         else:
             out.append(line)
     if block:
-        out.append(convert_text("\n".join(block), passes))
+        out.append(convert_text("\n".join(block), fragment_passes))
     return "\n".join(out)
 
 
@@ -476,7 +723,7 @@ def main(argv):
     only = [a.split("=", 1)[1] for a in argv if a.startswith("--only=")]
     check = "--check" in argv
     comments = "--comments-en" in argv
-    passes = [k for k in ("2", "6", "8", "5", "3", "4") if not only or k in only[0].split(",")]
+    passes = [k for k in ("2", "6", "8", "5", "3", "4", "1") if not only or k in only[0].split(",")]
     if not paths:
         print(__doc__.strip())
         return 2
@@ -487,6 +734,7 @@ def main(argv):
                 text = f.read()
         except UnicodeDecodeError:
             continue          # ملف ‎.me‎ غرضه بايتات غير صالحة (اختبار لفظي): يُترك كما هو
+        CURRENT[0] = os.path.relpath(path, ROOT)
         new = convert_markdown(text, passes) if path.endswith(".md") else convert_text(text, passes)
         if comments:
             for number, line in comment_report(path, text):
@@ -498,6 +746,8 @@ def main(argv):
             else:
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(new)
+    for line in REPORT:
+        print(f"يدوي: {line}")
     print(f"{'سيتغير' if check else 'تغيّر'}: {changed} ملفاً — المراحل: {', '.join(PASSES[k][0] for k in passes)}")
     return 0
 

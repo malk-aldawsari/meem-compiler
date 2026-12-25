@@ -8,34 +8,30 @@ struct point:
     x i64
     y i64
 
-l = player("Alice")
-print(l.name)
-print(l.health)
-print(l.active)
-l.health = l.health - 30
-print(l.health)
-l.name = "Oscar"
-print("player: ", l.name)
-
-n = point(3, 4)
-print(n.x * n.x + n.y * n.y)
-print(n)
-
-l2 = player("Sarah", 80, false)
-print(l2.name, " ", l2.health)
-print(l2.active)
-
-copy = n
-copy.x = 100
-print(n.x)
-print(copy.x)
-
 func power(l player) i64:
     return l.health * 2
 
-print(power(l))
-
-points = [point(1, 2), point(3, 4)]
-print(points[1].y)
-loop q in points:
-    print(q.x + q.y)
+func main() void:
+    l = player("Alice")
+    print(l.name)
+    print(l.health)
+    print(l.active)
+    l.health = l.health - 30
+    print(l.health)
+    l.name = "Oscar"
+    print("player: ", l.name)
+    n = point(3, 4)
+    print(n.x * n.x + n.y * n.y)
+    print(n)
+    l2 = player("Sarah", 80, false)
+    print(l2.name, " ", l2.health)
+    print(l2.active)
+    copy = n
+    copy.x = 100
+    print(n.x)
+    print(copy.x)
+    print(power(l))
+    points = [point(1, 2), point(3, 4)]
+    print(points[1].y)
+    loop q in points:
+        print(q.x + q.y)

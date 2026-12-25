@@ -18,17 +18,19 @@ usage: text, err = read_file("data.txt")   then   if err != nil:  (or  text, _ =
 
 ```ميم
 import fs
-err = fs.write_file("note.txt", "first line\nsecond line\n")
-if err != nil:
-    return err
-n, err = fs.read_file("note.txt")
-if err != nil:
-    return err
-print(len(n), " characters")
-ghayb, e = fs.read_file("missing.txt")
-if e != nil:
-    print("could not read: ", e)
-    ghayb = ""
+
+func main() error?:
+    err = fs.write_file("note.txt", "first line\nsecond line\n")
+    if err != nil:
+        return err
+    n, err = fs.read_file("note.txt")
+    if err != nil:
+        return err
+    print(len(n), " characters")
+    ghayb, e = fs.read_file("missing.txt")
+    if e != nil:
+        print("could not read: ", e)
+        ghayb = ""
 ```
 
 ```خطأ
@@ -36,9 +38,9 @@ if e != nil:
 --- stdout ---
 --- stderr ---
 
-[semantic error E0577] example.me:9:1 - the variable 'ghayb' is assigned and never read
-   9 | ghayb, e = fs.read_file("missing.txt")
-     | ^~~~~
+[semantic error E0577] example.me:11:5 - the variable 'ghayb' is assigned and never read
+  11 |     ghayb, e = fs.read_file("missing.txt")
+     |     ^~~~~
   hint: read it, or drop the value with '_ = ...', or remove the line.
 ```
 
@@ -53,19 +55,21 @@ usage: err = write_file("out.txt", "the first line\n")
 
 ```ميم
 import fs
-err = fs.write_file("out.txt", "hello\n")
-if err != nil:
-    return err
-err = fs.write_file("out.txt", "fallback")
-if err != nil:
-    return err
-value, err = fs.read_file("out.txt")
-if err != nil:
-    return err
-print(value)
-e = fs.write_file("no_dir/out.txt", "s")
-if e != nil:
-    print("could not write: ", e)
+
+func main() error?:
+    err = fs.write_file("out.txt", "hello\n")
+    if err != nil:
+        return err
+    err = fs.write_file("out.txt", "fallback")
+    if err != nil:
+        return err
+    value, err = fs.read_file("out.txt")
+    if err != nil:
+        return err
+    print(value)
+    e = fs.write_file("no_dir/out.txt", "s")
+    if e != nil:
+        print("could not write: ", e)
 ```
 
 ```الناتج
@@ -83,16 +87,18 @@ usage: err = append_file("log.txt", "a new event\n")
 
 ```ميم
 import fs
-err = fs.append_file("log.txt", "first event\n")
-if err != nil:
-    return err
-err = fs.append_file("log.txt", "second event\n")
-if err != nil:
-    return err
-value, err = fs.read_file("log.txt")
-if err != nil:
-    return err
-print(value)
+
+func main() error?:
+    err = fs.append_file("log.txt", "first event\n")
+    if err != nil:
+        return err
+    err = fs.append_file("log.txt", "second event\n")
+    if err != nil:
+        return err
+    value, err = fs.read_file("log.txt")
+    if err != nil:
+        return err
+    print(value)
 ```
 
 ```الناتج
@@ -110,7 +116,9 @@ directory, and when there is no permission to read it. It does not fail.
 
 ```ميم
 import fs
-print(fs.file_exists("/no/such/path/at/all"))
+
+func main() void:
+    print(fs.file_exists("/no/such/path/at/all"))
 ```
 
 ```الناتج
@@ -119,10 +127,12 @@ false
 
 ```ميم
 import fs
-err = fs.write_file("here.txt", "")
-if err != nil:
-    return err
-print(fs.file_exists("here.txt"), " ", fs.file_exists("missing.txt"), " ", fs.file_exists("."))
+
+func main() error?:
+    err = fs.write_file("here.txt", "")
+    if err != nil:
+        return err
+    print(fs.file_exists("here.txt"), " ", fs.file_exists("missing.txt"), " ", fs.file_exists("."))
 ```
 
 ```الناتج
@@ -144,14 +154,16 @@ usage: items, err = read_lines("data.txt")   then   for line in items:
 
 ```ميم
 import fs
-err = fs.write_file("list.txt", "bread\nmilk\ndates")
-if err != nil:
-    return err
-value, err = fs.read_lines("list.txt")
-if err != nil:
-    return err
-loop line in value:
-    print("- ", line)
+
+func main() error?:
+    err = fs.write_file("list.txt", "bread\nmilk\ndates")
+    if err != nil:
+        return err
+    value, err = fs.read_lines("list.txt")
+    if err != nil:
+        return err
+    loop line in value:
+        print("- ", line)
 ```
 
 ```الناتج
@@ -173,23 +185,25 @@ usage: items, err = list_dir(".")   then   for name in items:
 
 ```ميم
 import fs
-err = fs.create_dir("images")
-if err != nil:
-    return err
-err = fs.write_file("images/b.png", "")
-if err != nil:
-    return err
-err = fs.write_file("images/a.png", "")
-if err != nil:
-    return err
-value, err = fs.list_dir("images")
-if err != nil:
-    return err
-print(value)
-x, e = fs.list_dir("images/a.png")
-if e != nil:
-    print("not a directory: ", e)
-    x = [""]
+
+func main() error?:
+    err = fs.create_dir("images")
+    if err != nil:
+        return err
+    err = fs.write_file("images/b.png", "")
+    if err != nil:
+        return err
+    err = fs.write_file("images/a.png", "")
+    if err != nil:
+        return err
+    value, err = fs.list_dir("images")
+    if err != nil:
+        return err
+    print(value)
+    x, e = fs.list_dir("images/a.png")
+    if e != nil:
+        print("not a directory: ", e)
+        x = [""]
 ```
 
 ```خطأ
@@ -197,9 +211,9 @@ if e != nil:
 --- stdout ---
 --- stderr ---
 
-[semantic error E0577] example.me:15:1 - the variable 'x' is assigned and never read
-  15 | x, e = fs.list_dir("images/a.png")
-     | ^
+[semantic error E0577] example.me:17:5 - the variable 'x' is assigned and never read
+  17 |     x, e = fs.list_dir("images/a.png")
+     |     ^
   hint: read it, or drop the value with '_ = ...', or remove the line.
 ```
 
@@ -213,15 +227,17 @@ usage: err = create_dir("out")
 
 ```ميم
 import fs
-err = fs.create_dir("out")
-if err != nil:
-    return err
-e = fs.create_dir("out")
-if e != nil:
-    print("a second time: ", e)
-e = fs.create_dir("no/sub")
-if e != nil:
-    print("without the parent: ", e)
+
+func main() error?:
+    err = fs.create_dir("out")
+    if err != nil:
+        return err
+    e = fs.create_dir("out")
+    if e != nil:
+        print("a second time: ", e)
+    e = fs.create_dir("no/sub")
+    if e != nil:
+        print("without the parent: ", e)
 ```
 
 ```الناتج
@@ -239,16 +255,18 @@ usage: err = remove_file("temp.txt")
 
 ```ميم
 import fs
-err = fs.write_file("temp.txt", "s")
-if err != nil:
-    return err
-err = fs.remove_file("temp.txt")
-if err != nil:
-    return err
-print(fs.file_exists("temp.txt"))
-e = fs.remove_file("temp.txt")
-if e != nil:
-    print("a second time: ", e)
+
+func main() error?:
+    err = fs.write_file("temp.txt", "s")
+    if err != nil:
+        return err
+    err = fs.remove_file("temp.txt")
+    if err != nil:
+        return err
+    print(fs.file_exists("temp.txt"))
+    e = fs.remove_file("temp.txt")
+    if e != nil:
+        print("a second time: ", e)
 ```
 
 ```الناتج

@@ -19,9 +19,10 @@ struct point:
 func move(p &point, dx i64) void:
     p.x = p.x + dx
 
-pt = point(1, 2)
-move(&pt, 5)
-print(pt.x)
+func main() void:
+    pt = point(1, 2)
+    move(&pt, 5)
+    print(pt.x)
 ```
 
 ```الناتج
@@ -59,7 +60,8 @@ func factorial(n i64) i64:
         return 1
     return n * factorial(n - 1)
 
-print(akbr_item([3, 9, 2]), " ", apply(double, 21), " ", factorial(10))
+func main() void:
+    print(akbr_item([3, 9, 2]), " ", apply(double, 21), " ", factorial(10))
 ```
 
 ```الناتج
@@ -84,9 +86,10 @@ func pick(i i64) func(i64) i64:
         return twice
     return square
 
-q list[func(i64) i64] = [twice, square]
-z = op("square", square)
-print(q[0](5), " ", z.f(7), " ", pick(1)(9))
+func main() void:
+    q list[func(i64) i64] = [twice, square]
+    z = op("square", square)
+    print(q[0](5), " ", z.f(7), " ", pick(1)(9))
 ```
 
 ```الناتج
@@ -104,16 +107,18 @@ func double_positive(x i64) (i64, error?):
     if x < 0:
         return error.negative with x
     return x * 2, nil
-handlers map[str, func(i64) (i64, error?)] = {"double": double_positive}
-f = handlers["double"]
-value, err = f(5)
-if err != nil:
-    value = -1
-value2, err = f(-3)
-if err != nil:
-    value2 = -1
-print(value, " ", value2)
-free(handlers)
+
+func main() void:
+    handlers map[str, func(i64) (i64, error?)] = {"double": double_positive}
+    f = handlers["double"]
+    value, err = f(5)
+    if err != nil:
+        value = -1
+    value2, err = f(-3)
+    if err != nil:
+        value2 = -1
+    print(value, " ", value2)
+    free(handlers)
 ```
 
 ```الناتج
@@ -126,10 +131,16 @@ free(handlers)
 
 **أخطاء محتملة.**
 
+المعامل للقراءة (منذ 0.20.0): الدالة التي تغيّره تأخذه بـ`&`، والمنادي يمرّره `&n`.
+
 ```ميم
-print(twice(2))
-func twice(x i64) i64:
-    return x * 2
+func bump(x i64) void:
+    x += 1
+
+func main() void:
+    n = 1
+    bump(n)
+    print(n)
 ```
 
 ```خطأ
@@ -137,9 +148,10 @@ func twice(x i64) i64:
 --- stdout ---
 --- stderr ---
 
-[semantic error E0125] line 1:7 - the function or struct 'twice' is not defined
-   1 | print(twice(2))
-     |       ^~~~~
-  hint: did you mean 'slice'?
+[semantic error E0565] line 2:5 - the parameter 'x' is read-only and '+=' changes it
+   2 |     x += 1
+     |     ^
+  hint: if the change is meant for the caller write it a reference: x &i64 in the signature and &value at the call site. And if it is a working variable take a local copy: m = x.
 ```
+
 

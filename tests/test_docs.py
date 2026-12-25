@@ -41,7 +41,7 @@ def run_example(source, flags=()):
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONPATH=PROJECT_ROOT)
         env.pop("MEEM_PATH", None)
         proc = subprocess.run(
-            [sys.executable, "-m", "my_compiler.main", path, *flags],
+            [sys.executable, "-m", "my_compiler.main", "run", path, *flags],
             stdin=subprocess.DEVNULL, capture_output=True, cwd=tmp, env=env, timeout=60)
     return proc.stdout.decode("utf-8"), proc.stderr.decode("utf-8"), proc.returncode
 

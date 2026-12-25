@@ -1,15 +1,15 @@
-// ما لم يُحرَّر من كاشف إنذار على stderr: عند اعد، وعند نهاية البرنامج لكاشف لم يُعَد
-k = tracker(system)
-left = new(1, k)
-freed = new(2, k)
-_ = left
-free(freed, k)
-print("before reset")
-reset(k)
-print("after reset")
-
-k2 = tracker(default)
-loop z in range(0, 12):
-    y = new(z, k2)
-    _ = y
-print("the end")
+func main() void:
+    // ما لم يُحرَّر من كاشف إنذار على stderr: عند اعد، وعند نهاية البرنامج لكاشف لم يُعَد
+    k = tracker(system)
+    left = new(1, k)
+    freed = new(2, k)
+    _ = left
+    free(freed, k)
+    print("before reset")
+    reset(k)
+    print("after reset")
+    k2 = tracker(default)
+    loop z in range(0, 12):
+        y = new(z, k2)
+        _ = y
+    print("the end")

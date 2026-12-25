@@ -1,5 +1,5 @@
 before
 --- stderr ---
-[runtime error E0403] line 4:9 - division by zero
-  print(x / y)
+[runtime error E0403] line 5:13 - division by zero
+      print(x / y)
 --- exit: 3 ---

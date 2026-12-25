@@ -8,6 +8,8 @@ func bounds(q list[i64]) list[i64]:
         if z > k:
             k = z
     return [y, k]
-hh = bounds([3, 9, 1])
-print(hh[0], " ", hh[1])
-free(hh)
+
+func main() void:
+    hh = bounds([3, 9, 1])
+    print(hh[0], " ", hh[1])
+    free(hh)

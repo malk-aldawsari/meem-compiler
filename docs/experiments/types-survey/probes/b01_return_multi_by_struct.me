@@ -3,5 +3,7 @@ struct div_kamla:
     rest i64
 func section(a i64, b i64) div_kamla:
     return div_kamla(a / b, a % b)
-n = section(7, 2)
-print(n.outside, " ", n.rest)
+
+func main() void:
+    n = section(7, 2)
+    print(n.outside, " ", n.rest)

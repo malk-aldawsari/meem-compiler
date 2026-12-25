@@ -10,7 +10,7 @@ from .ast_nodes import (
     TypeExpr, NumberNode, FloatNode, StringNode, CharNode, BoolNode, NoneNode,
     VarNode, IndexNode, BinaryOpNode, UnaryOpNode, ArrayNode,
     ListNode, DictNode, AssignNode, ConstAssignNode, IndexAssignNode, AugAssignNode, DerefAssignNode,
-    GlobalDeclNode, ImportNode, BreakNode, ContinueNode, ForInNode, WhileNode, IfNode,
+    ImportNode, BreakNode, ContinueNode, ForInNode, WhileNode, IfNode,
     CaseNode, SwitchNode, StructDefNode, StructFieldNode, StructInitNode, GetFieldNode, SetFieldNode,
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, DeferNode, UnsafeBlockNode, UncheckedNode,
     NoDefaultNode, ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, ErrorContextNode,
@@ -760,18 +760,15 @@ class Parser:
             val_expr = self.parse_expression()
             return ConstAssignNode(var_name_tok.value, val_expr, expected_type=expected_type, line=t_const.line, column=t_const.column)
 
-        # التصريح بمتغيرات عامة داخل دالة: عام س, ص  («عام» محجوزة منذ 0.11.0)
+        # 0.20.0 (البند 1): «global» حُذفت مع المتغيرات خارج الدوال. تشخيص مهاجر لمن يكتب الصيغة القديمة،
+        # و«global» في غير هذا الموضع اسم عادي (global = 2024 متغيّر كغيره)
         if tok.type == TOKEN_IDENT and tok.value == "global" and self._starts_global_decl():
-            t_global = self.consume(TOKEN_IDENT, "global")
-            names = []
-            while True:
-                name_tok = self.binding(self.name(what="a global variable's name", hint="the form is:  global name   or   global name, name"))
-                names.append((name_tok.value, name_tok.column))
-                if self.is_punct(","):
-                    self.consume(TOKEN_PUNCT, ",")
-                else:
-                    break
-            return GlobalDeclNode(names, line=t_global.line, column=t_global.column)
+            raise self.error(
+                "'global' was removed in 0.20.0: there are no variables outside the functions", tok,
+                hint=("every variable lives in a function now: pass it as a parameter, take it with '&' to "
+                      "change it, or make it  const  at the top level if it never changes. "
+                      "scripts/migrate_0_20.py converts a program written for 0.19."),
+            )
 
         # أمر توقف
         if tok.type == TOKEN_IDENT and tok.value == "stop":

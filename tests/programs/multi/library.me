@@ -1,4 +1,4 @@
-// مكتبه.م — مكتبة تجريبية لاختبار الاستيراد (لا تحوي جملاً تنفيذية)
+// مكتبه.م — مكتبة تجريبية لاختبار الاستيراد (تعريفات وحدها: منذ 0.20.0 لا جمل ولا متغيرات خارج الدوال)
 
 const bay_tqryby = 3.14159
 
@@ -6,19 +6,7 @@ struct point:
     x i64
     y i64
 
-// متغير في أعلى الملف: خاص بهذه المكتبة، وتصل إليه دوالها بـ عام
-count_alastdaaaat = 0
-
-func record_astdaaa() void:
-    global count_alastdaaaat
-    count_alastdaaaat = count_alastdaaaat + 1
-
-func astdaaaat() i64:
-    global count_alastdaaaat
-    return count_alastdaaaat
-
 func square(x i64) i64:
-    record_astdaaa()
     return x * x
 
 // تستدعي مربع من ملفها هي، فلا يغيّر ملف مستورِد سلوكها

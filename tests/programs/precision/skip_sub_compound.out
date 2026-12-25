@@ -1,5 +1,5 @@
 before -9223372036854775808
 --- stderr ---
-[runtime error E0341] line 4:3 - the type 'i64' overflowed in the operation '-'
-  x -= 1
+[runtime error E0341] line 5:7 - the type 'i64' overflowed in the operation '-'
+      x -= 1
 --- exit: 3 ---

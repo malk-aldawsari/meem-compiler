@@ -1,13 +1,13 @@
 --- stderr ---
 
-[syntax error E0035] line 2:11 - expected ')' but found ']'
-   2 | q = [1, (2]
-     |           ^
+[syntax error E0035] line 3:15 - expected ')' but found ']'
+   3 |     q = [1, (2]
+     |               ^
   hint: did you forget to close the bracket?
 
-[syntax error E0035] line 3:8 - expected ')' but found ']'
-   3 | print(1]
-     |        ^
+[syntax error E0035] line 4:12 - expected ')' but found ']'
+   4 |     print(1]
+     |            ^
   hint: did you forget to close the call bracket of 'print', or a comma ',' between the arguments?
 
 could not finish: 2 errors found.

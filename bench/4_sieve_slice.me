@@ -1,20 +1,21 @@
-// غربال إراتوستينس حتى 20 مليوناً، بشريحة من «احجز» لا قائمة:
-// يقيس كلفة القائمة غير المباشرة (رأس + مؤشر بيانات) مقابل كتلة مسطَّحة، والفحوص كلها باقية.
-limit = 20000000
-compound = alloc(byte, limit + 1)
-closure free(compound)
-a = 2
-loop a * a <= limit:
-    if compound[a] == 0:
-        b = a * a
-        loop b <= limit:
-            compound[b] = 1
-            b += a
-    a += 1
-awlyat = 0
-z = 2
-loop z <= limit:
-    if compound[z] == 0:
-        awlyat += 1
-    z += 1
-print(awlyat)
+func main() void:
+    // غربال إراتوستينس حتى 20 مليوناً، بشريحة من «احجز» لا قائمة:
+    // يقيس كلفة القائمة غير المباشرة (رأس + مؤشر بيانات) مقابل كتلة مسطَّحة، والفحوص كلها باقية.
+    limit = 20000000
+    compound = alloc(byte, limit + 1)
+    closure free(compound)
+    a = 2
+    loop a * a <= limit:
+        if compound[a] == 0:
+            b = a * a
+            loop b <= limit:
+                compound[b] = 1
+                b += a
+        a += 1
+    awlyat = 0
+    z = 2
+    loop z <= limit:
+        if compound[z] == 0:
+            awlyat += 1
+        z += 1
+    print(awlyat)

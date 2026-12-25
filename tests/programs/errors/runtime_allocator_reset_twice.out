@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0335] line 3:1 - the allocator was already ended with 'reset'
-  reset(x)
+[runtime error E0335] line 4:5 - the allocator was already ended with 'reset'
+      reset(x)
 --- exit: 3 ---

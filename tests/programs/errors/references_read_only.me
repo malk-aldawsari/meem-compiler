@@ -20,11 +20,12 @@ func takes_reference(p &point) void:
 func reads(p point) i64:
     return p.x
 
-numbers = [1]
-pt = point(1, 2)
-print(counts_down(3))
-print(fills(numbers))
-moves(pt)
-takes_reference(pt)
-print(reads(&pt))
-borrowed = &pt
+func main() void:
+    numbers = [1]
+    pt = point(1, 2)
+    print(counts_down(3))
+    print(fills(numbers))
+    moves(pt)
+    takes_reference(pt)
+    print(reads(&pt))
+    borrowed = &pt

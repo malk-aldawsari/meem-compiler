@@ -1,5 +1,5 @@
 --- stderr ---
-[runtime error E0353] line 13:5 - unhandled error: bottom
+[runtime error E0353] line 12:1 - unhandled error: bottom
   raised in: line 6 (pop)
   then:      line 9 (pop)
   then:      line 9 (pop)
@@ -18,5 +18,5 @@
   then:      line 9 (pop)
   then:      line 9 (pop)
   and 5 others
-      return err
+  func main() error?:
 --- exit: 3 ---

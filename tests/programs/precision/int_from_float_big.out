@@ -2,6 +2,6 @@ before
 --- stderr ---
 [runtime error E0370] <stdlib>/math.me:88:25 - cannot convert the fraction 1e+20 to an integer: outside the integer range, or not a number
       return _trunc_float(x)
-  the call's place in your program: int_from_float_big.me:3:12
-  print(math.trunc(99999999999999999999.0))
+  the call's place in your program: int_from_float_big.me:5:16
+      print(math.trunc(99999999999999999999.0))
 --- exit: 3 ---

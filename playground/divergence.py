@@ -38,7 +38,7 @@ def host(source, flags):
         path = os.path.join(tmp, "program.me")
         with open(path, "w", encoding="utf-8") as f:
             f.write(source)
-        proc = subprocess.run([MEEM, path, *flags], stdin=subprocess.DEVNULL, capture_output=True, cwd=tmp,
+        proc = subprocess.run([MEEM, "run", path, *flags], stdin=subprocess.DEVNULL, capture_output=True, cwd=tmp,
                               env={"LC_ALL": "C.UTF-8", "HOME": tmp, "PATH": "/usr/bin:/bin"}, timeout=60)
         fix = lambda b: b.decode("utf-8", "replace").replace(path, "/src/program.me")
         return proc.returncode, fix(proc.stdout), fix(proc.stderr)

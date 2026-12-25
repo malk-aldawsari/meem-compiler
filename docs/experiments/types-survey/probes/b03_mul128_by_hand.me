@@ -16,5 +16,7 @@ func mul_full(a u64, b u64) t128:
     dan = (y0 & qnaa) | ((wst & qnaa) << 32)
     aal = y3 + (y1 >> 32) + (y2 >> 32) + (wst >> 32)
     return t128(aal, dan)
-n = mul_full(18446744073709551615, 18446744073709551615)
-print(n.aal, " ", n.dan)
+
+func main() void:
+    n = mul_full(18446744073709551615, 18446744073709551615)
+    print(n.aal, " ", n.dan)

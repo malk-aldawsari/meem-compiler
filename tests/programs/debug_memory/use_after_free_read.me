@@ -1,7 +1,8 @@
-// --debug-mem: قراءة خانة بعد تحريرها باسم آخر
-a = new(5)
-b = a
-print(deref(b))
-free(a)
-print(a, " ", b != nil)
-print(deref(b))
+func main() void:
+    // --debug-mem: قراءة خانة بعد تحريرها باسم آخر
+    a = new(5)
+    b = a
+    print(deref(b))
+    free(a)
+    print(a, " ", b != nil)
+    print(deref(b))

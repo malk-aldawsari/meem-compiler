@@ -1,5 +1,5 @@
 1
 --- stderr ---
-[runtime error E0321] line 4:8 - the index 5 is out of bounds (the size is 3)
-  print(q[f])
+[runtime error E0321] line 5:12 - the index 5 is out of bounds (the size is 3)
+      print(q[f])
 --- exit: 3 ---

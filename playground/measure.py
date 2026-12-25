@@ -88,7 +88,7 @@ def peak_rss_mb(code, meem):
         with open(path, "w", encoding="utf-8") as f:
             f.write(code)
         before = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-        subprocess.run([meem, path, *sandbox.FLAGS], capture_output=True, timeout=60)
+        subprocess.run([meem, "run", path, *sandbox.FLAGS], capture_output=True, timeout=60)
         after = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
     return round(max(before, after) / 1024, 1)
 

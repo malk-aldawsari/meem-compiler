@@ -15,19 +15,19 @@
      |      ^
   hint: if the change is meant for the caller write it a reference: p &point in the signature and &value at the call site. And if it is a working variable take a local copy: m = p.
 
-[semantic error E0568] line 28:17 - the parameter 'p' of 'takes_reference' is written '&point': the argument is written '&'
-  28 | takes_reference(pt)
-     |                 ^
+[semantic error E0568] line 29:21 - the parameter 'p' of 'takes_reference' is written '&point': the argument is written '&'
+  29 |     takes_reference(pt)
+     |                     ^
   hint: write &pt: '&' at the call site says that the function changes this value. And if you did not mean a change, pass a copy: m = value, then takes_reference(..., &m).
 
-[semantic error E0569] line 29:13 - the parameter 'p' of 'reads' is read-only, so the argument is not written '&'
-  29 | print(reads(&pt))
-     |             ^
+[semantic error E0569] line 30:17 - the parameter 'p' of 'reads' is read-only, so the argument is not written '&'
+  30 |     print(reads(&pt))
+     |                 ^
   hint: remove the '&', or write the parameter a reference: p &point in the signature.
 
-[semantic error E0572] line 30:12 - '&' is only written for an argument to a parameter declared '&T'
-  30 | borrowed = &pt
-     |            ^
+[semantic error E0572] line 31:16 - '&' is only written for an argument to a parameter declared '&T'
+  31 |     borrowed = &pt
+     |                ^
   hint: '&' lends a variable to a function that changes it: func move(p &point) and move(&pt). It is neither a type nor a value, so it is not written in an expression, a variable or a return.
 
 could not finish: 6 errors found.

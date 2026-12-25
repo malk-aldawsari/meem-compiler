@@ -1,7 +1,7 @@
 --- stderr ---
 
-[lexical error E0475] line 1:7 - the hexadecimal literal '0xFG' is incomplete or holds something that is not one of its digits
-   1 | print(0xFG)
-     |       ^
+[lexical error E0475] line 2:11 - the hexadecimal literal '0xFG' is incomplete or holds something that is not one of its digits
+   2 |     print(0xFG)
+     |           ^
   hint: the literal's digits hexadecimal 0-9 and a-f after 0x, like 0xFF8800.
 --- exit: 2 ---

@@ -5,4 +5,6 @@ struct second:
     q f64
 func sraa(m mtr, th second) f64:
     return m.q / th.q
-print(sraa(mtr(100.0), second(9.58)), " ", size_of(mtr))
+
+func main() void:
+    print(sraa(mtr(100.0), second(9.58)), " ", size_of(mtr))

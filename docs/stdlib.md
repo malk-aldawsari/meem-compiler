@@ -12,7 +12,7 @@
 
 ومعها مدمجة واحدة لا تحتاج استيراداً: `eof()`.
 
-- كل ما في هذه الصفحة يعمل في التشغيل المباشر (`meem program.me`) وفي الملف المبني (`meem build`) **بالنتيجة
+- كل ما في هذه الصفحة يعمل في التشغيل المباشر (`meem run program.me`) وفي الملف المبني (`meem build`) **بالنتيجة
   نفسها**؛ الاختبارات تشغّل كل برنامج بالطريقتين وتقارن.
 - الوحدات القياسية مسموحة مع `--no-ffi`: المنع يخص تصريحات `extern` في برنامج المستخدم.
 - كل مثال هنا يُشغَّل في اختبارات المجمّع ويُقارن ناتجه بالمكتوب تحته.
@@ -46,7 +46,7 @@
 **الوسائط.** في التشغيل المباشر هي ما بعد `--`، وفي الملف المبني ما بعد اسمه:
 
 ```
-meem myprogram.me -- اول "ثانٍ بفراغ" --خيار
+meem run myprogram.me -- اول "ثانٍ بفراغ" --خيار
 ./برنامج اول "ثانٍ بفراغ" --خيار
 ```
 
@@ -54,11 +54,13 @@ meem myprogram.me -- اول "ثانٍ بفراغ" --خيار
 
 ```ميم
 import os
-ws = os.args()
-print(len(ws), " ", ws)
-print(os.env("DEFINITELY_NO_SUCH_VARIABLE") == nil)
-if len(ws) == 0:
-    print("no arguments")
+
+func main() void:
+    ws = os.args()
+    print(len(ws), " ", ws)
+    print(os.env("DEFINITELY_NO_SUCH_VARIABLE") == nil)
+    if len(ws) == 0:
+        print("no arguments")
 ```
 
 ```الناتج
@@ -78,12 +80,14 @@ no arguments
 
 ```ميم
 import os
-start = os.monotonic()
-total = 0
-loop z in range(0, 100000):
-    total += z
-mda = os.monotonic() - start
-print(total, " ", mda >= 0.0, " ", os.time() > 1700000000.0)
+
+func main() void:
+    start = os.monotonic()
+    total = 0
+    loop z in range(0, 100000):
+        total += z
+    mda = os.monotonic() - start
+    print(total, " ", mda >= 0.0, " ", os.time() > 1700000000.0)
 ```
 
 ```الناتج
@@ -95,8 +99,10 @@ print(total, " ", mda >= 0.0, " ", os.time() > 1700000000.0)
 
 ```ميم
 import os
-tt = os.now()
-print(tt.year >= 2026, " ", tt.month >= 1 and tt.month <= 12, " ", tt.hour < 24)
+
+func main() void:
+    tt = os.now()
+    print(tt.year >= 2026, " ", tt.month >= 1 and tt.month <= 12, " ", tt.hour < 24)
 ```
 
 ```الناتج
@@ -123,19 +129,21 @@ true true true
 
 ```ميم
 import fs
-err = fs.write_file("notes.txt", "the first line\n")
-if err != nil:
-    return err
-err = fs.append_file("notes.txt", "the second line\n")
-if err != nil:
-    return err
-deref, err = fs.read_file("notes.txt")
-if err != nil:
-    return err
-print(deref)
-lines = split(deref, "\n")
-print(len(lines), " ", lines[1])
-print(fs.file_exists("notes.txt"), " ", fs.file_exists("no_such_file.txt"))
+
+func main() error?:
+    err = fs.write_file("notes.txt", "the first line\n")
+    if err != nil:
+        return err
+    err = fs.append_file("notes.txt", "the second line\n")
+    if err != nil:
+        return err
+    deref, err = fs.read_file("notes.txt")
+    if err != nil:
+        return err
+    print(deref)
+    lines = split(deref, "\n")
+    print(len(lines), " ", lines[1])
+    print(fs.file_exists("notes.txt"), " ", fs.file_exists("no_such_file.txt"))
 ```
 
 ```الناتج
@@ -160,34 +168,36 @@ true false
 
 ```ميم
 import fs
-err = fs.create_dir("notebook")
-if err != nil:
-    return err
-err = fs.write_file("notebook/b.txt", "one\ntwo\n")
-if err != nil:
-    return err
-err = fs.write_file("notebook/a.txt", "")
-if err != nil:
-    return err
-value, err = fs.list_dir("notebook")
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-print(value)
-value2, err = fs.read_lines("notebook/b.txt")
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-loop line in value2:
-    print("- ", line)
-err = fs.remove_file("notebook/a.txt")
-if err != nil:
-    return err
-err = fs.remove_file("notebook/b.txt")
-if err != nil:
-    return err
-value3, err = fs.list_dir("notebook")
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-print(value3)
+
+func main() error?:
+    err = fs.create_dir("notebook")
+    if err != nil:
+        return err
+    err = fs.write_file("notebook/b.txt", "one\ntwo\n")
+    if err != nil:
+        return err
+    err = fs.write_file("notebook/a.txt", "")
+    if err != nil:
+        return err
+    value, err = fs.list_dir("notebook")
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    print(value)
+    value2, err = fs.read_lines("notebook/b.txt")
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    loop line in value2:
+        print("- ", line)
+    err = fs.remove_file("notebook/a.txt")
+    if err != nil:
+        return err
+    err = fs.remove_file("notebook/b.txt")
+    if err != nil:
+        return err
+    value3, err = fs.list_dir("notebook")
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    print(value3)
 ```
 
 ```الناتج
@@ -201,11 +211,13 @@ print(value3)
 
 ```ميم
 import fs
-text, e = fs.read_file("no_such_file.txt")
-if e != nil:
-    print("could not read: ", e)
-    text = ""
-print("[", text, "]")
+
+func main() void:
+    text, e = fs.read_file("no_such_file.txt")
+    if e != nil:
+        print("could not read: ", e)
+        text = ""
+    print("[", text, "]")
 ```
 
 ```الناتج
@@ -234,11 +246,13 @@ could not read: NotFound: no_such_file.txt (system number 2: no file or director
 
 ```ميم
 import random
-random.seed(42)
-print(random.randint(1, 6), " ", random.randint(1, 6), " ", random.randint(-5, 5))
-print(random.float())
-random.seed(42)
-print(random.randint(1, 6), " ", random.randint(1, 6), " ", random.randint(-5, 5))
+
+func main() void:
+    random.seed(42)
+    print(random.randint(1, 6), " ", random.randint(1, 6), " ", random.randint(-5, 5))
+    print(random.float())
+    random.seed(42)
+    print(random.randint(1, 6), " ", random.randint(1, 6), " ", random.randint(-5, 5))
 ```
 
 ```الناتج
@@ -266,9 +280,11 @@ print(random.randint(1, 6), " ", random.randint(1, 6), " ", random.randint(-5, 5
 
 ```ميم
 import math
-print(math.format_float(3.14159, 2), " ", math.format_float(2, 3), " ", math.format_float(-1234.5678, 1))
-print(math.format_float(0.1 + 0.2, 2), " ", math.format_float(1.0 / 3.0, 5), " ", math.format_float(99.999, 0))
-print(math.format_float(0.125, 2), " ", math.format_float(0.375, 2), " ", math.format_float(2.675, 2), " ", math.format_float(-0.0004, 2))
+
+func main() void:
+    print(math.format_float(3.14159, 2), " ", math.format_float(2, 3), " ", math.format_float(-1234.5678, 1))
+    print(math.format_float(0.1 + 0.2, 2), " ", math.format_float(1.0 / 3.0, 5), " ", math.format_float(99.999, 0))
+    print(math.format_float(0.125, 2), " ", math.format_float(0.375, 2), " ", math.format_float(2.675, 2), " ", math.format_float(-0.0004, 2))
 ```
 
 ```الناتج

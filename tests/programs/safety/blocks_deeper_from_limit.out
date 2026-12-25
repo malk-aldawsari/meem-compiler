@@ -1,6 +1,6 @@
 --- stderr ---
 
-[syntax error E0023] line 201:209 - the blocks nest deeper than the compiler supports (more than 200 levels)
+[syntax error E0023] line 201:212 - the blocks nest deeper than the compiler supports (more than 200 levels)
  201 | …                                                                                            if true:
      |                                                                                                      ^
   hint: move part of the code into a function of its own.

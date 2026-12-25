@@ -52,10 +52,12 @@ func write_then_read(path str) (i64, error?):
     if err != nil:
         return err
     return count_, nil
-value, err = write_then_read("handbook_example.txt")
-if err != nil:
-    value = -1
-print(value)
+
+func main() void:
+    value, err = write_then_read("handbook_example.txt")
+    if err != nil:
+        value = -1
+    print(value)
 ```
 
 ```الناتج
@@ -70,16 +72,17 @@ print(value)
 
 ```ميم
 import collections
-k = collections.stack_of([1, 2, 3])
-value = collections.top(k)
-if value == nil:
-    value = -1
-print(value, " ", collections.stack_len(k))
-collections.free_stack(&k)
 
-c = collections.set_of(["alef", "bah", "alef"])
-print(collections.set_len(c), " ", collections.set_has(c, "bah"))
-collections.free_set(&c)
+func main() void:
+    k = collections.stack_of([1, 2, 3])
+    value = collections.top(k)
+    if value == nil:
+        value = -1
+    print(value, " ", collections.stack_len(k))
+    collections.free_stack(&k)
+    c = collections.set_of(["alef", "bah", "alef"])
+    print(collections.set_len(c), " ", collections.set_has(c, "bah"))
+    collections.free_set(&c)
 ```
 
 ```الناتج

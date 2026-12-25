@@ -2,6 +2,8 @@
 // طبيعي64 (size_t) يُفحص أنه غير سالب عند التمرير
 extern func abs32(x i32) i32 as "abs"
 extern func grab_from_c(b u64) raw_pointer as "malloc"
-print(abs32(i32(-2147483648 + 1)))
-n = -1
-print(grab_from_c(n))
+
+func main() void:
+    print(abs32(i32(-2147483648 + 1)))
+    n = -1
+    print(grab_from_c(n))

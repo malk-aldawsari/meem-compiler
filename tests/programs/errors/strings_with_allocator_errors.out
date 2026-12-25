@@ -1,17 +1,17 @@
 --- stderr ---
 
-[semantic error E0564] line 1:7 - 'concat' needs an allocator since 0.20.0: it is the allocator form of a form the language already has
-   1 | print(concat([1, 2]))
-     |       ^~~~~~
+[semantic error E0564] line 2:11 - 'concat' needs an allocator since 0.20.0: it is the allocator form of a form the language already has
+   2 |     print(concat([1, 2]))
+     |           ^~~~~~
   hint: concat(a, b, m) builds a str from an allocator, and a + b from the default; list_of(q, m) builds a list from an allocator, and [ ... ] from the default.
 
-[semantic error E0177] line 2:11 - argument number 1 to 'sub' must be a str but the type 'i64' was found
-   2 | print(sub(5, 1))
-     |           ^
+[semantic error E0177] line 3:15 - argument number 1 to 'sub' must be a str but the type 'i64' was found
+   3 |     print(sub(5, 1))
+     |               ^
 
-[semantic error E0091] line 3:12 - 'sub' needs 2 to 3 arguments, got 4 arguments
-   3 | print(copy(sub("a", 0, 1, 5)))
-     |            ^~~
+[semantic error E0091] line 4:16 - 'sub' needs 2 to 3 arguments, got 4 arguments
+   4 |     print(copy(sub("a", 0, 1, 5)))
+     |                ^~~
   hint: the form is: sub(text, start, end)   or   sub(text, start)
 
 could not finish: 3 errors found.

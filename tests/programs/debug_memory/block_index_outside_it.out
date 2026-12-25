@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0322] line 3:12 - the index 7 is outside the block (it holds 3 items)
-      print(k[7])
+[runtime error E0322] line 4:16 - the index 7 is outside the block (it holds 3 items)
+          print(k[7])
 --- exit: 3 ---

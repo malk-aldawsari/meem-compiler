@@ -30,7 +30,7 @@ while IFS= read -r -d '' src; do
     { [ -e "$stem.args" ] || [ -e "$stem.in" ] || [ ! -e "$stem.out" ]; } && continue
     name="$(printf '%s' "$rel" | tr '/' '_')"
     name="${name%.me}"
-    (cd "$LANG_ROOT" && PYTHONDONTWRITEBYTECODE=1 "$PY" -m my_compiler "$src" $MEEM_FLAGS --emit-ir="$WORK/ir/$name.ll" \
+    (cd "$LANG_ROOT" && PYTHONDONTWRITEBYTECODE=1 "$PY" -m my_compiler run "$src" $MEEM_FLAGS --emit-ir="$WORK/ir/$name.ll" \
         < /dev/null > "$WORK/ir/$name.expected" 2> "$WORK/ir/$name.expected_err")
     echo $? > "$WORK/ir/$name.code"
     [ -s "$WORK/ir/$name.ll" ] || { rm -f "$WORK/ir/$name".*; continue; }

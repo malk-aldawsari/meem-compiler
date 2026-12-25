@@ -93,7 +93,7 @@ def container_argv(cfg, source_dir, name, image=None, command=None):
         "--ulimit", f"fsize={LIMITS['file_bytes']}:{LIMITS['file_bytes']}",
         "--ulimit", "core=0:0",
         "-v", f"{source_dir}:/src:ro",
-        image or cfg["image"], *(command or ["/src/program.me", *FLAGS]),
+        image or cfg["image"], *(command or ["run", "/src/program.me", *FLAGS]),   # 0.20.0: «meem run»
     ]
     return argv
 

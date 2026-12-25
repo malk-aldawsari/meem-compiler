@@ -14,27 +14,29 @@
 | الخروج والتخطي | `stop`، `skip` |
 | مطابقة | `match value:` ثم `case a:` أو `case a or b:` أو `case _:` |
 | تأجيل | `closure sentence`: تُنفَّذ عند الخروج من الكتلة، بعكس الترتيب |
-| متغير عام في دالة | `global x` قبل الإسناد إليه |
+| بدء البرنامج | `func main() void:` — وخارج الدوال التعريفات وحدها (منذ 0.20.0: `global` حُذفت) |
 
 ```ميم
-total = 0
-loop z in range(1, 6):
-    if z == 3:
-        skip
-    total += z
-match total:
-    case 0:
-        print("zero")
-    case 12 or 13:
-        print("sum = ", total)
-    case _:
-        print("else")
-loop key in {"b": 2, "a": 1}:
-    print(key)
 func count() void:
     closure print("second")
     print("first")
-count()
+
+func main() void:
+    total = 0
+    loop z in range(1, 6):
+        if z == 3:
+            skip
+        total += z
+    match total:
+        case 0:
+            print("zero")
+        case 12 or 13:
+            print("sum = ", total)
+        case _:
+            print("else")
+    loop key in {"b": 2, "a": 1}:
+        print(key)
+    count()
 ```
 
 ```الناتج
@@ -56,7 +58,8 @@ func cost(x i64) i64:
     _ = x * 2                  // قيمة مُهمَلة صراحةً
     return x + 1
 
-print(cost(1))
+func main() void:
+    print(cost(1))
 ```
 
 ```الناتج
@@ -69,8 +72,10 @@ print(cost(1))
 **أخطاء محتملة.**
 
 ```ميم
-if true
     print(1)
+
+func main() void:
+    if true
 ```
 
 ```خطأ
@@ -78,9 +83,9 @@ if true
 --- stdout ---
 --- stderr ---
 
-[syntax error E0019] line 1:8 - the line ended abruptly: expected ':'
-   1 | if true
-     |        ^
+[syntax error E0019] line 4:12 - the line ended abruptly: expected ':'
+   4 |     if true
+     |            ^
   hint: did you forget the ':' at the end of the condition line?
 ```
 

@@ -1,6 +1,4 @@
-counter = 0
 const limit = 3
-q = [1]
 
 func bla_declaration() void:
     counter = counter + 1
@@ -9,16 +7,7 @@ func mrkb_bla_declaration() void:
     counter += 1
 
 func const_name_shared_name() void:
-    global limit
     limit = 5
-
-func NotFound() void:
-    global adadd
-    print(1)
-
-func maaml_shared_name(counter i64) void:
-    global counter
-    print(counter)
 
 func kind_khaty() list:
     return 5
@@ -35,17 +24,17 @@ func awdya(n i64) list:
     q2 = awdya(n - 1)
     return q2
 
-bla_declaration()
-mrkb_bla_declaration()
-const_name_shared_name()
-NotFound()
-maaml_shared_name(1)
-print(kind_khaty())
-print(anwaa_mkhtlfa(true))
-print(bla_arjaa())
-print(awdya(3))
-global counter
-counter /= 0
-counter *= "text"
-loop z in range(1, 5, 0):
-    print(z)
+func main() void:
+    counter = 0
+    q = [1]
+    bla_declaration()
+    mrkb_bla_declaration()
+    const_name_shared_name()
+    print(kind_khaty())
+    print(anwaa_mkhtlfa(true))
+    print(bla_arjaa())
+    print(awdya(3))
+    counter /= 0
+    counter *= "text"
+    loop z in range(1, 5, 0):
+        print(z)

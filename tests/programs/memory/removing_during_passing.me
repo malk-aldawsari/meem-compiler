@@ -2,23 +2,18 @@
 // (حذف من قاموس، استبدال عنصر قائمة، إسناد لعام، تحرير خانة).
 struct box:
     its_content str
-q = {"a": "value" + str(1), "b": "second" + str(2)}
-l = ["first" + str(1), "second" + str(2)]
-e = new(box("in the slot" + str(3)))
-z = box("global" + str(4))
 
-func ahdhf_warja(key str) str:
+// 0.20.0 (البند 1): كل ما كان عاماً صار معاملاً مُعاراً بـ«&»
+func ahdhf_warja(q &map[str, str], key str) str:
     remove(q, key)
     return "removed " + key
-func astbdl_first() str:
+func astbdl_first(l &list[str]) str:
     l[0] = "fallback" + str(9)
     return "replaced"
-func release_ha() str:
-    global e
+func release_ha(e &pointer[box]) str:
     free(e)
     return "freed"
-func change_shared_name() str:
-    global z
+func change_shared_name(z &box) str:
     z = box("other" + str(5))
     return "changed"
 func show(value str, message str) void:
@@ -26,18 +21,23 @@ func show(value str, message str) void:
 func show_box(value box, message str) void:
     print(value, " | ", message)
 
-show(q["a"], ahdhf_warja("a"))
-print(q["b"], " ", ahdhf_warja("b"), " ", len(q))
-show(l[0], astbdl_first())
-print(l[0], " ", l[1], astbdl_first())
-show(e.its_content, release_ha())
-show(z.its_content, change_shared_name())
-show_box(z, change_shared_name())
-print(z.its_content == "other5", " ", e == nil)
-// المفتاح نفسه يُحذف وهو ممرَّر
-keys = {"m" + str(1): 1, "m" + str(2): 2}
-loop m in keys:
-    show(m, str(len(keys)))
-    remove(keys, m)
-    print(m)
-    stop
+func main() void:
+    q = {"a": "value" + str(1), "b": "second" + str(2)}
+    l = ["first" + str(1), "second" + str(2)]
+    e = new(box("in the slot" + str(3)))
+    z = box("global" + str(4))
+    show(q["a"], ahdhf_warja(&q, "a"))
+    print(q["b"], " ", ahdhf_warja(&q, "b"), " ", len(q))
+    show(l[0], astbdl_first(&l))
+    print(l[0], " ", l[1], astbdl_first(&l))
+    show(e.its_content, release_ha(&e))
+    show(z.its_content, change_shared_name(&z))
+    show_box(z, change_shared_name(&z))
+    print(z.its_content == "other5", " ", e == nil)
+    // المفتاح نفسه يُحذف وهو ممرَّر
+    keys = {"m" + str(1): 1, "m" + str(2): 2}
+    loop m in keys:
+        show(m, str(len(keys)))
+        remove(keys, m)
+        print(m)
+        stop

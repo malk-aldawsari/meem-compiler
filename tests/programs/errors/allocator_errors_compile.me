@@ -1,11 +1,13 @@
-x = arena(system)
-a = new("text", x)
-b = new(1, 5)
-c = arena(5)
-d = new(1)
-free(d, 3)
-q list[str] = []
-e = new(q, x)
 func f(n i64, m allocator) i64:
     return n
-print(f())
+
+func main() void:
+    x = arena(system)
+    a = new("text", x)
+    b = new(1, 5)
+    c = arena(5)
+    d = new(1)
+    free(d, 3)
+    q list[str] = []
+    e = new(q, x)
+    print(f())

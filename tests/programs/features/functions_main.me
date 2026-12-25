@@ -1,33 +1,34 @@
-// الدوال الرئيسية للنصوص والقوائم والقواميس (بعد 0.7.0): بحث ويحوي وقص_الفراغات ويبدأ_بـ وينتهي_بـ، وادرج واحذف ورتب واعكس، ومفاتيح وقيم
-n = "  hello world, hello  "
-print(find(n, "hello"), " ", find(n, "missing"), " ", find(n, ""), " ", contains(n, "world"))
-print("[", trim(n), "] [", trim("   "), "]")
-print(starts_with("meem", "May"), " ", ends_with("meem", "ym"), " ", starts_with("m", "meem"), " ", ends_with("a", ""))
-q = [5, 3, 8]
-insert(q, 0, 1)
-insert(q, 4, 9)
-insert(q, 2, 7)
-print(q)
-remove(q, 1)
-print(q, " ", find(q, 8), " ", contains(q, 4))
-sort(q)
-print(q)
-reverse(q)
-print(q)
-k = [2.5, -1.0, 0.0 / 0.0, 1.0]
-sort(k)
-print(k)
-x = ["b", "a", "A", "bb", ""]
-sort(x)
-print(x, " ", find(x, "bb"))
-d = {"a": 1, "b": 2, "c": 3}
-remove(d, "b")
-print(keys(d), " ", values(d), " ", contains(d, "c"), " ", contains(d, "b"))
-sah = arena(default)
-m = keys(d, sah)
-_ = m
-reset(sah)
-f list[i64] = []
-reverse(f)
-sort(f)
-print(f, " ", keys({1: "a"}))
+func main() void:
+    // الدوال الرئيسية للنصوص والقوائم والقواميس (بعد 0.7.0): بحث ويحوي وقص_الفراغات ويبدأ_بـ وينتهي_بـ، وادرج واحذف ورتب واعكس، ومفاتيح وقيم
+    n = "  hello world, hello  "
+    print(find(n, "hello"), " ", find(n, "missing"), " ", find(n, ""), " ", contains(n, "world"))
+    print("[", trim(n), "] [", trim("   "), "]")
+    print(starts_with("meem", "May"), " ", ends_with("meem", "ym"), " ", starts_with("m", "meem"), " ", ends_with("a", ""))
+    q = [5, 3, 8]
+    insert(q, 0, 1)
+    insert(q, 4, 9)
+    insert(q, 2, 7)
+    print(q)
+    remove(q, 1)
+    print(q, " ", find(q, 8), " ", contains(q, 4))
+    sort(q)
+    print(q)
+    reverse(q)
+    print(q)
+    k = [2.5, -1.0, 0.0 / 0.0, 1.0]
+    sort(k)
+    print(k)
+    x = ["b", "a", "A", "bb", ""]
+    sort(x)
+    print(x, " ", find(x, "bb"))
+    d = {"a": 1, "b": 2, "c": 3}
+    remove(d, "b")
+    print(keys(d), " ", values(d), " ", contains(d, "c"), " ", contains(d, "b"))
+    sah = arena(default)
+    m = keys(d, sah)
+    _ = m
+    reset(sah)
+    f list[i64] = []
+    reverse(f)
+    sort(f)
+    print(f, " ", keys({1: "a"}))

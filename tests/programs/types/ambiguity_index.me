@@ -1,14 +1,17 @@
-// اسم[ف] = [..] صار إسناداً إلى عنصر حين يكون الاسم قائمة أو قاموساً معرّفاً
-d = {"a": [1]}
-d["b"] = [2, 3]
-print(d)
-grid = [[1], [2]]
-grid[0] = [9, 9]
-print(grid)
-farghat map[str, list[i64]] = {}
-farghat["s"] = []
-print(farghat)
-func update() void:
+// 0.20.0 (البند 1): القائمة تُعار للتعديل بـ«&» بدل متغير خارج الدوال
+func update(grid &list[list[i64]]) void:
     grid[1] = [7]
-update()
-print(grid)
+
+func main() void:
+    // اسم[ف] = [..] صار إسناداً إلى عنصر حين يكون الاسم قائمة أو قاموساً معرّفاً
+    d = {"a": [1]}
+    d["b"] = [2, 3]
+    print(d)
+    grid = [[1], [2]]
+    grid[0] = [9, 9]
+    print(grid)
+    farghat map[str, list[i64]] = {}
+    farghat["s"] = []
+    print(farghat)
+    update(&grid)
+    print(grid)

@@ -32,9 +32,10 @@
   خارج 0 إلى (عرض النوع − 1) خطأ تشغيل (`E0371`: في `i8` المدى من 0 إلى 7). `&` و`|` على قيم منطقية خطأ ترجمة يرشد إلى `and` و`or`.
 
 ```ميم
-print(2 + 3 * 4, " ", 10 - 4 - 3, " ", 100 / 10 / 5, " ", -2 * 3, " ", 2 * 3 % 4)
-print(!true or true, " ", true or false and false, " ", 1 + 2 == 3 and 2 < 3)
-print(12 & 10, " ", 12 | 3, " ", 12 ^ 5, " ", ~12, " ", 1 << 63, " ", -16 >> 2, " ", 1 | 2 == 3)
+func main() void:
+    print(2 + 3 * 4, " ", 10 - 4 - 3, " ", 100 / 10 / 5, " ", -2 * 3, " ", 2 * 3 % 4)
+    print(!true or true, " ", true or false and false, " ", 1 + 2 == 3 and 2 < 3)
+    print(12 & 10, " ", 12 | 3, " ", 12 ^ 5, " ", ~12, " ", 1 << 63, " ", -16 >> 2, " ", 1 | 2 == 3)
 ```
 
 ```الناتج
@@ -51,8 +52,9 @@ true true true
 بحيث `(ا / ب) * ب + ا % ب == ا` دائماً. القسمة على صفر، وباقيها، خطأ تشغيل.
 
 ```ميم
-print(7 / 2, " ", -7 / 2, " ", 7 / -2)
-print(7 % 2, " ", -7 % 2, " ", 7 % -2, " ", -7 % -2)
+func main() void:
+    print(7 / 2, " ", -7 / 2, " ", 7 / -2)
+    print(7 % 2, " ", -7 % 2, " ", 7 % -2, " ", -7 % -2)
 ```
 
 ```الناتج
@@ -73,8 +75,9 @@ print(7 % 2, " ", -7 % 2, " ", 7 % -2, " ", -7 % -2)
   `math.trunc` أو `floor` أو `ceil` أو `round`.
 
 ```ميم
-print(1 + 2.5, " ", 1 / 2, " ", 1 / 2.0, " ", -7.5 % 2)
-print(1 == 1.0, " ", 2 < 2.5, " ", 3 != 3.0)
+func main() void:
+    print(1 + 2.5, " ", 1 / 2, " ", 1 / 2.0, " ", -7.5 % 2)
+    print(1 == 1.0, " ", 2 < 2.5, " ", 3 != 3.0)
 ```
 
 ```الناتج
@@ -102,11 +105,12 @@ true true false
 - الدالة تُستدعى **بعد** تعريفها في ترتيب الملف: استدعاء قبل التعريف خطأ ترجمة.
 
 ```ميم
-z = -1
-last = 0
-loop z in range(0, 3):
-    last = z * 10
-print(z, " ", last)
+func main() void:
+    z = -1
+    last = 0
+    loop z in range(0, 3):
+        last = z * 10
+    print(z, " ", last)
 ```
 
 ```الناتج
@@ -128,8 +132,10 @@ func trace(name str, value i64) i64:
     return value
 func three_of(a i64, b i64, c i64) i64:
     return a + b + c
-print(three_of(trace("a", 1), trace("b", 2), trace("c", 3)))
-print(trace("left", 1) + trace("right", 2) * trace("multiply", 3))
+
+func main() void:
+    print(three_of(trace("a", 1), trace("b", 2), trace("c", 3)))
+    print(trace("left", 1) + trace("right", 2) * trace("multiply", 3))
 ```
 
 ```الناتج
@@ -159,7 +165,9 @@ func box() list[i64]:
 func index() i64:
     print("the index")
     return 1
-print(box()[index()])
+
+func main() void:
+    print(box()[index()])
 ```
 
 ```الناتج
@@ -195,29 +203,31 @@ func describe(x i64) str:
             return "two"
         case _:
             return "other"
-print(describe(1), " ", describe(2), " ", describe(9))
-n = "b"
-match n:
-    case "a":
-        print("alef")
-    case "b":
-        print("bah")
-r = 'x'
-match r:
-    case _:
-        print("default")
-    case 'x':
-        print("ex")
-m = true
-match m:
-    case true:
-        print("yes")
-    case false:
-        print("no")
-match 7:
-    case 1:
-        print("not printed")
-print("ended")
+
+func main() void:
+    print(describe(1), " ", describe(2), " ", describe(9))
+    n = "b"
+    match n:
+        case "a":
+            print("alef")
+        case "b":
+            print("bah")
+    r = 'x'
+    match r:
+        case _:
+            print("default")
+        case 'x':
+            print("ex")
+    m = true
+    match m:
+        case true:
+            print("yes")
+        case false:
+            print("no")
+    match 7:
+        case 1:
+            print("not printed")
+    print("ended")
 ```
 
 ```الناتج
@@ -252,8 +262,10 @@ func akhtbr(x i64) void:
             print("branch b or c")
         case value("d", 3):
             print("branch d")
-akhtbr(2)
-akhtbr(9)
+
+func main() void:
+    akhtbr(2)
+    akhtbr(9)
 ```
 
 ```الناتج
@@ -289,43 +301,45 @@ the default
 
 ```ميم
 import math
-print(math.trunc(-3.9), " ", math.trunc(3.9), " ", math.trunc(-0.5), " ", i64(true), " ", i64(false))
-value, err = parse("42", i64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value2, err = parse("007", i64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value3, err = parse("+5", i64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value4, err = parse("  12 ", i64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-print((value4), " ", (value3), " ", (value2), " ", (value))
-value5, err = parse("3.5", f64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value6, err = parse(".5", f64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value7, err = parse("2.5", f64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value8, err = parse("1e3", f64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-print((value8), " ", (value7), " ", (value6), " ", f64(3), " ", (value5))
-value9, err = parse("nan", f64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value10, err = parse("-inf", f64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-value11, err = parse("inf", f64)
-if err != nil:
-    panic("unhandled error: " + error_name(err))
-print((value11), " ", (value10), " ", (value9))
+
+func main() void:
+    print(math.trunc(-3.9), " ", math.trunc(3.9), " ", math.trunc(-0.5), " ", i64(true), " ", i64(false))
+    value, err = parse("42", i64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value2, err = parse("007", i64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value3, err = parse("+5", i64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value4, err = parse("  12 ", i64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    print((value4), " ", (value3), " ", (value2), " ", (value))
+    value5, err = parse("3.5", f64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value6, err = parse(".5", f64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value7, err = parse("2.5", f64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value8, err = parse("1e3", f64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    print((value8), " ", (value7), " ", (value6), " ", f64(3), " ", (value5))
+    value9, err = parse("nan", f64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value10, err = parse("-inf", f64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    value11, err = parse("inf", f64)
+    if err != nil:
+        panic("unhandled error: " + error_name(err))
+    print((value11), " ", (value10), " ", (value9))
 ```
 
 ```الناتج
@@ -350,10 +364,12 @@ struct point:
     x i64
     y i64 = 5
     name str = "none"
-print(point(1))
-print(point(1, 2))
-print(point(1, 2, "three"))
-print(point(x=9, name="m"))
+
+func main() void:
+    print(point(1))
+    print(point(1, 2))
+    print(point(1, 2, "three"))
+    print(point(x=9, name="m"))
 ```
 
 ```الناتج
@@ -383,7 +399,9 @@ func add(a i64, b i64) i64:
     return a + b
 func say(message str) void:
     print(message)
-say("the sum " + str(add(2, 3)))
+
+func main() void:
+    say("the sum " + str(add(2, 3)))
 ```
 
 ```الناتج
@@ -419,13 +437,14 @@ func twice(n i64) i64:
         return deref(m)
     return deref(m) + 1
 
-print(twice(3))
-print(twice(7))
-loop z in range(0, 3):
-    closure print("  end of the round ", z)
-    if z == 1:
-        skip
-    print("body ", z)
+func main() void:
+    print(twice(3))
+    print(twice(7))
+    loop z in range(0, 3):
+        closure print("  end of the round ", z)
+        if z == 1:
+            skip
+        print("body ", z)
 ```
 
 ```الناتج
@@ -451,15 +470,16 @@ body 2
 - `copy(q)` يحفظ الترتيب. والقاموس الحرفي `{a: 1, b: 2}` بترتيب كتابته.
 
 ```ميم
-q = {"c": 1, "a": 2, "b": 3}
-q["d"] = 4
-q["a"] = 20
-remove(q, "c")
-q["c"] = 10
-print(q)
-loop m in q:
-    print(m, "=", q[m])
-print(copy(q))
+func main() void:
+    q = {"c": 1, "a": 2, "b": 3}
+    q["d"] = 4
+    q["a"] = 20
+    remove(q, "c")
+    q["c"] = 10
+    print(q)
+    loop m in q:
+        print(m, "=", q[m])
+    print(copy(q))
 ```
 
 ```الناتج
@@ -491,5 +511,5 @@ c=10
 | خرج `--json` | stdout | 0 أو 2 |
 | أخطاء الاستعمال (خيار غير معروف، ملف غير موجود) | stderr | 1 |
 
-stdout لمخرجات البرنامج وحدها: `meem b.me > khrj` يكتب في الملف ما يطبعه البرنامج، وكل خطأ أو تحذير يظهر على
+stdout لمخرجات البرنامج وحدها: `meem run b.me > khrj` يكتب في الملف ما يطبعه البرنامج، وكل خطأ أو تحذير يظهر على
 الشاشة. (قبل 0.5.0 كانت أخطاء الترجمة على stdout؛ انظر [tools-contract.md](tools-contract.md).)

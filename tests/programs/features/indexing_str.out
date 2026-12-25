@@ -1,6 +1,6 @@
 aمb😀ج
 4
 --- stderr ---
-[runtime error E0325] line 9:8 - the index -1 is outside the str's bounds (the length is 5)
-  print(n[-1])
+[runtime error E0325] line 10:12 - the index -1 is outside the str's bounds (the length is 5)
+      print(n[-1])
 --- exit: 3 ---
