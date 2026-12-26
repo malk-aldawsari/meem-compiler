@@ -1,6 +1,6 @@
 # سجل التغييرات
 
-## 0.20.3 (2026-12-27)
+## 0.20.3 (2026-12-26)
 
 إصدار للأدوات، و**عقد الأدوات صار 4** ([docs/handbook/tools/contract-4.md](docs/handbook/tools/contract-4.md)):
 
