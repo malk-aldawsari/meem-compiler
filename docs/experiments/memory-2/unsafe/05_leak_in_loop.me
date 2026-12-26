@@ -1,0 +1,8 @@
+// تسريب في حلقة
+func main():
+    total = 0
+    loop z in range(1000):
+        q = [z]
+        append(q, z + 1)
+        total += len(q)
+    print(total)

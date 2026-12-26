@@ -1,0 +1,11 @@
+// a named text built in a long loop, and short lists: today all of it stays until the program ends
+func label(z i64) str:
+    return "item " + str(z)
+
+func main():
+    total = 0
+    loop z in range(3000000):
+        name = label(z)
+        parts = [z, z + 1, z + 2]
+        total += len(name) + parts[2]
+    print(total)

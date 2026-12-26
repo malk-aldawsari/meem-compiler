@@ -1,0 +1,11 @@
+// مؤشر داخل قائمة
+struct node:
+    value i64
+    next pointer[node]
+
+func main():
+    first = new(node(1, nil))
+    second = new(node(2, first))
+    free(first)
+    print(second.next.value)
+    free(second)

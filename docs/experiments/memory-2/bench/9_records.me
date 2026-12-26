@@ -1,0 +1,26 @@
+// structs that own texts and lists, stored in a list and in a map, read back and replaced
+struct person:
+    name str
+    marks list[i64]
+
+func best(p person) i64:
+    top = 0
+    loop m in p.marks:
+        if m > top:
+            top = m
+    return top
+
+func main():
+    total = 0
+    loop round in range(40):
+        people list[person] = []
+        by_name map[str, i64] = {}
+        loop z in range(5000):
+            p = person("person" + str(z), [z % 7, z % 11, z % 13])
+            by_name[p.name] = best(p)
+            append(people, p)
+        loop p in people:
+            total += by_name[p.name] + len(p.name)
+        people[0] = person("first", [100])
+        total += best(people[0])
+    print(total)

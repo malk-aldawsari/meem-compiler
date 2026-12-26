@@ -1,0 +1,6 @@
+// قطعة من كتلة حُرّرت
+func main():
+    block = alloc(i64, 4)
+    part = chunk(block, 0, 2)
+    free(block)
+    print(part[0])

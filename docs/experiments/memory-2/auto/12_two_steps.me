@@ -1,0 +1,11 @@
+struct person:
+    name str
+    marks list[i64]
+
+func main():
+    people = {"x": person("a" + str(1), [1, 2])}
+    p = people["x"]
+    n = p.name
+    m = n
+    people["x"] = person("b", [3])
+    print(m)

@@ -1,0 +1,793 @@
+{
+ "A": {
+  "tests/programs/all_language.me": {
+   "edits": 7,
+   "hand": [],
+   "same": true,
+   "left": [
+    35,
+    27
+   ],
+   "error": ""
+  },
+  "tests/programs/debug_memory/collections_free.me": {
+   "edits": 2,
+   "hand": [],
+   "same": false,
+   "left": [
+    0,
+    0
+   ],
+   "error": "[runtime error E0350] tmpuut8oi76.me:6:13 - a double free: the container was already freed (under another name holding it)\n      closure free(q)\n"
+  },
+  "tests/programs/debug_memory/container_free_double.me": {
+   "edits": 0,
+   "hand": [
+    "free_view"
+   ]
+  },
+  "tests/programs/errors/container_after_free.me": {
+   "edits": 0,
+   "hand": [
+    "after_free"
+   ]
+  },
+  "tests/programs/errors/errors_zero_container.me": {
+   "edits": 1,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/errors/remove_outside_list.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/errors/runtime_free_container_twice.me": {
+   "edits": 0,
+   "hand": [
+    "double"
+   ]
+  },
+  "tests/programs/errors/runtime_remove_key_not_AlreadyExists.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/features/assign_compound.me": {
+   "edits": 4,
+   "hand": [],
+   "same": true,
+   "left": [
+    8,
+    2
+   ],
+   "error": ""
+  },
+  "tests/programs/features/assign_compound_mul_division.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    2,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/features/builtin_various.me": {
+   "edits": 4,
+   "hand": [],
+   "same": true,
+   "left": [
+    8,
+    6
+   ],
+   "error": ""
+  },
+  "tests/programs/features/call_dot.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    2,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/features/closure.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    5,
+    3
+   ],
+   "error": ""
+  },
+  "tests/programs/features/containers_with_allocator.me": {
+   "edits": 8,
+   "hand": [],
+   "same": false,
+   "left": [
+    2264,
+    0
+   ],
+   "error": "\n[semantic error E0262] line 33:5 - a new assignment to 'n' after it was named in 'closure': the closure will work on the new value, not the old one\n  33 |     n = copy(d)\n     |     ^\n  hint: a closure is evaluated when the block is left, with the variables' values at that moment. Put the new value"
+  },
+  "tests/programs/features/copy_deep.me": {
+   "edits": 31,
+   "hand": [],
+   "same": false,
+   "left": [
+    281,
+    0
+   ],
+   "error": "\n[semantic error E0074] line 66:18 - 'free' needs a pointer but the argument is of type 'array[list[i64], the size 2]'\n  66 |     closure free(grid2)\n     |                  ^\n  hint: structs and arrays are values and are not freed; 'free' is for 'new' slots, 'alloc' blocks, strings, lists and maps."
+  },
+  "tests/programs/features/derived_compare.me": {
+   "edits": 1,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/features/enum_for_and_map.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/features/enum_with_values_and_width.me": {
+   "edits": 1,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/features/errors_go.me": {
+   "edits": 1,
+   "hand": [
+    "end_partial"
+   ]
+  },
+  "tests/programs/features/function_global_implicit.me": {
+   "edits": 1,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/features/functions_main.me": {
+   "edits": 10,
+   "hand": [],
+   "same": true,
+   "left": [
+    16,
+    3
+   ],
+   "error": ""
+  },
+  "tests/programs/features/generic_with_allocator.me": {
+   "edits": 2,
+   "hand": [
+    "free_part"
+   ]
+  },
+  "tests/programs/features/ints_sized.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    5,
+    3
+   ],
+   "error": ""
+  },
+  "tests/programs/features/lists_refcount_and_copy.me": {
+   "edits": 25,
+   "hand": [],
+   "same": false,
+   "left": [
+    55,
+    39
+   ],
+   "error": "[memory] note: blocks not freed from default: 39 (1404 bytes), returned to the system at exit\n  line 52: 9 blocks, 468 bytes\n  line 40: 6 blocks, 168 bytes\n  line 60: 2 blocks, 120 bytes\n  line 53: 4 blocks, 112 bytes\n  line 41: 4 blocks, 112 bytes\n  line 23: 1 block, 64 bytes\n  line 80: 2 blocks, 5"
+  },
+  "tests/programs/features/map_sort_insert.me": {
+   "edits": 10,
+   "hand": [],
+   "same": true,
+   "left": [
+    17,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/features/maps_remove_and_exists.me": {
+   "edits": 8,
+   "hand": [
+    "loop"
+   ]
+  },
+  "tests/programs/features/no_default.me": {
+   "edits": 2,
+   "hand": [],
+   "same": false,
+   "left": [
+    0,
+    0
+   ],
+   "error": "\n[semantic error E0258] line 11:13 - 'free' with no allocator allocates from the default one (or frees to it): the unit is in no_default mode (nothing allocates from the default allocator)\n  11 |     closure free(q)\n     |             ^~~~\n  hint: pass the allocator last: free(..., a).\n"
+  },
+  "tests/programs/features/pointer_func.me": {
+   "edits": 1,
+   "hand": [],
+   "same": true,
+   "left": [
+    2,
+    2
+   ],
+   "error": ""
+  },
+  "tests/programs/features/pointer_func_fails_in_struct.me": {
+   "edits": 1,
+   "hand": [],
+   "same": true,
+   "left": [
+    4,
+    4
+   ],
+   "error": ""
+  },
+  "tests/programs/features/return_containers.me": {
+   "edits": 8,
+   "hand": [],
+   "same": true,
+   "left": [
+    23,
+    19
+   ],
+   "error": ""
+  },
+  "tests/programs/features/sort_evaluation_indexing.me": {
+   "edits": 9,
+   "hand": [
+    "overlap"
+   ]
+  },
+  "tests/programs/features/sort_with_comparator.me": {
+   "edits": 10,
+   "hand": [],
+   "same": true,
+   "left": [
+    10,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/features/strings.me": {
+   "edits": 4,
+   "hand": [],
+   "same": true,
+   "left": [
+    23,
+    19
+   ],
+   "error": ""
+  },
+  "tests/programs/features/structs_generic.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    6,
+    6
+   ],
+   "error": ""
+  },
+  "tests/programs/features/tuples.me": {
+   "edits": 1,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/features/variables_shared.me": {
+   "edits": 5,
+   "hand": [],
+   "same": true,
+   "left": [
+    7,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/features/widening_in_literals.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    11,
+    9
+   ],
+   "error": ""
+  },
+  "tests/programs/lists.me": {
+   "edits": 5,
+   "hand": [],
+   "same": false,
+   "left": [
+    14,
+    12
+   ],
+   "error": "[memory] note: blocks not freed from default: 12 (384 bytes), returned to the system at exit\n  line 36: 6 blocks, 168 bytes\n  line 40: 1 block, 80 bytes\n  line 25: 2 blocks, 56 bytes\n  line 23: 2 blocks, 56 bytes\n  line 39: 1 block, 24 bytes\n  hint: a repeated allocation on one line (a loop, most li"
+  },
+  "tests/programs/maps.me": {
+   "edits": 5,
+   "hand": [],
+   "same": false,
+   "left": [
+    19,
+    16
+   ],
+   "error": "[memory] note: blocks not freed from default: 16 (1232 bytes), returned to the system at exit\n  line 19: 5 blocks, 484 bytes\n  line 24: 7 blocks, 408 bytes\n  line 21: 3 blocks, 320 bytes\n  line 25: 1 block, 20 bytes\n  hint: a repeated allocation on one line (a loop, most likely) is returned with  cl"
+  },
+  "tests/programs/memory/borrow.me": {
+   "edits": 9,
+   "hand": [
+    "overlap"
+   ]
+  },
+  "tests/programs/memory/containers.me": {
+   "edits": 14,
+   "hand": [
+    "loop",
+    "overlap"
+   ]
+  },
+  "tests/programs/memory/copy_str_and_remove_value.me": {
+   "edits": 5,
+   "hand": [],
+   "same": true,
+   "left": [
+    3,
+    1
+   ],
+   "error": ""
+  },
+  "tests/programs/memory/for_list_freed_by_name.me": {
+   "edits": 0,
+   "hand": [
+    "double"
+   ]
+  },
+  "tests/programs/memory/path_stderr.me": {
+   "edits": 1,
+   "hand": [
+    "end_partial"
+   ]
+  },
+  "tests/programs/memory/removing_during_passing.me": {
+   "edits": 8,
+   "hand": [
+    "loop",
+    "overlap"
+   ]
+  },
+  "tests/programs/memory/report_line_user.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    2,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/memory/report_with_line_call.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    7,
+    5
+   ],
+   "error": ""
+  },
+  "tests/programs/memory/round.me": {
+   "edits": 3,
+   "hand": [],
+   "same": true,
+   "left": [
+    12,
+    16
+   ],
+   "error": ""
+  },
+  "tests/programs/memory/strings.me": {
+   "edits": 0,
+   "hand": [
+    "overlap"
+   ]
+  },
+  "tests/programs/memory/summary_functions.me": {
+   "edits": 3,
+   "hand": [],
+   "same": true,
+   "left": [
+    2002,
+    2000
+   ],
+   "error": ""
+  },
+  "tests/programs/memory/temporaries_reset.me": {
+   "edits": 3,
+   "hand": [],
+   "same": true,
+   "left": [
+    3003,
+    3001
+   ],
+   "error": ""
+  },
+  "tests/programs/memory/tracker_for_list_freed.me": {
+   "edits": 0,
+   "hand": [
+    "double"
+   ]
+  },
+  "tests/programs/memory/tuples_owns_strings.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/multi/25_enum_imported.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    3,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/pointers/match_minute.me": {
+   "edits": 7,
+   "hand": [
+    "overlap"
+   ]
+  },
+  "tests/programs/pointers/tree_children.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    31,
+    31
+   ],
+   "error": ""
+  },
+  "tests/programs/pointers/tree_find.me": {
+   "edits": 5,
+   "hand": [],
+   "same": true,
+   "left": [
+    4,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/pointers/types_and_sharing.me": {
+   "edits": 6,
+   "hand": [],
+   "same": true,
+   "left": [
+    24,
+    18
+   ],
+   "error": ""
+  },
+  "tests/programs/safety/not_initialized_list.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/safety/sort_assign_compound_item.me": {
+   "edits": 20,
+   "hand": [
+    "overlap"
+   ]
+  },
+  "tests/programs/safety/sort_evaluation.me": {
+   "edits": 9,
+   "hand": [
+    "overlap"
+   ]
+  },
+  "tests/programs/stdlib/collections_free.me": {
+   "edits": 0,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/stdlib/collections_strict.me": {
+   "edits": 0,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/stdlib/collections_type_qualified.me": {
+   "edits": 2,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "tests/programs/types/ambiguity_index.me": {
+   "edits": 7,
+   "hand": [],
+   "same": true,
+   "left": [
+    25,
+    14
+   ],
+   "error": ""
+  },
+  "tests/programs/types/expressions_types.me": {
+   "edits": 18,
+   "hand": [
+    "end_partial"
+   ]
+  },
+  "tests/programs/types/structs_inside_functions.me": {
+   "edits": 4,
+   "hand": [],
+   "same": true,
+   "left": [
+    8,
+    6
+   ],
+   "error": ""
+  },
+  "examples/memory/1_arena_for_round.me": {
+   "edits": 1,
+   "hand": [],
+   "same": true,
+   "left": [
+    0,
+    0
+   ],
+   "error": ""
+  },
+  "stdlib/fs.me": {
+   "edits": 2,
+   "hand": []
+  },
+  "bench/3_nbody.me": {
+   "edits": 12,
+   "hand": []
+  },
+  "bench/4_sieve.me": {
+   "edits": 2,
+   "hand": []
+  },
+  "bench/6_dict.me": {
+   "edits": 2,
+   "hand": []
+  },
+  "bench/7_orbit.me": {
+   "edits": 5,
+   "hand": []
+  }
+ },
+ "B": {
+  "tests/programs/debug_memory/container_free_double.me": {
+   "edits": 1,
+   "left": [],
+   "same": false
+  },
+  "tests/programs/errors/container_after_free.me": {
+   "edits": 0,
+   "left": [
+    "after_free"
+   ]
+  },
+  "tests/programs/errors/runtime_free_container_twice.me": {
+   "edits": 0,
+   "left": [
+    "double"
+   ]
+  },
+  "tests/programs/features/containers_with_allocator.me": {
+   "edits": 1,
+   "left": [],
+   "same": false
+  },
+  "tests/programs/features/copy_deep.me": {
+   "edits": 4,
+   "left": [],
+   "same": false
+  },
+  "tests/programs/features/generic_with_allocator.me": {
+   "edits": 1,
+   "left": [
+    "free_part"
+   ]
+  },
+  "tests/programs/features/lists_refcount_and_copy.me": {
+   "edits": 3,
+   "left": [],
+   "same": false
+  },
+  "tests/programs/features/maps_remove_and_exists.me": {
+   "edits": 1,
+   "left": [],
+   "same": false
+  },
+  "tests/programs/features/return_containers.me": {
+   "edits": 1,
+   "left": [],
+   "same": true
+  },
+  "tests/programs/features/sort_evaluation_indexing.me": {
+   "edits": 0,
+   "left": [
+    "overlap"
+   ]
+  },
+  "tests/programs/lists.me": {
+   "edits": 1,
+   "left": [],
+   "same": false
+  },
+  "tests/programs/maps.me": {
+   "edits": 1,
+   "left": [],
+   "same": false
+  },
+  "tests/programs/memory/borrow.me": {
+   "edits": 0,
+   "left": [
+    "overlap"
+   ]
+  },
+  "tests/programs/memory/containers.me": {
+   "edits": 8,
+   "left": [
+    "overlap"
+   ]
+  },
+  "tests/programs/memory/for_list_freed_by_name.me": {
+   "edits": 1,
+   "left": [
+    "double"
+   ]
+  },
+  "tests/programs/memory/removing_during_passing.me": {
+   "edits": 1,
+   "left": [
+    "overlap"
+   ]
+  },
+  "tests/programs/memory/round.me": {
+   "edits": 1,
+   "left": [],
+   "same": true
+  },
+  "tests/programs/memory/strings.me": {
+   "edits": 0,
+   "left": [
+    "overlap"
+   ]
+  },
+  "tests/programs/memory/tracker_for_list_freed.me": {
+   "edits": 0,
+   "left": [
+    "double"
+   ]
+  },
+  "tests/programs/memory/tracker_for_str_freed.me": {
+   "edits": 0,
+   "left": [
+    "loop"
+   ]
+  },
+  "tests/programs/memory/tracker_list_as_last.me": {
+   "edits": 1,
+   "left": [],
+   "same": false
+  },
+  "tests/programs/multi/init_b.me": {
+   "edits": 1,
+   "left": []
+  },
+  "tests/programs/pointers/match_minute.me": {
+   "edits": 0,
+   "left": [
+    "overlap"
+   ]
+  },
+  "tests/programs/pointers/tree_children.me": {
+   "edits": 1,
+   "left": [],
+   "same": true
+  },
+  "tests/programs/safety/sort_assign_compound_item.me": {
+   "edits": 2,
+   "left": [
+    "overlap"
+   ]
+  },
+  "tests/programs/safety/sort_evaluation.me": {
+   "edits": 1,
+   "left": [
+    "overlap"
+   ]
+  },
+  "tests/programs/types/assign_item_result_function.me": {
+   "edits": 2,
+   "left": [],
+   "same": false
+  },
+  "examples/memory/1_arena_for_round.me": {
+   "edits": 1,
+   "left": [],
+   "same": true
+  },
+  "bench/7_orbit.me": {
+   "edits": 1,
+   "left": []
+  }
+ }
+}

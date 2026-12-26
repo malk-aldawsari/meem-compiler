@@ -1,0 +1,391 @@
+{
+ "01_use_after_free": {
+  "what": "استعمال بعد تحرير",
+  "today": "accepted",
+  "tracker": "E0428",
+  "built": "exit 3",
+  "lost": "65,808",
+  "A": [
+   "after_free"
+  ],
+  "B": [
+   "after_free"
+  ]
+ },
+ "02_double_free": {
+  "what": "تحرير مزدوج",
+  "today": "accepted",
+  "tracker": "E0347",
+  "built": "exit 3",
+  "lost": "65,808",
+  "A": [
+   "double"
+  ],
+  "B": [
+   "double"
+  ]
+ },
+ "03_free_in_one_branch": {
+  "what": "استعمال بعد تحرير في فرع",
+  "today": "accepted",
+  "tracker": "E0428",
+  "built": "exit 3",
+  "lost": "65,808",
+  "A": [
+   "after_free"
+  ],
+  "B": [
+   "after_free"
+  ]
+ },
+ "04_alias_after_free": {
+  "what": "اسم ثانٍ بعد التحرير",
+  "today": "accepted",
+  "tracker": "E0429",
+  "built": "3 invalid",
+  "lost": "65,536",
+  "A": [
+   "alias"
+  ],
+  "B": [
+   "alias"
+  ]
+ },
+ "05_leak_in_loop": {
+  "what": "تسريب في حلقة",
+  "today": "accepted",
+  "tracker": "silent",
+  "built": "no invalid access",
+  "lost": "121,536",
+  "A": [
+   "end_missing"
+  ],
+  "B": []
+ },
+ "06_leak_on_early_return": {
+  "what": "تسريب عند خروج مبكر",
+  "today": "accepted",
+  "tracker": "silent",
+  "built": "no invalid access",
+  "lost": "65,592",
+  "A": [
+   "end_partial"
+  ],
+  "B": []
+ },
+ "07_view_after_free": {
+  "what": "عرض sub بعد تحرير أصله",
+  "today": "accepted",
+  "tracker": "E0430",
+  "built": "3 invalid",
+  "lost": "65,536",
+  "A": [],
+  "B": []
+ },
+ "08_view_after_growth": {
+  "what": "عرض على نص كبر فانتقل مخزنه",
+  "today": "accepted",
+  "tracker": "silent",
+  "built": "no invalid access",
+  "lost": "70,235",
+  "A": [],
+  "B": []
+ },
+ "09_free_during_loop": {
+  "what": "تحرير القائمة أثناء المرور عليها",
+  "today": "accepted",
+  "tracker": "E0428",
+  "built": "exit 3",
+  "lost": "65,808",
+  "A": [
+   "double"
+  ],
+  "B": [
+   "double",
+   "loop"
+  ]
+ },
+ "10_append_during_loop": {
+  "what": "إضافة أثناء المرور (المخزن ينتقل)",
+  "today": "accepted",
+  "tracker": "silent",
+  "built": "no invalid access",
+  "lost": "65,694",
+  "A": [
+   "end_missing",
+   "loop"
+  ],
+  "B": [
+   "loop"
+  ]
+ },
+ "11_free_through_reference": {
+  "what": "الدالة تحرّر ما أُعير لها",
+  "today": "accepted",
+  "tracker": "E0428",
+  "built": "exit 3",
+  "lost": "65,808",
+  "A": [
+   "end_missing",
+   "free_param"
+  ],
+  "B": [
+   "free_param"
+  ]
+ },
+ "12_item_after_owner_freed": {
+  "what": "عنصر بعد تحرير حاويته",
+  "today": "accepted",
+  "tracker": "E0429",
+  "built": "3 invalid",
+  "lost": "65,648",
+  "A": [
+   "free_view"
+  ],
+  "B": [
+   "alias",
+   "free_view"
+  ]
+ },
+ "13_lent_and_read": {
+  "what": "إعارة وقراءة في التعبير نفسه",
+  "today": "accepted",
+  "tracker": "silent",
+  "built": "3 invalid",
+  "lost": "65,704",
+  "A": [
+   "alias",
+   "end_missing",
+   "free_view",
+   "overlap"
+  ],
+  "B": [
+   "alias",
+   "free_view",
+   "overlap"
+  ]
+ },
+ "14_same_reference_twice": {
+  "what": "المكان نفسه بمرجعين",
+  "today": "accepted",
+  "tracker": "silent",
+  "built": "no invalid access",
+  "lost": "65,656",
+  "A": [
+   "end_missing",
+   "overlap"
+  ],
+  "B": [
+   "overlap"
+  ]
+ },
+ "15_stored_then_freed": {
+  "what": "خُزّن ثم حُرّر الأصل",
+  "today": "accepted",
+  "tracker": "E0429",
+  "built": "3 invalid",
+  "lost": "65,536",
+  "A": [],
+  "B": [
+   "store"
+  ]
+ },
+ "16_returned_and_deferred": {
+  "what": "يُرجَع وعليه closure free",
+  "today": "accepted",
+  "tracker": "E0429",
+  "built": "3 invalid",
+  "lost": "65,536",
+  "A": [
+   "after_free"
+  ],
+  "B": [
+   "after_free"
+  ]
+ },
+ "17_arena_escape": {
+  "what": "قيمة من ساحة بعد reset",
+  "today": "accepted",
+  "tracker": "E0429",
+  "built": "3 invalid",
+  "lost": "65,536",
+  "A": [
+   "allocator"
+  ],
+  "B": [
+   "allocator"
+  ]
+ },
+ "18_pointer_alias": {
+  "what": "مؤشر باسمين",
+  "today": "accepted",
+  "tracker": "E0402",
+  "built": "1 invalid",
+  "lost": "65,536",
+  "A": [
+   "danger"
+  ],
+  "B": [
+   "danger"
+  ]
+ },
+ "19_pointer_in_struct": {
+  "what": "مؤشر داخل قائمة",
+  "today": "accepted",
+  "tracker": "E0402",
+  "built": "1 invalid",
+  "lost": "65,536",
+  "A": [
+   "danger"
+  ],
+  "B": [
+   "danger"
+  ]
+ },
+ "20_slice_of_freed_block": {
+  "what": "قطعة من كتلة حُرّرت",
+  "today": "accepted",
+  "tracker": "E0401",
+  "built": "1 invalid",
+  "lost": "65,536",
+  "A": [
+   "danger"
+  ],
+  "B": [
+   "danger"
+  ]
+ },
+ "21_pointer_leak": {
+  "what": "خانة ضاع مؤشرها",
+  "today": "accepted",
+  "tracker": "silent",
+  "built": "no invalid access",
+  "lost": "65,544",
+  "A": [
+   "danger"
+  ],
+  "B": [
+   "danger"
+  ]
+ },
+ "22_c_keeps_pointer": {
+  "what": "C تحتفظ بالعنوان بعد تحريره (خارج ميم)",
+  "today": "accepted",
+  "tracker": "E0443",
+  "built": "7 invalid",
+  "lost": "65,556",
+  "A": [],
+  "B": []
+ },
+ "23_inside_danger": {
+  "what": "الشيء نفسه داخل danger",
+  "today": "accepted",
+  "tracker": "E0402",
+  "built": "1 invalid",
+  "lost": "65,536",
+  "A": [],
+  "B": []
+ },
+ "24_generic_kind_parameter": {
+  "what": "معامل «q list» يحرّر عنصراً مشتركاً",
+  "today": "accepted",
+  "tracker": "E0369",
+  "built": "exit 3",
+  "lost": "65,928",
+  "A": [
+   "after_free",
+   "end_missing"
+  ],
+  "B": [
+   "after_free"
+  ]
+ },
+ "25_match_binding": {
+  "what": "رابط match بعد تغيير صاحبه",
+  "today": "accepted",
+  "tracker": "E0428",
+  "built": "exit 3",
+  "lost": "65,808",
+  "A": [
+   "after_free",
+   "binding",
+   "free_view"
+  ],
+  "B": [
+   "after_free",
+   "binding",
+   "free_view"
+  ]
+ },
+ "26_loop_item_after_loop": {
+  "what": "متغير الحلقة بعد تحرير قائمتها",
+  "today": "accepted",
+  "tracker": "E0430",
+  "built": "2 invalid",
+  "lost": "65,536",
+  "A": [
+   "double",
+   "free_view"
+  ],
+  "B": [
+   "double",
+   "free_view"
+  ]
+ },
+ "27_name_of_a_name": {
+  "what": "اسم من اسم، والأصل يتغير بعد آخر استعمال للأوسط",
+  "today": "accepted",
+  "tracker": "E0429",
+  "built": "3 invalid",
+  "lost": "65,704",
+  "A": [
+   "alias",
+   "end_missing",
+   "free_view"
+  ],
+  "B": [
+   "alias",
+   "free_view"
+  ]
+ },
+ "28_function_value": {
+  "what": "التحرير عبر مؤشر دالة",
+  "today": "E0574",
+  "tracker": "",
+  "A": [
+   "today"
+  ],
+  "B": [
+   "today"
+  ]
+ },
+ "29_text_kept_from_item": {
+  "what": "نص حُفظ من عنصر ثم حُذف العنصر",
+  "today": "accepted",
+  "tracker": "E0430",
+  "built": "2 invalid",
+  "lost": "65,700",
+  "A": [
+   "end_missing",
+   "free_part"
+  ],
+  "B": [
+   "free_part"
+  ]
+ },
+ "30_swap_items": {
+  "what": "عنصران في مكانين ثم تحريرهما",
+  "today": "accepted",
+  "tracker": "E0350",
+  "built": "4 invalid",
+  "lost": "65,648",
+  "A": [
+   "end_missing",
+   "free_part"
+  ],
+  "B": [
+   "free_part",
+   "store"
+  ]
+ }
+}

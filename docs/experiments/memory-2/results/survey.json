@@ -1,0 +1,6267 @@
+{
+ "files": 295,
+ "skipped": 167,
+ "crashed": [],
+ "rows": {
+  "tests/programs/all_language.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     39,
+     "mthal_ptr",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     46,
+     "slot_from",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     46,
+     "slot_from",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     200,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     198,
+     "main",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     130,
+     "ages",
+     "'ages' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     258,
+     "ranked",
+     "'ranked' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     131,
+     "copy",
+     "'copy' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "ages"
+    ],
+    [
+     "main",
+     "copy"
+    ],
+    [
+     "main",
+     "ranked"
+    ],
+    [
+     "pairs",
+     "result"
+    ]
+   ],
+   "lines": 297,
+   "fields": []
+  },
+  "tests/programs/basics.me": {
+   "found": [],
+   "grow": [],
+   "lines": 45,
+   "fields": []
+  },
+  "tests/programs/control.me": {
+   "found": [],
+   "grow": [],
+   "lines": 48,
+   "fields": []
+  },
+  "tests/programs/debug_memory/allocators.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     3,
+     "mn",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     3,
+     "mn",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     6,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     7,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 12,
+   "fields": []
+  },
+  "tests/programs/debug_memory/allocators_owner_last.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     3,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     2,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/debug_memory/allocators_use_after_reset.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     3,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     2,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/debug_memory/block_index_outside_it.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/debug_memory/collections_free.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     14,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     11,
+     "c",
+     "'c' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     8,
+     "k",
+     "'k' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     5,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "c"
+    ],
+    [
+     "main",
+     "k"
+    ],
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 21,
+   "fields": []
+  },
+  "tests/programs/debug_memory/container_free_double.me": {
+   "found": [
+    [
+     "A",
+     "free_view",
+     5,
+     "b",
+     "'b' does not own its value"
+    ],
+    [
+     "B",
+     "alias",
+     3,
+     "b",
+     "'b' and 'q' would share one value and one of them changes: copy(q) or &"
+    ],
+    [
+     "B",
+     "free_view",
+     5,
+     "b",
+     "'b' does not own its value"
+    ]
+   ],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/debug_memory/free_double.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     6,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 11,
+   "fields": []
+  },
+  "tests/programs/debug_memory/leak.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     6,
+     "make",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 23,
+   "fields": []
+  },
+  "tests/programs/debug_memory/no_leak.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     9,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 16,
+   "fields": []
+  },
+  "tests/programs/debug_memory/no_slots.me": {
+   "found": [],
+   "grow": [],
+   "lines": 3,
+   "fields": []
+  },
+  "tests/programs/debug_memory/slice_after_free.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     2,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/debug_memory/unpack_empty.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     3,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/debug_memory/use_after_free_read.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     3,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/debug_memory/use_after_free_write.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     6,
+     "inc",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     9,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 14,
+   "fields": []
+  },
+  "tests/programs/errors/call_callback_range.me": {
+   "found": [],
+   "grow": [],
+   "lines": 11,
+   "fields": []
+  },
+  "tests/programs/errors/container_after_free.me": {
+   "found": [
+    [
+     "A",
+     "after_free",
+     11,
+     "q",
+     "'q' is used after it was freed (on some path)"
+    ],
+    [
+     "B",
+     "after_free",
+     11,
+     "q",
+     "'q' is used after it was freed (on some path)"
+    ]
+   ],
+   "grow": [],
+   "lines": 11,
+   "fields": []
+  },
+  "tests/programs/errors/error_not_handles.me": {
+   "found": [],
+   "grow": [],
+   "lines": 20,
+   "fields": []
+  },
+  "tests/programs/errors/errors_zero_container.me": {
+   "found": [],
+   "grow": [
+    [
+     "numbers",
+     "q"
+    ]
+   ],
+   "lines": 15,
+   "fields": []
+  },
+  "tests/programs/errors/file_after_closing_it.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     4,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 10,
+   "fields": []
+  },
+  "tests/programs/errors/main_missing.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/errors/no_default_flag.me": {
+   "found": [],
+   "grow": [],
+   "lines": 3,
+   "fields": []
+  },
+  "tests/programs/errors/remove_outside_list.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     3,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_allocator_free_double.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     3,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     2,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_allocator_not_guard.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     4,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     2,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_allocator_reset_twice.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     2,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_convert_float.me": {
+   "found": [],
+   "grow": [],
+   "lines": 9,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_convert_outside_range.me": {
+   "found": [],
+   "grow": [],
+   "lines": 2,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_convert_str.me": {
+   "found": [],
+   "grow": [],
+   "lines": 10,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_division_by_zero.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_field_outside_range.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_free_container_twice.me": {
+   "found": [
+    [
+     "A",
+     "double",
+     4,
+     "q",
+     "'q' is freed twice (on some path)"
+    ],
+    [
+     "B",
+     "double",
+     4,
+     "q",
+     "'q' is freed twice (on some path)"
+    ]
+   ],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_free_container_with_allocator_last.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     2,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_free_sub_from_block.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     2,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_free_sub_from_str.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_index_outside_bounds.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_index_str.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_key_not_AlreadyExists.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_range_byte.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_remainder_by_zero.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_remove_key_not_AlreadyExists.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     2,
+     "ages",
+     "'ages' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "ages"
+    ]
+   ],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_replace_empty.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_reset_system.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     2,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 2,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_shift_outside_range.me": {
+   "found": [],
+   "grow": [],
+   "lines": 3,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_slice_bounds.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     2,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 3,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_split_separator_empty.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_step_zero.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_u64_negative.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/errors/runtime_u64_no_fits.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/errors/struct_c_range.me": {
+   "found": [],
+   "grow": [],
+   "lines": 12,
+   "fields": []
+  },
+  "tests/programs/errors/sub_byte_middle_char.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/errors/trace_deep.me": {
+   "found": [],
+   "grow": [],
+   "lines": 15,
+   "fields": []
+  },
+  "tests/programs/errors/trace_stderr.me": {
+   "found": [],
+   "grow": [],
+   "lines": 23,
+   "fields": []
+  },
+  "tests/programs/errors/trace_stderr_release.me": {
+   "found": [],
+   "grow": [],
+   "lines": 22,
+   "fields": []
+  },
+  "tests/programs/extern/PermissionDenied.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/extern/call_callback.me": {
+   "found": [],
+   "grow": [],
+   "lines": 26,
+   "fields": []
+  },
+  "tests/programs/extern/char_missing.me": {
+   "found": [],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/extern/functions_c.me": {
+   "found": [],
+   "grow": [],
+   "lines": 34,
+   "fields": []
+  },
+  "tests/programs/extern/not_called.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/extern/range_type.me": {
+   "found": [],
+   "grow": [],
+   "lines": 9,
+   "fields": []
+  },
+  "tests/programs/extern/stdlib_missing.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/extern/str_c.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     18,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     20,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 41,
+   "fields": []
+  },
+  "tests/programs/extern/struct_c.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     36,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 53,
+   "fields": []
+  },
+  "tests/programs/extern/struct_c_after_declaration.me": {
+   "found": [],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/extern/struct_opaque.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     7,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 12,
+   "fields": []
+  },
+  "tests/programs/extern/threads_pthread.me": {
+   "found": [],
+   "grow": [],
+   "lines": 41,
+   "fields": []
+  },
+  "tests/programs/features/add_strings.me": {
+   "found": [],
+   "grow": [],
+   "lines": 40,
+   "fields": []
+  },
+  "tests/programs/features/allocators.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     7,
+     "make",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     7,
+     "make",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     15,
+     "total_stage",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     11,
+     "total_stage",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     27,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     25,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 46,
+   "fields": []
+  },
+  "tests/programs/features/allocators_report_tracker.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     4,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     3,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 15,
+   "fields": []
+  },
+  "tests/programs/features/assign_compound.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     38,
+     "points",
+     "'points' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     31,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "points"
+    ],
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 55,
+   "fields": []
+  },
+  "tests/programs/features/assign_compound_mul_division.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     20,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 33,
+   "fields": []
+  },
+  "tests/programs/features/builtin_various.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     17,
+     "grid",
+     "'grid' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     14,
+     "hh",
+     "'hh' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "grid"
+    ],
+    [
+     "main",
+     "hh"
+    ]
+   ],
+   "lines": 20,
+   "fields": [
+    "things"
+   ]
+  },
+  "tests/programs/features/call_dot.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     16,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 29,
+   "fields": []
+  },
+  "tests/programs/features/call_expression.me": {
+   "found": [],
+   "grow": [],
+   "lines": 27,
+   "fields": []
+  },
+  "tests/programs/features/closure.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     21,
+     "cell",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     48,
+     "texts",
+     "'texts' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "texts"
+    ]
+   ],
+   "lines": 56,
+   "fields": []
+  },
+  "tests/programs/features/closure_cleanup_fails.me": {
+   "found": [],
+   "grow": [],
+   "lines": 64,
+   "fields": []
+  },
+  "tests/programs/features/comments.me": {
+   "found": [],
+   "grow": [],
+   "lines": 19,
+   "fields": []
+  },
+  "tests/programs/features/containers_with_allocator.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     6,
+     "main",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "A",
+     "alias",
+     24,
+     "q",
+     "'q' grows and has one owner: copy or &"
+    ],
+    [
+     "A",
+     "end_missing",
+     12,
+     "n",
+     "'n' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "alias",
+     24,
+     "b",
+     "'b' and 'q' would share one value and one of them changes: copy(q) or &"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "b"
+    ],
+    [
+     "main",
+     "d"
+    ],
+    [
+     "main",
+     "n"
+    ],
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 40,
+   "fields": []
+  },
+  "tests/programs/features/context_fs.me": {
+   "found": [],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/features/copy_deep.me": {
+   "found": [
+    [
+     "A",
+     "alias",
+     39,
+     "a",
+     "'a' grows and has one owner: copy or &"
+    ],
+    [
+     "A",
+     "end_missing",
+     80,
+     "zz2",
+     "'zz2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     28,
+     "copy",
+     "'copy' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     65,
+     "bags2",
+     "'bags2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     77,
+     "zz",
+     "'zz' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     38,
+     "a",
+     "'a' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     44,
+     "c",
+     "'c' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     25,
+     "team",
+     "'team' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     56,
+     "index2",
+     "'index2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     84,
+     "pairs2",
+     "'pairs2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     89,
+     "cabinets2",
+     "'cabinets2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     51,
+     "record2",
+     "'record2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     95,
+     "grids2",
+     "'grids2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     61,
+     "grid2",
+     "'grid2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     70,
+     "words2",
+     "'words2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     99,
+     "tables2",
+     "'tables2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "alias",
+     39,
+     "b",
+     "'b' and 'a' would share one value and one of them changes: copy(a) or &"
+    ],
+    [
+     "B",
+     "store",
+     77,
+     "shared",
+     "'shared' stays in use after it is stored in a field: copy(...)"
+    ],
+    [
+     "B",
+     "store",
+     83,
+     "shared",
+     "'shared' stays in use after it is stored in an item: copy(...)"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "a"
+    ],
+    [
+     "main",
+     "b"
+    ],
+    [
+     "main",
+     "bags2"
+    ],
+    [
+     "main",
+     "c"
+    ],
+    [
+     "main",
+     "cabinets2"
+    ],
+    [
+     "main",
+     "copy"
+    ],
+    [
+     "main",
+     "grid2"
+    ],
+    [
+     "main",
+     "grids2"
+    ],
+    [
+     "main",
+     "index2"
+    ],
+    [
+     "main",
+     "pairs2"
+    ],
+    [
+     "main",
+     "record2"
+    ],
+    [
+     "main",
+     "tables2"
+    ],
+    [
+     "main",
+     "team"
+    ],
+    [
+     "main",
+     "words2"
+    ],
+    [
+     "main",
+     "zz"
+    ],
+    [
+     "main",
+     "zz2"
+    ]
+   ],
+   "lines": 102,
+   "fields": [
+    "first",
+    "goods"
+   ]
+  },
+  "tests/programs/features/derived_compare.me": {
+   "found": [],
+   "grow": [
+    [
+     "main",
+     "d"
+    ]
+   ],
+   "lines": 46,
+   "fields": []
+  },
+  "tests/programs/features/drop_value.me": {
+   "found": [],
+   "grow": [],
+   "lines": 13,
+   "fields": []
+  },
+  "tests/programs/features/enum.me": {
+   "found": [],
+   "grow": [],
+   "lines": 38,
+   "fields": []
+  },
+  "tests/programs/features/enum_field_struct_c.me": {
+   "found": [],
+   "grow": [],
+   "lines": 10,
+   "fields": []
+  },
+  "tests/programs/features/enum_for_and_map.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     19,
+     "hours",
+     "'hours' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "hours"
+    ]
+   ],
+   "lines": 27,
+   "fields": []
+  },
+  "tests/programs/features/enum_with_values_and_width.me": {
+   "found": [],
+   "grow": [
+    [
+     "main",
+     "d"
+    ]
+   ],
+   "lines": 42,
+   "fields": []
+  },
+  "tests/programs/features/enums_generic.me": {
+   "found": [],
+   "grow": [],
+   "lines": 60,
+   "fields": []
+  },
+  "tests/programs/features/errors_go.me": {
+   "found": [
+    [
+     "A",
+     "end_partial",
+     30,
+     "q",
+     "'q' is returned on one path and left on another: free it there"
+    ]
+   ],
+   "grow": [
+    [
+     "numbers",
+     "q"
+    ]
+   ],
+   "lines": 140,
+   "fields": []
+  },
+  "tests/programs/features/errors_match_set.me": {
+   "found": [],
+   "grow": [],
+   "lines": 35,
+   "fields": []
+  },
+  "tests/programs/features/evaluation_short.me": {
+   "found": [],
+   "grow": [],
+   "lines": 33,
+   "fields": []
+  },
+  "tests/programs/features/forms_escape.me": {
+   "found": [],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/features/function_global_implicit.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     13,
+     "total_slab",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     20,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [
+    [
+     "copy_makwsa",
+     "n"
+    ]
+   ],
+   "lines": 23,
+   "fields": []
+  },
+  "tests/programs/features/functions_main.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     27,
+     "main",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     24,
+     "d",
+     "'d' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     21,
+     "x",
+     "'x' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     18,
+     "k",
+     "'k' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     7,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     31,
+     "f",
+     "'f' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "d"
+    ],
+    [
+     "main",
+     "f"
+    ],
+    [
+     "main",
+     "k"
+    ],
+    [
+     "main",
+     "q"
+    ],
+    [
+     "main",
+     "x"
+    ]
+   ],
+   "lines": 34,
+   "fields": []
+  },
+  "tests/programs/features/generic.me": {
+   "found": [],
+   "grow": [],
+   "lines": 29,
+   "fields": []
+  },
+  "tests/programs/features/generic_with_allocator.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     12,
+     "release_vessel",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     21,
+     "main",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "A",
+     "free_part",
+     12,
+     "z",
+     "free takes a whole name: what is inside goes with its owner"
+    ],
+    [
+     "A",
+     "end_missing",
+     18,
+     "z",
+     "'z' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     15,
+     "numbers",
+     "'numbers' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     23,
+     "k",
+     "'k' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "store",
+     6,
+     "items",
+     "'items' stays in use after it is stored in a field: copy(...)"
+    ],
+    [
+     "B",
+     "free_part",
+     12,
+     "z",
+     "free takes a whole name: what is inside goes with its owner"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "k"
+    ],
+    [
+     "main",
+     "numbers"
+    ],
+    [
+     "main",
+     "z"
+    ]
+   ],
+   "lines": 26,
+   "fields": []
+  },
+  "tests/programs/features/indexing_str.me": {
+   "found": [],
+   "grow": [],
+   "lines": 10,
+   "fields": []
+  },
+  "tests/programs/features/ints_sized.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     17,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 37,
+   "fields": []
+  },
+  "tests/programs/features/lines_continued.me": {
+   "found": [],
+   "grow": [],
+   "lines": 23,
+   "fields": []
+  },
+  "tests/programs/features/lists_refcount_and_copy.me": {
+   "found": [
+    [
+     "A",
+     "alias",
+     19,
+     "a",
+     "'a' grows and has one owner: copy or &"
+    ],
+    [
+     "A",
+     "alias",
+     59,
+     "hh1",
+     "'hh1' grows and has one owner: copy or &"
+    ],
+    [
+     "A",
+     "end_missing",
+     58,
+     "hh1",
+     "'hh1' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     31,
+     "c",
+     "'c' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     74,
+     "n",
+     "'n' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     55,
+     "names",
+     "'names' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     64,
+     "hh3",
+     "'hh3' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     38,
+     "grid2",
+     "'grid2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     68,
+     "record",
+     "'record' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     27,
+     "numbers",
+     "'numbers' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     49,
+     "d2",
+     "'d2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     18,
+     "a",
+     "'a' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "alias",
+     19,
+     "b",
+     "'b' and 'a' would share one value and one of them changes: copy(a) or &"
+    ],
+    [
+     "B",
+     "alias",
+     44,
+     "row",
+     "'row' and 'grid' would share one value and one of them changes: copy(grid) or &"
+    ],
+    [
+     "B",
+     "alias",
+     59,
+     "hh2",
+     "'hh2' and 'hh1' would share one value and one of them changes: copy(hh1) or &"
+    ]
+   ],
+   "grow": [
+    [
+     "fill",
+     "q"
+    ],
+    [
+     "log_line",
+     "record"
+    ],
+    [
+     "main",
+     "a"
+    ],
+    [
+     "main",
+     "b"
+    ],
+    [
+     "main",
+     "c"
+    ],
+    [
+     "main",
+     "d2"
+    ],
+    [
+     "main",
+     "grid2"
+    ],
+    [
+     "main",
+     "hh1"
+    ],
+    [
+     "main",
+     "hh2"
+    ],
+    [
+     "main",
+     "hh3"
+    ],
+    [
+     "main",
+     "n"
+    ],
+    [
+     "main",
+     "names"
+    ],
+    [
+     "main",
+     "numbers"
+    ],
+    [
+     "main",
+     "record"
+    ],
+    [
+     "main",
+     "row"
+    ]
+   ],
+   "lines": 77,
+   "fields": [
+    "things"
+   ]
+  },
+  "tests/programs/features/literals_hex_and_binary.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/features/map_sort_insert.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     19,
+     "first",
+     "'first' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     4,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     30,
+     "keys",
+     "'keys' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     16,
+     "numbers",
+     "'numbers' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     44,
+     "chars",
+     "'chars' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "chars"
+    ],
+    [
+     "main",
+     "first"
+    ],
+    [
+     "main",
+     "keys"
+    ],
+    [
+     "main",
+     "numbers"
+    ],
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 47,
+   "fields": []
+  },
+  "tests/programs/features/maps_remove_and_exists.me": {
+   "found": [
+    [
+     "A",
+     "loop",
+     38,
+     "numbers",
+     "'numbers' changes while a loop goes over it"
+    ],
+    [
+     "A",
+     "end_missing",
+     3,
+     "ages",
+     "'ages' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     19,
+     "squares",
+     "'squares' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     25,
+     "counter",
+     "'counter' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     34,
+     "numbers",
+     "'numbers' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "loop",
+     38,
+     "numbers",
+     "'numbers' changes while a loop goes over it"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "ages"
+    ],
+    [
+     "main",
+     "counter"
+    ],
+    [
+     "main",
+     "numbers"
+    ],
+    [
+     "main",
+     "squares"
+    ]
+   ],
+   "lines": 39,
+   "fields": []
+  },
+  "tests/programs/features/no_default.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     4,
+     "greeting",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     8,
+     "main",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     10,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 15,
+   "fields": []
+  },
+  "tests/programs/features/no_returns_in_error_branch.me": {
+   "found": [],
+   "grow": [],
+   "lines": 22,
+   "fields": []
+  },
+  "tests/programs/features/not_that_if.me": {
+   "found": [],
+   "grow": [],
+   "lines": 33,
+   "fields": []
+  },
+  "tests/programs/features/ops_bits.me": {
+   "found": [],
+   "grow": [],
+   "lines": 14,
+   "fields": []
+  },
+  "tests/programs/features/parse_monotonic_frees.me": {
+   "found": [],
+   "grow": [],
+   "lines": 9,
+   "fields": []
+  },
+  "tests/programs/features/pointer_func.me": {
+   "found": [],
+   "grow": [
+    [
+     "apply",
+     "result"
+    ]
+   ],
+   "lines": 61,
+   "fields": []
+  },
+  "tests/programs/features/pointer_func_fails.me": {
+   "found": [],
+   "grow": [],
+   "lines": 34,
+   "fields": []
+  },
+  "tests/programs/features/pointer_func_fails_in_struct.me": {
+   "found": [],
+   "grow": [
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 30,
+   "fields": []
+  },
+  "tests/programs/features/print_args_many.me": {
+   "found": [],
+   "grow": [],
+   "lines": 55,
+   "fields": []
+  },
+  "tests/programs/features/print_slice.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     3,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 14,
+   "fields": []
+  },
+  "tests/programs/features/range.me": {
+   "found": [],
+   "grow": [],
+   "lines": 44,
+   "fields": []
+  },
+  "tests/programs/features/range_with_step.me": {
+   "found": [],
+   "grow": [],
+   "lines": 23,
+   "fields": []
+  },
+  "tests/programs/features/read.me": {
+   "found": [],
+   "grow": [],
+   "lines": 22,
+   "fields": []
+  },
+  "tests/programs/features/read_line_args_many.me": {
+   "found": [],
+   "grow": [],
+   "lines": 18,
+   "fields": []
+  },
+  "tests/programs/features/remainder.me": {
+   "found": [],
+   "grow": [],
+   "lines": 16,
+   "fields": []
+  },
+  "tests/programs/features/return_containers.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     74,
+     "numbers_pair",
+     "'numbers_pair' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     75,
+     "texts_pair",
+     "'texts_pair' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     57,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "store",
+     52,
+     "q",
+     "'q' stays in use after it is stored in the caller: copy(...)"
+    ]
+   ],
+   "grow": [
+    [
+     "count",
+     "result"
+    ],
+    [
+     "grid",
+     "rows"
+    ],
+    [
+     "main",
+     "numbers_pair"
+    ],
+    [
+     "main",
+     "q"
+    ],
+    [
+     "main",
+     "texts_pair"
+    ],
+    [
+     "numbers",
+     "q"
+    ],
+    [
+     "repeated",
+     "q"
+    ],
+    [
+     "tnazly",
+     "q"
+    ]
+   ],
+   "lines": 80,
+   "fields": []
+  },
+  "tests/programs/features/return_in_danger.me": {
+   "found": [],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/features/return_type_optional.me": {
+   "found": [],
+   "grow": [],
+   "lines": 62,
+   "fields": []
+  },
+  "tests/programs/features/shebang.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/features/size_type_compound.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     6,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/features/sort_evaluation_indexing.me": {
+   "found": [
+    [
+     "A",
+     "overlap",
+     38,
+     "rows",
+     "'rows' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     39,
+     "table",
+     "'table' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     40,
+     "dict",
+     "'dict' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "end_missing",
+     34,
+     "rows",
+     "'rows' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     33,
+     "table",
+     "'table' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     35,
+     "dict",
+     "'dict' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "overlap",
+     38,
+     "rows",
+     "'rows' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     39,
+     "table",
+     "'table' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     40,
+     "dict",
+     "'dict' is lent with & twice, or lent and read, in one call"
+    ]
+   ],
+   "grow": [
+    [
+     "grows",
+     "rows"
+    ],
+    [
+     "main",
+     "dict"
+    ],
+    [
+     "main",
+     "rows"
+    ],
+    [
+     "main",
+     "table"
+    ],
+    [
+     "removes",
+     "dict"
+    ],
+    [
+     "replaces",
+     "table"
+    ]
+   ],
+   "lines": 43,
+   "fields": []
+  },
+  "tests/programs/features/sort_with_comparator.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     16,
+     "z",
+     "'z' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     13,
+     "n",
+     "'n' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     19,
+     "k",
+     "'k' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     22,
+     "f",
+     "'f' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     24,
+     "big",
+     "'big' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "big"
+    ],
+    [
+     "main",
+     "f"
+    ],
+    [
+     "main",
+     "k"
+    ],
+    [
+     "main",
+     "n"
+    ],
+    [
+     "main",
+     "z"
+    ]
+   ],
+   "lines": 28,
+   "fields": []
+  },
+  "tests/programs/features/str_by_byte.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     7,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 19,
+   "fields": []
+  },
+  "tests/programs/features/strings.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     40,
+     "ajzaa",
+     "'ajzaa' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     72,
+     "words",
+     "'words' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "ajzaa"
+    ],
+    [
+     "main",
+     "words"
+    ]
+   ],
+   "lines": 79,
+   "fields": []
+  },
+  "tests/programs/features/strings_sort_and_iteration.me": {
+   "found": [],
+   "grow": [],
+   "lines": 44,
+   "fields": []
+  },
+  "tests/programs/features/strings_with_allocator.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     4,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 21,
+   "fields": []
+  },
+  "tests/programs/features/structs_generic.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     59,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     46,
+     "y",
+     "'y' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "y"
+    ]
+   ],
+   "lines": 88,
+   "fields": [
+    "items"
+   ]
+  },
+  "tests/programs/features/try_alloc_big.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     3,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     9,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 15,
+   "fields": []
+  },
+  "tests/programs/features/tuples.me": {
+   "found": [],
+   "grow": [
+    [
+     "main",
+     "places"
+    ]
+   ],
+   "lines": 32,
+   "fields": []
+  },
+  "tests/programs/features/tuples_with_errors_and_optional.me": {
+   "found": [],
+   "grow": [],
+   "lines": 40,
+   "fields": []
+  },
+  "tests/programs/features/union_tagged.me": {
+   "found": [],
+   "grow": [],
+   "lines": 48,
+   "fields": []
+  },
+  "tests/programs/features/union_tagged_equality.me": {
+   "found": [],
+   "grow": [],
+   "lines": 11,
+   "fields": []
+  },
+  "tests/programs/features/variable_as_function_imported.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/features/variables_shared.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     51,
+     "ages",
+     "'ages' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     50,
+     "record",
+     "'record' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "ages"
+    ],
+    [
+     "main",
+     "record"
+    ],
+    [
+     "update_boxes",
+     "ages"
+    ],
+    [
+     "update_boxes",
+     "record"
+    ]
+   ],
+   "lines": 78,
+   "fields": []
+  },
+  "tests/programs/features/widening_in_literals.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     8,
+     "q2",
+     "'q2' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "q2"
+    ]
+   ],
+   "lines": 13,
+   "fields": []
+  },
+  "tests/programs/functions.me": {
+   "found": [],
+   "grow": [],
+   "lines": 51,
+   "fields": []
+  },
+  "tests/programs/lists.me": {
+   "found": [
+    [
+     "A",
+     "alias",
+     37,
+     "numbers",
+     "'numbers' grows and has one owner: copy or &"
+    ],
+    [
+     "A",
+     "end_missing",
+     3,
+     "numbers",
+     "'numbers' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     17,
+     "names",
+     "'names' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "alias",
+     37,
+     "copy",
+     "'copy' and 'numbers' would share one value and one of them changes: copy(numbers) or &"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "copy"
+    ],
+    [
+     "main",
+     "names"
+    ],
+    [
+     "main",
+     "numbers"
+    ]
+   ],
+   "lines": 40,
+   "fields": []
+  },
+  "tests/programs/maps.me": {
+   "found": [
+    [
+     "A",
+     "alias",
+     22,
+     "ages",
+     "'ages' grows and has one owner: copy or &"
+    ],
+    [
+     "A",
+     "end_missing",
+     3,
+     "ages",
+     "'ages' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     12,
+     "squares",
+     "'squares' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "alias",
+     22,
+     "copy",
+     "'copy' and 'ages' would share one value and one of them changes: copy(ages) or &"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "ages"
+    ],
+    [
+     "main",
+     "copy"
+    ],
+    [
+     "main",
+     "squares"
+    ]
+   ],
+   "lines": 28,
+   "fields": []
+  },
+  "tests/programs/memory/borrow.me": {
+   "found": [
+    [
+     "A",
+     "overlap",
+     50,
+     "shared_name_text",
+     "'shared_name_text' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     51,
+     "shared_name_list",
+     "'shared_name_list' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     52,
+     "shared_name_record",
+     "'shared_name_record' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     53,
+     "buffer",
+     "'buffer' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     54,
+     "shared_name_text",
+     "'shared_name_text' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     57,
+     "shared_name_record",
+     "'shared_name_record' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     59,
+     "shared_name_list",
+     "'shared_name_list' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "end_missing",
+     49,
+     "buffer",
+     "'buffer' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     46,
+     "shared_name_list",
+     "'shared_name_list' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     47,
+     "shared_name_record",
+     "'shared_name_record' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "overlap",
+     50,
+     "shared_name_text",
+     "'shared_name_text' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     51,
+     "shared_name_list",
+     "'shared_name_list' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     52,
+     "shared_name_record",
+     "'shared_name_record' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     53,
+     "buffer",
+     "'buffer' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     54,
+     "shared_name_text",
+     "'shared_name_text' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     57,
+     "shared_name_record",
+     "'shared_name_record' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     59,
+     "shared_name_list",
+     "'shared_name_list' is lent with & twice, or lent and read, in one call"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "buffer"
+    ],
+    [
+     "main",
+     "shared_name_list"
+    ],
+    [
+     "main",
+     "shared_name_record"
+    ],
+    [
+     "tadl_hql_maamlha",
+     "x"
+    ],
+    [
+     "tkhzn_maamlha",
+     "q"
+    ],
+    [
+     "yfrgh_almkhzn",
+     "buffer"
+    ]
+   ],
+   "lines": 60,
+   "fields": [
+    "tags"
+   ]
+  },
+  "tests/programs/memory/containers.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     90,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "A",
+     "alias",
+     79,
+     "r",
+     "'r' grows and has one owner: copy or &"
+    ],
+    [
+     "A",
+     "store",
+     86,
+     "r2",
+     "'r2' grows and stays in use after it is stored"
+    ],
+    [
+     "A",
+     "loop",
+     63,
+     "shared_name_list",
+     "'shared_name_list' changes while a loop goes over it"
+    ],
+    [
+     "A",
+     "overlap",
+     61,
+     "shared_name_list",
+     "'shared_name_list' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "end_missing",
+     57,
+     "temp_list",
+     "'temp_list' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     81,
+     "r3",
+     "'r3' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     67,
+     "grid",
+     "'grid' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     72,
+     "c",
+     "'c' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     46,
+     "shared_name_list",
+     "'shared_name_list' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     55,
+     "b",
+     "'b' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     86,
+     "shelves",
+     "'shelves' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "store",
+     13,
+     "q",
+     "'q' stays in use after it is stored in the caller: copy(...)"
+    ],
+    [
+     "B",
+     "store",
+     68,
+     "grid",
+     "'grid' stays in use after it is stored in an item: copy(...)"
+    ],
+    [
+     "B",
+     "store",
+     69,
+     "grid",
+     "'grid' stays in use after it is stored in an item: copy(...)"
+    ],
+    [
+     "B",
+     "store",
+     73,
+     "c",
+     "'c' stays in use after it is stored in an item: copy(...)"
+    ],
+    [
+     "B",
+     "alias",
+     79,
+     "r2",
+     "'r2' and 'r' would share one value and one of them changes: copy(r) or &"
+    ],
+    [
+     "B",
+     "store",
+     86,
+     "r2",
+     "'r2' stays in use after it is stored in an item: copy(...)"
+    ],
+    [
+     "B",
+     "store",
+     87,
+     "shelves",
+     "'shelves' stays in use after it is stored in an item: copy(...)"
+    ],
+    [
+     "B",
+     "loop",
+     63,
+     "shared_name_list",
+     "'shared_name_list' changes while a loop goes over it"
+    ],
+    [
+     "B",
+     "overlap",
+     61,
+     "shared_name_list",
+     "'shared_name_list' is lent with & twice, or lent and read, in one call"
+    ]
+   ],
+   "grow": [
+    [
+     "adf_wahda",
+     "q"
+    ],
+    [
+     "main",
+     "b"
+    ],
+    [
+     "main",
+     "c"
+    ],
+    [
+     "main",
+     "grid"
+    ],
+    [
+     "main",
+     "r"
+    ],
+    [
+     "main",
+     "r2"
+    ],
+    [
+     "main",
+     "r3"
+    ],
+    [
+     "main",
+     "shared_name_list"
+    ],
+    [
+     "main",
+     "shelves"
+    ],
+    [
+     "main",
+     "temp_list"
+    ],
+    [
+     "make",
+     "q"
+    ],
+    [
+     "shelf_jdyd",
+     "r"
+    ],
+    [
+     "table",
+     "c"
+    ]
+   ],
+   "lines": 107,
+   "fields": [
+    "wrote"
+   ]
+  },
+  "tests/programs/memory/copy_str_and_remove_value.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     14,
+     "main",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     27,
+     "list_",
+     "'list_' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "d"
+    ],
+    [
+     "main",
+     "dn"
+    ],
+    [
+     "main",
+     "list_"
+    ],
+    [
+     "main",
+     "z"
+    ]
+   ],
+   "lines": 35,
+   "fields": []
+  },
+  "tests/programs/memory/failure_at_exit.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/memory/for_list_freed_by_name.me": {
+   "found": [
+    [
+     "A",
+     "double",
+     6,
+     "q",
+     "'q' is freed twice (on some path)"
+    ],
+    [
+     "B",
+     "loop",
+     6,
+     "q",
+     "'q' changes while a loop goes over it"
+    ],
+    [
+     "B",
+     "double",
+     6,
+     "q",
+     "'q' is freed twice (on some path)"
+    ]
+   ],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/memory/key_map_with_allocator.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     4,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 9,
+   "fields": []
+  },
+  "tests/programs/memory/path_stderr.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     11,
+     "child",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     22,
+     "monotonic",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     22,
+     "monotonic",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     30,
+     "main",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "A",
+     "end_partial",
+     11,
+     "q",
+     "'q' is returned on one path and left on another: free it there"
+    ]
+   ],
+   "grow": [
+    [
+     "child",
+     "q"
+    ]
+   ],
+   "lines": 50,
+   "fields": []
+  },
+  "tests/programs/memory/removing_during_passing.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     27,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "A",
+     "loop",
+     41,
+     "keys",
+     "'keys' changes while a loop goes over it"
+    ],
+    [
+     "A",
+     "overlap",
+     29,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     30,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     31,
+     "l",
+     "'l' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     32,
+     "l",
+     "'l' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     34,
+     "z",
+     "'z' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     35,
+     "z",
+     "'z' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "end_missing",
+     38,
+     "keys",
+     "'keys' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     26,
+     "l",
+     "'l' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     25,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "loop",
+     41,
+     "keys",
+     "'keys' changes while a loop goes over it"
+    ],
+    [
+     "B",
+     "overlap",
+     29,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     30,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     31,
+     "l",
+     "'l' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     32,
+     "l",
+     "'l' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     34,
+     "z",
+     "'z' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     35,
+     "z",
+     "'z' is lent with & twice, or lent and read, in one call"
+    ]
+   ],
+   "grow": [
+    [
+     "ahdhf_warja",
+     "q"
+    ],
+    [
+     "astbdl_first",
+     "l"
+    ],
+    [
+     "main",
+     "keys"
+    ],
+    [
+     "main",
+     "l"
+    ],
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 43,
+   "fields": []
+  },
+  "tests/programs/memory/report_line_user.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     6,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 9,
+   "fields": []
+  },
+  "tests/programs/memory/report_places_other.me": {
+   "found": [],
+   "grow": [],
+   "lines": 17,
+   "fields": []
+  },
+  "tests/programs/memory/report_with_line_call.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     8,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 13,
+   "fields": []
+  },
+  "tests/programs/memory/round.me": {
+   "found": [
+    [
+     "A",
+     "store",
+     9,
+     "n",
+     "'n' grows and stays in use after it is stored"
+    ],
+    [
+     "A",
+     "end_missing",
+     8,
+     "n",
+     "'n' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "store",
+     9,
+     "n",
+     "'n' stays in use after it is stored in an item: copy(...)"
+    ]
+   ],
+   "grow": [
+    [
+     "abn_round",
+     "n"
+    ]
+   ],
+   "lines": 14,
+   "fields": [
+    "children"
+   ]
+  },
+  "tests/programs/memory/strings.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     119,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "A",
+     "overlap",
+     77,
+     "shared_name_text",
+     "'shared_name_text' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     77,
+     "shared_name_text",
+     "'shared_name_text' is lent with & twice, or lent and read, in one call"
+    ]
+   ],
+   "grow": [],
+   "lines": 141,
+   "fields": []
+  },
+  "tests/programs/memory/summary_functions.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     14,
+     "buffer",
+     "'buffer' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "buffer"
+    ],
+    [
+     "save",
+     "buffer"
+    ]
+   ],
+   "lines": 21,
+   "fields": []
+  },
+  "tests/programs/memory/temporaries_reset.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     6,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "d"
+    ],
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 22,
+   "fields": []
+  },
+  "tests/programs/memory/tracker_arena_after_reset.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     3,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 10,
+   "fields": []
+  },
+  "tests/programs/memory/tracker_for_list_freed.me": {
+   "found": [
+    [
+     "A",
+     "double",
+     7,
+     "q",
+     "'q' is freed twice (on some path)"
+    ],
+    [
+     "B",
+     "double",
+     7,
+     "q",
+     "'q' is freed twice (on some path)"
+    ]
+   ],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/memory/tracker_for_str_freed.me": {
+   "found": [
+    [
+     "B",
+     "loop",
+     6,
+     "n",
+     "'n' changes while a loop goes over it"
+    ]
+   ],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/memory/tracker_free_str_twice.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/memory/tracker_list_as_last.me": {
+   "found": [
+    [
+     "B",
+     "alias",
+     4,
+     "b",
+     "'b' and 'q' would share one value and one of them changes: copy(q) or &"
+    ]
+   ],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/memory/tracker_width_pending.me": {
+   "found": [],
+   "grow": [],
+   "lines": 11,
+   "fields": []
+  },
+  "tests/programs/memory/tuples_owns_strings.me": {
+   "found": [],
+   "grow": [
+    [
+     "fy_list",
+     "q"
+    ],
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 20,
+   "fields": []
+  },
+  "tests/programs/modules/greeting.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/multi/10_diamond.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/multi/11_private.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/multi/12_structs.me": {
+   "found": [],
+   "grow": [],
+   "lines": 17,
+   "fields": []
+  },
+  "tests/programs/multi/13_consts.me": {
+   "found": [],
+   "grow": [],
+   "lines": 10,
+   "fields": []
+  },
+  "tests/programs/multi/15_error_runtime_in_stdlib.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/multi/16_init.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/multi/17_libraries_project.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/multi/1_main.me": {
+   "found": [],
+   "grow": [],
+   "lines": 16,
+   "fields": []
+  },
+  "tests/programs/multi/21_two_names_in_two_folders.me": {
+   "found": [],
+   "grow": [],
+   "lines": 9,
+   "fields": []
+  },
+  "tests/programs/multi/22_memory_leak.me": {
+   "found": [],
+   "grow": [],
+   "lines": 12,
+   "fields": []
+  },
+  "tests/programs/multi/22b_memory_free_double.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     5,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/multi/23_extern_in_module.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/multi/23c_extern_forbidden.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/multi/24_place_call_through_two_modules.me": {
+   "found": [],
+   "grow": [],
+   "lines": 12,
+   "fields": []
+  },
+  "tests/programs/multi/25_enum_imported.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     15,
+     "count",
+     "'count' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "count"
+    ]
+   ],
+   "lines": 33,
+   "fields": []
+  },
+  "tests/programs/multi/26_stdlib_no_default.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     5,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/multi/27_qualified_case.me": {
+   "found": [],
+   "grow": [],
+   "lines": 30,
+   "fields": []
+  },
+  "tests/programs/multi/2_shadow.me": {
+   "found": [],
+   "grow": [],
+   "lines": 10,
+   "fields": []
+  },
+  "tests/programs/multi/3_conflict.me": {
+   "found": [],
+   "grow": [],
+   "lines": 11,
+   "fields": []
+  },
+  "tests/programs/multi/4_not_transitive.me": {
+   "found": [],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/multi/5_variable_private.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/multi/9_folder_sub.me": {
+   "found": [],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/multi/arg.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/multi/arg2.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/multi/arithmetic.me": {
+   "found": [],
+   "grow": [],
+   "lines": 9,
+   "fields": []
+  },
+  "tests/programs/multi/colors1.me": {
+   "found": [],
+   "grow": [],
+   "lines": 18,
+   "fields": []
+  },
+  "tests/programs/multi/colors2.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/multi/consts1.me": {
+   "found": [],
+   "grow": [],
+   "lines": 3,
+   "fields": []
+  },
+  "tests/programs/multi/consts2.me": {
+   "found": [],
+   "grow": [],
+   "lines": 2,
+   "fields": []
+  },
+  "tests/programs/multi/diamond_a.me": {
+   "found": [],
+   "grow": [],
+   "lines": 3,
+   "fields": []
+  },
+  "tests/programs/multi/diamond_b.me": {
+   "found": [],
+   "grow": [],
+   "lines": 3,
+   "fields": []
+  },
+  "tests/programs/multi/diamond_j.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/multi/generic.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/multi/init_a.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/multi/init_b.me": {
+   "found": [
+    [
+     "B",
+     "store",
+     12,
+     "stock",
+     "'stock' stays in use after it is stored in the caller: copy(...)"
+    ]
+   ],
+   "grow": [],
+   "lines": 12,
+   "fields": []
+  },
+  "tests/programs/multi/items/shape.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/multi/libraries/shared.me": {
+   "found": [],
+   "grow": [],
+   "lines": 2,
+   "fields": []
+  },
+  "tests/programs/multi/library.me": {
+   "found": [],
+   "grow": [],
+   "lines": 22,
+   "fields": []
+  },
+  "tests/programs/multi/other.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/multi/pointers_module.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     5,
+     "node_fresh",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/multi/secrets.me": {
+   "found": [],
+   "grow": [],
+   "lines": 13,
+   "fields": []
+  },
+  "tests/programs/multi/shape1.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/multi/shape2.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/multi/strings_explicit.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     5,
+     "greeting",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/multi/tagged_shapes.me": {
+   "found": [],
+   "grow": [],
+   "lines": 21,
+   "fields": []
+  },
+  "tests/programs/multi/tools/geometry.me": {
+   "found": [],
+   "grow": [],
+   "lines": 12,
+   "fields": []
+  },
+  "tests/programs/multi/tools/measure.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/multi/tools/shape.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/pointers/free_twice.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     6,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 9,
+   "fields": []
+  },
+  "tests/programs/pointers/layer_low.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     8,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     16,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 41,
+   "fields": []
+  },
+  "tests/programs/pointers/layer_low_functions.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     14,
+     "total_squares",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     23,
+     "total_slab",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     32,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     29,
+     "main",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 47,
+   "fields": []
+  },
+  "tests/programs/pointers/list_related.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     10,
+     "adf_llras",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     13,
+     "adf_lldhyl",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     24,
+     "sweep",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     32,
+     "find",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     39,
+     "ahdhf_value",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     59,
+     "reverse",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     68,
+     "release_all",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     77,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 95,
+   "fields": []
+  },
+  "tests/programs/pointers/match_minute.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     21,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "A",
+     "overlap",
+     25,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     27,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "end_missing",
+     22,
+     "d",
+     "'d' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     43,
+     "n",
+     "'n' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     21,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "overlap",
+     25,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     27,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ]
+   ],
+   "grow": [
+    [
+     "grow",
+     "d"
+    ],
+    [
+     "grow",
+     "q"
+    ],
+    [
+     "main",
+     "d"
+    ],
+    [
+     "main",
+     "n"
+    ],
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 59,
+   "fields": [
+    "children",
+    "neighbors"
+   ]
+  },
+  "tests/programs/pointers/shadow_builtins.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     11,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 12,
+   "fields": []
+  },
+  "tests/programs/pointers/tree_children.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     19,
+     "gen",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     24,
+     "count",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     29,
+     "depth",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     35,
+     "path",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     39,
+     "draw",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     44,
+     "release_branch",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     58,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     50,
+     "sqrt",
+     "'sqrt' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "store",
+     52,
+     "born",
+     "'born' stays in use after it is stored in an item: copy(...)"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "sqrt"
+    ]
+   ],
+   "lines": 71,
+   "fields": [
+    "children"
+   ]
+  },
+  "tests/programs/pointers/tree_find.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     8,
+     "insert",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     16,
+     "contains",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     26,
+     "sorted",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     32,
+     "height",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     40,
+     "min",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     45,
+     "max",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     50,
+     "release_tree",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     59,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     71,
+     "all",
+     "'all' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     60,
+     "order",
+     "'order' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "all"
+    ],
+    [
+     "main",
+     "order"
+    ],
+    [
+     "sorted",
+     "result"
+    ]
+   ],
+   "lines": 78,
+   "fields": []
+  },
+  "tests/programs/pointers/types_and_sharing.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     12,
+     "move_bmwshr",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     18,
+     "swap",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     22,
+     "make",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     25,
+     "aw_lashya",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     35,
+     "release_shared_name",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     41,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     115,
+     "copy",
+     "'copy' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     95,
+     "hh",
+     "'hh' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     104,
+     "record",
+     "'record' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "copy"
+    ],
+    [
+     "main",
+     "hh"
+    ],
+    [
+     "main",
+     "record"
+    ]
+   ],
+   "lines": 131,
+   "fields": [
+    "counters"
+   ]
+  },
+  "tests/programs/pointers/unpack_empty_deref.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     5,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/pointers/unpack_empty_field.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     7,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 9,
+   "fields": []
+  },
+  "tests/programs/pointers/unpack_empty_write.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     6,
+     "write",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     9,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 10,
+   "fields": []
+  },
+  "tests/programs/pointers/use_after_free.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     3,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/precision/fast_wrapping.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/precision/float_outside_range.me": {
+   "found": [],
+   "grow": [],
+   "lines": 22,
+   "fields": []
+  },
+  "tests/programs/precision/float_six_decimal.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/precision/floats_print.me": {
+   "found": [],
+   "grow": [],
+   "lines": 20,
+   "fields": []
+  },
+  "tests/programs/precision/int_from_float_big.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/precision/int_from_infinity.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/precision/int_from_not_Numeric.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/precision/int_from_str_big.me": {
+   "found": [],
+   "grow": [],
+   "lines": 21,
+   "fields": []
+  },
+  "tests/programs/precision/int_from_str_negative_big.me": {
+   "found": [],
+   "grow": [],
+   "lines": 5,
+   "fields": []
+  },
+  "tests/programs/precision/skip_add.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/precision/skip_mul.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/precision/skip_negative.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/precision/skip_sub_compound.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/precision/skip_wrapping.me": {
+   "found": [],
+   "grow": [],
+   "lines": 4,
+   "fields": []
+  },
+  "tests/programs/safety/division_min_int.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/safety/expression_long_allowed.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/safety/not_initialized_list.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     3,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/safety/not_initialized_map.me": {
+   "found": [],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/safety/not_initialized_values.me": {
+   "found": [],
+   "grow": [],
+   "lines": 31,
+   "fields": []
+  },
+  "tests/programs/safety/recursion_deep_allowed.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/safety/recursion_no_end.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/safety/remainder_min_int.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "tests/programs/safety/sort_assign_compound.me": {
+   "found": [],
+   "grow": [],
+   "lines": 51,
+   "fields": []
+  },
+  "tests/programs/safety/sort_assign_compound_item.me": {
+   "found": [
+    [
+     "A",
+     "overlap",
+     61,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     63,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     66,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     69,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     72,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     76,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     79,
+     "h",
+     "'h' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     82,
+     "row_now",
+     "'row_now' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     85,
+     "h",
+     "'h' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     89,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     92,
+     "points",
+     "'points' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     95,
+     "table",
+     "'table' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     98,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     101,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     110,
+     "rows",
+     "'rows' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     113,
+     "rows",
+     "'rows' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     116,
+     "record",
+     "'record' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     119,
+     "rows",
+     "'rows' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "end_missing",
+     54,
+     "d",
+     "'d' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     53,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     108,
+     "rows",
+     "'rows' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     55,
+     "h",
+     "'h' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     58,
+     "table",
+     "'table' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     59,
+     "fracs",
+     "'fracs' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     109,
+     "record",
+     "'record' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     57,
+     "points",
+     "'points' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "store",
+     35,
+     "rows",
+     "'rows' stays in use after it is stored in the caller: copy(...)"
+    ],
+    [
+     "B",
+     "store",
+     37,
+     "record",
+     "'record' stays in use after it is stored in the caller: copy(...)"
+    ],
+    [
+     "B",
+     "overlap",
+     61,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     63,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     66,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     69,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     72,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     76,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     79,
+     "h",
+     "'h' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     82,
+     "row_now",
+     "'row_now' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     85,
+     "h",
+     "'h' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     89,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     92,
+     "points",
+     "'points' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     95,
+     "table",
+     "'table' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     98,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     101,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     110,
+     "rows",
+     "'rows' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     113,
+     "rows",
+     "'rows' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     116,
+     "record",
+     "'record' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     119,
+     "rows",
+     "'rows' is lent with & twice, or lent and read, in one call"
+    ]
+   ],
+   "grow": [
+    [
+     "ahdhf_almftah",
+     "d"
+    ],
+    [
+     "clear",
+     "d"
+    ],
+    [
+     "clear",
+     "h"
+    ],
+    [
+     "clear",
+     "q"
+    ],
+    [
+     "grow",
+     "d"
+    ],
+    [
+     "grow",
+     "points"
+    ],
+    [
+     "grow",
+     "q"
+    ],
+    [
+     "grow",
+     "table"
+    ],
+    [
+     "main",
+     "d"
+    ],
+    [
+     "main",
+     "fracs"
+    ],
+    [
+     "main",
+     "h"
+    ],
+    [
+     "main",
+     "points"
+    ],
+    [
+     "main",
+     "q"
+    ],
+    [
+     "main",
+     "record"
+    ],
+    [
+     "main",
+     "rows"
+    ],
+    [
+     "main",
+     "table"
+    ],
+    [
+     "scatter",
+     "record"
+    ],
+    [
+     "scatter",
+     "rows"
+    ]
+   ],
+   "lines": 121,
+   "fields": []
+  },
+  "tests/programs/safety/sort_evaluation.me": {
+   "found": [
+    [
+     "A",
+     "overlap",
+     30,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     33,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     34,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     35,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     37,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     40,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     41,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     43,
+     "boxes",
+     "'boxes' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "overlap",
+     44,
+     "boxes",
+     "'boxes' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "A",
+     "end_missing",
+     42,
+     "boxes",
+     "'boxes' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     29,
+     "d",
+     "'d' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     28,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "store",
+     35,
+     "q",
+     "'q' stays in use after it is stored in an item: copy(...)"
+    ],
+    [
+     "B",
+     "overlap",
+     30,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     33,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     34,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     35,
+     "q",
+     "'q' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     37,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     40,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     41,
+     "d",
+     "'d' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     43,
+     "boxes",
+     "'boxes' is lent with & twice, or lent and read, in one call"
+    ],
+    [
+     "B",
+     "overlap",
+     44,
+     "boxes",
+     "'boxes' is lent with & twice, or lent and read, in one call"
+    ]
+   ],
+   "grow": [
+    [
+     "grow",
+     "q"
+    ],
+    [
+     "grow_boxes",
+     "boxes"
+    ],
+    [
+     "grow_map",
+     "d"
+    ],
+    [
+     "main",
+     "boxes"
+    ],
+    [
+     "main",
+     "d"
+    ],
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 48,
+   "fields": []
+  },
+  "tests/programs/safety/str_encoding_not_valid.me": {
+   "found": [],
+   "grow": [],
+   "lines": 33,
+   "fields": []
+  },
+  "tests/programs/stdlib/collections_free.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     18,
+     "main",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     5,
+     "k",
+     "'k' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     14,
+     "c",
+     "'c' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     11,
+     "t",
+     "'t' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     27,
+     "n",
+     "'n' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "c"
+    ],
+    [
+     "main",
+     "k"
+    ],
+    [
+     "main",
+     "n"
+    ],
+    [
+     "main",
+     "t"
+    ]
+   ],
+   "lines": 29,
+   "fields": []
+  },
+  "tests/programs/stdlib/collections_strict.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     9,
+     "c",
+     "'c' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     7,
+     "t",
+     "'t' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     5,
+     "k",
+     "'k' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "c"
+    ],
+    [
+     "main",
+     "k"
+    ],
+    [
+     "main",
+     "t"
+    ]
+   ],
+   "lines": 11,
+   "fields": []
+  },
+  "tests/programs/stdlib/collections_type_qualified.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     34,
+     "m",
+     "'m' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     27,
+     "hh",
+     "'hh' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     21,
+     "k",
+     "'k' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "hh"
+    ],
+    [
+     "main",
+     "k"
+    ],
+    [
+     "main",
+     "m"
+    ]
+   ],
+   "lines": 40,
+   "fields": [
+    "k"
+   ]
+  },
+  "tests/programs/stdlib/error_fatal.me": {
+   "found": [],
+   "grow": [],
+   "lines": 10,
+   "fields": []
+  },
+  "tests/programs/stdlib/fs_Reader_and_writer.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     5,
+     "write_sample",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     22,
+     "read_sample",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     47,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 57,
+   "fields": []
+  },
+  "tests/programs/stdlib/fs_bytes.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     4,
+     "copy_file",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     28,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 67,
+   "fields": []
+  },
+  "tests/programs/stdlib/math_abs_min_int.me": {
+   "found": [],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "tests/programs/stdlib/math_bounds.me": {
+   "found": [],
+   "grow": [],
+   "lines": 24,
+   "fields": []
+  },
+  "tests/programs/stdlib/math_floor_infinity.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/stdlib/math_log_zero.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/stdlib/math_round_outside_range.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/stdlib/math_shadow.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/stdlib/math_sin_callback_outside.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/stdlib/math_slots_bad.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/stdlib/math_sqrt_negative.me": {
+   "found": [],
+   "grow": [],
+   "lines": 7,
+   "fields": []
+  },
+  "tests/programs/stdlib/os_error_system.me": {
+   "found": [],
+   "grow": [],
+   "lines": 19,
+   "fields": []
+  },
+  "tests/programs/structs.me": {
+   "found": [],
+   "grow": [],
+   "lines": 37,
+   "fields": []
+  },
+  "tests/programs/types/ambiguity_index.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     7,
+     "d",
+     "'d' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     10,
+     "grid",
+     "'grid' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     13,
+     "farghat",
+     "'farghat' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "d"
+    ],
+    [
+     "main",
+     "farghat"
+    ],
+    [
+     "main",
+     "grid"
+    ],
+    [
+     "update",
+     "grid"
+    ]
+   ],
+   "lines": 17,
+   "fields": []
+  },
+  "tests/programs/types/assign_item_result_function.me": {
+   "found": [
+    [
+     "B",
+     "store",
+     4,
+     "all",
+     "'all' stays in use after it is stored in the caller: copy(...)"
+    ],
+    [
+     "B",
+     "store",
+     7,
+     "table",
+     "'table' stays in use after it is stored in the caller: copy(...)"
+    ]
+   ],
+   "grow": [],
+   "lines": 16,
+   "fields": []
+  },
+  "tests/programs/types/expressions_types.me": {
+   "found": [
+    [
+     "A",
+     "end_partial",
+     50,
+     "rest",
+     "'rest' is returned on one path and left on another: free it there"
+    ],
+    [
+     "A",
+     "end_missing",
+     96,
+     "grid",
+     "'grid' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     71,
+     "names",
+     "'names' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     101,
+     "index",
+     "'index' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     106,
+     "arrays",
+     "'arrays' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     75,
+     "ages",
+     "'ages' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     119,
+     "f",
+     "'f' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     124,
+     "points",
+     "'points' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     78,
+     "grades",
+     "'grades' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "count",
+     "result"
+    ],
+    [
+     "countdown_from",
+     "rest"
+    ],
+    [
+     "filter",
+     "result"
+    ],
+    [
+     "main",
+     "ages"
+    ],
+    [
+     "main",
+     "arrays"
+    ],
+    [
+     "main",
+     "f"
+    ],
+    [
+     "main",
+     "grades"
+    ],
+    [
+     "main",
+     "grid"
+    ],
+    [
+     "main",
+     "index"
+    ],
+    [
+     "main",
+     "names"
+    ],
+    [
+     "main",
+     "points"
+    ]
+   ],
+   "lines": 126,
+   "fields": []
+  },
+  "tests/programs/types/structs_inside_functions.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     6,
+     "z",
+     "'z' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     48,
+     "marks",
+     "'marks' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "count",
+     "z"
+    ],
+    [
+     "main",
+     "marks"
+    ]
+   ],
+   "lines": 52,
+   "fields": [
+    "record"
+   ]
+  },
+  "examples/memory/1_arena_for_round.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     7,
+     "abn",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     15,
+     "main",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "A",
+     "end_missing",
+     17,
+     "record",
+     "'record' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "store",
+     8,
+     "names",
+     "'names' stays in use after it is stored in a value: copy(...)"
+    ]
+   ],
+   "grow": [
+    [
+     "abn",
+     "record"
+    ],
+    [
+     "main",
+     "record"
+    ]
+   ],
+   "lines": 20,
+   "fields": []
+  },
+  "examples/memory/2_append.me": {
+   "found": [],
+   "grow": [],
+   "lines": 13,
+   "fields": []
+  },
+  "examples/memory/3_pointer.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     10,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 17,
+   "fields": []
+  },
+  "examples/memory/3b_leak.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     10,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 15,
+   "fields": []
+  },
+  "examples/memory/4_double.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     4,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 9,
+   "fields": []
+  },
+  "examples/memory/4b_after_free.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     4,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "stdlib/collections.me": {
+   "found": [],
+   "grow": [],
+   "lines": 139,
+   "fields": []
+  },
+  "stdlib/fs.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     84,
+     "read_file",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     124,
+     "read_lines",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     146,
+     "list_dir",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     199,
+     "_new_box",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     199,
+     "_new_box",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     202,
+     "_handle",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     214,
+     "open_read",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     223,
+     "open_write",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     232,
+     "open_append",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     238,
+     "stdin",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     243,
+     "stdout",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     248,
+     "stderr",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     255,
+     "next_line",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     274,
+     "next_line",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     277,
+     "_mark_closed",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     287,
+     "close",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     294,
+     "_close_writer",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     311,
+     "write",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     318,
+     "write_line",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     329,
+     "flush",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     336,
+     "read_bytes",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     346,
+     "write_bytes",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     354,
+     "seek",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     360,
+     "position",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     382,
+     "read_file_bytes",
+     "a pointer or a slice outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     382,
+     "read_file_bytes",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "danger",
+     398,
+     "write_file_bytes",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [
+    [
+     "list_dir",
+     "names"
+    ],
+    [
+     "read_lines",
+     "lines"
+    ]
+   ],
+   "lines": 401,
+   "fields": []
+  },
+  "stdlib/math.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     249,
+     "format_float",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     261,
+     "format_int",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 280,
+   "fields": []
+  },
+  "stdlib/os.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     55,
+     "args",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     92,
+     "now",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     109,
+     "format_date",
+     "an explicit allocator outside danger"
+    ],
+    [
+     "AB",
+     "allocator",
+     132,
+     "sleep",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 145,
+   "fields": []
+  },
+  "stdlib/path.me": {
+   "found": [
+    [
+     "AB",
+     "allocator",
+     30,
+     "join",
+     "an explicit allocator outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 77,
+   "fields": []
+  },
+  "stdlib/random.me": {
+   "found": [],
+   "grow": [],
+   "lines": 34,
+   "fields": []
+  },
+  "bench/1_loop.me": {
+   "found": [],
+   "grow": [],
+   "lines": 6,
+   "fields": []
+  },
+  "bench/2_fib.me": {
+   "found": [],
+   "grow": [],
+   "lines": 8,
+   "fields": []
+  },
+  "bench/3_nbody.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     18,
+     "z",
+     "'z' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     16,
+     "x",
+     "'x' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     17,
+     "y",
+     "'y' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     19,
+     "ss",
+     "'ss' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     20,
+     "ss2",
+     "'ss2' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     21,
+     "sa",
+     "'sa' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "sa"
+    ],
+    [
+     "main",
+     "ss"
+    ],
+    [
+     "main",
+     "ss2"
+    ],
+    [
+     "main",
+     "x"
+    ],
+    [
+     "main",
+     "y"
+    ],
+    [
+     "main",
+     "z"
+    ]
+   ],
+   "lines": 42,
+   "fields": []
+  },
+  "bench/3_nbody_c.me": {
+   "found": [],
+   "grow": [],
+   "lines": 42,
+   "fields": []
+  },
+  "bench/4_sieve.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     4,
+     "compound",
+     "'compound' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "compound"
+    ]
+   ],
+   "lines": 19,
+   "fields": []
+  },
+  "bench/4_sieve_slice.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     5,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 21,
+   "fields": []
+  },
+  "bench/5_strings.me": {
+   "found": [],
+   "grow": [],
+   "lines": 12,
+   "fields": []
+  },
+  "bench/6_dict.me": {
+   "found": [
+    [
+     "A",
+     "end_missing",
+     3,
+     "q",
+     "'q' grows and is never freed, frozen or returned"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "q"
+    ]
+   ],
+   "lines": 13,
+   "fields": []
+  },
+  "bench/6_dict_slices.me": {
+   "found": [
+    [
+     "AB",
+     "danger",
+     12,
+     "main",
+     "a pointer or a slice outside danger"
+    ]
+   ],
+   "grow": [],
+   "lines": 41,
+   "fields": []
+  },
+  "bench/7_orbit.me": {
+   "found": [
+    [
+     "A",
+     "alias",
+     20,
+     "index",
+     "'index' grows and has one owner: copy or &"
+    ],
+    [
+     "A",
+     "end_missing",
+     11,
+     "index",
+     "'index' grows and is never freed, frozen or returned"
+    ],
+    [
+     "A",
+     "end_missing",
+     8,
+     "names",
+     "'names' grows and is never freed, frozen or returned"
+    ],
+    [
+     "B",
+     "alias",
+     20,
+     "row",
+     "'row' and 'index' would share one value and one of them changes: copy(index) or &"
+    ]
+   ],
+   "grow": [
+    [
+     "main",
+     "index"
+    ],
+    [
+     "main",
+     "names"
+    ],
+    [
+     "main",
+     "row"
+    ]
+   ],
+   "lines": 26,
+   "fields": []
+  }
+ }
+}

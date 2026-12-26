@@ -1,0 +1,367 @@
+{
+ "files": {
+  "tests/programs/all_language.me": {
+   "functions": 3,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/debug_memory/allocators.me": {
+   "functions": 2,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/debug_memory/allocators_owner_last.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/debug_memory/allocators_use_after_reset.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/debug_memory/collections_free.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/debug_memory/free_double.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/debug_memory/leak.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/debug_memory/no_leak.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/debug_memory/slice_after_free.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/debug_memory/unpack_empty.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/debug_memory/use_after_free_read.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/debug_memory/use_after_free_write.me": {
+   "functions": 2,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/errors/file_after_closing_it.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/errors/runtime_allocator_free_double.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/errors/runtime_allocator_not_guard.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/errors/runtime_allocator_reset_twice.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/errors/runtime_free_container_with_allocator_last.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/errors/runtime_free_sub_from_block.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/errors/runtime_reset_system.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/errors/runtime_slice_bounds.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/extern/str_c.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/extern/struct_c.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/extern/struct_opaque.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/allocators.me": {
+   "functions": 3,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/allocators_report_tracker.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/closure.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/containers_with_allocator.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/function_global_implicit.me": {
+   "functions": 2,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/functions_main.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/generic_with_allocator.me": {
+   "functions": 2,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/no_default.me": {
+   "functions": 2,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/print_slice.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/size_type_compound.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/str_by_byte.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/strings_with_allocator.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/structs_generic.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/features/try_alloc_big.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/memory/containers.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/memory/copy_str_and_remove_value.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/memory/key_map_with_allocator.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/memory/path_stderr.me": {
+   "functions": 3,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/memory/removing_during_passing.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/memory/strings.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/memory/tracker_arena_after_reset.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/multi/22b_memory_free_double.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/multi/26_stdlib_no_default.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/multi/pointers_module.me": {
+   "functions": 1
+  },
+  "tests/programs/multi/strings_explicit.me": {
+   "functions": 1
+  },
+  "tests/programs/pointers/free_twice.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/layer_low.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/layer_low_functions.me": {
+   "functions": 3,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/list_related.me": {
+   "functions": 8,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/match_minute.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/shadow_builtins.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/tree_children.me": {
+   "functions": 7,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/tree_find.me": {
+   "functions": 8,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/types_and_sharing.me": {
+   "functions": 6,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/unpack_empty_deref.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/unpack_empty_field.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/unpack_empty_write.me": {
+   "functions": 2,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/pointers/use_after_free.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/stdlib/collections_free.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/stdlib/fs_Reader_and_writer.me": {
+   "functions": 3,
+   "same": true,
+   "error": ""
+  },
+  "tests/programs/stdlib/fs_bytes.me": {
+   "functions": 2,
+   "same": true,
+   "error": ""
+  },
+  "examples/memory/1_arena_for_round.me": {
+   "functions": 2,
+   "same": true,
+   "error": ""
+  },
+  "examples/memory/3_pointer.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "examples/memory/3b_leak.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "examples/memory/4_double.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "examples/memory/4b_after_free.me": {
+   "functions": 1,
+   "same": true,
+   "error": ""
+  },
+  "stdlib/fs.me": {
+   "functions": 24
+  },
+  "stdlib/math.me": {
+   "functions": 2
+  },
+  "stdlib/os.me": {
+   "functions": 4
+  },
+  "stdlib/path.me": {
+   "functions": 1
+  },
+  "bench/4_sieve_slice.me": {
+   "functions": 1
+  },
+  "bench/6_dict_slices.me": {
+   "functions": 1
+  }
+ },
+ "resets": {
+  "plain": 21,
+  "closure": 9
+ }
+}

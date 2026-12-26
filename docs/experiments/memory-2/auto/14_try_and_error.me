@@ -1,0 +1,12 @@
+func load(n i64) (list[str], error?):
+    if n > 2:
+        return error.OutOfRange with "too big ", n
+    return ["v" + str(n)], nil
+
+func main():
+    loop z in range(5):
+        v, err = load(z)
+        if err != nil:
+            print(err)
+            skip
+        print(v[0])

@@ -1,0 +1,2330 @@
+{
+ "tests/programs/basics.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/control.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/debug_memory/block_index_outside_it.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/debug_memory/no_slots.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/call_callback_range.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/error_not_handles.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/errors_zero_container.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/main_missing.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/no_default_flag.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/errors/remove_outside_list.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_convert_float.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_convert_outside_range.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_convert_str.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_division_by_zero.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_field_outside_range.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_free_sub_from_str.me": {
+  "same": false,
+  "exit": [
+   3,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_index_outside_bounds.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_index_str.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_key_not_AlreadyExists.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_range_byte.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_remainder_by_zero.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_remove_key_not_AlreadyExists.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_replace_empty.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_shift_outside_range.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_split_separator_empty.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_step_zero.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_u64_negative.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/runtime_u64_no_fits.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/struct_c_range.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/sub_byte_middle_char.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/trace_deep.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/trace_stderr.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/errors/trace_stderr_release.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/extern/PermissionDenied.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/extern/call_callback.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 4,
+  "error": ""
+ },
+ "tests/programs/extern/char_missing.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/extern/functions_c.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 3,
+  "error": ""
+ },
+ "tests/programs/extern/not_called.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/extern/range_type.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/extern/stdlib_missing.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/extern/struct_c_after_declaration.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/extern/threads_pthread.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/add_strings.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 13,
+  "error": ""
+ },
+ "tests/programs/features/assign_compound.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 8,
+  "error": ""
+ },
+ "tests/programs/features/assign_compound_mul_division.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/features/builtin_various.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 8,
+  "error": ""
+ },
+ "tests/programs/features/call_dot.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/features/call_expression.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 6,
+  "error": ""
+ },
+ "tests/programs/features/closure_cleanup_fails.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/comments.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/context_fs.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 1,
+  "error": ""
+ },
+ "tests/programs/features/derived_compare.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/drop_value.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/features/enum.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/features/enum_field_struct_c.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/enum_for_and_map.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/enum_with_values_and_width.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/enums_generic.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/features/errors_go.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 4,
+  "error": ""
+ },
+ "tests/programs/features/errors_match_set.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/evaluation_short.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 6,
+  "error": ""
+ },
+ "tests/programs/features/forms_escape.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/generic.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/indexing_str.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/ints_sized.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 5,
+  "error": ""
+ },
+ "tests/programs/features/lines_continued.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 8,
+  "error": ""
+ },
+ "tests/programs/features/literals_hex_and_binary.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/map_sort_insert.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 17,
+  "error": ""
+ },
+ "tests/programs/features/no_returns_in_error_branch.me": {
+  "same": true,
+  "exit": [
+   4,
+   4
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/not_that_if.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/ops_bits.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/parse_monotonic_frees.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/pointer_func.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/features/pointer_func_fails.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/pointer_func_fails_in_struct.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 4,
+  "error": ""
+ },
+ "tests/programs/features/print_args_many.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 10,
+  "error": ""
+ },
+ "tests/programs/features/range.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/features/range_with_step.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/features/read.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/read_line_args_many.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/remainder.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/return_in_danger.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/return_type_optional.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/features/shebang.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/sort_with_comparator.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 10,
+  "error": ""
+ },
+ "tests/programs/features/strings.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 23,
+  "error": ""
+ },
+ "tests/programs/features/strings_sort_and_iteration.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/tuples.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/tuples_with_errors_and_optional.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/union_tagged.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/features/union_tagged_equality.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/variable_as_function_imported.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/features/variables_shared.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 7,
+  "error": ""
+ },
+ "tests/programs/features/widening_in_literals.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 11,
+  "error": ""
+ },
+ "tests/programs/functions.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/memory/failure_at_exit.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 1,
+  "error": ""
+ },
+ "tests/programs/memory/report_line_user.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/memory/report_places_other.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 14,
+  "error": ""
+ },
+ "tests/programs/memory/report_with_line_call.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 7,
+  "error": ""
+ },
+ "tests/programs/memory/summary_functions.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2002,
+  "error": ""
+ },
+ "tests/programs/memory/temporaries_reset.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 3003,
+  "error": ""
+ },
+ "tests/programs/memory/tracker_free_str_twice.me": {
+  "same": false,
+  "exit": [
+   3,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/memory/tracker_width_pending.me": {
+  "same": false,
+  "exit": [
+   3,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/memory/tuples_owns_strings.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/modules/greeting.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/10_diamond.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/11_private.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/12_structs.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/multi/13_consts.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/15_error_runtime_in_stdlib.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/16_init.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 2,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/multi/17_libraries_project.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/1_main.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/21_two_names_in_two_folders.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/22_memory_leak.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 2,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/23_extern_in_module.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/23c_extern_forbidden.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/24_place_call_through_two_modules.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/25_enum_imported.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 3,
+  "error": ""
+ },
+ "tests/programs/multi/27_qualified_case.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/multi/2_shadow.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/3_conflict.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/4_not_transitive.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/5_variable_private.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/9_folder_sub.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/arg.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/arg2.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/arithmetic.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/colors1.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/colors2.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/consts1.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/consts2.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/diamond_a.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/diamond_b.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/diamond_j.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/generic.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/init_a.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/items/shape.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/libraries/shared.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/library.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/other.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/secrets.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/shape1.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/shape2.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/tagged_shapes.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/tools/geometry.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/tools/measure.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/multi/tools/shape.me": {
+  "same": true,
+  "exit": [
+   2,
+   2
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/fast_wrapping.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/float_outside_range.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/float_six_decimal.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/floats_print.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/int_from_float_big.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/int_from_infinity.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/int_from_not_Numeric.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/int_from_str_big.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/int_from_str_negative_big.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/skip_add.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/skip_mul.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/skip_negative.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/skip_sub_compound.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/precision/skip_wrapping.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/safety/division_min_int.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/safety/expression_long_allowed.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/safety/not_initialized_list.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/safety/not_initialized_map.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/safety/not_initialized_values.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/safety/recursion_deep_allowed.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/safety/recursion_no_end.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/safety/remainder_min_int.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/safety/sort_assign_compound.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/safety/str_encoding_not_valid.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/collections_strict.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/collections_type_qualified.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/error_fatal.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/math_abs_min_int.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/math_bounds.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/math_floor_infinity.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/math_log_zero.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/math_round_outside_range.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/math_shadow.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/math_sin_callback_outside.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/math_slots_bad.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/math_sqrt_negative.me": {
+  "same": true,
+  "exit": [
+   3,
+   3
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/stdlib/os_error_system.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 0,
+  "error": ""
+ },
+ "tests/programs/structs.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 2,
+  "error": ""
+ },
+ "tests/programs/types/ambiguity_index.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 25,
+  "error": ""
+ },
+ "tests/programs/types/expressions_types.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 2,
+  "was": 47,
+  "error": ""
+ },
+ "tests/programs/types/structs_inside_functions.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 8,
+  "error": ""
+ },
+ "examples/memory/2_append.me": {
+  "same": true,
+  "exit": [
+   0,
+   0
+  ],
+  "left": 0,
+  "was": 11,
+  "error": ""
+ },
+ "seed 0": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 1": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "loop",
+   "overlap"
+  ]
+ },
+ "seed 2": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 3": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 4": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 5": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 6": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 7": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 8": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 9": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 10": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 11": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "loop",
+   "overlap"
+  ]
+ },
+ "seed 12": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 13": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 14": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "loop",
+   "overlap"
+  ]
+ },
+ "seed 15": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 16": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 17": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "loop",
+   "overlap"
+  ]
+ },
+ "seed 18": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 19": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 20": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 21": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 22": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 23": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 24": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 25": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 26": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 27": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 28": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 29": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 30": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "loop",
+   "overlap"
+  ]
+ },
+ "seed 31": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 32": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 33": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 34": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 35": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 36": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 37": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 38": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 39": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 40": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 41": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 42": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 43": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 44": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "loop",
+   "overlap"
+  ]
+ },
+ "seed 45": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 46": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 47": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 48": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 49": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "loop",
+   "overlap"
+  ]
+ },
+ "seed 50": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 51": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 52": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 53": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 54": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 55": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "loop",
+   "overlap"
+  ]
+ },
+ "seed 56": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 57": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 58": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ },
+ "seed 59": {
+  "rejected": [
+   "allocator",
+   "danger",
+   "overlap"
+  ]
+ }
+}

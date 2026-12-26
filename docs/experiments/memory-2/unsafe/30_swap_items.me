@@ -1,0 +1,7 @@
+// عنصران في مكانين ثم تحريرهما
+func main():
+    grid = [[1], [2]]
+    grid[0] = grid[1]
+    free(grid[0])
+    free(grid[1])
+    print(len(grid))

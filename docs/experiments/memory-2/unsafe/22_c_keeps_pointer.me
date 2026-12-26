@@ -1,0 +1,9 @@
+// C تحتفظ بالعنوان بعد تحريره (خارج ميم)
+extern func putenv(text str) i32 as "putenv"
+extern func getenv(name str) str as "getenv"
+
+func main():
+    n = "MEEM_X=" + str(123)
+    _ = putenv(n)
+    free(n)
+    print(getenv("MEEM_X"))
