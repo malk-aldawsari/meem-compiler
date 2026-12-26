@@ -4,7 +4,7 @@
 
 التمثيل الداخلي:
   * الأنواع المفردة نصوص: "int" (عدد)، "float" (كسر)، "str" (نص)، "char" (رمز)،
-    "bool" (منطقي)، "void" (فراغ)، "none" (لاشيء).
+    "bool" (منطقي)، "void" (دالة لا ترجع قيمة؛ داخلي منذ 0.20.2، لا يُكتب)، "none" (لاشيء).
   * الأنواع المركّبة صفوف (tuple) أولها اسم الصنف:
     ("array", نوع_العنصر, الحجم)، ("list", نوع_العنصر)،
     ("dict", نوع_المفتاح, نوع_القيمة)، ("struct", الاسم)، ("ptr", نوع_ما_يشير_إليه).
@@ -23,7 +23,6 @@ ARABIC_TYPES = {
     "u8": "u8", "u16": "u16", "u32": "u32", "u64": "u64",
     "f32": "f32", "f64": "float",
     "bool": "bool",
-    "void": "void",
     "nil": "none",
     "map": "dict",
     "list": "list",
@@ -121,7 +120,6 @@ EXTERN_TYPES = {
     "owned_str": ("str", {"c": "str", "owned": True}),
     "raw_pointer": ("rawptr", {"c": "rawptr"}),
     "c_str": (C_STRING, {"c": "ptr", "type": C_STRING}),
-    "void": ("void", {"c": "void"}),
 }
 C_NUMERIC_NAMES = {"i8": "int8_t", "i16": "int16_t", "i32": "int32_t (int)", "int": "int64_t (long on Linux x86-64 only; long on Windows is 4 bytes: i32)",
                    "u8": "uint8_t", "u16": "uint16_t", "u32": "uint32_t", "u64": "uint64_t (size_t)",
@@ -137,7 +135,7 @@ EXTERN_C_NAMES = {
     "bool": "bool", "char": "uint32_t (a code point)",
     "str": "const char * (UTF-8, copied on return; never NULL)", "str?": "const char * accepting NULL (nil)",
     "owned_str": "char * copied and then freed with free (on return)", "raw_pointer": "void *",
-    "c_str": "char * ending in a zero, passed as it is (no copy)", "void": "void (on return)",
+    "c_str": "char * ending in a zero, passed as it is (no copy)",
 }
 EXTERN_C_NAMES.update({name: C_NUMERIC_NAMES[internal] for name, internal in ARABIC_TYPES.items()
                        if internal in NUMERIC_INFO})
@@ -277,7 +275,7 @@ TYPE_SYNONYMS = {
     "string": "str", "string": "str", "string": "str", "str": "str",
     "char": "char", "char": "char",
     "bool": "bool", "boolean": "bool", "boolean": "bool",
-    "list": "list", "list": "list", "dict": "map", "void": "void",
+    "list": "list", "list": "list", "dict": "map",
 }
 
 # الأنواع التي يفرضها مولّد الكود عند ذكرها صراحةً (المركّبة تأخذ نوع القيمة الفعلي)
@@ -296,6 +294,8 @@ def struct_display(name):
 def type_to_arabic(t):
     if t == UNKNOWN:
         return "unknown"
+    if t == "void":
+        return "nothing"            # 0.20.2: لا كلمة لها في اللغة، وتظهر في الرسائل وحدها
     if isinstance(t, str):
         return INTERNAL_TO_ARABIC.get(t, t)
     if isinstance(t, tuple):
@@ -314,10 +314,10 @@ def type_to_arabic(t):
         if t[0] == "slice":
             return f"slice[{type_to_arabic(t[1])}]"
         if t[0] == "func":
-            return f"func({', '.join(type_to_arabic(p) for p in t[1])}) {type_to_arabic(t[2])}"
+            returns = "" if t[2] == "void" else f" {type_to_arabic(t[2])}"
+            return f"func({', '.join(type_to_arabic(p) for p in t[1])}){returns}"
         if t[0] == "fallible":                  # 0.19.0: الصيغة في المصدر زوج (قيمة، خطأ؟)
-            inner = type_to_arabic(t[1])
-            return "error?" if inner == "void" else f"({inner}, error?)"
+            return "error?" if t[1] == "void" else f"({type_to_arabic(t[1])}, error?)"
         if t[0] == "opt":
             inner = type_to_arabic(t[1])
             return f"({inner})?" if " " in inner else f"{inner}?"
@@ -411,17 +411,21 @@ def type_to_source(t):
         if t[0] == "enum":
             return t[1]
         if t[0] == "fallible":
+            if t[1] == "void":
+                return "error?"
             inner = type_to_source(t[1])
-            if not inner:
-                return None
-            return "error?" if inner == "void" else f"({inner}, error?)"
+            return f"({inner}, error?)" if inner else None
         if t[0] == "opt":
             inner = type_to_source(t[1])
             return f"{inner}?" if inner else None
         if t[0] == "func":
             params = [type_to_source(p) for p in t[1]]
+            if not all(params):
+                return None
+            if t[2] == "void":
+                return f"func({', '.join(params)})"
             ret = type_to_source(t[2])
-            return f"func({', '.join(params)}) {ret}" if all(params) and ret else None
+            return f"func({', '.join(params)}) {ret}" if ret else None
         parts = [str(x) if isinstance(x, int) else type_to_source(x) for x in t[1:]]
         if t[0] in ("list", "dict", "array", "ptr", "slice") and all(parts):
             return f"{INTERNAL_TO_ARABIC[t[0]]}[{', '.join(parts)}]"

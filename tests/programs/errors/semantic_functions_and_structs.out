@@ -29,7 +29,7 @@
      |         ^~~~~
   hint: the fields: x, y
 
-[semantic error E0122] line 18:5 - the function 'main' is of type 'void' and cannot return a value
+[semantic error E0122] line 18:5 - the function 'main' has no return type and cannot return a value
   18 |     return 5
      |     ^~~~~~
   hint: the definition has no return type: write one after ')', or drop the value after 'return'.

@@ -1056,7 +1056,7 @@ class SemanticAnalyzer:
                     hint="use it as a statement of its own only.", length=len(name),
                 )
             self.raise_error(
-                f"the function '{name}' is of type 'void' and returns no value that can be used",
+                f"the function '{name}' returns nothing, so there is no value to use",
                 node,
                 hint="call it as a statement of its own, or change its return type if you want to use its result.",
                 length=len(name) if isinstance(node, FuncCallNode) else 1,
@@ -1142,7 +1142,7 @@ class SemanticAnalyzer:
             if inner in ("none", "error") or is_fallible(inner) or not (is_concrete(inner) or pending):
                 self.raise_error(
                     f"the return type '{type_name}' is not valid", node,
-                    hint="after '!' comes a complete type or void:  !i64  !str  !list[str]  !void",
+                    hint="after '!' comes a complete type:  !i64  !str  !list[str]",
                     length=len(str(type_name)), column=column,
                 )
             return ("fallible", inner)
@@ -1164,6 +1164,8 @@ class SemanticAnalyzer:
                 hint=f"integers come with their widths since 0.12.0: i8 i16 i32 i64, u8 ... u64, f32 f64. The common one is {replacement}.",
                 length=len(type_name_text), column=column, fix=[(line, col, len(type_name_text), replacement)])
             type_name = replacement
+        if type_name == "void":             # نوع إرجاع لم يُكتب (المحلل النحوي وحده يضعه؛ E0587 لمن يكتبه)
+            return "void"
         if type_name in ARABIC_TYPES:
             internal = ARABIC_TYPES[type_name]
             if internal == "slice":
@@ -1428,7 +1430,7 @@ class SemanticAnalyzer:
             self.allow_fallible_type = saved
         if r == "none" or not is_concrete(r) or (is_fallible(r) and not is_concrete(r[1])):
             self.raise_error(f"the return type '{ret}' in '{texpr}' is not valid", node,
-                             hint="a complete return type, or void for a function that returns no value.",
+                             hint="a complete return type, or none for a function that returns nothing.",
                              length=len(str(ret)), column=getattr(ret, "column", column))
         return ("func", tuple(resolved), r)
 
@@ -2569,7 +2571,7 @@ class SemanticAnalyzer:
         if val_type == UNKNOWN:
             return UNKNOWN
         if val_type == "void":
-            self.raise_error("cannot make a pointer to 'void'", node.args[0],
+            self.raise_error("cannot make a pointer: there is no value to point to", node.args[0],
                              hint="the function called returns no value.")
         pointee = val_type
         if expected_pointee is not None and expected_pointee != UNKNOWN and is_assignable(expected_pointee, val_type):
@@ -4359,7 +4361,7 @@ class SemanticAnalyzer:
                 self.allow_fallible_type = False
             if spec == "none":
                 self.raise_error(
-                    "the return type 'nil' is not supported; use 'void' for functions that return no value", node,
+                    "the return type 'nil' is not supported: a function that returns nothing is written with no return type", node,
                     length=len(node.return_type), column=rcol,
                 )
             ret_type = spec
@@ -4415,7 +4417,7 @@ class SemanticAnalyzer:
                 self.resolve_declared(texpr, node)      # E0456 (أو قبوله مؤقتاً في الترحيل)
                 text = REMOVED_TYPE_NAMES[text]
             entry = None if getattr(texpr, "args", ()) and not getattr(texpr, "optional", False) \
-                else EXTERN_TYPES.get(text)
+                else ("void", {"c": "void"}) if text == "void" else EXTERN_TYPES.get(text)
             if getattr(texpr, "function", False) and not is_return:
                 # استدعاء عكسي: داله(أنواع C) نوع_C — يُمرَّر إليه اسم دالة ميم مباشرة (مولّد الكود يلفّها بتوقيع C)
                 *cparams, cret = texpr.args
@@ -4425,7 +4427,7 @@ class SemanticAnalyzer:
                     if spec["c"] == "str" or (spec.get("nullable") or spec.get("owned")):
                         self.raise_error(
                             f"the type '{written}' in a function passed to C is not supported", node,
-                            hint="the callback types: the integers with their widths, f64, f32, bool, raw_pointer, c_str, pointer[a C type], and void for the return. A str is passed as c_str.",
+                            hint="the callback types: the integers with their widths, f64, f32, bool, raw_pointer, c_str, pointer[a C type], and no return type when it returns nothing. A str is passed as c_str.",
                             length=len(str(written)), column=getattr(written, "column", None))
                 lang = ("func", tuple(t for t, _ in pspecs), rspec[0])
                 entry = (lang, {"c": "fn", "params": [dict(sp, written=str(w)) for (_, sp), w in zip(pspecs, cparams)],
@@ -4686,7 +4688,7 @@ class SemanticAnalyzer:
         vt = self.analyze_expected(node.value_expr, expected)
         if ret == "void":
             self.raise_error(
-                f"the function '{func['name']}' is of type 'void' and cannot return a value", node,
+                f"the function '{func['name']}' has no return type and cannot return a value", node,
                 hint=("the definition has no return type: write one after ')', or drop the value after 'return'."
                       if getattr(func.get("node"), "return_omitted", False) else
                       "change the return type in the function's definition, or drop the value after 'return'."), length=len("return"),
@@ -5159,7 +5161,7 @@ class SemanticAnalyzer:
             self.fallible_misuse(arg, t)
         if t == "void":
             fname = arg.name if isinstance(arg, FuncCallNode) else None
-            what = f"the function '{fname}' is of type 'void' and returns no value" if fname else "this expression produces no value"
+            what = f"the function '{fname}' returns nothing" if fname else "this expression produces no value"
             self.raise_error(
                 f"argument number {position} to '{call.name}' cannot be printed: {what}",
                 arg,

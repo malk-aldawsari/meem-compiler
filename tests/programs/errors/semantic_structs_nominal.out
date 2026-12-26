@@ -20,10 +20,6 @@
      |           ^~~~
   hint: write the item type, like:  list[i64]  map[str, f64]  array[i64, 3]
 
-[semantic error E0208] line 26:16 - the field 'lashya_fyh' cannot be of type 'void'
-  26 |     lashya_fyh void
-     |                ^~~~
-
 [semantic error E0406] line 27:17 - the default value of the field 'count' is of type 'str' but the field is of type 'i64'
   27 |     count i64 = "text"
      |                 ^
@@ -173,5 +169,5 @@
      |                         ^
   hint: the type holds a struct whose fields have no types, so its type is not settled yet; write its fields' types in its definition (or run --fix).
 
-could not finish: 35 errors found.
+could not finish: 34 errors found.
 --- exit: 2 ---

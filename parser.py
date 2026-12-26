@@ -211,6 +211,14 @@ class Parser:
             texpr.mark_column = mark.column
         return texpr
 
+    def void_error(self, tok):
+        """0.20.2 (قرار المالك): «void» حُذفت من اللغة: الدالة التي لا ترجع شيئاً تُكتب بلا نوع إرجاع."""
+        return self.error(
+            "remove 'void': a function with no return type returns nothing", tok,
+            hint="write  func f():  and  func(str)  for a function type. "
+                 "scripts/migrate_0_20.py --only=void removes it from a file or a whole tree.",
+        )
+
     def _is_bare_error_optional(self):
         """هل الموضع «error?» بلا اسم؟ (قناة الخطأ في نوع الإرجاع، 0.19.0)"""
         first, second = self.peek(), self.peek(1)
@@ -220,11 +228,13 @@ class Parser:
 
     def return_type_is_omitted(self):
         """
-        هل انتهى التوقيع بعد «)» بلا نوع إرجاع (0.20.1)؟ أي «:» في تعريف، أو «as "اسم"» أو آخر السطر في extern.
-        ولا يشمل هذا نوع الدالة func(i64) void: نوعها يُكتب كاملاً.
+        هل انتهى التوقيع بعد «)» بلا نوع إرجاع (0.20.1)؟ أي «:» في تعريف، أو «as "اسم"» أو آخر السطر في extern،
+        أو ما يلي نوع الدالة func(str) حيث كُتب (0.20.2): «,» و«)» و«]» و«=» و«?».
         """
         tok = self.peek()
-        if tok is None or tok.type == TOKEN_NEWLINE or self.is_punct(":"):
+        if tok is None or tok.type == TOKEN_NEWLINE:
+            return True
+        if tok.type in (TOKEN_PUNCT, TOKEN_OP) and tok.value in (":", ",", ")", "]", "=", OPTIONAL_MARK):
             return True
         after = self.peek(1)
         return (tok.type == TOKEN_IDENT and tok.value == "as"
@@ -355,9 +365,11 @@ class Parser:
         if self.is_op("("):
             return self.parse_tuple_type(what)
         name_tok = self.consume(TOKEN_IDENT, what=what, hint=hint)
+        if name_tok.value == "void" and not self.is_punct("."):
+            raise self.void_error(name_tok)
         if name_tok.value == "func" and self.is_op("("):
             # نوع الدالة: داله(نوع, ...) نوع_الإرجاع  (مؤشر دالة)
-            fn_hint = "a function type is written: func(i64, str) f64 (the parameter types with no names, and then the return type)"
+            fn_hint = "a function type is written: func(i64, str) f64 (the parameter types with no names, and then the return type if there is one)"
             self.consume(TOKEN_OP, "(")
             params = []
             if not self.is_op(")"):
@@ -369,7 +381,9 @@ class Parser:
                         break
             self.consume(TOKEN_OP, ")", hint=fn_hint)
             # 0.19.0: مؤشر دالة قد تفشل: func(i64) (i64, error?)  و func(str) error?
-            ret = self.parse_return_type()
+            # 0.20.2: ونوع الإرجاع اختياري كما في التعريف: func(str) لا ترجع شيئاً
+            ret = (TypeExpr("void", line=name_tok.line, column=name_tok.column)
+                   if self.return_type_is_omitted() else self.parse_return_type())
             return TypeExpr("func", params + [ret], line=name_tok.line, column=name_tok.column, function=True)
         qualifier, start_tok = None, name_tok
         after_dot = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
@@ -1518,6 +1532,9 @@ class Parser:
         """
         builtin = BUILTINS.get(call_name)
         nxt = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
+        if (builtin is not None and position in getattr(builtin, "type_args", ()) and self.peek().type == TOKEN_IDENT
+                and self.peek().value == "void"):
+            raise self.void_error(self.peek())
         if (builtin is not None and position in getattr(builtin, "type_args", ()) and self.peek().type == TOKEN_IDENT
                 and nxt is not None and nxt.type == TOKEN_PUNCT and nxt.value == "["):
             start = self.peek()

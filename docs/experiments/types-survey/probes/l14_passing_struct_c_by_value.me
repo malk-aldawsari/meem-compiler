@@ -3,5 +3,5 @@ cstruct pair:
     b i32
 extern func section_c(a i32, b i32) pair as "div"
 
-func main() void:
+func main():
     print(section_c(7, 2).a)

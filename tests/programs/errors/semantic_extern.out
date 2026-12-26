@@ -3,27 +3,22 @@
 [semantic error E0155] line 3:17 - the type 'list[i64]' in the parameter 'q' of the extern function 'a': is not passed to C
    3 | extern func a(q list[i64]) i64 as "abs"
      |                 ^~~~~~~~~
-  hint: the types of an extern function's signature: bool, char, str, str?, owned_str, raw_pointer, c_str, void, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64, byte, and pointer[a C type] (cstruct, i32...)
+  hint: the types of an extern function's signature: bool, char, str, str?, owned_str, raw_pointer, c_str, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64, byte, and pointer[a C type] (cstruct, i32...)
 
 [semantic error E0477] line 4:17 - the struct 'point' by value in the parameter 'n' of the extern function 'b': Meem does not pass structs to C by value
    4 | extern func b(n point) i64 as "abs"
      |                 ^~~~~
   hint: pass a pointer to it: pointer[point], with a C layout (cstruct). And if a C function takes it or returns it by value, write it a small wrapper in C that takes a pointer and writes into it.
 
-[semantic error E0155] line 6:17 - the type 'void' in the parameter 'x' of the extern function 'd': for the return only
-   6 | extern func d(x void) i64 as "abs"
-     |                 ^~~~
-  hint: the types of an extern function's signature: bool, char, str, str?, owned_str, raw_pointer, c_str, void, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64, byte, and pointer[a C type] (cstruct, i32...)
-
 [semantic error E0155] line 7:17 - the type 'owned_str' in the parameter 'x' of the extern function 'h': for the return only
    7 | extern func h(x owned_str) i64 as "abs"
      |                 ^~~~~~~~~
-  hint: the types of an extern function's signature: bool, char, str, str?, owned_str, raw_pointer, c_str, void, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64, byte, and pointer[a C type] (cstruct, i32...)
+  hint: the types of an extern function's signature: bool, char, str, str?, owned_str, raw_pointer, c_str, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64, byte, and pointer[a C type] (cstruct, i32...)
 
 [semantic error E0155] line 8:22 - the type 'text_aw_lashya' in the return type of the extern function 't': is not passed to C
    8 | extern func t(x i64) text_aw_lashya as "abs"
      |                      ^~~~~~~~~~~~~~
-  hint: the types of an extern function's signature: bool, char, str, str?, owned_str, raw_pointer, c_str, void, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64, byte, and pointer[a C type] (cstruct, i32...)
+  hint: the types of an extern function's signature: bool, char, str, str?, owned_str, raw_pointer, c_str, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64, byte, and pointer[a C type] (cstruct, i32...)
 
 [semantic error E0096] line 9:1 - the parameter name 'x' is repeated in the function 'zz'
    9 | extern func zz(x i64, x i64) i64 as "abs"
@@ -87,5 +82,5 @@
      |          ^
   hint: a pointer is made with new(value), and its type is pointer[the value's type].
 
-could not finish: 19 errors found.
+could not finish: 18 errors found.
 --- exit: 2 ---

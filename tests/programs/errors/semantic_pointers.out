@@ -59,10 +59,6 @@
      |            ^
   hint: put it in a  danger:  block, or in a function defined with  danger func ...
 
-[semantic error E0211] line 36:15 - cannot make a pointer to 'void'
-  36 |     f pointer[void] = nil
-     |               ^~~~
-
 [semantic error E0226] line 37:17 - cannot add 'str' and 'pointer[i64]' with '+': the two types differ and there is no automatic conversion
   37 |     text1 = "a" + y
      |                 ^
@@ -197,5 +193,5 @@
      |                        ^
   hint: no conversion between pointer types: every pointer[T] points at a slot of that very type T.
 
-could not finish: 40 errors found.
+could not finish: 39 errors found.
 --- exit: 2 ---

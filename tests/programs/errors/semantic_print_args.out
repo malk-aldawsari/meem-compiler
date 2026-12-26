@@ -1,16 +1,16 @@
 --- stderr ---
 
-[semantic error E0173] line 6:16 - argument number 2 to 'print' cannot be printed: the function 'bla_value' is of type 'void' and returns no value
+[semantic error E0173] line 6:16 - argument number 2 to 'print' cannot be printed: the function 'bla_value' returns nothing
    6 |     print("a", bla_value())
      |                ^~~~~~~~~
   hint: call it on a line of its own before this line, or change its return type if you want to print its result.
 
-[semantic error E0173] line 7:21 - argument number 3 to 'print' cannot be printed: the function 'bla_value' is of type 'void' and returns no value
+[semantic error E0173] line 7:21 - argument number 3 to 'print' cannot be printed: the function 'bla_value' returns nothing
    7 |     print("a", "b", bla_value(), "d")
      |                     ^~~~~~~~~
   hint: call it on a line of its own before this line, or change its return type if you want to print its result.
 
-[semantic error E0173] line 8:11 - argument number 1 to 'print' cannot be printed: the function 'bla_value' is of type 'void' and returns no value
+[semantic error E0173] line 8:11 - argument number 1 to 'print' cannot be printed: the function 'bla_value' returns nothing
    8 |     print(bla_value())
      |           ^~~~~~~~~
   hint: call it on a line of its own before this line, or change its return type if you want to print its result.
@@ -40,7 +40,7 @@
      |                                    ^
   hint: a message is built from strings, numbers and single values; take out an item by index or field first.
 
-[semantic error E0173] line 14:28 - argument number 2 to 'read_line' cannot be printed: the function 'bla_value' is of type 'void' and returns no value
+[semantic error E0173] line 14:28 - argument number 2 to 'read_line' cannot be printed: the function 'bla_value' returns nothing
   14 |     name2 = read_line("a", bla_value())
      |                            ^~~~~~~~~
   hint: call it on a line of its own before this line, or change its return type if you want to print its result.

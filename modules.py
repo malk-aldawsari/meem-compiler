@@ -602,7 +602,7 @@ class Resolver:
                 )
                 return texpr
         elif (base not in ARABIC_TYPES and base not in TYPE_ALIASES
-              and base not in REMOVED_TYPE_NAMES and base not in ("!", "?")):
+              and base not in REMOVED_TYPE_NAMES and base not in ("!", "?", "void")):
             # الاسم المركّب الذي ليس حاوية مدمجة هو نوع معمَّم من هذا الملف أو من مستورد
             # (كومة[ن]، 0.17.0): يُؤهَّل كالاسم المفرد. وقبلها كانت الأقواس تعني حاوية دائماً.
             base = self.type_name(base, node, texpr.column)

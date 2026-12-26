@@ -3,7 +3,7 @@ func section(a i64, b i64, rest pointer[i64]) i64:
         rest[0] = a % b
     return a / b
 
-func main() void:
+func main():
     b = new(0)
     e = section(7, 2, b)
     print(e, " ", deref(b))

@@ -60,10 +60,6 @@
      |            ^~~~~~
   hint: did you mean 'i64'?
 
-[semantic error E0207] line 20:12 - the items of 'list' cannot be of type 'void'
-  20 |     k list[void] = []
-     |            ^~~~
-
 [semantic error E0188] line 21:7 - an array's size must be 1 or more
   21 |     l array[i64, 0] = []
      |       ^~~~~
@@ -114,5 +110,5 @@
      |     ^~~~~~
   hint: read it, or drop the value with '_ = ...', or remove the line.
 
-could not finish: 25 errors found.
+could not finish: 24 errors found.
 --- exit: 2 ---

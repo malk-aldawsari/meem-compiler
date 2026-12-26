@@ -27,7 +27,8 @@ class TypeExpr(str):
             text = f"{args[0]}?"                # ن؟: ن أو لاشيء (0.11.0، docs/design-0.11.md القسم 14)
         elif function:
             # نوع الدالة: داله(عدد, نص) كسر — الوسائط أنواع المعاملات ثم نوع الإرجاع
-            text = f"{base}({', '.join(str(a) for a in args[:-1])}) {args[-1]}"
+            returns = "" if str(args[-1]) == "void" else f" {args[-1]}"        # 0.20.2: void لا تُكتب
+            text = f"{base}({', '.join(str(a) for a in args[:-1])}){returns}"
         else:
             text = base if not args else f"{base}[{', '.join(str(a) for a in args)}]"
         self = super().__new__(cls, text)

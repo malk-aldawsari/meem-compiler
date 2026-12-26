@@ -1,9 +1,10 @@
-// 0.20.1: the return type is optional, and a function written without one returns nothing (void)
+// the return type is optional: a function or a function type written without one returns nothing
 extern func release(m raw_pointer) as "free"
 extern func duplicate(n str) raw_pointer as "strdup"
 
-struct counter:
-    n i64
+struct button:
+    label str
+    action func(str)            // in a field
 
 // the parameter list may span lines, and a comment may follow the ':'
 func greet(name str,
@@ -11,36 +12,51 @@ func greet(name str,
     loop z in range(times):
         print("hi ", name)
 
-// writing void still means the same
-func explicit(n i64) void:
+func early(n i64):
     if n < 0:
         return
-    print("explicit ", n)
+    print("early ", n)
 
-func bump(c &counter):
-    c.n += 1
-
-func each(q list[i64], action func(i64) void):
+func each(q list[i64], action func(i64)):           // before ')'
     loop item in q:
         action(item)
+
+func twice(action func(i64), n i64):                // before ','
+    action(n)
+    action(n)
 
 func show(n i64):
     print("item ", n)
 
-// the return type is itself a function type: its void is written
-func pick() func(i64) void:
+func pressed(label str):
+    print("pressed ", label)
+
+func pick() func(i64):                              // before ':'
     return show
+
+func may_fail(action func(i64) error?, n i64) error?:
+    err = action(n)
+    return err
+
+func check(n i64) error?:
+    if n > 5:
+        return error.OutOfRange
+    return nil
 
 func main():
     greet("a", 2)
-    explicit(-1)
-    explicit(3)
-    c = counter(1)
-    bump(&c)
-    print(c.n)
+    early(-1)
+    early(3)
     each([1, 2], show)
-    f = pick()
+    twice(show, 7)
+    f func(i64) = pick()                            // before '='
     f(9)
-    _, err = parse("five", i64)
-    print(err)
+    all list[func(i64)] = [show, early]             // before ']'
+    loop g in all:
+        g(4)
+    b = button("ok", pressed)
+    b.action(b.label)
+    err = may_fail(check, 9)
+    if err != nil:
+        print("failed: ", err)
     release(duplicate("x"))

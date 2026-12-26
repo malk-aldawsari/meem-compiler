@@ -1,7 +1,7 @@
 // أخطاء مؤشر الدالة
 extern func sqrt(x f64) f64 as "sqrt"
 extern func sort(q raw_pointer, n u64, hh u64, f func(raw_pointer, raw_pointer) i32) as "qsort"
-extern func bad(f func(str) void) as "free"
+extern func bad(f func(str)) as "free"
 
 func shared_name_kind(q list) i64:
     return len(q)

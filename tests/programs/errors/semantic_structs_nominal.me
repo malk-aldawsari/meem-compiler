@@ -23,7 +23,7 @@ struct grid:
     cells array[grid, 2]
 struct missing:
     items list
-    lashya_fyh void
+    // (void is refused by the parser since 0.20.2: void_removed.me)
     count i64 = "text"
     odd unknown
 struct old:

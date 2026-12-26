@@ -1,5 +1,15 @@
 # سجل التغييرات
 
+## 0.20.2 (2026-12-26)
+
+- **`void` حُذفت من اللغة**: كتابتها في أي موضع نوع خطأ ترجمة (`E0587`): «remove 'void': a function with no
+  return type returns nothing».
+- **نوع الدالة بلا نوع إرجاع**: `func(str)` بدل `func(str) void`، كما في التعريف.
+- الرسائل لا تذكر `void`: «the function 'f' returns nothing» و«has no return type and cannot return a value».
+- المحوّل: `--only=void` يحذفها من التواقيع ومن أنواع الدوال معاً.
+
+التفاصيل في [docs/release-0.20.2.md](docs/release-0.20.2.md).
+
 ## 0.20.1 (2026-12-26)
 
 - **نوع الإرجاع اختياري**: `func f():` بلا نوع تعني `void`، وكذلك `extern func f() as "f"`. و`void` صراحةً

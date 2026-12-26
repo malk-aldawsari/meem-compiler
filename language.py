@@ -65,8 +65,10 @@ FEATURES = ("check", "json", "stdin", "list-keywords", "strict", "fix", "debug-m
             "number-exponent",
             # 0.20.0 (البند 1): func main() إلزامية، ولا متغيرات خارج الدوال، و«global» حُذفت
             "main-function",
-            # 0.20.1: نوع الإرجاع اختياري في func وextern، وتركه void
-            "optional-return-type")
+            # 0.20.1: نوع الإرجاع اختياري في func وextern
+            "optional-return-type",
+            # 0.20.2: «void» حُذفت (E0587)، ونوع الدالة كذلك بلا نوع إرجاع: func(str)
+            "no-void")
 
 
 # عقد الأدوات (docs/tools-contract.md): رقم يزيد عند أي تغيير كاسر في خرج --json أو في معاني حقوله أو في
@@ -197,7 +199,6 @@ TYPE_DESCRIPTIONS = {
     "u32": "an unsigned 32-bit integer", "u64": "an unsigned 64-bit integer (size_t in C)",
     "f64": "a 64-bit fraction (double; the type of a fraction literal)", "f32": "a 32-bit fraction (float)",
     "bool": "true or false",
-    "void": "the return type of a function that returns no value",
     "nil": "the type of the value nil",
     "map": "a map {key: value}",
     "list": "a list [items] that can grow",

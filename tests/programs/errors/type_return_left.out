@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0122] line 3:5 - the function 'add' is of type 'void' and cannot return a value
+[semantic error E0122] line 3:5 - the function 'add' has no return type and cannot return a value
    3 |     return a + b
      |     ^~~~~~
   hint: the definition has no return type: write one after ')', or drop the value after 'return'.

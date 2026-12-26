@@ -56,9 +56,9 @@ def words_compared_in(module_file):
 
 
 # كلمات أُزيلت من اللغة ويعرفها المحلل اللغوي ليقول «أُزيلت في كذا» ويرشد إلى البديل
-# (0.19.0: try وiferr وerr_closure، و0.20.0: trait وimpl وglobal):
+# (0.19.0: try وiferr وerr_closure، و0.20.0: trait وimpl وglobal، و0.20.2: void):
 # ليست محجوزة، وتصلح أسماءً عادية، فلا تُنتظر في جداول language.py
-REMOVED_WORDS = {"try", "iferr", "err_closure", "trait", "impl", "global"}
+REMOVED_WORDS = {"try", "iferr", "err_closure", "trait", "impl", "global", "void"}
 
 
 class LanguageTableTests(unittest.TestCase):

@@ -181,6 +181,20 @@ class ToolTests(unittest.TestCase):
             self.assertIn('use "+" between two strings, or a comma inside print', err)
             self.assertFalse(os.path.exists(os.path.join(tmp, "concat_fixed.me")))
 
+    def test_migration_removes_void_from_signatures_and_function_types(self):
+        """0.20.2: --only=void يحذف «void» حيث كانت نوع إرجاع، ولا يمسّ نصاً ولا تعليقاً ولا اسماً يبدأ بها."""
+        from ..scripts.migrate_0_20 import pass_void
+        old = ('extern func f(m func(func(str) void) void) void as "free"   // func() void\n'
+               'func b[T](x T, cb func(i64) void,\n       n i64) void:\n'
+               '    hh list[func(str) void] = [say]\n    void_ = 1\n    print("func z() void:")\n'
+               '/* func(i64) void */\nfunc pick() func(str) void:\nfunc g(f func(i64) void) error?:\n')
+        new = ('extern func f(m func(func(str))) as "free"   // func() void\n'
+               'func b[T](x T, cb func(i64),\n       n i64):\n'
+               '    hh list[func(str)] = [say]\n    void_ = 1\n    print("func z() void:")\n'
+               '/* func(i64) void */\nfunc pick() func(str):\nfunc g(f func(i64)) error?:\n')
+        self.assertEqual(pass_void(old), new)
+        self.assertEqual(pass_void(new), new)
+
 
 if __name__ == "__main__":
     unittest.main()

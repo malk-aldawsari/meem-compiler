@@ -16,7 +16,7 @@
   4) حذف السمات:  struct P impl Equatable: → struct P:   و func f[T impl Hashable](..) → func f[T](..)
      وكتلة trait تُحذف كاملةً (المقارنة تُشتق حقلاً حقلاً)
   1) main إلزامية: يلفّ شيفرة المستوى الأعلى في func main() (مع const والتعريفات في الخارج)
-  void) نوع الإرجاع اختياري (0.20.1):  func f() void: → func f():   وكذلك extern. ونوع الدالة func(i64) void كما هو
+  void) void حُذفت (0.20.2):  func f() void: → func f():   وكذلك extern، ونوع الدالة func(i64) void → func(i64)
 
 ‎--check‎ يطبع ما سيتغير ولا يكتب. و‎--comments-en‎ يطبع التعليقات غير الإنجليزية ليُترجمها من يراجع
 (الترجمة لا تؤتمَن على آلة: الأمثلة تُترجم تعليقاتها يداً).
@@ -636,7 +636,8 @@ def pass_1_main(text):
 
 RE_SIGNATURE = re.compile(r'^[ \t]*(?:(?:private|danger)[ \t]+)*(?:extern[ \t]+(?:"[^"\n]*"[ \t]+)?)?func[ \t]+[^\s(\[]+[ \t]*(?=[(\[])',
                           re.M)
-RE_VOID = re.compile(r'[ \t]+void(?=[ \t]*(?::|as\b|//|$))', re.M)
+RE_FUNCTION_TYPE = re.compile(r'(?<![\w.])func[ \t]*(?=\()')
+RE_VOID = re.compile(r'[ \t]+void\b')
 
 
 def closing_bracket(text, start):
@@ -661,19 +662,53 @@ def closing_bracket(text, start):
     return None
 
 
+def code_positions(text):
+    """bytearray: 1 لكل حرف من الشيفرة، و0 لما في نص أو تعليق."""
+    mask = bytearray(b"\x01") * len(text)
+    i = 0
+    while i < len(text):
+        start = i
+        if text[i] in "\"'":
+            quote = text[i]
+            i += 1
+            while i < len(text) and text[i] not in (quote, "\n"):
+                i += 2 if text[i] == "\\" else 1
+            i += 1
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = len(text) if end < 0 else end
+        elif text.startswith("/*", i):
+            end = text.find("*/", i)
+            i = len(text) if end < 0 else end + 2
+        else:
+            i += 1
+            continue
+        stop = min(i, len(text))
+        mask[start:stop] = bytes(stop - start)
+    return mask
+
+
 def pass_void(text):
-    """0.20.1: «void» بعد قوس المعاملات تُحذف من توقيع كل دالة. ما هو داخل المعاملات أو نوع دالة لا يُمسّ."""
-    out, last = [], 0
+    """0.20.2: «void» تُحذف بعد قوس المعاملات: من توقيع كل دالة وextern، ومن نوع الدالة func(...) حيث كُتب."""
+    mask = code_positions(text)
+    cuts = set()
     for match in RE_SIGNATURE.finditer(text):
         end = closing_bracket(text, match.end())
         if end is not None and text[match.end()] == "[":             # معاملات النوع ثم المعاملات
             end = closing_bracket(text, end) if text[end:end + 1] == "(" else None
         void = RE_VOID.match(text, end) if end is not None else None
-        if void is None or void.start() < last:
+        if void is not None and mask[text.index("func", match.start())]:
+            cuts.add(void.span())
+    for match in RE_FUNCTION_TYPE.finditer(text):
+        if not mask[match.start()]:
             continue
-        out.append(text[last:void.start()])
-        last = void.end()
-    return "".join(out) + text[last:]
+        end = closing_bracket(text, match.end())
+        void = RE_VOID.match(text, end) if end is not None else None
+        if void is not None:
+            cuts.add(void.span())
+    for start, end in sorted(cuts, reverse=True):
+        text = text[:start] + text[end:]
+    return text
 
 
 PASSES = {
@@ -684,7 +719,7 @@ PASSES = {
     "3": ("المُسنَد الذي لا يُقرأ، و_ = للإهمال", pass_3_unread),
     "4": ("حذف trait وimpl (المقارنة تُشتق)", pass_4_no_traits),
     "1": ("main إلزامية (لا جمل خارج الدوال)", pass_1_main),
-    "void": ("نوع الإرجاع void لا يُكتب", pass_void),
+    "void": ("حذف void من التواقيع وأنواع الدوال", pass_void),
 }
 
 

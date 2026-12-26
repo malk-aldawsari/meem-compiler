@@ -1,9 +1,13 @@
 hi a
 hi a
-explicit 3
-2
+early 3
 item 1
 item 2
+item 7
+item 7
 item 9
-InvalidFormat: 'five' is not a number
+item 4
+early 4
+pressed ok
+failed: OutOfRange
 --- exit: 0 ---

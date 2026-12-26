@@ -54,7 +54,7 @@ f pointer[i64] = nil            # مؤشر فارغ
 | `pointer[n]` | نوع: مؤشر إلى خانة فيها قيمة من النوع `n` | — |
 | `new(value)` | يحجز خانة، ينسخ القيمة إليها، ويرجع مؤشرها | `pointer[kind value]` |
 | `deref(m)` | الخانة التي يشير إليها `m`: تُقرأ، ويُسند إليها | `n` |
-| `free(m)` | ينهي حياة الخانة ويعيد ذاكرتها | `void` |
+| `free(m)` | ينهي حياة الخانة ويعيد ذاكرتها | لا شيء |
 | `nil` | المؤشر الفارغ، يصلح لأي `pointer[n]` | بحسب السياق |
 
 **الأقواس المربعة للنوع** كما في `list[i64]` (قرار مؤكَّد). `pointer` بلا نوع بين القوسين خطأ في كل موضع،
@@ -153,7 +153,7 @@ n.x += 1
 ## 6. ما يجوز أن يشير إليه المؤشر
 
 كل نوع يُخزَّن في متغير: `i64`، `f64`، `bool`، `char`، `str`، هيكل، `array[n, hh]`، `list[n]`،
-`map[m, q]`، ومؤشر آخر. لا يجوز `void` ولا `nil`.
+`map[m, q]`، ومؤشر آخر. لا يجوز `nil`.
 
 الخانة تحمل **ما يحمله متغير من ذلك النوع**. فالمعنى يتبع القاعدة القائمة: الهيكل والمصفوفة قيم،
 والقائمة والقاموس مراجع.
@@ -436,7 +436,7 @@ c = copy(a)          # ج مستقل تماماً: قائمته نسخة
 [semantic error E0205] line 14:5 - a pointer cannot be indexed
   hint: indexing does not dereference a pointer on its own; write deref(pointer)[index].
 
-[semantic error E0209] line 15:9 - cannot make a pointer to 'void'
+[semantic error E0209] line 15:9 - cannot make a pointer: there is no value to point to
 [semantic error E0310] line 16:11 - the type 'pointer[i64]' cannot be joined with strings
   hint: convert what it points at: str(deref(pointer)); and the pointer itself is printed with print(...) directly.
 
@@ -456,7 +456,7 @@ c = copy(a)          # ج مستقل تماماً: قائمته نسخة
 
 **المحلل الدلالي**
 
-- يحلّ `pointer[n]` إلى النوع `("ptr", n)`، ويرفض `pointer` بلا نوع و`pointer[void]`.
+- يحلّ `pointer[n]` إلى النوع `("ptr", n)`، ويرفض `pointer` بلا نوع.
 - `new` و`deref` و`free` تدخل جدول المدمجات الموحّد (`check` و`emit` ونوع النتيجة).
 - **النوع المتوقع** يمتد لحالتين جديدتين مع القوائم والقواميس الحرفية: `nil` حيث يُنتظر مؤشر
   (يُعلَّق عليه نوع المؤشر)، و`new(value)` حيث يُنتظر `pointer[n]` (قيمته تُحلَّل بانتظار `n`).

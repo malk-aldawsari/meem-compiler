@@ -14,7 +14,7 @@ func area(sh shape) f64:
         case kind_shape.rect:
             return sh.z * sh.t
 
-func main() void:
+func main():
     ashkal list[shape] = [shape(kind_shape.circle, nq = 1.0), shape(kind_shape.rect, z = 2.0, t = 3.0)]
     loop sh in ashkal:
         print(area(sh))

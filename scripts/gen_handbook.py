@@ -182,7 +182,7 @@ CATALOG_EXAMPLES = [
     ('قيمة حقل من نوع آخر', 'struct person:\n    name str\n    age i64\nsh = person("Sarah", "thirty")', "the value of the field 'age' is of type 'str' but the field in the struct 'person' is of type 'i64'"),
     ('حقل غير موجود', 'struct point:\n    x i64\nn = point(1)\nprint(n.z)', "the struct 'point' has no field named 'z'"),
     ('نوع القيمة المرجعة', 'func half(x i64) i64:\n    return "half"\nprint(half(4))', "the returned value's type 'str' does not match the declared return type 'i64' of the function 'half'"),
-    ('قيمة لا تُطبع', 'func log_line():\n    x = 1\nprint("the result: ", log_line())', "argument number 2 to 'print' cannot be printed: the function 'log_line' is of type 'void' and returns no value"),
+    ('قيمة لا تُطبع', 'func log_line():\n    x = 1\nprint("the result: ", log_line())', "argument number 2 to 'print' cannot be printed: the function 'log_line' returns nothing"),
     ('تعديل ثابت', 'const limit = 10\nlimit = 20', "the value of the constant 'limit' cannot be changed"),
     ('مخصص من نوع آخر', 'm = new(1, 5)', 'allocator'),
     ('فك مؤشر قيمته لاشيء (تشغيل)', 'm pointer[i64] = nil\nprint(deref(m))', "dereferencing a pointer whose value is nil (check it first: pointer != nil)"),
@@ -302,7 +302,7 @@ def module_page(name):
              f"**مولَّدة** من تعليقات الشرح في `stdlib/{name}.me` (`meem --list-module {name} --json`). تُستورد بـ`import {name}`",
              f"وتُستدعى دوالها `{name}.fn(...)`. الشرح الأطول وأمثلته في [../../stdlib.md](../../stdlib.md).", ""]
     for fn in info.get("functions", []):
-        lines += [f"## `{fn['name']}`", "", f"**التوقيع:** `{fn['usage']}`" + (f" ← `{fn['returns']}`" if fn.get("returns") else ""), ""]
+        lines += [f"## `{fn['name']}`", "", f"**التوقيع:** `{fn['usage']}`" + (f" ← `{fn['returns']}`" if fn.get("returns") not in (None, "", "void") else ""), ""]
         examples = []
         for doc in fn.get("doc", []):
             m = re.match(r"\s*example:\s*(.+?)\s+←\s+(.+)$", doc)

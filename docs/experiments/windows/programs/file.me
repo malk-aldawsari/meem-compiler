@@ -1,6 +1,6 @@
 import fs
 
-func main() void:
+func main():
     fs.write_file("تجربة.txt", "سطر١\nسطر٢\n") iferr e:
         print("فشلت الكتابة: ", e)
     n = fs.read_file("تجربة.txt") iferr "؟"

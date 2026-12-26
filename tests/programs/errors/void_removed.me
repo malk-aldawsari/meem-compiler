@@ -1,0 +1,18 @@
+// 0.20.2: void was removed from the language, wherever a type is written
+extern func release(m raw_pointer) void as "free"
+
+func greet(name str) void:
+    print("hi ", name)
+
+func each(q list[i64], action func(i64) void):
+    loop item in q:
+        action(item)
+
+struct holder:
+    nothing void
+
+func main():
+    f func(str) void = greet
+    p pointer[void] = nil
+    f("a")
+    print(p == nil, size_of(void))

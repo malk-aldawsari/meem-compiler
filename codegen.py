@@ -1956,7 +1956,7 @@ class CodeGenerator:
                 hint="the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum.",
             )
         if val_t == "void":
-            raise self.error("a value of type 'void' cannot be stored in a map", node)
+            raise self.error("a call that returns nothing cannot be stored in a map", node)
 
         cache_key = (key_t, val_t)
         if cache_key in self.dict_helpers:
@@ -4081,7 +4081,7 @@ class CodeGenerator:
         elif val_type == "none":
             pfmt(f"nil{nl}")
         elif val_type == "void":
-            raise self.error("a value of type 'void' cannot be printed", hint="the function called returns no value.")
+            raise self.error("a call that returns nothing cannot be printed", hint="the function called returns no value.")
         elif val_type == "allocator":
             pfmt(f"<allocator>{nl}")
         elif isinstance(val_type, tuple) and val_type[0] == "func":
@@ -4352,7 +4352,7 @@ class CodeGenerator:
                 self.shadow_compare(node, "sem_ret_type", self.current_ret_type, "ret_mismatch")
             if node.value_expr is not None:
                 if self.current_ret_type == "void":
-                    raise self.error("the function is of type 'void' and cannot return a value", node)
+                    raise self.error("the function has no return type and cannot return a value", node)
                 val, vtype = self.eval_expr(node.value_expr)
                 val = self.coerce(val, vtype, self.current_ret_type, node)
                 self.store_typed(val, self.current_ret_type, self.frame.ret_slot)

@@ -276,7 +276,7 @@ meem --check --json file.me --overlay path=content_file   # ملف مستورَ�
 - `types`: أنواع اللغة `{word, description}`، ومنها **`raw_pointer`** (مؤشر من مكتبة C: يُخزَّن ويُمرَّر ويُقارن بـ`nil`).
 - `type_forms`: صيغ الأنواع المركّبة `{form, example}` (`list[...]`، `map[...]`، `array[...]`، `pointer[...]`).
 - **`extern_types`**: الأنواع المقبولة في تواقيع `extern` وما يقابلها في C: `{word, c_type}`. بعضها أنواع لغة (`i64`، `str`)،
-  وبعضها يُكتب في تواقيع `extern` فقط (`owned_str`، `c_str`، `raw_pointer`، `void`؛ و`str?` منذ 0.11.0 بدل `نص_او_لاشيء`
+  وبعضها يُكتب في تواقيع `extern` فقط (`owned_str`، `c_str`، `raw_pointer`؛ و`str?` منذ 0.11.0 بدل `نص_او_لاشيء`
   المزال). والأسماء المزالة في 0.12.0 (`count`، `float`، `size`) ليست فيها: الأحجام بأسمائها (`i8`..`i64`،
   `u8`..`u64`، `f32`، `f64`، `byte`). يُلوَّن نوعاً داخل
   توقيع `extern`، واسماً عادياً خارجه.
@@ -405,7 +405,8 @@ extern ["library"] func name(param type, ...) return_type [as "c_name"]
    الأداة التي تلوّن بالدور تجد الكلمة المحذوفة اسماً عادياً، وما يُكتب بها اليوم رسالة ترحيل لها معرّف.
 4. **التحذير الاستشاري «إسناد يحجب متغيراً عاماً» (`E0273`) زال** مع المتغيرات العامة.
 5. `features` فيها `main-function`: علامة أن المجمّع من 0.20 فما بعد. ومنذ 0.20.1 `optional-return-type`: توقيع بلا
-   نوع إرجاع (`func f():`، و`extern func f() as "f"`) يعني `void`؛ والعقد يبقى 3، و`returns` في `--list-module` تبقى `"void"`.
+   نوع إرجاع (`func f():`، و`extern func f() as "f"`) لا يرجع شيئاً. ومنذ 0.20.2 `no-void`: كلمة
+   `void` خرجت من اللغة ومن `--list-types`. والعقد يبقى 3، و`returns` في `--list-module` تبقى `"void"` لهذه الدوال.
 
 ## ما تغيّر في 0.8.0 (للمحرر والموقع)
 

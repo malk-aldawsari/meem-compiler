@@ -3,7 +3,7 @@ struct point:
 extern func a(q list[i64]) i64 as "abs"
 extern func b(n point) i64 as "abs"
 extern func c(m pointer[i64]) i64 as "abs"
-extern func d(x void) i64 as "abs"
+// (void is refused by the parser since 0.20.2: void_removed.me)
 extern func h(x owned_str) i64 as "abs"
 extern func t(x i64) text_aw_lashya as "abs"
 extern func zz(x i64, x i64) i64 as "abs"
