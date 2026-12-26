@@ -23,7 +23,7 @@ import sys
 from .ast_nodes import (
     ASTNode, TypeExpr, VarNode, GetFieldNode, FuncCallNode, FuncDefNode, StructDefNode, StructFieldNode,
     AssignNode, ConstAssignNode, ImportNode, SetFieldNode, ExternFuncNode, EnumDefNode, ErrorSetNode, CallExprNode,
-    NoDefaultNode, TypeArgNode,
+    NoDefaultNode, TypeArgNode, TaggedUnionPatternNode,
 )
 from .builtin_funcs import BUILTINS
 from .diagnostics import (
@@ -31,7 +31,7 @@ from .diagnostics import (
     related_position,
 )
 from .lang_types import ARABIC_TYPES, STRUCT_DISPLAY, TYPE_ALIASES, REMOVED_TYPE_NAMES
-from .parser import parse_code
+from .parser import parse_code, surviving_statements
 
 EXTENSION = ".me"               # 0.18.1: كان ".meem"، و".م" حتى 0.17 (".m" مأخوذ لـObjective-C وMATLAB)
 OLD_EXTENSIONS = (".meem", ".م")   # امتدادات الإصدارات السابقة: رسالتها تذكر الامتداد الجديد
@@ -77,6 +77,7 @@ class Module:
         self.display = os.path.basename(path)   # اسم الملف كما يظهر في الرسائل
         self.nodes = []                 # جمل المستوى الأعلى بلا جمل الاستيراد
         self.imports = []               # [(عقدة الاستيراد، الوحدة، الاسم المؤهَّل)]
+        self.import_records = []        # كل جملة استيراد ولو فشلت: [(العقدة، الوحدة أو None، الاسم المؤهَّل)] (0.20.3)
         self.functions = {}             # اسم الدالة في المستوى الأعلى -> عقدتها
         self.structs = {}               # اسم الهيكل في المستوى الأعلى -> عقدته
         self.enums = {}                 # اسم التعداد -> عقدته (يُعامل معاملة الهيكل في الأسماء)
@@ -115,12 +116,18 @@ class Program:
         self.by_key = {m.key: m for m in modules}
 
     def describe_imports(self):
-        """للأدوات (--check --json): ما يستورده الملف الرئيسي مباشرة، وكل ملفات البرنامج."""
+        """
+        للأدوات (--check --json): ما يستورده الملف الرئيسي مباشرة، وكل ملفات البرنامج. وما لم يوجد ملفه (0.20.3):
+        resolved=false وfile وpath وmodule كلها null.
+        """
         direct = [{
-            "target": node.target, "quoted": node.quoted, "alias": alias, "module": imported.name,
+            "target": node.target, "quoted": node.quoted, "alias": alias,
+            "module": imported.name if imported is not None else None,
             "line": node.line, "column": node.column,
-            "file": imported.display, "path": imported.path, "standard": imported.is_std,
-        } for node, imported, alias in self.main.imports]
+            "file": imported.display if imported is not None else None,
+            "path": imported.path if imported is not None else None,
+            "standard": imported is not None and imported.is_std, "resolved": imported is not None,
+        } for node, imported, alias in self.main.import_records]
         files = [{"file": m.display, "path": m.path, "standard": m.is_std, "main": m.is_main}
                  for m in self.modules]
         return direct, files
@@ -186,7 +193,9 @@ class Loader:
     # ----------------------------------------------------------------- التحميل
 
     def load(self):
-        main = self.load_module(self.main_path, self.main_code, is_main=True)
+        # ملف من المكتبة القياسية يُفحص بنفسه (--check --library، --symbols): يرى دوالها الداخلية كما حين يُستورد
+        in_stdlib = os.path.dirname(os.path.realpath(self.main_path)) == os.path.realpath(stdlib_dir())
+        main = self.load_module(self.main_path, self.main_code, is_main=True, is_std=in_stdlib)
         modules = self.order
         if not self.errors:
             self.unique_uids(modules)
@@ -197,19 +206,23 @@ class Loader:
             # برنامج من ملف واحد: رسائله بلا اسم ملف، كما كانت
             for item in self.errors + self.warnings:
                 item.set_file(None)
+        program = Program(modules, main, self.warnings)
         if self.errors:
-            raise CompilationFailed(self.errors, self.warnings)
-        return Program(modules, main, self.warnings)
+            failed = CompilationFailed(self.errors, self.warnings)
+            failed.program = program            # للأدوات: الملفات والاستيراد معروفة ولو فشل التحميل (0.20.3)
+            raise failed
+        return program
 
     def load_module(self, path, code, is_main=False, is_std=False, imported_by=None):
         key = os.path.realpath(path)
         module = Module(key, path, code, is_main=is_main, is_std=is_std)
         module.display = os.path.basename(path) if is_main else self.shown(path)
-        if is_std:
+        if is_std and not is_main:
             # وحدة قياسية: تُذكر بعلامة ثابتة لا بمكان تثبيت المجمّع (المسار الكامل في path)
             module.display = f"<stdlib>/{os.path.basename(path)}"
         self.modules[key] = module
         self.loading.append(module)
+        broken = False
         try:
             nodes = parse_code(code)
         except CompilationFailed as e:
@@ -217,14 +230,17 @@ class Loader:
                 item.file = module.display
                 item.path = module.path
             self.errors.extend(e.errors)
-            nodes = []
+            nodes, broken = surviving_statements(code, e), True
         except CompilerError as e:
             e.attach_source(code)
             e.file = module.display
             e.path = module.path
             self.errors.append(e)
-            nodes = []
+            nodes, broken = surviving_statements(code, e), True
 
+        # ملف فشل تحليله: استيراده يُحَل للأدوات (imports وfiles)، ولا يُبلَّغ إلا خطأ الملف نفسه
+        told = (len(self.errors), len(self.warnings))
+        module.broken = broken
         seen_statement = False
         aliases = {}
         for node in nodes:
@@ -239,9 +255,11 @@ class Loader:
                 ))
                 continue
             imported = self.resolve_import(module, node)
+            alias = node.alias or (imported.name if imported is not None
+                                   else os.path.basename(node.target.replace("\\", "/")).removesuffix(EXTENSION))
+            module.import_records.append((node, imported, alias))
             if imported is None:
                 continue
-            alias = node.alias or imported.name
             if alias in aliases:
                 self.errors.append(self.error(
                     f"the name '{alias}' is used for two modules imported in this file", module, node,
@@ -253,7 +271,9 @@ class Loader:
             module.imports.append((node, imported, alias))
 
         _collect_definitions(module)
-        if not is_main:
+        if broken:
+            del self.errors[told[0]:], self.warnings[told[1]:]
+        elif not is_main:
             self.check_library_statements(module, imported_by)
         self.loading.pop()
         self.order.append(module)
@@ -650,6 +670,24 @@ class Resolver:
             )
         return name
 
+    def tagged_pattern(self, node):
+        """اسم التعداد في نمط «case شكل.دائرة(نق)» أو «case وحدة.شكل.دائرة(نق)» (0.20.3): اسمه الداخلي."""
+        alias, node.qualifier = node.qualifier, None
+        if alias is None:
+            node.enum_name = self.enum_name(node.enum_name, node)
+        elif alias not in self.aliases:
+            self.error(
+                f"'{alias}' is not a module imported in this file", node,
+                hint=did_you_mean(alias, list(self.aliases)), length=len(alias), column=node.qualifier_column,
+            )
+        elif self.aliases[alias].exports_enum(node.enum_name):
+            node.enum_name = self.aliases[alias].internal(node.enum_name)
+        elif self.qualified(alias, node.enum_name, node, "callable") is not None:
+            imported = self.aliases[alias]
+            self.error(f"the module '{imported.name}' does not hold '{node.enum_name}'", node, length=len(node.enum_name),
+                       hint="a 'case' with fields names a member of a tagged union: "
+                            f"{alias}.EnumName.member(field).")
+
     # ---------------------------------------------------------------- المرور
 
     def visit(self, node):
@@ -669,6 +707,10 @@ class Resolver:
 
         if isinstance(node, VarNode):
             node.name = self.enum_name(node.name, node)
+            return node
+
+        if isinstance(node, TaggedUnionPatternNode):
+            self.tagged_pattern(node)
             return node
 
         if isinstance(node, GetFieldNode) and isinstance(node.obj_expr, VarNode) \
@@ -816,12 +858,74 @@ def doc_comment(code_lines, line):
     return doc
 
 
+def trailing_doc(code_lines, line):
+    """توثيق في آخر سطر حقل أو عضو:  س عدد   /// وصفه  (0.20.3). التعليق العادي // ليس توثيقاً."""
+    if not 1 <= line <= len(code_lines):
+        return []
+    text, index = code_lines[line - 1], 0
+    while index < len(text):
+        if text[index] in "\"'":
+            quote, index = text[index], index + 1
+            while index < len(text) and text[index] != quote:
+                index += 2 if text[index] == "\\" else 1
+        elif text.startswith(DOC_COMMENT, index):
+            return [text[index + len(DOC_COMMENT):].strip()]
+        elif text.startswith("//", index):
+            return []
+        index += 1
+    return []
+
+
+def type_text(texpr):
+    """النوع كما يُكتب في المصدر، بعلامة «&» للمعامل المرجع وبالوحدة قبل الاسم. None لدالة لا ترجع شيئاً (0.20.3)."""
+    if texpr is None or str(texpr) == "void":
+        return None
+    if not isinstance(texpr, TypeExpr):
+        return str(texpr)
+    if texpr.fallible:
+        inner = texpr.args[0]
+        if str(inner) == "void":
+            text = "error?"
+        elif getattr(inner, "fields", None):
+            text = type_text(inner)[:-1] + ", error?)"
+        else:
+            text = f"({type_text(inner)}, error?)"
+    elif texpr.fields is not None:
+        text = "(" + ", ".join(f"{n} {type_text(a)}" for n, a in zip(texpr.fields, texpr.args)) + ")"
+    elif texpr.optional:
+        text = f"{type_text(texpr.args[0])}?"
+    elif texpr.function:
+        returns = type_text(texpr.args[-1])
+        text = f"func({', '.join(type_text(a) for a in texpr.args[:-1])})" + (f" {returns}" if returns else "")
+    else:
+        text = f"{texpr.qualifier}." if texpr.qualifier else ""
+        text += texpr.base
+        if texpr.args:
+            text += f"[{', '.join(str(a) if isinstance(a, int) else type_text(a) for a in texpr.args)}]"
+    return ("&" if texpr.by_ref else "") + text
+
+
+def usage_text(node):
+    """اسم[ن](المعامل النوع, ...) بلا إرجاع."""
+    generic = f"[{', '.join(node.type_params)}]" if getattr(node, "type_params", None) else ""
+    return f"{node.name}{generic}({', '.join(f'{n} {type_text(t)}' for n, t in node.params)})"
+
+
+def signature_text(node):
+    returns = type_text(node.return_type)
+    return f"func {usage_text(node)}" + (f" {returns}" if returns else "")
+
+
+MODULE_INFO_VERSION = 2
+
+
 def describe_module(target, base_dir):
     """
-    وصف وحدة للمحرر (--list-module): دوالها وهياكلها وثوابتها العلنية بتواقيعها وتوثيقها.
+    وصف وحدة للمحرر (--list-module): دوالها وهياكلها وتعداداتها وثوابتها العلنية وأسماء أخطائها، بتواقيعها وتوثيقها.
     target: اسم وحدة (يُبحث عنه كما يبحث «استورد اسم» من ملف في base_dir) أو مسار ملف.
     """
     from .semantic_analyzer import SemanticAnalyzer
+    from .language import TOOLS_CONTRACT_VERSION
     probe_path = os.path.join(base_dir, "description" + EXTENSION)
     is_path = target.endswith(EXTENSION) or os.sep in target or "/" in target
     probe = Loader(probe_path, "")
@@ -836,52 +940,66 @@ def describe_module(target, base_dir):
     program = load_program(path, code)
     module = program.main
     lines = code.splitlines()
+    # الأنواع كما كُتبت: محمِّل الوحدات يبدّل أسماء الشجرة المحمَّلة، فالوصف من شجرة ثانية
+    written = Module(path, path, code, is_main=True)
+    written.nodes = parse_code(code)
+    _collect_definitions(written)
 
     constant_types = {}
+    analyzer = SemanticAnalyzer(code)
+    analyzer.library = True
     try:
-        analyzer = SemanticAnalyzer(code)
         analyzer.analyze_program(program)
-        from .lang_types import type_to_source
-        for name in module.constants:
-            entry = analyzer.contexts[module.key]["scope"].symbols.get(name)
-            if entry is not None:
-                constant_types[name] = type_to_source(entry["type"])
     except (CompilerError, CompilationFailed):
         pass
+    from .lang_types import type_to_source, ENUM_INFO
+    scope = analyzer.contexts[module.key]["scope"] if module.key in analyzer.contexts else analyzer.root_scope
+    for name in module.constants:
+        entry = scope.symbols.get(name)
+        if entry is not None:
+            constant_types[name] = type_to_source(entry["type"])
 
-    def summary(doc):
-        return doc[0] if doc else ""
+    def documented(name, doc, line, **rest):
+        return {"name": name, **rest, "summary": doc[0] if doc else "", "doc": doc, "line": line}
+
+    def member_doc(line):
+        return doc_comment(lines, line) or trailing_doc(lines, line)
+
+    def public(table):
+        return [(name, node) for name, node in table.items() if name not in written.private]
 
     functions = []
-    for name, node in module.functions.items():
-        if name in module.private:
-            continue
-        doc = doc_comment(lines, node.line)
-        params = [{"name": pname, "type": str(ptype)} for pname, ptype in node.params]
-        functions.append({
-            "name": name,
-            "usage": f"{name}({', '.join(p['name'] + ' ' + p['type'] for p in params)})",
-            "params": params, "returns": str(node.return_type), "summary": summary(doc), "doc": doc,
-            "line": node.line,
-        })
+    for name, node in public(written.functions):
+        functions.append(documented(
+            name, doc_comment(lines, node.line), node.line, usage=usage_text(node),
+            type_params=list(getattr(node, "type_params", ()) or ()),
+            params=[{"name": pname, "type": type_text(ptype).removeprefix("&"), "ref": ptype.by_ref}
+                    for pname, ptype in node.params],
+            returns=type_text(node.return_type), extern=isinstance(node, ExternFuncNode)))
     structs = []
-    for name, node in module.structs.items():
-        if name in module.private:
-            continue
-        doc = doc_comment(lines, node.line)
-        structs.append({
-            "name": name, "summary": summary(doc), "doc": doc, "line": node.line,
-            "fields": [{"name": f.name, "type": str(f.type_expr) if f.type_expr is not None else None,
-                        "has_default": f.default is not None} for f in node.fields],
-        })
+    for name, node in public(written.structs):
+        structs.append(documented(
+            name, doc_comment(lines, node.line), node.line, type_params=list(node.type_params),
+            fields=[documented(f.name, member_doc(f.line), f.line, type=type_text(f.type_expr),
+                               has_default=f.default is not None) for f in node.fields]))
+    enums = []
+    for name, node in public(written.enums):
+        values = ENUM_INFO.get(name, {}).get("values") or [None] * len(node.members)
+        tagged = any(node.payloads)
+        enums.append(documented(
+            name, doc_comment(lines, node.line), node.line, type_params=list(node.type_params), tagged=tagged,
+            width=None if tagged else type_text(node.width) or "i32",
+            members=[documented(member, member_doc(line), line, value=None if tagged else value,
+                                fields=[{"name": n, "type": type_text(t)} for n, t in payload])
+                     for (member, line, _column), value, payload in zip(node.members, values, node.payloads)]))
+    errors = [documented(name, member_doc(line), line)
+              for node in written.nodes if isinstance(node, ErrorSetNode) for name, line, _column in node.names]
     constants = []
-    for name, node in module.constants.items():
-        if name in module.private:
-            continue
-        doc = doc_comment(lines, node.line)
-        declared = str(node.expected_type) if node.expected_type else constant_types.get(name)
-        constants.append({"name": name, "type": declared, "summary": summary(doc), "doc": doc, "line": node.line})
+    for name, node in public(written.constants):
+        declared = type_text(node.expected_type) if node.expected_type else constant_types.get(name)
+        constants.append(documented(name, doc_comment(lines, node.line), node.line, type=declared))
     return {
-        "version": 1, "module": module.name, "file": path, "standard": is_std,
-        "functions": functions, "structs": structs, "constants": constants,
+        "version": MODULE_INFO_VERSION, "contract": TOOLS_CONTRACT_VERSION,
+        "module": module.name, "file": path, "standard": is_std,
+        "functions": functions, "structs": structs, "enums": enums, "errors": errors, "constants": constants,
     }

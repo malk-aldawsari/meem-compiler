@@ -20,7 +20,9 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(PACKAGE, "docs")
 HANDBOOK = os.path.join(DOCS, "handbook")
-PAIR = re.compile(r"```ميم\n(.*?)```\s*\n\s*```(الناتج|خطأ)\n(.*?)```", re.S)
+# الكتاب بوسوم إنجليزية (meem، ثم output أو error) منذ 0.20.3، وبقية docs/ وأدلة الترحيل القديمة بالعربية
+PAIR = re.compile(r"```(?:meem|ميم)\n(.*?)```\s*\n\s*```(output|error|الناتج|خطأ)\n(.*?)```", re.S)
+OUTPUT_LABELS = ("output", "الناتج")
 # صفحات يقرؤها الموقع حرفياً: يجب أن يكون فيها أمثلة مجرَّبة
 EXAMPLE_PAGES = ("strings-and-print.md", "semantics.md", "stdlib.md", "allocators.md", "memory.md")
 
@@ -67,7 +69,7 @@ class DocumentationExampleTests(unittest.TestCase):
                 with self.subTest(page=name, example=index):
                     out, err, code = run_example(source)
                     observed[f"docs/{name}#{index}"] = (out, err, code)
-                    if kind == "الناتج":
+                    if kind in OUTPUT_LABELS:
                         self.assertEqual((code, out), (0, expected), err)
                         # ومع --strict: مثال ناجح بلا تحذير غير استشاري (كان --deny-deprecated حتى 0.7؛ أُزيل في 0.8.0)
                         strict_out, strict_err, strict_code = run_example(source, ("--strict",))
@@ -181,7 +183,7 @@ def meem_code(text):
         if fence:
             lang = None if lang is not None else fence.group(1)
             continue
-        if lang == "ميم":
+        if lang in ("ميم", "meem"):
             out.append((number, line))
         elif lang is None:
             out += [(number, span) for span in INLINE.findall(line)]
@@ -189,6 +191,23 @@ def meem_code(text):
 
 
 class HandbookTruthTests(unittest.TestCase):
+    def test_the_handbook_is_in_english(self):
+        """قرار المالك (0.20.3): الكتاب إنجليزي كله إلا أدلة الترحيل القديمة، والعربية فيه داخل نص برنامج أو ناتجه وحدها."""
+        arabic = re.compile("[\u0600-\u06ff]")
+        found = []
+        for root, _dirs, files in os.walk(HANDBOOK):
+            for name in files:
+                path = os.path.join(root, name)
+                rel = os.path.relpath(path, HANDBOOK)
+                if name == "manifest.json" or (rel.startswith("migration") and name != "0.19-to-0.20.md"):
+                    continue        # البيان نسخة من مصادر الأمثلة ونواتجها
+                with open(path, encoding="utf-8") as f:
+                    text = f.read()
+                for source, _kind, output in PAIR.findall(text):
+                    text = text.replace(output, "").replace(source, re.sub(r'"[^"\n]*"', '""', source))
+                found += [f"{rel}: {line.strip()[:80]}" for line in text.split("\n") if arabic.search(line)]
+        self.assertEqual(found, [])
+
     def test_removed_type_names_are_not_written_in_handbook_code(self):
         """لا اسم أُزيل من اللغة (`عدد`، `كسر`، `حجم`) في شيفرة الكتاب: الأسماء من lang_types لا قائمة هنا."""
         sys.path.insert(0, PROJECT_ROOT)
@@ -205,7 +224,7 @@ class HandbookTruthTests(unittest.TestCase):
                 if any(sig in code for sig in USAGE_SIGNATURES):
                     continue
                 # جملة تقول إن الاسم أُزيل («أُزيلا»، «الأسماء المزالة»): صِدق لا تقادم
-                if any(mark in lines[number - 1] for mark in ("أُزيل", "مزال")):
+                if any(mark in lines[number - 1] for mark in ("أُزيل", "مزال", "removed")):
                     continue
                 for token in TOKEN.findall(code):
                     if token in REMOVED_TYPE_NAMES:
@@ -230,7 +249,7 @@ class HandbookTruthTests(unittest.TestCase):
             for number, code in meem_code(text):
                 if any(sig in code for sig in USAGE_SIGNATURES) or "<" in code:
                     continue        # اسم وسيط «عدد»، أو قالب خرج فيه <عدد الكتل> نصاً
-                if any(mark in lines[number - 1] for mark in ("أُزيل", "مزال")):
+                if any(mark in lines[number - 1] for mark in ("أُزيل", "مزال", "removed")):
                     continue
                 for token in TOKEN.findall(code):
                     if token in REMOVED_TYPE_NAMES:
@@ -239,12 +258,12 @@ class HandbookTruthTests(unittest.TestCase):
         self.assertEqual(found, [], 'asmaa removed in wthayq halya:\n' + "\n".join(found))
 
     def test_handbook_says_the_version_it_describes(self):
-        """ترويسة الكتاب تذكر إصدار المجمّع نفسه: «يصف 0.17.2» لا إصداراً سابقاً."""
+        """ترويسة الكتاب تذكر إصدار المجمّع نفسه: «describes 0.17.2» لا إصداراً سابقاً."""
         sys.path.insert(0, PROJECT_ROOT)
         from my_compiler import __version__
         with open(os.path.join(HANDBOOK, "README.md"), encoding="utf-8") as f:
             head = f.read()
-        self.assertIn(f"يصف **{__version__}**", head)
+        self.assertIn(f"describes **{__version__}**", head)
         self.assertIn(f"`v{__version__}`", head)
 
     def test_warning_policy_counts_and_ids_match_the_policy_module(self):

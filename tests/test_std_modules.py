@@ -541,9 +541,9 @@ class StdModuleTests(unittest.TestCase):
                     args.append(self.VALUES.get(t) or (f"[{self.VALUES[t[6:-1]]}]" if t.startswith("list[") else None))
                     self.assertIsNotNone(args[-1], f"{module}.{fn['name']}: a type with no value in the test: {t}")
                 call = f"{module}.{fn['name']}({', '.join(args)})"
-                fails = fn["returns"].startswith("(") and fn["returns"].endswith("error?)") \
+                fails = (fn["returns"] or "").startswith("(") and fn["returns"].endswith("error?)") \
                     or fn["returns"] == "error?"
-                void = fn["returns"] in ("void", "error?")
+                void = fn["returns"] in (None, "error?")
                 # 0.20.0 (البند 3): المُسنَد يُقرأ، والقيمة هنا لا تُقرأ فتُهمَل بـ«_ =»
                 if fails:
                     lines.append(f"{'_' if void else '_, _'} = {call}")

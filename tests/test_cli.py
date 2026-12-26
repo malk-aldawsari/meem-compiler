@@ -437,7 +437,7 @@ class CliTests(unittest.TestCase):
         self.write("project/sub/shared_unit.me", 'func first(q list) i64:\n    return q[0] + 1\n')
         code, out, _ = self.meem("--check", "--json", "project/checker.me")
         result = json.loads(out)
-        self.assertEqual((code, result["version"], result["ok"]), (2, 3, False))
+        self.assertEqual((code, result["version"], result["ok"]), (2, 4, False))
         self.assertEqual(result["path"], main)
         self.assertEqual([(i["target"], i["alias"], i["quoted"], i["line"], i["standard"]) for i in result["imports"]],
                          [("sub/unit", "wh", True, 1, False), ("sub/shared_unit", "shared_unit", True, 2, False)])

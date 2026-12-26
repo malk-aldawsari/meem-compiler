@@ -277,6 +277,10 @@ class TaggedUnionPatternNode(ASTNode):
         self.enum_name = enum_name      # "شكل"
         self.member_name = member_name  # "دائرة"
         self.bindings = bindings        # ["نق", "_", "ط"]
+        self.binding_positions = []     # [(سطر، عمود)] لكل رابط
+        self.member_position = (line, column)
+        self.qualifier = None           # وحدة.شكل.دائرة(نق) (0.20.3)؛ يحلّه محمِّل الوحدات
+        self.qualifier_column = column
 
 class SwitchNode(ASTNode):
     def __init__(self, expr, cases, line=0, column=0):

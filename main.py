@@ -102,6 +102,8 @@ Check options (with --check):
   --json            structured JSON output
   --stdin           read the code from standard input; the named file only sets the name and the
                     import directory
+  --library         the file is a library: it needs no "func main", and every function in it is
+                    checked as if another file called it
   --overlay path=file  read the imported file "path" from "file" (for content not yet saved); repeatable
 
 For tools (all of them accept --json):
@@ -110,8 +112,10 @@ For tools (all of them accept --json):
   meem --list-options            every command-line option: what it takes and when it was added
   meem --list-modules [file.me]  the modules "import" can find from the file's directory (or the
                                  current one)
-  meem --list-module name|path   a module's public functions, structs and constants with their
-                                 signatures and doc comments
+  meem --list-module name|path   a module's public functions, structs, enums, constants and error
+                                 names with their signatures and doc comments
+  meem --symbols file.me         every name in the file: its definition, its uses and its type, by
+                                 line and column (with --stdin and --overlay as --check takes them)
 
 Exit codes:
   0  success                       2  compile errors (lexical, syntax, semantic, link): nothing ran
@@ -153,6 +157,9 @@ OPTIONS = (
      "description": "show what the compiler cannot prove (no evidence of a free, may be used before "
                     "assignment, how many generic instances): outside the default mode "
                     "(my_compiler/warning_policy.py)"},
+    {"name": "--library", "value": None, "scope": "check", "since": "0.20.3",
+     "description": "with --check: the file is a library, so it needs no 'func main', and every function in it is "
+                    "checked as if another file called it"},
     {"name": "--strict-memory", "value": None, "scope": "run", "since": "0.17.0",
      "description": "memory level two: every allocation needs a proven free in the same unit. The "
                     "default for the standard library only, and optional for a user program"},
@@ -210,6 +217,9 @@ OPTIONS = (
      "description": "the modules 'import' can find from the file's directory or the current one"},
     {"name": "--list-module", "value": None, "scope": "tool", "since": None,
      "description": "a module's interface: its functions, structs and constants with their signatures and doc comments (the name or the path is a positional argument)"},
+    {"name": "--symbols", "value": None, "scope": "tool", "since": "0.20.3",
+     "description": "every name in the file: where it is defined, every use of it, and its type, by line and column "
+                    "(the file is a positional argument; --stdin and --overlay work with it)"},
     {"name": "--list-options", "value": None, "scope": "tool", "since": "0.5.2",
      "description": "these command-line options, with what each takes and when it was added"},
 )
@@ -449,7 +459,7 @@ def self_test():
     return EXIT_OK
 
 
-CHECK_JSON_VERSION = 3
+CHECK_JSON_VERSION = 4        # 4 (0.20.3): imports تذكر ما لم يوجد ملفه (resolved)، وfiles وimports تُملآن مع الأخطاء
 
 
 def split_strict(warnings):
@@ -547,7 +557,7 @@ def decode_source(raw, name, as_json=False):
         error = CompilerError(message, line, column, raw.decode("utf-8", "replace"), kind=PHASE_LEXICAL,
                               hint=ENCODING_HINT)
         if as_json:
-            print(json.dumps(diagnostics_json(name, [error], []), ensure_ascii=False))
+            print(json.dumps(diagnostics_json(name, [error], [], files=main_file_only(name)), ensure_ascii=False))
         else:
             ident = f" {error.id}" if error.id else ""
             print(f"\n[error in the file{ident}] line {line} - {message}", file=sys.stderr)
@@ -561,12 +571,24 @@ def read_source(source_file, as_json=False):
         return decode_source(f.read(), source_file, as_json)
 
 
+def main_file_only(file_name):
+    """قائمة files حين لا يُعرف غير الملف المفحوص نفسه (ليس UTF-8، أو امتداده ليس .me)."""
+    if not file_name:
+        return []
+    path = os.path.abspath(file_name) if not file_name.startswith("<") else None
+    return [{"file": os.path.basename(file_name), "path": path, "standard": False, "main": True}]
+
+
 def check_source(code_text, file_name, as_json, strict=False, allow_ffi=True, overlays=None,
                  allow_unsafe=True, no_default=False, allow_system=True, from_stdin=False,
-                 warn_unproven=False, strict_memory=False):
-    """--check: يحلل الكود دون توليد كود أو تنفيذ، ويرجع رمز الخروج."""
+                 warn_unproven=False, strict_memory=False, library=False):
+    """
+    --check: يحلل الكود دون توليد كود أو تنفيذ، ويرجع رمز الخروج. library (‎--library): ملف مكتبة، فلا يُطلب فيه
+    func main، ودوالّه تُفحص كلها كأن مستورداً يستدعيها.
+    """
     errors, warnings = [], []
-    imports, files = [], []
+    # قائمتا الاستيراد والملفات تُملآن ولو كان في الملف خطأ (العقد 4، 0.20.3)
+    imports, files = [], main_file_only(file_name)
     try:
         program = load_program(file_name, code_text, overlays, check_extension=not from_stdin)
         imports, files = program.describe_imports()
@@ -577,9 +599,12 @@ def check_source(code_text, file_name, as_json, strict=False, allow_ffi=True, ov
         analyzer.allow_system = allow_system
         analyzer.warn_unproven = warn_unproven
         analyzer.strict_memory = strict_memory
+        analyzer.library = library
         errors, warnings = analyzer.analyze_program(program)
     except CompilationFailed as e:
         errors, warnings = e.errors, e.warnings
+        if getattr(e, "program", None) is not None:
+            imports, files = e.program.describe_imports()
     except CompilerError as e:
         errors = [e.attach_source(code_text)]
     except RecursionError:
@@ -734,6 +759,11 @@ def run():
     strict = "--strict" in args
     warn_unproven = "--warn-unproven" in args
     strict_memory = "--strict-memory" in args
+    library = "--library" in args
+    if library and "--check" not in args:
+        print(f"error: --library comes with --check: it checks a file that has no 'func main'\n"
+              f"for help:  {PROGRAM} --help", file=sys.stderr)
+        sys.exit(EXIT_USAGE)
 
     if "--help" in args:
         print(HELP)
@@ -787,7 +817,8 @@ def run():
             info = describe_module(positional[0], os.getcwd())
         except CompilationFailed as e:
             if as_json:     # الخطأ بالصيغة المنظّمة نفسها، كي لا يحلل المحرر نصاً
-                print(json.dumps(diagnostics_json(positional[0], e.errors, e.warnings), ensure_ascii=False))
+                listed = e.program.describe_imports() if getattr(e, "program", None) is not None else ((), ())
+                print(json.dumps(diagnostics_json(positional[0], e.errors, e.warnings, *listed), ensure_ascii=False))
             else:
                 print(e, file=sys.stderr)
             sys.exit(EXIT_COMPILE_ERROR)
@@ -799,10 +830,32 @@ def run():
                 print(f"  const {c['name']} {c['type'] or ''}  {c['summary']}")
             for st in info["structs"]:
                 print(f"  struct {st['name']}  {st['summary']}")
+            for en in info["enums"]:
+                print(f"  enum {en['name']}  {en['summary']}")
+            for er in info["errors"]:
+                print(f"  error.{er['name']}  {er['summary']}")
             for fn in info["functions"]:
-                returns = "" if fn["returns"] == "void" else f" {fn['returns']}"      # 0.20.1: void لا تُكتب
+                returns = f" {fn['returns']}" if fn["returns"] else ""
                 print(f"  func {fn['usage']}{returns}  {fn['summary']}")
         sys.exit(EXIT_OK)
+
+    if "--symbols" in args:
+        from .symbols import describe_symbols, format_symbols_text
+        from_stdin = "--stdin" in args
+        if not positional and not from_stdin:
+            print("error: please name the file. For example: meem --symbols program.me --json", file=sys.stderr)
+            sys.exit(EXIT_USAGE)
+        name = positional[0] if positional else "<stdin>"
+        if from_stdin:
+            code_text = decode_source(sys.stdin.buffer.read(), name, as_json)
+        elif not os.path.exists(name):
+            print(f"error: the file {name} does not exist!", file=sys.stderr)
+            sys.exit(EXIT_USAGE)
+        else:
+            code_text = read_source(name, as_json=as_json)
+        info = describe_symbols(name, code_text, overlays, from_stdin)
+        print(json.dumps(info, ensure_ascii=False) if as_json else format_symbols_text(info))
+        sys.exit(EXIT_OK if info["ok"] else EXIT_COMPILE_ERROR)
 
     if "--check" in args and "--stdin" in args:
         name = positional[0] if positional else "<stdin>"
@@ -810,7 +863,7 @@ def run():
         code_text = decode_source(sys.stdin.buffer.read(), name, as_json)
         sys.exit(check_source(code_text, name, as_json, strict, allow_ffi, overlays, allow_unsafe, no_default,
                                   allow_system, from_stdin=True, warn_unproven=warn_unproven,
-                                  strict_memory=strict_memory))
+                                  strict_memory=strict_memory, library=library))
 
     # 0.20.0 (البند 1): التشغيل المباشر بلا أمر حُذف؛ والأدوات (--check و--fix وقوائم الوحدات) كما كانت
     tool = bool(args & {"--check", "--fix"})
@@ -840,7 +893,7 @@ def run():
     if "--check" in args:
         sys.exit(check_source(code_text, source_file, as_json, strict, allow_ffi, overlays, allow_unsafe,
                                   no_default, allow_system, warn_unproven=warn_unproven,
-                                  strict_memory=strict_memory))
+                                  strict_memory=strict_memory, library=library))
 
     try:
         # 1 + 2. التحليل اللفظي والنحوي للملف وكل ما يستورده، وحلّ الأسماء بين الوحدات

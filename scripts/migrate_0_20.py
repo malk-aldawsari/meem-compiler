@@ -33,7 +33,7 @@ ROOT = os.environ.get("MEEM_LANG_ROOT") or os.path.dirname(os.path.dirname(HERE)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-FENCE = "```ميم"
+FENCES = ("```ميم", "```meem")
 
 # ------------------------------------------------------------------ أدوات نصية
 
@@ -736,7 +736,7 @@ def runs_as_a_program(lines, closing):
     for line in lines[closing + 1:]:
         if not line.strip():
             continue
-        return line.strip().startswith("```الناتج") or line.strip().startswith("```خطأ")
+        return line.strip().startswith(("```الناتج", "```خطأ", "```output", "```error"))
     return False
 
 
@@ -752,7 +752,7 @@ def convert_markdown(text, passes):
     block = []
     for number, line in enumerate(lines):
         stripped = line.strip()
-        if not inside and stripped.startswith(FENCE):
+        if not inside and stripped.startswith(FENCES):
             inside = True
             out.append(line)
             continue

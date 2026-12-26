@@ -17,7 +17,7 @@ Linux x86-64, glibc 2.35 or newer. The release archive is self-contained: it
 needs no Python, no LLVM and no C compiler.
 
 ```sh
-V=0.20.2
+V=0.20.3
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz.sha256
 sha256sum -c meem-$V-linux-x86_64.tar.xz.sha256
@@ -122,9 +122,9 @@ n: 1
 ## Documentation
 
 - [Website and guides](https://meemlang.org)
-- [Reference handbook](docs/handbook/README.md) (in Arabic) — the source of truth for the language
+- [Reference handbook](docs/handbook/README.md) — the source of truth for the language
 - [Migrating from 0.19 to 0.20](docs/handbook/migration/0.19-to-0.20.md), with an automatic converter
-- [Changelog](CHANGELOG.md), [command line](docs/cli.md), and the [contract for editors and tools](docs/tools-contract.md)
+- [Changelog](CHANGELOG.md), [command line](docs/cli.md), and the [contract for editors and tools](docs/handbook/tools/contract-4.md)
 
 ## From source
 

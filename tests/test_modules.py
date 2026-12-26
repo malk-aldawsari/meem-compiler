@@ -119,7 +119,7 @@ class ModuleTests(unittest.TestCase):
         self.write("project/unit.me", 'func double(x i64) i64:\n    return x * 2\nodd = [1, 2\n')
         code, out, _ = self.run_compiler(main, "--check", "--json")
         result = json.loads(out)
-        self.assertEqual((code, result["version"], result["file"], result["ok"]), (2, 3, "main.me", False))
+        self.assertEqual((code, result["version"], result["file"], result["ok"]), (2, 4, "main.me", False))
         self.assertEqual([d["file"] for d in result["diagnostics"]], ["unit.me"])    # الخطأ النحوي في المستورَد
 
         self.write("project/unit.me", 'func double(x i64) i64:\n    return x * 2\n')
@@ -162,7 +162,7 @@ class ModuleTests(unittest.TestCase):
         self.assertEqual((function["returns"], function["summary"]), ("f64", "مساحة الدائرة."))
         self.assertEqual(function["doc"][1], "مثال: area(1.0)  ←  3.14159")
         self.assertEqual([(c["name"], c["type"]) for c in info["constants"]], [("pi", "f64")])
-        self.assertEqual(info["structs"][0]["fields"], [
+        self.assertEqual([{k: f[k] for k in ("name", "type", "has_default")} for f in info["structs"][0]["fields"]], [
             {"name": "x", "type": "f64", "has_default": False},
             {"name": "y", "type": "f64", "has_default": True},
         ])

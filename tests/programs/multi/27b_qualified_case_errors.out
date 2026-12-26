@@ -1,0 +1,22 @@
+--- stderr ---
+
+[semantic error E0082] 27b_qualified_case_errors.me:7:14 - 'x' is not a module imported in this file
+   7 |         case x.Shape.circle(r):
+     |              ^
+
+[semantic error E0168] 27b_qualified_case_errors.me:9:16 - the module 'tagged_shapes' does not hold 'Shap'
+   9 |         case t.Shap.circle(r):
+     |                ^~~~
+  hint: did you mean 'Shape'?
+
+[semantic error E0080] 27b_qualified_case_errors.me:11:16 - 'Hidden' is private to the module 'tagged_shapes' (defined there with 'private')
+  11 |         case t.Hidden.one(n):
+     |                ^~~~~~
+
+[semantic error E0168] 27b_qualified_case_errors.me:13:16 - the module 'tagged_shapes' does not hold 'area'
+  13 |         case t.area.circle(r):
+     |                ^~~~
+  hint: a 'case' with fields names a member of a tagged union: t.EnumName.member(field).
+
+could not finish: 4 errors found.
+--- exit: 2 ---

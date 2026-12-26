@@ -18,10 +18,11 @@ from . import std_intrinsics       # noqa: F401  (يسجّل انتهى_الدخ
 from . import allocators           # noqa: F401  (يسجّل ساحة وكاشف واعد)
 from . import error_context        # noqa: F401  (registers message, cause, errno and error_name)
 from . import collection_builtins  # noqa: F401  (يسجّل بحث ويحوي ورتب ومفاتيح... ويوسّع احذف للقوائم)
-from .lang_types import ARABIC_TYPES, EXTERN_TYPES, EXTERN_C_NAMES, type_to_arabic
+from .builtin_signatures import describe as describe_signatures
+from .lang_types import ARABIC_TYPES, EXTERN_TYPES, EXTERN_C_NAMES, STANDARD_ERRORS
 from . import lexer
 
-LANGUAGE_INFO_VERSION = 2      # 2: الوحدات (استورد، باسم، خاص) والميزتان modules و list-module
+LANGUAGE_INFO_VERSION = 3      # 3 (0.20.3): تواقيع المدمجات بصيغة اللغة، و«returns» نوعٌ لا وصف.      # 2: الوحدات (استورد، باسم، خاص) والميزتان modules و list-module
 
 # ما يدعمه سطر الأوامر مما يعتمد عليه المحرر (يتحقق منه قبل استعمال الخيار)
 FEATURES = ("check", "json", "stdin", "list-keywords", "strict", "fix", "debug-mem", "modules", "list-module",
@@ -68,12 +69,14 @@ FEATURES = ("check", "json", "stdin", "list-keywords", "strict", "fix", "debug-m
             # 0.20.1: نوع الإرجاع اختياري في func وextern
             "optional-return-type",
             # 0.20.2: «void» حُذفت (E0587)، ونوع الدالة كذلك بلا نوع إرجاع: func(str)
-            "no-void")
+            "no-void",
+            # 0.20.3 (العقد 4): --symbols، و--check --library، وتواقيع المدمجات بصيغة اللغة، والأخطاء القياسية
+            "symbols", "check-library", "builtin-signatures", "standard-errors")
 
 
 # عقد الأدوات (docs/tools-contract.md): رقم يزيد عند أي تغيير كاسر في خرج --json أو في معاني حقوله أو في
 # رموز الخروج. إضافة حقل جديد ليست كسراً.
-TOOLS_CONTRACT_VERSION = 3
+TOOLS_CONTRACT_VERSION = 4
 
 # دور كل كلمة مفتاحية، بأسماء ثابتة لا تُترجم
 KEYWORD_ROLES = {
@@ -242,6 +245,21 @@ def _operators():
     return out
 
 
+STANDARD_ERROR_INFO = {
+    "NotFound": "there is nothing by this name (a file, a directory, a variable)",
+    "PermissionDenied": "the system refused access",
+    "AlreadyExists": "something by this name is already there",
+    "NotAFile": "the path is a directory, and a file is needed",
+    "NotADirectory": "the path is not a directory",
+    "NotText": "the bytes are not UTF-8 text, or hold a zero byte",
+    "TooLarge": "the content is bigger than what is accepted",
+    "InvalidFormat": "the text is not in the expected form (parse)",
+    "OutOfRange": "the value does not fit in the range (parse)",
+    "OutOfMemory": "an allocation failed (try_alloc)",
+    "SystemFailure": "another system error; errno(e) gives its number",
+}
+
+
 def _builtins():
     out = []
     seen = set()
@@ -249,7 +267,7 @@ def _builtins():
         if id(builtin) in seen or builtin.internal:
             continue
         seen.add(id(builtin))
-        returns = builtin.returns
+        signatures = describe_signatures(builtin.name)
         out.append({
             "name": builtin.name,
             "aliases": list(builtin.names[1:]),
@@ -257,7 +275,9 @@ def _builtins():
             "summary": builtin.summary,
             "min_args": builtin.min_args,
             "max_args": builtin.max_args,            # None = بلا حد أعلى
-            "returns": None if returns == "void" else builtin.returns_label or type_to_arabic(returns),
+            # العقد 4: كل صيغة بأنواعها كما تُكتب في اللغة؛ و«returns» إرجاع الصيغة الأولى
+            "signatures": signatures,
+            "returns": signatures[0]["returns"],
             "reserved": builtin.keyword,              # اسم محجوز لا يصلح اسماً لمتغير
             "loop_only": builtin.loop_only,
             # مواضع الوسائط التي تُكتب أنواعاً لا قيماً (احجز(عدد64, 10)، حجم_النوع(نقطة)): من 0،
@@ -306,6 +326,8 @@ def describe_language():
         # والمخصصان المدمجان (يحلّهما المحلل الدلالي اسمين، لا المحلل اللفظي: اسم يعرّفه البرنامج يحجبهما)
         "constants": [dict(item) for item in CONSTANTS + ALLOCATOR_CONSTANT_INFO],
         "builtins": _builtins(),
+        # أسماء الأخطاء المعرَّفة في كل برنامج (error.NotFound) بلا errors: (العقد 4)
+        "standard_errors": [{"name": name, "description": STANDARD_ERROR_INFO[name]} for name in STANDARD_ERRORS],
         "operators": _operators(),
         "punctuation": [s for s in lexer.PUNCTUATION if s != "="] + ["(", ")"],
     }
@@ -359,9 +381,12 @@ def format_language_text(info):
     section("Builtins")
     for b in info["builtins"]:
         names = " / ".join([b["name"]] + b["aliases"])
-        returns = f" ← {b['returns']}" if b["returns"] else ""
-        lines.append(f"  {names:<14} {b['summary']}{returns}")
-        lines.append(f"  {'':<14} form: {b['usage']}")
+        lines.append(f"  {names:<14} {b['summary']}")
+        for form in b["signatures"]:
+            lines.append(f"  {'':<14} {form['label']}")
+    section("Standard errors")
+    for e in info["standard_errors"]:
+        lines.append(f"  {e['name']:<18} {e['description']}")
     section("Operators")
     for op in info["operators"]:
         lines.append(f"  {op['symbol']:<4} {op['description']}")

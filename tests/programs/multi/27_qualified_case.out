@@ -1,0 +1,6 @@
+circle 2 12
+rect of width 3 12
+empty 0
+5x6
+done: text
+--- exit: 0 ---

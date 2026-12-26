@@ -17,7 +17,14 @@ class SymbolTable:
         self.structs = {} if parent is None else parent.structs
         self.functions = {} if parent is None else parent.functions
 
+    # --symbols (0.20.3): دالة تُنادى باسم كل ما يُعرَّف ورمزه، فتعرف الأداة نوع كل متغير. None في غيرها
+    on_define = None
+
     def define(self, name, symbol_or_type, ptr=None, is_const=False):
+        if SymbolTable.on_define is not None:
+            if not isinstance(symbol_or_type, Symbol):
+                symbol_or_type = Symbol(name, symbol_or_type, ptr, is_const)
+            SymbolTable.on_define(name, symbol_or_type)
         if isinstance(symbol_or_type, Symbol):
             self.symbols[name] = {
                 "ptr": symbol_or_type.ptr,

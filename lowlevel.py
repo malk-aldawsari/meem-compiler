@@ -207,7 +207,7 @@ class TryReserve(_ReserveBase):
     error_set = ("OutOfMemory",)
     names = ("try_alloc",)
     usage = "try_alloc(type, count[, allocator])"
-    summary = "like alloc, but it returns !slice: error.OutOfMemory when the allocation fails, instead of the runtime error"
+    summary = "like alloc, but it returns (slice[type], error?): error.OutOfMemory when the allocation fails, instead of the runtime error"
     returns_label = "!slice[type]"
     attempt = True
 

@@ -226,6 +226,45 @@ class Parser:
             return False
         return bool(second) and second.type == TOKEN_PUNCT and second.value == OPTIONAL_MARK
 
+    def tagged_pattern_names(self):
+        """كم اسماً قبل قوس نمط التعداد الموسوم في الموضع الجاري: 2 (تعداد.عضو) أو 3 (وحدة.تعداد.عضو)، أو 0 لغيره."""
+        for count in (2, 3):
+            window = self.tokens[self.pos:self.pos + 2 * count]
+            if len(window) == 2 * count and window[-1].type == TOKEN_OP and window[-1].value == "(" \
+                    and all(t.type == TOKEN_IDENT for t in window[:-1:2]) \
+                    and all(t.type == TOKEN_PUNCT and t.value == "." for t in window[1:-1:2]):
+                return count
+        return 0
+
+    def parse_tagged_pattern(self, count):
+        tokens = []
+        for index in range(count):
+            if index:
+                self.consume(TOKEN_PUNCT, ".")
+            tokens.append(self.consume(TOKEN_IDENT))
+        self.consume(TOKEN_OP, "(")
+        hint = f"case {'.'.join(t.value for t in tokens)}(binding1, binding2): names for the fields, or _"
+        bindings, positions = [], []
+        while not self.is_op(")"):
+            if self.peek() and self.peek().type == TOKEN_IDENT and self.peek().value == "_":
+                tok = self.consume(TOKEN_IDENT, "_")
+            else:
+                tok = self.name(what="a binding name in the case's payload", hint=hint)
+            bindings.append(tok.value)
+            positions.append((tok.line, tok.column))
+            if not self.is_punct(","):
+                break
+            self.consume(TOKEN_PUNCT, ",")
+        self.consume(TOKEN_OP, ")", hint=hint)
+        enum_tok, member_tok = tokens[-2:]
+        pattern = TaggedUnionPatternNode(enum_tok.value, member_tok.value, bindings, line=enum_tok.line, column=enum_tok.column)
+        pattern.binding_positions = positions
+        pattern.member_position = (member_tok.line, member_tok.column)
+        if count == 3:
+            pattern.qualifier = tokens[0].value
+            pattern.qualifier_column = tokens[0].column
+        return pattern
+
     def return_type_is_omitted(self):
         """
         هل انتهى التوقيع بعد «)» بلا نوع إرجاع (0.20.1)؟ أي «:» في تعريف، أو «as "اسم"» أو آخر السطر في extern،
@@ -515,6 +554,7 @@ class Parser:
         type_params, type_sites = self.parse_type_params("func max[T](a T, b T) T:")
         self.consume(TOKEN_OP, "(", hint=sig_hint)
         params = []
+        self.param_sites = []           # مواضع أسماء المعاملات، يأخذها من استدعى (0.20.3)
         if not self.is_op(")"):
             while True:
                 param_name_tok = self.binding(self.name(what="the parameter's name", hint=sig_hint))
@@ -524,6 +564,7 @@ class Parser:
                     allow_ref=True,
                 )
                 params.append((param_name_tok.value, param_type))
+                self.param_sites.append((param_name_tok.line, param_name_tok.column))
                 if self.is_punct(","):
                     self.consume(TOKEN_PUNCT, ",")
                 else:
@@ -620,7 +661,9 @@ class Parser:
                     break
                 self.synchronize(start)
         if self.errors:
-            raise CompilationFailed(self.errors)
+            failed = CompilationFailed(self.errors)
+            failed.statements = statements      # ما سلم منها (0.20.3): --check و--symbols يقرآن منه
+            raise failed
         return statements
 
     def synchronize(self, start):
@@ -835,8 +878,11 @@ class Parser:
                 c_name = self.consume(TOKEN_STRING).value
             if self.is_punct(":"):
                 raise self.error("an extern function is a declaration with no body: no ':' after it", self.peek(), hint=extern_hint)
-            return ExternFuncNode(name_tok.value, params, ret_type, library=library, c_name=c_name,
-                                  line=t_extern.line, column=t_extern.column)
+            extern = ExternFuncNode(name_tok.value, params, ret_type, library=library, c_name=c_name,
+                                    line=t_extern.line, column=t_extern.column)
+            extern.param_sites = self.param_sites
+            extern.name_site = (name_tok.line, name_tok.column)
+            return extern
 
         # تعريف دالة
         if tok.type == TOKEN_IDENT and tok.value == "func":
@@ -848,6 +894,7 @@ class Parser:
                     hint="define the function at the top level of the file (outside any function), and pass it what it needs as parameters.",
                 )
             func_name_tok, params, ret_type, type_params, type_sites = self.parse_signature(sig_hint)
+            param_sites = self.param_sites
             self.consume(TOKEN_PUNCT, ":", hint="did you forget the ':' at the end of the function's definition line?")
 
             self.enclosing_function = func_name_tok.value
@@ -858,6 +905,8 @@ class Parser:
             fn = FuncDefNode(func_name_tok.value, params, ret_type, body,
                              type_params=type_params, line=t_func.line, column=t_func.column)
             fn.type_param_sites = type_sites
+            fn.param_sites = param_sites
+            fn.name_site = (func_name_tok.line, func_name_tok.column)
             fn.return_omitted = getattr(ret_type, "omitted", False)
             return fn
 
@@ -885,6 +934,7 @@ class Parser:
                                      hint=enum_hint)
                 self.consume(TOKEN_INDENT)
                 members, values, payloads = [], [], []
+                payload_sites = []              # مواضع أسماء حقول الحمولة، للأدوات (0.20.3)
                 while self.peek() and self.peek().type != TOKEN_DEDENT:
                     if self.peek().type == TOKEN_NEWLINE:
                         self.pos += 1
@@ -892,7 +942,7 @@ class Parser:
                     member = self.name(what="a member name in the enum", hint=enum_hint)
                     members.append((member.value, member.line, member.column))
                     # حمولة العضو (0.15.0): دائرة(نق كسر64, طول كسر64)
-                    payload = []
+                    payload, sites = [], []
                     if self.is_op("("):
                         self.consume(TOKEN_OP, "(")
                         payload_hint = f"the payload of the enum member '{member.value}': (field_name type, ...)"
@@ -900,12 +950,14 @@ class Parser:
                             field_tok = self.name(what="a field name in the enum member's payload", hint=payload_hint)
                             field_type = self.parse_type(f"the type of the field '{field_tok.value}'", hint=payload_hint)
                             payload.append((field_tok.value, field_type))
+                            sites.append((field_tok.line, field_tok.column))
                             if self.is_punct(","):
                                 self.consume(TOKEN_PUNCT, ",")
                             else:
                                 break
                         self.consume(TOKEN_OP, ")", hint=payload_hint)
                     payloads.append(payload)
+                    payload_sites.append(sites)
                     value = None
                     if self.is_punct("="):
                         # احمر = 5 (0.14.0): عدد صحيح حرفي، بإشارة سالبة اختيارية (والسداسي 0x...)
@@ -931,6 +983,8 @@ class Parser:
                                         values=values, width=width, payloads=payloads,
                                         type_params=enum_type_params)
                 enum_node.type_param_sites = enum_sites
+                enum_node.payload_sites = payload_sites
+                enum_node.name_site = (name_tok.line, name_tok.column)
                 return enum_node
 
         # 0.20.0 (البند 4): trait وimpl حُذفتا. تشخيص مهاجر لمن يكتب الصيغة القديمة
@@ -1055,6 +1109,7 @@ class Parser:
                                      hint=f"remove 'packed': cstruct {struct_name_tok.value}")
                 struct = StructDefNode(struct_name_tok.value, [], line=t_struct.line, column=t_struct.column)
                 struct.c_layout, struct.opaque = True, True
+                struct.name_site = (struct_name_tok.line, struct_name_tok.column)
                 return struct
             self.consume(TOKEN_PUNCT, ":", hint="did you forget the ':' at the end of the struct's definition line? (and a cstruct with no body is an opaque type)")
 
@@ -1075,6 +1130,7 @@ class Parser:
             struct.c_layout, struct.packed = c_layout, packed
             struct.type_params = type_params
             struct.type_param_sites = struct_sites
+            struct.name_site = (struct_name_tok.line, struct_name_tok.column)
             return struct
 
         # if / elif / else  (0.18.0: three single keywords, no compound one)
@@ -1128,38 +1184,10 @@ class Parser:
                             is_default = True
                         else:
                             while True:
-                                # نمط تعداد موسوم: اسم_تعداد.اسم_عضو(ربط1, ربط2)
-                                if (self.peek() and self.peek().type == TOKEN_IDENT
-                                        and self.pos + 1 < len(self.tokens)
-                                        and self.tokens[self.pos + 1].type == TOKEN_PUNCT
-                                        and self.tokens[self.pos + 1].value == "."
-                                        and self.pos + 2 < len(self.tokens)
-                                        and self.tokens[self.pos + 2].type == TOKEN_IDENT
-                                        and self.pos + 3 < len(self.tokens)
-                                        and self.tokens[self.pos + 3].type == TOKEN_OP
-                                        and self.tokens[self.pos + 3].value == "("):
-                                    t_pat = self.peek()
-                                    enum_name = self.consume(TOKEN_IDENT).value
-                                    self.consume(TOKEN_PUNCT, ".")
-                                    member_name = self.consume(TOKEN_IDENT).value
-                                    self.consume(TOKEN_OP, "(")
-                                    bindings = []
-                                    tu_hint = f"case {enum_name}.{member_name}(binding1, binding2): names for the fields, or _"
-                                    while not self.is_op(")"):
-                                        if self.peek() and self.peek().type == TOKEN_IDENT and self.peek().value == "_":
-                                            self.consume(TOKEN_IDENT, "_")
-                                            bindings.append("_")
-                                        else:
-                                            binding_tok = self.name(what="a binding name in the case's payload", hint=tu_hint)
-                                            bindings.append(binding_tok.value)
-                                        if self.is_punct(","):
-                                            self.consume(TOKEN_PUNCT, ",")
-                                        else:
-                                            break
-                                    self.consume(TOKEN_OP, ")", hint=tu_hint)
-                                    patterns.append(TaggedUnionPatternNode(
-                                        enum_name, member_name, bindings,
-                                        line=t_pat.line, column=t_pat.column))
+                                # نمط تعداد موسوم: اسم_تعداد.اسم_عضو(ربط1, ربط2)، ومؤهَّلاً: وحدة.تعداد.عضو(ربط) (0.20.3)
+                                names = self.tagged_pattern_names()
+                                if names:
+                                    patterns.append(self.parse_tagged_pattern(names))
                                 else:
                                     pat_expr = self.parse_logical_and()
                                     patterns.append(pat_expr)
@@ -1726,6 +1754,24 @@ class Parser:
             else:
                 break
         return node
+
+def surviving_statements(code, error):
+    """
+    الجمل السليمة من ملف فشل تحليله (0.20.3)، للأدوات وحدها: ما بعد الخطأ النحوي سلم في parse_program، وبعد خطأ لفظي
+    (لا رموز أصلاً) يُحلَّل ما قبل سطره؛ والاستيراد في أول الملف.
+    """
+    found = getattr(error, "statements", None)
+    if found is not None:
+        return found
+    line = getattr(error, "line", 0) or (error.errors[0].line if getattr(error, "errors", None) else 0)
+    before = "\n".join(code.split("\n")[:max(0, line - 1)]) + "\n"
+    try:
+        return parse_code(before)
+    except CompilationFailed as e:
+        return getattr(e, "statements", [])
+    except CompilerError:
+        return []
+
 
 def parse_code(code: str):
     code = code.lstrip("﻿")

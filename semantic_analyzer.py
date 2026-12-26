@@ -250,6 +250,10 @@ class SemanticAnalyzer:
         self.warn_unproven = False      # --warn-unproven: يعرض ما لا يثبته المجمّع (warning_policy)
         # --strict-memory (درجة الذاكرة 2): كل حجز يلزمه تحرير مثبت. افتراضي للمكتبة القياسية وحدها
         self.strict_memory = False
+        # --check --library (0.20.3): ملف مكتبة. لا func main فيه، ودوالّه تُفحص كأن مستورداً يستدعيها
+        self.library = False
+        # --symbols: افحص كل دالة أنواع معاملاتها مكتوبة، ولو لم تُستدعَ، كي تُعرف أنواع ما فيها
+        self.analyze_everything = False
         self.advise_manual = False      # --strict: تحذير استشاري عند جديد/حرر/محتوى واستدعاء «خارجي» في برنامج المستخدم
         self.narrowing = [{}]           # تضييق ن؟ (القسم 14.1): مكدس {مفتاح المتغير: النوع الداخلي}، مستوى لكل كتلة
         # مجموعات الأخطاء (0.11.0، docs/design-0.11.md القسم 2.7): ما قد ترجعه كل دالة، وحالات على الأخطاء تُفحص بعد التحليل
@@ -501,6 +505,8 @@ class SemanticAnalyzer:
                 if module is program.main:
                     self.analyze_main(main_node)     # 0.20.0 (البند 1): main مستدعاة من نقطة البدء
                 self.error_pendings_check(None, "module")   # 0.19.0: خطأ لم يُفحص في المستوى الأعلى
+        if self.library or self.analyze_everything:
+            self.analyze_uncalled()
         if not self.errors:
             # تحليلة الهروب الواحدة: ملخص لكل دالة، وتحذيرا الذاكرة E0471 وE0472 (0.13.0، memory_check.py)، قبل فحص
             # الدوال غير المستدعاة (ما لا يُستدعى لا يسرّب)
@@ -529,7 +535,7 @@ class SemanticAnalyzer:
         more = (f" and {extra} more statement{'s' if extra > 1 else ''} like it in this file."
                 if extra else "")
         # ملف مكتبة لا main فيه: جمله تنتقل إلى دوالّه هي
-        library = self.module is not None and not self.module.is_main
+        library = self.library or (self.module is not None and not self.module.is_main)
         where = ("put them inside this file's functions (a module has no 'main'), or make the value a "
                  "top-level  const" if library else
                  "put the statements in  func main():  — and what a function of yours reads from them "
@@ -543,6 +549,8 @@ class SemanticAnalyzer:
     def check_main_exists(self, nodes):
         """الملف الرئيسي فيه  func main()  (أو  func main() error?)، بلا معاملات. ترجع عقدتها."""
         mains = [n for n in nodes if isinstance(n, FuncDefNode) and n.name == "main"]
+        if not mains and self.library:
+            return None
         if not mains:
             where = nodes[0] if nodes else None
             self.report(
@@ -5689,6 +5697,23 @@ class SemanticAnalyzer:
             self.assigned_stack.pop()
 
     # --------------------------------------------------------------- الختام
+
+    def analyze_uncalled(self):
+        """
+        دوال الملف الرئيسي التي لم يستدعها شيء فيه (0.20.3): تُحلَّل بأنواعها المكتوبة كأنها مستدعاة، فخطؤها خطأ. وما
+        أنواعه غير كاملة (معمَّمة، أو «q list» بلا عنصر) لا يُفحص إلا حين يستدعيه مستورد بأنواع.
+        """
+        for info in list(self.function_infos):
+            if info["instances"] or info["ret_type"] == UNKNOWN or getattr(info["node"], "type_params", None):
+                continue
+            home = self.contexts.get(info.get("module"))
+            if home is not None and not home["module"].is_main:
+                continue
+            specs = info["param_specs"]
+            if any(s == UNKNOWN or not is_concrete(s) for s in specs):
+                continue
+            self.enter_module(info.get("module"))
+            self.instantiate(info, tuple(specs), info["node"])
 
     def finalize(self):
         """يفحص الدوال التي لم تُستدعَ أبداً بأنواعها المعلنة؛ أخطاؤها تصبح تحذيرات."""

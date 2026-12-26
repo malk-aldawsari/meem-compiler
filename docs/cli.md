@@ -167,6 +167,9 @@ meem --help                المساعدة كاملة
 
 `meem --list-modules` يعرض ما يجده البحث من المجلد الحالي، و`meem --list-module name` يعرض ما في وحدة.
 
+و`meem --check --library file.me` يفحص ملف مكتبة بلا `func main`، و`meem --symbols file.me` يعرض كل اسم فيه: تعريفه
+واستعمالاته ونوعه (منذ 0.20.3؛ [handbook/tools/contract-4.md](handbook/tools/contract-4.md)).
+
 ## زمن الاستيراد
 
 كل وحدة مستوردة تُحلَّل نحوياً عند كل تشغيل: نحو 0.7 مللي ثانية لكل دالة فيها (قيس على وحدة من 500 دالة: 0.4 ث).

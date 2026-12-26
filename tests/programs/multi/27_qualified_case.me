@@ -1,0 +1,30 @@
+// 0.20.3: 'case module.Enum.member(field)' names an imported tagged union, as an expression does
+import tagged_shapes as t
+
+func describe(s t.Shape) str:
+    match s:
+        case t.Shape.circle(r):
+            return "circle " + str(r)
+        case t.Shape.rect(w, _):
+            return "rect of width " + str(w)
+        case t.Shape.empty:
+            return "empty"
+
+func main():
+    loop s in [t.Shape.circle(2), t.Shape.rect(3, 4), t.Shape.empty]:
+        print(describe(s), " ", t.area(s))
+    // the unqualified name still works, and the two may be mixed
+    match t.Shape.rect(5, 6):
+        case Shape.circle(r):
+            print(r)
+        case t.Shape.rect(w, h):
+            print(w, "x", h)
+        case _:
+            print("other")
+    // a generic one
+    result t.Outcome[str] = t.Outcome.done("text")
+    match result:
+        case t.Outcome.done(value):
+            print("done: ", value)
+        case t.Outcome.failed(code):
+            print("failed: ", code)

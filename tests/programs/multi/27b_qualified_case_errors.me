@@ -1,0 +1,16 @@
+// the errors of a qualified case: an unknown module, a missing or a private enum, and a name that is not an enum
+import tagged_shapes as t
+
+func main():
+    s = t.Shape.circle(1)
+    match s:
+        case x.Shape.circle(r):
+            print(r)
+        case t.Shap.circle(r):
+            print(r)
+        case t.Hidden.one(n):
+            print(n)
+        case t.area.circle(r):
+            print(r)
+        case _:
+            print(0)

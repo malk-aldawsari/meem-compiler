@@ -2,18 +2,22 @@
 
 ما يعتمد عليه المحرر وأي أداة أخرى تستعمل `meem`. كل ما في هذه الصفحة مستقر: لا يتغير دون رفع رقم العقد.
 
+> **العقد 4 (منذ 0.20.3) موصوف كاملاً بالإنجليزية في [handbook/tools/contract-4.md](handbook/tools/contract-4.md)**: الرموز
+> و`--check --library` ووصف الوحدة وتواقيع المدمجات. هذه الصفحة باقية للتفاصيل التي لم تتغير ولسجلّ العقود السابقة،
+> وما خالف منها صفحة العقد 4 فتلك هي المرجع.
+
 ## الأرقام
 
 | الرقم | أين يظهر | متى يزيد |
 |---|---|---|
 | **العقد** `contract` | `meem --version --json`، وفي خرج `--list-keywords`/`--list-types`/`--list-modules` | أي تغيير كاسر في أي خرج منظّم، أو في معاني حقوله، أو في رموز الخروج |
-| `version` في `--check --json` (اليوم 3) | الخرج نفسه، و`check_json` في `--version --json` | تغيير كاسر في ذلك الخرج |
-| `version` في `--list-keywords --json` (اليوم 2) | الخرج نفسه، و`language_info` في `--version --json` | تغيير كاسر في وصف اللغة |
-| `version` في `--list-module` و`--list-modules` (اليوم 1) | الخرج نفسه | تغيير كاسر فيه |
+| `version` في `--check --json` (اليوم 4) | الخرج نفسه، و`check_json` في `--version --json` | تغيير كاسر في ذلك الخرج |
+| `version` في `--list-keywords --json` (اليوم 3) | الخرج نفسه، و`language_info` في `--version --json` | تغيير كاسر في وصف اللغة |
+| `version` في `--list-module` (اليوم 2) و`--list-modules` (اليوم 1) و`--symbols` (اليوم 1) | الخرج نفسه | تغيير كاسر فيه |
 | إصدار المجمّع | `meem --version` | كل إصدار |
 
 **إضافة حقل جديد ليست كسراً**: الأداة تتجاهل ما لا تعرفه. حذف حقل، أو تغيير نوعه أو معناه، كسر.
-العقد اليوم: **3** (منذ 0.20.0؛ 2 من 0.8.0 إلى 0.19.x، و1 حتى 0.7.x). ما تغيّر في القسمين «ما تغيّر في 0.20.0» و«ما تغيّر في 0.8.0» أدناه.
+العقد اليوم: **4** (منذ 0.20.3؛ 3 من 0.20.0 إلى 0.20.2، و2 من 0.8.0 إلى 0.19.x، و1 حتى 0.7.x). ما تغيّر في الأقسام «ما تغيّر في 0.20.3» و«ما تغيّر في 0.20.0» و«ما تغيّر في 0.8.0» أدناه.
 
 ```
 $ meem --version
@@ -72,7 +76,7 @@ meem --check --json file.me --overlay path=content_file   # ملف مستورَ�
 
 ```json
 {
-  "version": 3,
+  "version": 4,
   "ok": false,
   "file": "main.me",
   "path": "/project/main.me",
@@ -307,7 +311,7 @@ extern ["library"] func name(param type, ...) return_type [as "c_name"]
 ## وصف وحدة: `meem --list-module name|path --json`
 
 ```json
-{"version": 1, "module": "math", "file": "/.../math.me", "standard": true,
+{"version": 2, "contract": 4, "module": "math", "file": "/.../math.me", "standard": true,
  "functions": [{"name": "جذر", "usage": "جذر(س كسر)", "params": [{"name": "س", "type": "كسر"}],
                 "returns": "كسر", "summary": "...", "doc": ["...", "..."], "line": 12}],
  "structs":   [{"name": "...", "fields": [{"name": "...", "type": "...", "has_default": false}],
@@ -391,6 +395,23 @@ extern ["library"] func name(param type, ...) return_type [as "c_name"]
 - القائمة هي نفسها ما يقبله المحلل (مصدر واحد في `main.py`): خيار ليس فيها خطأ استعمال، وخيار فيها مقبول.
 - إضافة خيار ليست كسراً. الأداة تتحقق من وجود الخيار في القائمة (أو من اسمه في `features`) قبل استعماله.
 - بلا `--json`: قائمة نصية للقراءة.
+
+## ما تغيّر في 0.20.3 (للمحرر والموقع): العقد 4
+
+الوصف الكامل في [handbook/tools/contract-4.md](handbook/tools/contract-4.md). الكاسر أولاً:
+
+1. **`--list-module`** (`version` 2): `returns` صارت `null` لدالة لا ترجع شيئاً (كانت `"void"`).
+2. **`--check --json`** (`version` 4): `files` و`imports` تُملآن ولو كان في الملف خطأ، واستيراد لم يوجد ملفه يُذكر
+   بـ`resolved: false` و`module` و`file` و`path` كلها `null`.
+3. **`--list-keywords`** (`version` 3): `returns` لكل مدمجة نوعٌ بصيغة اللغة أو `null`، لا وصف حر ولا `!str`.
+
+والجديد بلا كسر:
+
+- **`meem --symbols file.me --json`**: تعريف كل اسم في الملف واستعمالاته ونوعه، بالسطر والعمود.
+- **`--check --library`**: يفحص ملفاً بلا `func main`، ودوالّه كلها كأن مستورداً يستدعيها.
+- **`--list-module`**: `enums` و`errors`، وتوثيق كل حقل وعضو، و`ref` لمعامل `&النوع`، و`type_params`.
+- **`--list-keywords`**: `signatures` لكل مدمجة، و`standard_errors`.
+- `features`: `symbols` و`check-library` و`builtin-signatures` و`standard-errors`.
 
 ## ما تغيّر في 0.20.0 (للمحرر والموقع)
 

@@ -26,12 +26,14 @@ PROJECT = os.path.dirname(ROOT)
 HANDBOOK = os.path.join(ROOT, "docs", "handbook")
 # حزمة الإصدار التي يُقارن بها كل مثال؛ MEEM_RELEASE لحزمة في غير dist/ (مثل حزمة الإصدار المفكوكة)
 RELEASE = os.environ.get("MEEM_RELEASE") or os.path.join(ROOT, "dist", "meem-linux-x86_64", "meem")
-PAIR = re.compile(r"```ميم\n(.*?)```\s*\n\s*```(الناتج|خطأ)\n(.*?)```", re.S)
+# الكتاب إنجليزي منذ 0.20.3 (meem/output/error)، وبقية docs/ وأدلة الترحيل القديمة بالوسوم العربية
+PAIR = re.compile(r"```(?:meem|ميم)\n(.*?)```\s*\n\s*```(output|error|الناتج|خطأ)\n(.*?)```", re.S)
 
 sys.path.insert(0, PROJECT)
 from my_compiler import language                          # noqa: E402  (يسجّل كل المدمجات)
 from my_compiler import __version__ as DEV_VERSION         # noqa: E402  (إصدار الشجرة: ما ليس في حزمة الإصدار)
 from my_compiler.builtin_funcs import BUILTINS             # noqa: E402
+from my_compiler.builtin_signatures import describe as describe_signatures   # noqa: E402
 from my_compiler.scripts.migrate_0_20 import pass_1_main   # noqa: E402  (0.20.0: الجمل في main)
 
 
@@ -80,7 +82,7 @@ BUILTIN_EXAMPLES = {
     "replace": 'print(replace("a cat and a cat", "cat", "dog"))',
     "upper": 'print(upper("Meem meem"))',
     "lower": 'print(lower("MEEM meem"))',
-    "concat": 'n = concat("x = ", 3, ", y = ", 4.5)\nprint(n)',
+    "concat": 'n = concat("x = ", 3, ", y = ", 4.5, system)\nprint(n)\nfree(n, system)',
     "sub": 'n = "hello world"\nprint(sub(n, 6), "|", sub(n, 0, 5))',
     "range": 'loop z in range(0, 3):\n    print(z)',
     "arena": 'arena = arena(default)\nclosure reset(arena)\nq = split("a b c", " ", arena)\nprint(q)',
@@ -92,7 +94,14 @@ BUILTIN_EXAMPLES = {
     "alloc_raw": 'danger:\n    m = alloc_raw(i64, 2)\n    m[1] = 5\n    print(m[0] + m[1])\n    free(m)',
     "size_of": 'print(size_of(i64), " ", size_of(i32), " ", size_of(byte))',
     "c_str": 'e = c_str("meem")\ndanger:\n    print(from_c_str(e), " ", e[0])\nfree(e)',
-    "from_c_str": 'e = c_str("C")\ndanger:\n    print(len(from_c_str(e)))\nfree(e)',
+    "from_c_str": 'e = c_str("C")\ndanger:\n    n = from_c_str(e)\n    if n != nil:\n        print(n, " ", len(n))\nfree(e)',
+    "i64": 'print(i64(byte(200)) + 100, " ", i64(true))',
+    "f64": 'print(f64(7) / 2)',
+    "message": '_, e = parse("x", i64)\nif e != nil:\n    print(message(e))',
+    "cause": ('errors:\n    Unreadable\nfunc load() error?:\n    _, e = parse("x", i64)\n    if e != nil:\n'
+              '        return error.Unreadable from e\n    return nil\nerr = load()\nif err != nil:\n    print(cause(err))'),
+    "errno": 'import fs\n_, e = fs.read_file("missing.txt")\nif e != nil:\n    print(errno(e))',
+    "error_name": '_, e = parse("x", i64)\nif e != nil:\n    print(error_name(e))',
     "slice": 'danger:\n    m = alloc_raw(i64, 3)\n    sh = slice(m, 3)\n    sh[2] = 9\n    print(sh)\n    free(m)',
     "raw_slice": 'extern func copy(n str) raw_pointer as "strdup"\nextern func ahrr_c(m raw_pointer) as "free"\nraw = copy("abc")\ndanger:\n    sh = raw_slice(raw, byte, 3)\n    print(sh)\nahrr_c(raw)',
     "chunk": 'sh = alloc(i64, 5)\nsh[3] = 3\nprint(chunk(sh, 2, 4))\nfree(sh)',
@@ -105,7 +114,7 @@ BUILTIN_EXAMPLES = {
     "u32": 'print(u32(4000000000))',
     "u64": 'print(u64(9223372036854775807))',
     "f32": 'print(f32(0.1))',
-    "eof": 'lines = 0\nloop:\n    if eof():\n        stop\n    x = read_line()\n    lines += 1\nprint("lines: ", lines)',
+    "eof": 'lines = 0\nloop:\n    if eof():\n        stop\n    _ = read_line()\n    lines += 1\nprint("lines: ", lines)',
     "find": 'print(find("hello world", "wel"), " ", find([5, 7, 9], 9), " ", find([1], 4))',
     "contains": 'print(contains("meem", "y"), " ", contains([1, 2], 3), " ", contains({"a": 1}, "a"))',
     "trim": 'print("[", trim("  text  \\n"), "]")',
@@ -124,7 +133,7 @@ BUILTIN_EXAMPLES = {
 MODULE_EXAMPLES = {
     ("fs", "read_file"): ('import fs\nerr = fs.write_file("note.txt", "first line\\nsecond line\\n")\nif err != nil:\n    return err\n'
                           'n, err = fs.read_file("note.txt")\nif err != nil:\n    return err\nprint(len(n), " characters")\n'
-                          'ghayb, e = fs.read_file("missing.txt")\nif e != nil:\n    print("could not read: ", e)\n    ghayb = ""'),
+                          '_, e = fs.read_file("missing.txt")\nif e != nil:\n    print("could not read: ", e)'),
     ("fs", "write_file"): ('import fs\nerr = fs.write_file("out.txt", "hello\\n")\nif err != nil:\n    return err\nerr = fs.write_file("out.txt", "fallback")\nif err != nil:\n    return err\n'
                           'value, err = fs.read_file("out.txt")\nif err != nil:\n    return err\nprint(value)\n'
                           'e = fs.write_file("no_dir/out.txt", "s")\nif e != nil:\n    print("could not write: ", e)'),
@@ -136,7 +145,7 @@ MODULE_EXAMPLES = {
                            'value, err = fs.read_lines("list.txt")\nif err != nil:\n    return err\nloop line in value:\n    print("- ", line)'),
     ("fs", "list_dir"): ('import fs\nerr = fs.create_dir("images")\nif err != nil:\n    return err\nerr = fs.write_file("images/b.png", "")\nif err != nil:\n    return err\n'
                           'err = fs.write_file("images/a.png", "")\nif err != nil:\n    return err\nvalue, err = fs.list_dir("images")\nif err != nil:\n    return err\nprint(value)\n'
-                          'x, e = fs.list_dir("images/a.png")\nif e != nil:\n    print("not a directory: ", e)\n    x = [""]'),
+                          '_, e = fs.list_dir("images/a.png")\nif e != nil:\n    print("not a directory: ", e)'),
     ("fs", "create_dir"): ('import fs\nerr = fs.create_dir("out")\nif err != nil:\n    return err\n'
                            'e = fs.create_dir("out")\nif e != nil:\n    print("a second time: ", e)\n'
                            'e = fs.create_dir("no/sub")\nif e != nil:\n    print("without the parent: ", e)'),
@@ -159,61 +168,61 @@ MODULE_EXAMPLES = {
 # (0.17.0: الدرجات التي خرجت من الوضع الافتراضي إلى --warn-unproven لا مثال لها هنا، فأمثلة الفهرس
 #  تُشغَّل بلا خيارات؛ وجدول مصائر التحذيرات في docs/release-0.17.0.md)
 CATALOG_EXAMPLES = [
-    ("وسيط مدمجة من نوع آخر", 'print(len(5))'),
-    ("وسيط دالة من نوع آخر", 'func twice(x i64) i64:\n    return x * 2\nprint(twice("two"))'),
-    ("هيكل غير معرَّف", 'n = point(1, 2)'),
-    ("متوقع شيء ووُجد غيره (نحوي)", 'print(1 2)'),
-    ("عملية لا تدعمها الأنواع", 'print(true * 2)'),
-    ("خطأ لم يُعالَج من main", 'n, err = parse("ليس عدداً", i64)\nif err != nil:\n    return err'),
-    ("وضع بلا_افتراضي", 'no_default\nq = [1, 2]'),
-    ("مفتاح غائب (تشغيل)", 'q = {"a": 1}\nprint(q["b"])'),
+    ("A builtin's argument of another type", 'print(len(5))'),
+    ("A function's argument of another type", 'func twice(x i64) i64:\n    return x * 2\nprint(twice("two"))'),
+    ("A struct that is not defined", 'n = point(1, 2)'),
+    ("Something else was expected (syntax)", 'print(1 2)'),
+    ("An operation the types do not support", 'print(true * 2)'),
+    ("An error main does not handle", 'n, err = parse("not a number", i64)\nif err != nil:\n    return err'),
+    ("no_default mode", 'no_default\nq = [1, 2]'),
+    ("A missing key (runtime)", 'q = {"a": 1}\nprint(q["b"])'),
     # منذ 0.8.0: مثال لكل رسالة ظهرت مرتين على الأقل في مخرجات البرامج المرجعية ولا مثال لها في الكتاب؛ والعنصر الثالث
     # جزء من نص الرسالة: التوليد يفشل إن لم يطبعه المثال
-    ('وسيط مدمجة يجب أن يكون نصاً', 'print(upper(5))', "argument number 1 to 'upper' must be a str but the type 'i64' was found"),
-    ('اسم خاص بوحدة', 'import math\nprint(math.root_c(4.0))', "the module 'math' does not hold 'root_c'"),
-    ('حقل بلا نوع (صيغة مُزالة)', 'struct point:\n    x\n    y i64\nn = point(1, 2)\nprint(n.y)', "the field 'x' in the struct 'point' has no type"),
-    ('تعبير بلا عمل (خطأ)', 'x = 1\nx + 1\nprint(x)', "this expression does no work as a statement of its own"),
-    ('نوع غير مسموح في توقيع خارجي', 'extern "c" func length_c(n list[i64]) i64 as "strlen"', "the type 'list[i64]' in the parameter 'n' of the extern function 'length_c': is not passed to C"),
-    ('تعريف يحجب اسماً مستورداً (خطأ)', 'import math\nfunc sqrt(x f64) f64:\n    return x\nprint(sqrt(4.0))', "defining the function 'sqrt' here shadows 'sqrt' imported from 'math'"),
-    ('حقل هيكل_سي بلا تخطيط C', 'cstruct window:\n    address str', "it has no layout in C"),
-    ('كسر خارج مدى العدد (تشغيل)', 'import math\nx = 1.0\nloop z in range(0, 30):\n    x = x * 10000000000.0\nprint(math.trunc(x))', "cannot convert the fraction 9.999999999999998e+299 to an integer: outside the integer range, or not a number"),
-    ('نص قيمته لاشيء (تشغيل)', 'n = "a" + str(1)\nfree(n)\nprint(len(n))', "a str whose value is nil cannot be used here (was it freed with free?)"),
-    ('تجاوز حدود 64 بت (تشغيل)', 'x = 9223372036854775807\nprint(x + 1)', "the type 'i64' overflowed in the operation '+'"),
-    ('قيمة حقل من نوع آخر', 'struct person:\n    name str\n    age i64\nsh = person("Sarah", "thirty")', "the value of the field 'age' is of type 'str' but the field in the struct 'person' is of type 'i64'"),
-    ('حقل غير موجود', 'struct point:\n    x i64\nn = point(1)\nprint(n.z)', "the struct 'point' has no field named 'z'"),
-    ('نوع القيمة المرجعة', 'func half(x i64) i64:\n    return "half"\nprint(half(4))', "the returned value's type 'str' does not match the declared return type 'i64' of the function 'half'"),
-    ('قيمة لا تُطبع', 'func log_line():\n    x = 1\nprint("the result: ", log_line())', "argument number 2 to 'print' cannot be printed: the function 'log_line' returns nothing"),
-    ('تعديل ثابت', 'const limit = 10\nlimit = 20', "the value of the constant 'limit' cannot be changed"),
-    ('مخصص من نوع آخر', 'm = new(1, 5)', 'allocator'),
-    ('فك مؤشر قيمته لاشيء (تشغيل)', 'm pointer[i64] = nil\nprint(deref(m))', "dereferencing a pointer whose value is nil (check it first: pointer != nil)"),
-    ('جملة غير بسيطة بعد خاتمه', 'closure if true:\n    print(1)', "after 'closure' comes one simple statement: a function call or an assignment"),
+    ("A builtin's argument must be a str", 'print(upper(5))', "argument number 1 to 'upper' must be a str but the type 'i64' was found"),
+    ("A name the module does not show", 'import math\nprint(math.root_c(4.0))', "the module 'math' does not hold 'root_c'"),
+    ("A field with no type (a removed form)", 'struct point:\n    x\n    y i64\nn = point(1, 2)\nprint(n.y)', "the field 'x' in the struct 'point' has no type"),
+    ("An expression that does no work (error)", 'x = 1\nx + 1\nprint(x)', "this expression does no work as a statement of its own"),
+    ("A type not allowed in an extern signature", 'extern "c" func length_c(n list[i64]) i64 as "strlen"', "the type 'list[i64]' in the parameter 'n' of the extern function 'length_c': is not passed to C"),
+    ("A definition that shadows an imported name (error)", 'import math\nfunc sqrt(x f64) f64:\n    return x\nprint(sqrt(4.0))', "defining the function 'sqrt' here shadows 'sqrt' imported from 'math'"),
+    ("A cstruct field with no layout in C", 'cstruct window:\n    address str', "it has no layout in C"),
+    ("A fraction outside the integer range (runtime)", 'import math\nx = 1.0\nloop z in range(0, 30):\n    x = x * 10000000000.0\nprint(math.trunc(x))', "cannot convert the fraction 9.999999999999998e+299 to an integer: outside the integer range, or not a number"),
+    ("A str whose value is nil (runtime)", 'n = "a" + str(1)\nfree(n)\nprint(len(n))', "a str whose value is nil cannot be used here (was it freed with free?)"),
+    ("Overflowing 64 bits (runtime)", 'x = 9223372036854775807\nprint(x + 1)', "the type 'i64' overflowed in the operation '+'"),
+    ("A field's value of another type", 'struct person:\n    name str\n    age i64\nsh = person("Sarah", "thirty")', "the value of the field 'age' is of type 'str' but the field in the struct 'person' is of type 'i64'"),
+    ("A field that does not exist", 'struct point:\n    x i64\nn = point(1)\nprint(n.z)', "the struct 'point' has no field named 'z'"),
+    ("The type of the returned value", 'func half(x i64) i64:\n    return "half"\nprint(half(4))', "the returned value's type 'str' does not match the declared return type 'i64' of the function 'half'"),
+    ("A value that cannot be printed", 'func log_line():\n    x = 1\nprint("the result: ", log_line())', "argument number 2 to 'print' cannot be printed: the function 'log_line' returns nothing"),
+    ("Changing a constant", 'const limit = 10\nlimit = 20', "the value of the constant 'limit' cannot be changed"),
+    ("An allocator of another type", 'm = new(1, 5)', 'allocator'),
+    ("Dereferencing a nil pointer (runtime)", 'm pointer[i64] = nil\nprint(deref(m))', "dereferencing a pointer whose value is nil (check it first: pointer != nil)"),
+    ("A statement that is not simple after closure", 'closure if true:\n    print(1)', "after 'closure' comes one simple statement: a function call or an assignment"),
     # 0.20.0 (البند 1): لا متغيرات عامة؛ نظيرها معامل للقراءة تغيّره الدالة (والإصلاح: «&»)
-    ('تعديل معامل للقراءة في دالة', 'func inc(x i64):\n    x += 1\nn = 0\ninc(n)\nprint(n)', "the parameter 'x' is read-only and '+=' changes it"),
-    ('نوع غير معروف', 'x Numeric = 1', "unknown type 'Numeric'"),
-    ('صيغة نوع غير صحيحة', 'q list[i64, str] = []', "the form of the type 'list[i64, str]' is not correct"),
-    ('حقل إلزامي متروك', 'struct point:\n    x i64\n    y i64\nn = point(x = 1)', "the field 'y' of the struct 'point' has no default value and its value must be passed"),
-    ('قيم مسمّاة لغير هيكل', 'func add(a i64, b i64) i64:\n    return a + b\nprint(add(a = 1, b = 2))', "named values (name = value) are only for building structs, and 'add' is not a struct"),
-    ('نتيجة جديد مهملة (خطأ)', 'new(5)\nprint("done")', "the result of 'new' is dropped: the slot cannot be reached or freed after this line"),
-    ('عملية بتات على غير عدد64', 'print(1.5 & 1)', "the bitwise operation '&' is only for integers but the type 'f64' was found"),
-    ('مدمجة تحجز بلا مخصص في بلا_افتراضي', 'no_default\nn = str(5)', "'str' with no allocator allocates from the default one (or frees to it): the unit is in no_default mode (nothing allocates from the default allocator)"),
-    ('نسخ على غير حاوية', 'print(copy(5))', "'copy' works with lists, maps, structs, arrays and strings but the type 'i64' was found"),
-    ('الوحدة لا تحوي الاسم', 'import math\nprint(math.square_root(4.0))', "the module 'math' does not hold 'square_root'"),
-    ('العامل .. ملغى', 'print("a" .. "b")', 'the \'..\' operator was removed from the language: use "+" between two strings, or a comma inside print'),
-    ('نص غير مغلق', 'print("mrhba)', "an unclosed double quote"),
-    ('تعبير غير مكتمل', 'x = 1 +\nprint(x)', "an incomplete expression: expected a value but found the end of the line"),
-    ('وحدة في موضع قيمة', 'import math\nx = math\nprint(x)', "'math' is an imported module, not a value"),
-    ('نوع بلا أنواع عناصر يأخذها', 'x i64[str] = 1', "the type 'i64' does not take item types in brackets"),
-    ('مقارنة غير مدعومة', 'a = [1]\nb = [2]\nprint(a < b)', "the comparison '<' is not supported for the type 'list[i64]'"),
-    ('هيكل معرّف مرتين', 'struct point:\n    x i64\nstruct point:\n    y i64', "is already defined"),
-    ('مقارنة نوعين مختلفين', 'print(1 == "1")', "cannot compare the different types 'i64' and 'str'"),
-    ('عناصر من أنواع مختلفة', 'q = [1, "two", 3]', "every item of the list must be of the same type (expected 'i64' and found 'str')"),
-    ('مصفوفة بحجم مخالف', 'm array[i64, 3] = [1, 2]', "the array is declared with size 3 but the value holds 2 items"),
-    ('متغير الحلقة بنوع آخر', 'z = "text"\nloop z in range(0, 3):\n    print(z)', "the loop variable 'z' was defined earlier with the type 'str' and cannot take items of type 'i64'"),
-    ('هيكل يحوي نفسه', 'struct node:\n    value i64\n    next node', "holds itself by value in the field"),
-    ('دمج على غير قائمة نصوص', 'print(join([1, 2], ","))', "argument number 1 to 'join' must be a list of strings but the type 'list[i64]' was found"),
-    ('اضف على غير قائمة', 'n = "text"\nappend(n, "s")', "'append' only works with lists but 'n' is of type 'str'"),
-    ('خطوة مدى صفر', 'loop z in range(0, 10, 0):\n    print(z)', "the step of 'range' cannot be zero"),
-    ('أمر في موضع قيمة', 'x = print("a")', "'print' is a command, not a function that returns a value"),
+    ("Changing a read-only parameter", 'func inc(x i64):\n    x += 1\nn = 0\ninc(n)\nprint(n)', "the parameter 'x' is read-only and '+=' changes it"),
+    ("An unknown type", 'x Numeric = 1', "unknown type 'Numeric'"),
+    ("A type written in the wrong form", 'q list[i64, str] = []', "the form of the type 'list[i64, str]' is not correct"),
+    ("A required field left out", 'struct point:\n    x i64\n    y i64\nn = point(x = 1)', "the field 'y' of the struct 'point' has no default value and its value must be passed"),
+    ("Named values for something that is not a struct", 'func add(a i64, b i64) i64:\n    return a + b\nprint(add(a = 1, b = 2))', "named values (name = value) are only for building structs, and 'add' is not a struct"),
+    ("The result of new dropped (error)", 'new(5)\nprint("done")', "the result of 'new' is dropped: the slot cannot be reached or freed after this line"),
+    ("A bitwise operation on something that is not an integer", 'print(1.5 & 1)', "the bitwise operation '&' is only for integers but the type 'f64' was found"),
+    ("A builtin that allocates with no allocator in no_default", 'no_default\nn = str(5)', "'str' with no allocator allocates from the default one (or frees to it): the unit is in no_default mode (nothing allocates from the default allocator)"),
+    ("copy on something that is not a container", 'print(copy(5))', "'copy' works with lists, maps, structs, arrays and strings but the type 'i64' was found"),
+    ("The module does not hold the name", 'import math\nprint(math.square_root(4.0))', "the module 'math' does not hold 'square_root'"),
+    ("The removed operator ..", 'print("a" .. "b")', 'the \'..\' operator was removed from the language: use "+" between two strings, or a comma inside print'),
+    ("A text that is not closed", 'print("mrhba)', "an unclosed double quote"),
+    ("An incomplete expression", 'x = 1 +\nprint(x)', "an incomplete expression: expected a value but found the end of the line"),
+    ("A module where a value is needed", 'import math\nx = math\nprint(x)', "'math' is an imported module, not a value"),
+    ("A type that takes no item types", 'x i64[str] = 1', "the type 'i64' does not take item types in brackets"),
+    ("A comparison that is not supported", 'a = [1]\nb = [2]\nprint(a < b)', "the comparison '<' is not supported for the type 'list[i64]'"),
+    ("A struct defined twice", 'struct point:\n    x i64\nstruct point:\n    y i64', "is already defined"),
+    ("Comparing two different types", 'print(1 == "1")', "cannot compare the different types 'i64' and 'str'"),
+    ("Items of different types", 'q = [1, "two", 3]', "every item of the list must be of the same type (expected 'i64' and found 'str')"),
+    ("An array of another size", 'm array[i64, 3] = [1, 2]', "the array is declared with size 3 but the value holds 2 items"),
+    ("A loop variable of another type", 'z = "text"\nloop z in range(0, 3):\n    print(z)', "the loop variable 'z' was defined earlier with the type 'str' and cannot take items of type 'i64'"),
+    ("A struct that holds itself", 'struct node:\n    value i64\n    next node', "holds itself by value in the field"),
+    ("join on something that is not a list of strings", 'print(join([1, 2], ","))', "argument number 1 to 'join' must be a list of strings but the type 'list[i64]' was found"),
+    ("append on something that is not a list", 'n = "text"\nappend(n, "s")', "'append' only works with lists but 'n' is of type 'str'"),
+    ("A range step of zero", 'loop z in range(0, 10, 0):\n    print(z)', "the step of 'range' cannot be zero"),
+    ("A command where a value is needed", 'x = print("a")', "'print' is a command, not a function that returns a value"),
 ]
 
 # الأمثلة تُشغَّل بإدخال فارغ (كما في tests/test_docs.py): اقرأ ترجع نصاً فارغاً، وانتهى_الدخل صواب
@@ -243,13 +252,13 @@ def example_block(source, stdin=""):
     source = pass_1_main(source)
     out, err, code = run(source, stdin=stdin)
     if code == 0 and not err:
-        return f"```ميم\n{source}\n```\n\n```الناتج\n{out}```\n"
-    return f"```ميم\n{source}\n```\n\n```خطأ\n{error_body(code, out, err)}```\n"
+        return f"```meem\n{source}\n```\n\n```output\n{out}```\n"
+    return f"```meem\n{source}\n```\n\n```error\n{error_body(code, out, err)}```\n"
 
 
 def error_body(code, out, err):
-    """كتلة ```خطأ: رمز الخروج ثم stdout ثم stderr كما هما (tests/test_docs.py يقرؤها بـ parse_error_body)."""
-    return f"رمز الخروج: {code}\n--- stdout ---\n{out}--- stderr ---\n{err}"
+    """كتلة ```error: رمز الخروج ثم stdout ثم stderr كما هما (tests/test_docs.py يقرؤها بـ parse_error_body)."""
+    return f"exit code: {code}\n--- stdout ---\n{out}--- stderr ---\n{err}"
 
 
 def parse_error_body(body):
@@ -262,29 +271,31 @@ def parse_error_body(body):
 # ------------------------------------------------------------------ المدمجات
 
 def builtins_page(catalog):
-    lines = ["# المدمجات", "",
-             "**مولَّدة** من `builtin_funcs.BUILTINS` بـ`scripts/gen_handbook.py`؛ لا تُحرَّر باليد. المدمجة لا تحتاج استيراداً.",
-             "كل مثال يُشغَّل في `tests/test_docs.py`. الأخطاء المذكورة لكل مدمجة هي رسائل مصدرها (الفهرس:",
-             "[../errors/catalog.md](../errors/catalog.md)).", ""]
+    lines = ["# Builtins", "",
+             "**Generated** from `builtin_funcs.BUILTINS` and `builtin_signatures.py` by `scripts/gen_handbook.py`; not edited by",
+             "hand. A builtin needs no import. Every example is run by `tests/test_docs.py`. The errors listed for a builtin are the",
+             "messages of its source (the index: [../errors/catalog.md](../errors/catalog.md)).", "",
+             "In a signature, `[...]` around a parameter means it may be left out, `...` that it repeats, and a parameter with no name",
+             "is a type you write (`parse(text, i64)`). A capital letter stands for the type of your value.", ""]
     seen = set()
     for name, b in sorted(BUILTINS.items(), key=lambda kv: kv[0]):
         if b.internal or id(b) in seen or name != b.names[0]:
             continue
         seen.add(id(b))
-        lines += [f"## `{name}`", "", f"**الصيغة:** `{b.usage}`" if b.usage else "", ""]
-        if len(b.names) > 1:
-            lines += ["صيغ أخرى للاسم: " + "، ".join(f"`{n}`" for n in b.names[1:]), ""]
+        lines += [f"## `{name}`", ""]
+        lines += [f"- `{form['label']}`" for form in describe_signatures(name)] + [""]
         lines += [b.summary, ""]
         if getattr(b, "takes_allocator", False):
-            lines += ["المخصص الأخير اختياري (يُعرف بنوعه): ما تبنيه يُحجز منه، وإلا من الافتراضي.", ""]
+            if not b.requires_allocator:
+                lines += ["The last allocator is optional (it is known by its type): what is built comes from it, or from the default one.", ""]
         errors = sorted({e["message"] for e in catalog if e["owner"] == type(b).__name__})
         if errors:
-            lines += ["**أخطاؤها:**", ""] + [f"- {m}" for m in errors] + [""]
+            lines += ["**Its errors:**", ""] + [f"- {m}" for m in errors] + [""]
         source = BUILTIN_EXAMPLES.get(name)
         if source:
             lines += [example_block(source, STDIN_FOR.get(name, ""))]
         else:
-            lines += ["(لا مثال بعد)", ""]
+            lines += ["(no example yet)", ""]
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -298,11 +309,11 @@ def module_info(name):
 
 def module_page(name):
     info = module_info(name)
-    lines = [f"# الوحدة `{name}`", "",
-             f"**مولَّدة** من تعليقات الشرح في `stdlib/{name}.me` (`meem --list-module {name} --json`). تُستورد بـ`import {name}`",
-             f"وتُستدعى دوالها `{name}.fn(...)`. الشرح الأطول وأمثلته في [../../stdlib.md](../../stdlib.md).", ""]
+    lines = [f"# The module `{name}`", "",
+             f"**Generated** from the doc comments in `stdlib/{name}.me` (`meem --list-module {name} --json`). It is imported with",
+             f"`import {name}`, and its functions are called `{name}.fn(...)`. A longer explanation is in [../../stdlib.md](../../stdlib.md).", ""]
     for fn in info.get("functions", []):
-        lines += [f"## `{fn['name']}`", "", f"**التوقيع:** `{fn['usage']}`" + (f" ← `{fn['returns']}`" if fn.get("returns") not in (None, "", "void") else ""), ""]
+        lines += [f"## `{fn['name']}`", "", f"`func {fn['usage']}" + (f" {fn['returns']}`" if fn["returns"] else "`"), ""]
         examples = []
         for doc in fn.get("doc", []):
             m = re.match(r"\s*example:\s*(.+?)\s+←\s+(.+)$", doc)
@@ -312,7 +323,7 @@ def module_page(name):
                 lines.append(doc)
         lines.append("")
         if fn["params"] and fn["params"][-1]["type"] == "allocator":
-            lines += ["المخصص الأخير اختياري: إن تُرك فالافتراضي.", ""]
+            lines += ["The last allocator is optional: if it is left out, the default one is used.", ""]
         for expr, result in examples:
             source = f"import {name}\nprint({name}.{expr})" if expr.split("(")[0] == fn["name"] else \
                 f"import {name}\nprint({expr})"
@@ -320,11 +331,11 @@ def module_page(name):
         if (name, fn["name"]) in MODULE_EXAMPLES:
             lines.append(example_block(MODULE_EXAMPLES[(name, fn["name"])]))
     for const in info.get("constants", []):
-        lines += [f"## `{const['name']}` (const)", "", f"النوع: `{const.get('type')}`. " + " ".join(const.get("doc", [])), ""]
+        lines += [f"## `{const['name']}` (const)", "", f"Type: `{const.get('type')}`. " + " ".join(const.get("doc", [])), ""]
         if (name, const["name"]) in MODULE_EXAMPLES:
             lines.append(example_block(MODULE_EXAMPLES[(name, const["name"])]))
     for struct in info.get("structs", []):
-        fields = "، ".join(f"`{f['name']} {f['type']}`" for f in struct.get("fields", []))
+        fields = ", ".join(f"`{f['name']} {f['type']}`" for f in struct.get("fields", []))
         lines += [f"## `{struct['name']}` (struct)", "", fields, ""] + list(struct.get("doc", [])) + [""]
         if (name, struct["name"]) in MODULE_EXAMPLES:
             lines.append(example_block(MODULE_EXAMPLES[(name, struct["name"])]))
@@ -544,22 +555,23 @@ def build_catalog():
 
 
 def catalog_page(entries):
-    lines = ["# فهرس رسائل الأخطاء والتحذيرات", "",
-             "**مولَّد** من مصادر المجمّع والمكتبة القياسية بـ`scripts/gen_handbook.py` (كل نداء يبلّغ رسالة ثابتة النص؛ `…`",
-             "موضع جزء متغير). لا يُحرَّر باليد.", "",
-             "- **المعرّف** ثابت (منذ 0.8.0): يطبعه المجمّع في وسم الرسالة (`[semantic error E0123]`) وفي `--check --json`",
-             "  (الحقل `id`)، وسجلّه الواحد `message_ids.py`. لا يتغير بتحسين نص الرسالة، ولا يُعاد استعمال معرّف رسالة حُذفت.",
-             "  رسالة يكتبها البرنامج نفسه (`panic` في شيفرتك) بلا معرّف.",
-             "- **رمز الخروج:** 2 لأخطاء الترجمة (لا يُنفَّذ شيء)، 3 لأخطاء التشغيل، 1 لسطر الأوامر، 0 للتحذير (يصير 2 مع",
-             "  `--strict` إلا الاستشاري). ([cli.md](../../cli.md))",
-             "- **ما في قسم «تحذير» ورمز خروجه 2** تحذير صار **خطأ ترجمة** بسياسة التحذيرات (منذ 0.17.0،",
-             "  `my_compiler/warning_policy.py`): مرحلته في السجلّ تبقى «تحذير» لأن معرّفه لا يتغير. وما بقي منها برمز 0",
-             "  إمّا خلف `--warn-unproven` فلا يُعرض افتراضياً، وإمّا تحذير افتراضي.",
-             "- **مثال يسببها:** أول برنامج مرجعي في `tests/programs/` يطبع معرّفها؛ «—» حين لا برنامج يطبعها بعد. الأخطاء الشائعة",
-             "  بسببها وإصلاحها مشغَّلين في [common.md](common.md).",
-             "- رسائل `توليد الكود` غير رمز خارجي مفقود شبكة أمان: لا يبلغها برنامج يمرّ من الفحص الدلالي.", ""]
-    lines += ["## أكثر الرسائل ظهوراً، بمثال", "",
-              "عُدّت في مخرجات البرامج المرجعية. ما ليس منها في [common.md](common.md) (هناك بسببه وإصلاحه):", ""]
+    lines = ["# Index of error and warning messages", "",
+             "**Generated** from the sources of the compiler and the standard library by `scripts/gen_handbook.py` (every call that",
+             "reports a message with a fixed text; `…` stands for a part that varies). It is not edited by hand.", "",
+             "- **The id** is fixed (since 0.8.0): the compiler prints it in the message's tag (`[semantic error E0123]`) and in",
+             "  `--check --json` (the field `id`), and its one register is `message_ids.py`. It does not change when a message's text is",
+             "  improved, and the id of a removed message is never used again. A message your program writes itself (`panic`) has no id.",
+             "- **The exit code** is 2 for compile errors (nothing ran), 3 for runtime errors, 1 for the command line, and 0 for a",
+             "  warning (2 with `--strict`, except advisory ones). ([cli.md](../../cli.md))",
+             "- **A message in the section \"warning\" with exit code 2** is a warning that became **a compile error** under the warning",
+             "  policy (since 0.17.0, `my_compiler/warning_policy.py`): its phase in the register stays \"warning\" because its id does not",
+             "  change. One with exit code 0 is either behind `--warn-unproven`, and not shown by default, or a default warning.",
+             "- **An example that causes it** is the first reference program in `tests/programs/` that prints its id; \"—\" when no program",
+             "  prints it yet. Common errors, with their cause and fix as tested examples, are in [common.md](common.md).",
+             "- The messages of the phase `codegen`, except a missing external symbol, are a safety net: no program that passes the",
+             "  semantic check reaches them.", ""]
+    lines += ["## The most frequent messages, with an example", "",
+              "Counted in the outputs of the reference programs. Those in [common.md](common.md) are not repeated here:", ""]
     for title, source, *want in CATALOG_EXAMPLES:
         block = example_block(source)
         if want and want[0] not in block:
@@ -569,12 +581,12 @@ def catalog_page(entries):
     for e in entries:
         if e["phase"] != phase:
             phase = e["phase"]
-            lines += ["", f"## {phase}", "", "| المعرّف | الرسالة | رمز الخروج | المصدر | مثال يسببها |", "|---|---|---|---|---|"]
+            lines += ["", f"## {phase}", "", "| Id | Message | Exit code | Source | An example that causes it |", "|---|---|---|---|---|"]
         message = e["message"].replace("|", "\\|")
         example = f"`{e['example']}`" if e["example"] else "—"
         lines.append(f"| `{e['id']}` | {message} | {e['exit']} | `{e['source']}` | {example} |")
     covered = sum(1 for e in entries if e["example"])
-    lines += ["", f"الرسائل: {len(entries)}، ولها مثال من البرامج المرجعية: {covered}."]
+    lines += ["", f"Messages: {len(entries)}; with an example in the reference programs: {covered}."]
     return "\n".join(lines) + "\n"
 
 
@@ -583,40 +595,43 @@ def catalog_page(entries):
 def lexicon_page():
     d = language.describe_language()
     esc = lambda t: str(t).replace("|", "\\|")
-    lines = ["# المفردات", "",
-             "**مولَّدة** من `language.describe_language()` (ما يطبعه `meem --list-keywords --json`)؛ والاختبار",
-             "`tests/test_language.py` يتحقق أنها تطابق ما يعرفه المحلل اللفظي والنحوي.", "",
-             f"- امتداد الملفات: `{d['file_extension']}`. التعليق: `{d['comment']}` إلى آخر السطر، و"
-             f"`{d['block_comment']['open']} ... {d['block_comment']['close']}` لعدة أسطر "
-             f"({'متداخلة مسموحة' if d['block_comment']['nested'] else 'بلا تداخل'})، "
-             f"و`{d['block_comment']['shebang']}` في أول سطر الملف وحده.",
-             f"- الكتل بالمسافة البادئة بعد `:`، لا بأقواس: المستوى {d['indent']['unit']} مسافات، والجدولة تُعدّ "
+    lines = ["# Vocabulary", "",
+             "**Generated** from `language.describe_language()` (what `meem --list-keywords --json` prints); `tests/test_language.py`",
+             "checks that it matches what the lexer and the parser know.", "",
+             f"- Files end in `{d['file_extension']}`. A comment is `{d['comment']}` to the end of the line, "
+             f"`{d['block_comment']['open']} ... {d['block_comment']['close']}` over several lines "
+             f"({'they nest' if d['block_comment']['nested'] else 'they do not nest'}), "
+             f"and `{d['block_comment']['shebang']}` on the first line of the file only.",
+             f"- Blocks are made by indentation after `:`, not by braces: a level is {d['indent']['unit']} spaces, and a tab counts as "
              f"{d['indent']['tab_width']}.",
-             f"- النص بين `\"` و`\"`، والرمز (حرف واحد) بين `'` و`'`. الصيغ داخل النص والرمز: `\\n` `\\r` `\\t` `\\\\` `\\'` `\\\"`"
-             " `\\0` (`lexer._ESCAPES`)، و`\\xHH` برقمين ست عشريين و`\\uHHHH` بأربعة: الحرف بنقطة ترميزه (`\\x41` هو `A`،"
-             " و`\\u0628` هو `ب`) (منذ 0.8.0). صيغة رقمية ناقصة خطأ لفظي، وأي صيغة أخرى تبقى كما كُتبت.",
-             "- الاسم تتابع أحرف ASCII (ومنها الأرقام و`_`) ينتهي عند مسافة أو أحد هذه: "
-             + " ".join(f"`{c}`" for c in d["identifier_stop_chars"]) + "." if d.get("identifier_stop_chars") else "", "",
-             "## الكلمات المفتاحية", "",
-             "«سياقية» تبقى اسماً عادياً خارج صيغتها؛ وغيرها محجوز.", "",
-             "| الكلمة | صيغ أخرى | الصنف | سياقية | الوصف |", "|---|---|---|---|---|"]
+             "- A text goes between `\"` and `\"`, and a character between `'` and `'`. The escapes inside both are `\\n` `\\r` `\\t` `\\\\` `\\'` `\\\"`"
+             " `\\0`, and `\\xHH` with two hexadecimal digits or `\\uHHHH` with four for a character by its code point (`\\x41` is `A`)"
+             " (since 0.8.0). An incomplete numeric escape is a lexical error, and any other escape stays as written.",
+             "- A name is a run of ASCII characters (digits and `_` among them) that ends at a space or at one of these: "
+             + " ".join(f"`{c}`" for c in d["identifier_stop_chars"] if c.isascii()) + "." if d.get("identifier_stop_chars") else "", "",
+             "## Keywords", "",
+             "A \"contextual\" word is an ordinary name outside its own form; the others are reserved.", "",
+             "| Word | Other forms | Kind | Contextual | Description |", "|---|---|---|---|---|"]
     for k in d["keywords"]:
-        lines.append(f"| `{k['word']}` | {'، '.join(k['aliases']) or '—'} | {k['kind']} | {'نعم' if k['contextual'] else '—'} "
+        lines.append(f"| `{k['word']}` | {', '.join(k['aliases']) or '—'} | {k['kind']} | {'yes' if k['contextual'] else '—'} "
                      f"| {esc(k['description'])} |")
     for c in d["compound_keywords"]:
         lines.append(f"| `{c['words']}` | — | {c['kind']} | — | {esc(c['description'])} |")
-    lines += ["", "## القيم الثابتة", "", "| الاسم | النوع | الوصف |", "|---|---|---|"]
+    lines += ["", "## Constants", "", "| Name | Type | Description |", "|---|---|---|"]
     lines += [f"| `{c['word']}` | {c['type']} | {esc(c['description'])} |" for c in d["constants"]]
-    lines += ["", "## الأنواع", "", "| النوع | الوصف |", "|---|---|"]
+    lines += ["", "## Types", "", "| Type | Description |", "|---|---|"]
     lines += [f"| `{t['word']}` | {esc(t['description'])} |" for t in d["types"]]
-    lines += ["", "صيغ الأنواع المركّبة:", "", "| الصيغة | مثال |", "|---|---|"]
+    lines += ["", "The forms of compound types:", "", "| Form | Example |", "|---|---|"]
     lines += [f"| `{f['form']}` | `{f['example']}` |" for f in d["type_forms"]]
-    lines += ["", "أنواع تواقيع `خارجي` وما يقابلها في C:", "", "| النوع | C |", "|---|---|"]
+    lines += ["", "The types of `extern` signatures and what they are in C:", "", "| Type | C |", "|---|---|"]
     lines += [f"| `{t['word']}` | {esc(t['c_type'])} |" for t in d["extern_types"]]
-    lines += ["", "## المعاملات", "", "| الرمز | الصنف | الوصف |", "|---|---|---|"]
+    lines += ["", "## Operators", "", "| Symbol | Kind | Description |", "|---|---|---|"]
     lines += [f"| `{esc(o['symbol'])}` | {o['kind']} | {esc(o['description'])} |" for o in d["operators"]]
-    lines += ["", "علامات الترقيم: " + " ".join(f"`{p}`" for p in d["punctuation"]) + "."]
-    lines += ["", "المدمجات في [../stdlib/builtins.md](../stdlib/builtins.md)."]
+    lines += ["", "Punctuation: " + " ".join(f"`{p}`" for p in d["punctuation"]) + "."]
+    lines += ["", "## Standard errors", "",
+              "Defined in every program, with no `errors:` block (`error.NotFound`):", "", "| Name | Meaning |", "|---|---|"]
+    lines += [f"| `{e['name']}` | {esc(e['description'])} |" for e in d["standard_errors"]]
+    lines += ["", "The builtins are in [../stdlib/builtins.md](../stdlib/builtins.md)."]
     return "\n".join(lines) + "\n"
 
 
@@ -626,12 +641,12 @@ def options_page():
     proc = subprocess.run([sys.executable, "-m", "my_compiler.main", "--list-options", "--json"], capture_output=True,
                           cwd=PROJECT, env=dict(os.environ, PYTHONPATH=PROJECT), timeout=60)
     info = json.loads(proc.stdout.decode("utf-8"))
-    lines = ["# خيارات سطر الأوامر", "",
-             "**مولَّدة** من `meem --list-options --json` (العقد " + str(info.get("contract")) + "؛ الشرح في",
-             "[../../cli.md](../../cli.md) و[../../tools-contract.md](../../tools-contract.md).", "",
-             "| الخيار | القيمة | النطاق | منذ | الوصف |", "|---|---|---|---|---|"]
+    lines = ["# Command-line options", "",
+             f"**Generated** from `meem --list-options --json` (contract {info.get('contract')}; explained in",
+             "[../../cli.md](../../cli.md) and [contract-4.md](contract-4.md)).", "",
+             "| Option | Value | Scope | Since | Description |", "|---|---|---|---|---|"]
     for o in info["options"]:
-        value = o.get("value") or ("—" if not o.get("takes_value") else "قيمة")
+        value = o.get("value") or ("—" if not o.get("takes_value") else "a value")
         lines.append(f"| `{o['name']}` | {value} | {o.get('scope')} | {o.get('since') or '—'} | "
                      f"{o.get('description', '').replace('|', '\\|')} |")
     return "\n".join(lines) + "\n"
@@ -713,7 +728,7 @@ if __name__ == "__main__":
 
 def refresh_ids(path):
     """
-    صفحة يدوية: كل ```خطأ يخالف ما يطبعه مثاله الآن بمعرّفات الرسائل وحدها (منذ 0.8.0) يُكتب بالخرج الجديد. ما يخالفه بغير
+    صفحة يدوية: كل ```error يخالف ما يطبعه مثاله الآن بمعرّفات الرسائل وحدها (منذ 0.8.0) يُكتب بالخرج الجديد. ما يخالفه بغير
     ذلك يُترك ويُرجَع (للمراجعة باليد). أداة كتابة لا تُستدعى في الاختبار.
     """
     with open(path, encoding="utf-8") as f:
@@ -723,7 +738,7 @@ def refresh_ids(path):
 
     def refresh(m):
         source, kind, body = m.group(1), m.group(2), m.group(3)
-        if kind != "error":
+        if kind not in ("error", "خطأ"):
             return m.group(0)
         out, err, code = run(source.rstrip("\n"))
         new = error_body(code, out, err)
@@ -741,7 +756,7 @@ def refresh_ids(path):
 
 def fill_placeholders(path):
     """
-    صفحة يدوية: كل ```الناتج فيها «؟؟» وحدها تُملأ بما يطبعه المثال فعلاً (أو تصير ```خطأ). أداة كتابة لا تُستدعى في
+    صفحة يدوية: كل ```output فيها «??» وحدها تُملأ بما يطبعه المثال فعلاً (أو تصير ```error). أداة كتابة لا تُستدعى في
     الاختبار؛ ما تكتبه يُراجَع باليد ثم يتحقق منه tests/test_docs.py.
     """
     with open(path, encoding="utf-8") as f:
@@ -749,7 +764,7 @@ def fill_placeholders(path):
 
     def fill(m):
         source = m.group(1)
-        if m.group(3).strip() != "؟؟":
+        if m.group(3).strip() != "??":
             return m.group(0)
         return example_block(source.rstrip("\n"))
 
