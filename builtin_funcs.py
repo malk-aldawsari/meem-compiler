@@ -515,7 +515,7 @@ class DictDelete(Builtin):
     releases = True
     names = ("remove",)
     usage = "remove(map, key)"
-    summary = "removes a key from the map and returns its value (since 0.13.0; a runtime error when it is not there, and the value is yours: free it if it is a string or a container you do not need), or the item at that index from the list (outside it is a runtime error)"
+    summary = "removes a key from the map and returns its value (since 0.13.0; a runtime error when it is not there, and the value is yours), or the item at that index from the list (outside it is a runtime error)"
     returns_label = "the map's value type"
     returns = UNKNOWN
     min_args = 2
@@ -583,7 +583,7 @@ class Copy(Builtin):
 class ListFrom(Builtin):
     names = ("list_of",)
     usage = "list_of(list, allocator)"
-    summary = "a new list from the allocator with the same items as the list (a one-level copy: the containers and strings in it are shared); it grows from its allocator and is freed with free (0.7.0)"
+    summary = "a new list from the allocator with the same items as the list ; it grows from its allocator, and is freed with free(q, allocator) or with a reset of its arena"
     returns_label = "the same list type"
     min_args = max_args = 1
     returns = UNKNOWN
@@ -671,7 +671,7 @@ def _require_pointer(an, node, t, what):
     if not is_pointer(t):
         hint = "a pointer is made with new(value), and its type is pointer[the value's type]."
         if what == "free" and is_aggregate_like(t):
-            hint = "structs and arrays are values and are not freed; 'free' is for 'new' slots, 'alloc' blocks, strings, lists and maps."
+            hint = "nothing in this value is on the heap; 'free' is for strings, lists, maps and what holds them, and inside danger for 'new' slots and 'alloc' blocks."
         an.raise_error(
             f"'{what}' needs a pointer but the argument is of type '{type_to_arabic(t)}'", node.args[0], hint=hint,
         )
@@ -720,8 +720,8 @@ class Deref(Builtin):
 class Free(Builtin):
     releases = True
     names = ("free",)
-    usage = "free(pointer[, allocator])"
-    summary = "frees the slot the pointer points at and makes the pointer nil (with the allocator that allocated it; if left out, the default)"
+    usage = "free(value[, allocator])"
+    summary = "gives memory back now: a list, a map, a str or a struct holding them, whole and with what is in it (optional since 0.21.0: it happens by itself when the owner ends), or inside danger a slot from 'new' or a block from 'alloc' (with the allocator that allocated it; if left out, the default)"
     max_args = 2
     special = "free"
 

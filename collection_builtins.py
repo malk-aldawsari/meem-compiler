@@ -484,8 +484,7 @@ def _extend_delete():
     cls.check, cls.emit = check, emit
     cls.usage = "remove(map, key)   or   remove(list, index)"
     cls.summary = ("removes a key from the map and returns its value (since 0.13.0; a runtime error when it "
-                   "is not there, and the value is yours: free it if it is a string or a container you do "
-                   "not need), or the item at that index from the list (outside it is a runtime error)")
+                   "is not there, and the value is yours), or the item at that index from the list (outside it is a runtime error)")
 
 
 _extend_delete()
@@ -732,7 +731,7 @@ class Keys(_DictView):
 class Values(_DictView):
     names = ("values",)
     usage = "values(map[, allocator])"
-    summary = "a new list of the map's values in insertion order, from the allocator (if left out, the default); the values themselves are not copied (a list in the map is that same list)"
+    summary = "a new list of the map's values in insertion order, from the allocator (if left out, the default); each value is a copy (since 0.21.0)"
     returns_label = "list[the value type]"
     field = 1
 
@@ -900,7 +899,7 @@ class TextBytes(Builtin):
 class TextFromBytes(Builtin):
     names = ("str_from_bytes",)
     usage = "str_from_bytes(slice[, allocator])"
-    summary = "an independent str from the bytes of a slice[byte] after a UTF-8 check; NotText when they are not UTF-8 or hold a zero byte. The caller owns it and frees it with free"
+    summary = "an independent str from the bytes of a slice[byte] after a UTF-8 check; NotText when they are not UTF-8 or hold a zero byte. The caller owns it"
     min_args = 1
     max_args = 2
     returns = ("fallible", "str")

@@ -518,7 +518,7 @@ func main():
 - `free(items slice[T][, a allocator])`
 - `free(text c_str[, a allocator])`
 
-frees the slot the pointer points at and makes the pointer nil (with the allocator that allocated it; if left out, the default)
+gives memory back now: a list, a map, a str or a struct holding them, whole and with what is in it (optional since 0.21.0: it happens by itself when the owner ends), or inside danger a slot from 'new' or a block from 'alloc' (with the allocator that allocated it; if left out, the default)
 
 **Its errors:**
 
@@ -716,7 +716,7 @@ func main():
 
 - `list_of(items list[T], a allocator) list[T]`
 
-a new list from the allocator with the same items as the list (a one-level copy: the containers and strings in it are shared); it grows from its allocator and is freed with free (0.7.0)
+a new list from the allocator with the same items as the list ; it grows from its allocator, and is freed with free(q, allocator) or with a reset of its arena
 
 **Its errors:**
 
@@ -931,7 +931,7 @@ func main():
 - `remove(table map[K, V], key K) V`
 - `remove(items list[T], index i64)`
 
-removes a key from the map and returns its value (since 0.13.0; a runtime error when it is not there, and the value is yours: free it if it is a string or a container you do not need), or the item at that index from the list (outside it is a runtime error)
+removes a key from the map and returns its value (since 0.13.0; a runtime error when it is not there, and the value is yours), or the item at that index from the list (outside it is a runtime error)
 
 ```meem
 func main():
@@ -1164,7 +1164,7 @@ func main():
 
 - `str_from_bytes(data slice[byte][, a allocator]) (str, error?)`
 
-an independent str from the bytes of a slice[byte] after a UTF-8 check; NotText when they are not UTF-8 or hold a zero byte. The caller owns it and frees it with free
+an independent str from the bytes of a slice[byte] after a UTF-8 check; NotText when they are not UTF-8 or hold a zero byte. The caller owns it
 
 The last allocator is optional (it is known by its type): what is built comes from it, or from the default one.
 
@@ -1352,7 +1352,7 @@ MEEM MEEM
 
 - `values(table map[K, V][, a allocator]) list[V]`
 
-a new list of the map's values in insertion order, from the allocator (if left out, the default); the values themselves are not copied (a list in the map is that same list)
+a new list of the map's values in insertion order, from the allocator (if left out, the default); each value is a copy (since 0.21.0)
 
 The last allocator is optional (it is known by its type): what is built comes from it, or from the default one.
 
