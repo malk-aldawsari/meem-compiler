@@ -1036,7 +1036,7 @@ class Gen:
                     self.emit(1, f"free({old})", f"free({old}); {old} = None")
                     self.emit(0, f"if {head} != nil:", f"if {head} is not None:")
                     copy_v, deep_v = self.name("ns"), self.name("nz")
-                    self.emit(1, f"{copy_v} = deref({head})", f"{copy_v} = cell({head}).v.copy()")
+                    self.emit(1, f"{copy_v} = copy(deref({head}))", f"{copy_v} = cell({head}).v.copy()")
                     self.emit(1, f"{deep_v} = copy({copy_v})", f"{deep_v} = deep({copy_v})")
                     self.emit(1, f"append({deep_v}.tags, 9)", f"{deep_v}.tags.append(9)")
                     self.emit(1, f"append({copy_v}.tags, 8)", f"{copy_v}.tags.append(8)")
