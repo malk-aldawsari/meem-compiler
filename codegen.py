@@ -4522,6 +4522,7 @@ class CodeGenerator:
                     if tu_patterns:
                         self.symbol_table = SymbolTable(parent=saved_table)
                         self._declare_tagged_union_bindings(target_val, target_type[1], tu_patterns[0])
+                        self.symbol_table.bindings_only = True
 
                 self.execute_block(case.body)
                 self.symbol_table = saved_table

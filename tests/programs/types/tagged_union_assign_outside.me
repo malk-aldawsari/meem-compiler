@@ -1,0 +1,33 @@
+// an assignment inside 'case Enum.member(binding):' reaches the function's variable (it was lost until 0.21.0)
+enum box:
+    full(n i64)
+    label(text str)
+    nothing
+
+func describe(b box) str:
+    out = "none"
+    match b:
+        case box.full(n):
+            out = "full " + str(n)
+            extra = n * 2
+            out += "/" + str(extra)
+        case box.label(text):
+            out = text
+        case box.nothing:
+            out = "nothing"
+    return out
+
+func main():
+    total = 1
+    loop b in [box.full(5), box.label("tag"), box.nothing]:
+        print(describe(b))
+        match b:
+            case box.full(n):
+                total += n
+                loop i in range(2):
+                    total = total * 10
+            case box.label(text):
+                total += len(text)
+            case box.nothing:
+                total += 1
+    print(total)

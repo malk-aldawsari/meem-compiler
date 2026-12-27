@@ -3051,6 +3051,7 @@ class SemanticAnalyzer:
                 for bname, btype in tu_bindings:
                     self.current_scope.define(bname, Symbol(bname, btype))
                     self.assigned.add(bname)
+                self.current_scope.bindings_only = True
             self.push_narrowing({})
             bindings = dict(self.error_bindings[-1])
             if error_restrictions and index < len(error_restrictions):

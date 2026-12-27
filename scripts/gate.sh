@@ -84,6 +84,12 @@ seeds() {   # $1 اسم السجلّ، والباقي أمر المجمّع (JSO
     note "  $(grep -E '^Ran|^OK|^FAILED' "$log" | tr '\n' ' ')  الحمل: $(cut -d' ' -f1 /proc/loadavg)"
 }
 
+# المالك الواحد (0.21.0): برامج عشوائية بلا danger، يطابق خرجها دلالة القيمة، بلا كتلة باقية ولا وصول باطل (Valgrind)
+note "== بذور المالك الواحد ${OWN_SEEDS:-0-499} بالحزمة: الخرج، والكاشف، وValgrind"
+(cd "$LANG_ROOT" && OWN_SEEDS="${OWN_SEEDS:-0-499}" OWN_VALGRIND=1 MEEM_COMMAND="[\"$BUNDLE/meem\"]" "$PY" -m unittest \
+    my_compiler.tests.test_ownership > "$LOGS/seeds-own.log" 2>&1)
+note "  $(grep -E '^Ran|^OK|^FAILED' "$LOGS/seeds-own.log" | tr '\n' ' ')  الحمل: $(cut -d' ' -f1 /proc/loadavg)"
+
 note "== البذور $SEEDS×4 بالحزمة على الجهاز"
 seeds seeds-host "[\"$BUNDLE/meem\"]"
 

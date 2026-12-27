@@ -92,6 +92,7 @@ class Function:
         self.refs = set(getattr(node, "ref_params", ()) or ())
         self.events, self.loops, self.stores, self.iters, self.calls = [], [], [], [], []
         self.loop_spans = {}
+        self.items = []                 # كل حلقة على عناصر: (الجملة، بدايتها، نهايتها)
         self.bindings = []              # روابط match: (الاسم، ما فُكّ، موضعه، جملته)
         self.pos = 0
         self.danger = 1 if getattr(node, "unsafe", False) else 0
@@ -348,6 +349,7 @@ class Function:
                 self.add("assign", s.item_name, s)
                 self.block(s.body)
             self.loop(s, body)
+            self.items.append((s, start, self.pos))
             if var is not None and (shared(t) or t == "str"):
                 self.iters.append((var, s, start, self.pos, t))
             return
@@ -551,6 +553,10 @@ class Checker:
             after = f.last_use(item, end, ())
             if after > end and shared(f.types.get(item)) and f.disturbed(item, end, after):
                 self.report(rule, "item", node, item, f"'{item}' is used after the loop, and '{var}' changed")
+        for node, start, end in f.items:
+            for e in f.of(node.item_name, "read", "mutate", "field", "grow_str", "number", "free", "defer_free", "defer_read"):
+                if e.pos > end and not any(end < a.pos < e.pos and a.loops == e.loops[:len(a.loops)] for a in f.of(node.item_name, "assign")):
+                    self.report(rule, "after_loop", e.node, node.item_name, f"'{node.item_name}' belongs to its loop and is read after it")
         for name, owner, pos, node in f.bindings:
             if owner is not None and (shared(f.types.get(name)) or f.types.get(name) == "str"):
                 if any(e.var != name for e in f.disturbed(name, pos, f.last_use(name, pos, ()))):
@@ -715,7 +721,7 @@ class Flow:
                 return
         if isinstance(node, VarNode):
             return self.use(state, node.name, node)
-        if isinstance(node, IndexNode) and isinstance(node.var_name, str):
+        if isinstance(node, (IndexNode, IndexAssignNode)) and isinstance(node.var_name, str):
             self.use(state, node.var_name, node)
         for key, value in vars(node).items():
             if not key.startswith("sem_") and isinstance(value, (ASTNode, list, tuple)):

@@ -14,6 +14,9 @@ class SymbolTable:
     def __init__(self, parent=None):
         self.parent = parent
         self.symbols = {}
+        # نطاق روابط «case شكل.دائرة(نق)» بعد إعلانها (0.21.0): الروابط وحدها له، وكل اسم آخر يُسنَد في الجسم للدالة نفسها
+        # كما في if وloop. قبله كان الإسناد إلى متغير خارجي داخل الحالة يصنع متغيراً جديداً ويضيع
+        self.bindings_only = False
         self.structs = {} if parent is None else parent.structs
         self.functions = {} if parent is None else parent.functions
 
@@ -25,6 +28,8 @@ class SymbolTable:
             if not isinstance(symbol_or_type, Symbol):
                 symbol_or_type = Symbol(name, symbol_or_type, ptr, is_const)
             SymbolTable.on_define(name, symbol_or_type)
+        if self.bindings_only and name not in self.symbols:
+            return self.parent.define(name, symbol_or_type, ptr, is_const)
         if isinstance(symbol_or_type, Symbol):
             self.symbols[name] = {
                 "ptr": symbol_or_type.ptr,
@@ -66,7 +71,7 @@ class SymbolTable:
         return False
 
     def contains_locally(self, name):
-        return name in self.symbols
+        return name in self.symbols or (self.bindings_only and self.parent.contains_locally(name))
 
     def define_struct(self, name, fields):
         self.structs[name] = fields
