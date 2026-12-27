@@ -2,8 +2,8 @@
 // path (since 0.8.0). Text only: it never touches the file system.
 // Status: experimental (the interface may change before it is declared stable).
 //
-// The separator is "/" (Linux). file_name, extension and dir_name are views over the path itself:
-// they allocate nothing, are not freed, and live as long as the path does.
+// The separator is "/" (Linux). file_name, extension and dir_name give a text of its own (since
+// 0.21.0; before it they were views over the path).
 
 // Nothing in this module allocates from the default allocator: what allocates takes its allocator
 // (docs/allocators.md)

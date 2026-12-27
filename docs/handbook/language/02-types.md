@@ -200,15 +200,16 @@ Hello / مرحبا بالعالم 21
 
 ```meem
 func main():
-    n = "meem: 3"
-    print(len(n), " ", byte_len(n), " ", byte_at(n, 0), " ", find_byte(n, ":"), " [", byte_slice(n, 0, 6), "]")
-    sh = bytes(n)
-    value, err = str_from_bytes(sh)
-    if err != nil:
-        value = "?"
-    print(len(sh), " ", value)
-    free(sh)
-    print(0xFF, " ", 0b1010, " ", 0x10 | 0b1)
+    danger:
+        n = "meem: 3"
+        print(len(n), " ", byte_len(n), " ", byte_at(n, 0), " ", find_byte(n, ":"), " [", byte_slice(n, 0, 6), "]")
+        sh = bytes(n)
+        value, err = str_from_bytes(sh)
+        if err != nil:
+            value = "?"
+        print(len(sh), " ", value)
+        free(sh)
+        print(0xFF, " ", 0b1010, " ", 0x10 | 0b1)
 ```
 
 ```output

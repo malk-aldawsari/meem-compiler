@@ -474,7 +474,10 @@ class Parser:
         ليست فهرسة (الفهرسة فهرس واحد)، فتُقرأ أنواعاً. ترجع العقدة، أو None فتُقرأ فهرسةً كما كانت.
         '[' مستهلكة مسبقاً؛ وعند الفشل يُستعاد الموضع إلى ما بعدها.
         """
-        if not isinstance(node, VarNode):
+        qualifier = None
+        if isinstance(node, GetFieldNode) and isinstance(node.obj_expr, VarNode):
+            qualifier = node.obj_expr           # وحدة.زوج[نص, عدد64](...) (0.21.0)
+        elif not isinstance(node, VarNode):
             return None
         save = self.pos
         try:
@@ -497,7 +500,8 @@ class Parser:
         except CompilerError:
             self.pos = save
             return None
-        return GenericArgsNode(node.name, texprs, line=bracket_tok.line, column=bracket_tok.column)
+        return GenericArgsNode(node.name if qualifier is None else node.field_name, texprs, line=bracket_tok.line,
+                               column=bracket_tok.column, qualifier=qualifier)
 
     def parse_type_params(self, example):
         """

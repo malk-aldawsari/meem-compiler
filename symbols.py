@@ -346,7 +346,10 @@ class Walker:
         return None
 
     def lookup(self, name):
-        found = self.local(name) or self.source.globals.get(name)
+        return self.local(name) or self.lookup_global(name)
+
+    def lookup_global(self, name):
+        found = self.source.globals.get(name)
         if found is not None:
             return found
         for imported in self.source.imports:
@@ -356,7 +359,19 @@ class Walker:
         return None
 
     def callee(self, name):
+        """
+        ما يُستدعى بالاسم. متغير بالاسم نفسه لا يُستدعى إلا إن كان نوعه func(...)، كما يحكم المحلل: في copy = copy(x) ثم
+        copy(copy) المستدعاة هي المدمجة، والوسيط هو المتغير (0.21.0).
+        """
         found = self.lookup(name)
+        if found is not None and found.kind in ("variable", "parameter", "constant"):
+            type_ = self.index.types.of_variable(found) or found.type
+            if type_ is None or not type_.startswith("func("):
+                outer = self.lookup_global(name)
+                if outer is not None and outer.kind in ("function", "struct"):
+                    return outer
+                if name in BUILTINS and not BUILTINS[name].internal:
+                    found = None
         if found is None and name in BUILTINS and not BUILTINS[name].internal:
             forms = SIGNATURES.get(BUILTINS[name].name)
             return self.index.shared_entry(name, "builtin", parse_signature(forms[0])["label"] if forms else None)
@@ -553,6 +568,10 @@ class Walker:
         self.item(node, "write")
 
     def visit_GenericArgsNode(self, node):
+        if node.qualifier is not None:                          # وحدة.زوج[نص, عدد](...)
+            self.visit(GetFieldNode(node.qualifier, node.name, line=node.line, column=node.column - len(node.name) - 1))
+            self.visit(node.type_exprs)
+            return
         self.note(self.lookup(node.name), node.name, node.line, node.column - len(node.name), "read")
         self.visit(node.type_exprs)
 
@@ -578,6 +597,16 @@ class Walker:
                 self.visit_VarNode(obj.obj_expr)
                 self.note(found, obj.field_name, obj.line, obj.column + 1, "read")
                 return found
+        if isinstance(obj, IndexNode) and isinstance(obj.var_name, GetFieldNode):       # وحدة.نتيجة[عدد].تم(...)
+            found = self.owner_enum(obj.var_name)
+            if found is not None:
+                self.visit(obj.index_expr)
+            return found
+        if isinstance(obj, GenericArgsNode) and obj.qualifier is not None:
+            found = self.owner_enum(GetFieldNode(obj.qualifier, obj.name, line=obj.line, column=obj.column - len(obj.name) - 1))
+            if found is not None:
+                self.visit(obj.type_exprs)
+            return found
         if isinstance(obj, (IndexNode, GenericArgsNode)):       # نتيجة[عدد].تم(...)
             name = obj.var_name if isinstance(obj, IndexNode) else obj.name
             found = self.lookup(name) if isinstance(name, str) else None

@@ -33,7 +33,7 @@ MUTATORS = frozenset({"append", "insert", "remove", "sort", "sort_by", "reverse"
 RAW = frozenset({"new", "deref", "alloc", "alloc_raw", "try_alloc", "raw_slice", "slice", "convert", "c_str", "from_c_str", "bytes",
                  "chunk"})
 ALLOCATORS = frozenset({"arena", "tracker", "fixed_buffer", "reset"})
-CHANGES = ("mutate", "field", "free", "grow_str", "free_part", "assign", "number")
+CHANGES = ("mutate", "field", "free", "late_free", "grow_str", "free_part", "assign", "number")
 USES = ("read", "mutate", "field", "free", "grow_str", "number", "free_part", "defer_free", "defer_read")
 DANGER_RULE = True               # المؤشرات والمخصصات داخل danger: مع التحرير التلقائي
 HIDDEN = "·"                    # أسماء يصنعها المجمّع لتفكيك «value, err = f()» و«a, b = f()»
@@ -89,12 +89,18 @@ def root(node):
             node = node.var_name
         elif isinstance(node, RefNode):
             node, whole = node.place_expr, isinstance(node.place_expr, VarNode)
+        elif is_deref(node):
+            node = node.args[0]
         else:
             return None, False
 
 
+def is_deref(node):
+    return isinstance(node, FuncCallNode) and node.name == "deref" and len(node.args) == 1
+
+
 def is_place(node):
-    return isinstance(node, (VarNode, GetFieldNode, IndexNode))
+    return isinstance(node, (VarNode, GetFieldNode, IndexNode)) or is_deref(node)
 
 
 def explicit_allocator(node):
@@ -145,6 +151,7 @@ class Body:
         self.danger = 1 if getattr(node, "unsafe", False) else 0
         self.raw_sites, self.allocator_sites, self.extern_sites = [], [], []
         self.borrowed_names = set()     # أسماء للقراءة لا تملك (decide)
+        self.jumps = []                 # مواضع stop وskip
         self.open = []                  # ما قرأته الجملة الجارية ولم يُستهلك بعد
         self.manual = set()             # أسماء بُنيت قيمتها بمخصص صريح
         self.block(body)
@@ -172,8 +179,15 @@ class Body:
     # ------------------------------------------------------------- المرور بترتيب التقييم
 
     def block(self, stmts):
+        first = len(self.events)
         for s in stmts:
             self.stmt(s)
+        path = tuple(self.path)
+        for e in self.events[first:]:       # ما أُجِّل بـ closure يُقرأ عند نهاية كتلته
+            if e.kind == "defer_read" and e.path == path:
+                e.until = self.tick()
+            elif e.kind == "defer_free" and e.path == path:
+                self.add("late_free", e.var, e.node, e.place)
 
     def expr(self, node):
         before = len(self.open)
@@ -343,6 +357,7 @@ class Body:
         if isinstance(s, DerefAssignNode):
             self.store(s.value_expr, "a slot", s, target=s.target)
             self.expr(s.target)
+            self.add("mutate", root(s.target)[0], s, s.target)
             return
         if isinstance(s, ReturnNode):
             if s.value_expr is not None:
@@ -393,7 +408,10 @@ class Body:
             for e in self.events[before:]:
                 e.kind = {"free": "defer_free", "read": "defer_read"}.get(e.kind, e.kind)
             return
-        if isinstance(s, (StructDefNode, EnumDefNode, BreakNode, ContinueNode)):
+        if isinstance(s, (BreakNode, ContinueNode)):
+            self.jumps.append(self.tick())
+            return
+        if isinstance(s, (StructDefNode, EnumDefNode)):
             return
         self.expr(s)
 
@@ -474,7 +492,14 @@ class Body:
 
     def used_after(self, var, pos, path):
         """هل يُستعمل الاسم بعد الموضع، أو في دورة تالية من حلقة لم يُسنَد فيها قبله؟"""
+        if any(e.pos < pos and self.sure(e, path) for e in self.of(var, "defer_read")):
+            return True                     # closure فيها الاسم، ولم تُنفَّذ بعد
         assigns = self.of(var, "assign")
+        # إسناد يلي الموضع في كتلته (n = m في آخر الدورة)، ولا قفز بينهما: ما بعده يرى الجديد، في هذه الدورة وما يليها وبعد الحلقة
+        here = self.loops_of(path)
+        fresh = next((a for a in assigns if a.pos > pos and self.sure(a, path) and self.loops_of(a.path) == here), None)
+        if fresh is not None and not any(pos < at < fresh.pos for at in self.jumps):
+            return any(pos < e.pos < fresh.pos and not self.exclusive(e.path, path) for e in self.of(var, *USES))
         for e in self.of(var, *USES):
             if e.pos > pos and not self.exclusive(e.path, path) \
                     and not any(pos < a.pos < e.pos and self.sure(a, e.path) for a in assigns):
@@ -502,11 +527,24 @@ class Body:
 
     def disturbed(self, var, pos, end, skip=None):
         """ما يغيّر المتغير، أو ما قد تكون قيمته جزءاً منه، بين الموضعين."""
-        return [e for n in {var} | self.ancestors(var) for e in self.of(n, *CHANGES) if pos < e.pos <= end and e.node is not skip]
+        found = [e for n in {var} | self.ancestors(var) for e in self.of(n, *CHANGES) if pos < e.pos <= end and e.node is not skip]
+        return sorted(found, key=lambda e: e.pos)
+
+    def given_away(self, family, pos, end, skip=None):
+        """اسم من العائلة يُعطى مالكاً آخر بين الموضعين، وما أُخذ منه ما زال يُستعمل: لا يُعرف بعدها ما يغيّره. أو None."""
+        for o in self.stores:
+            if o is not skip and o.whole and o.var in family and pos < o.pos <= end and o.var not in self.borrowed_names \
+                    and not self.is_view(o.var, o.pos, o.path) and not self.used_after(o.var, o.pos, o.path):
+                return o.var
+        return None
 
     def last_use(self, var, pos, path):
         """آخر موضع يُستعمل فيه الاسم بعد الموضع؛ وما يُحمل إلى دورة تالية يعيش إلى آخر حلقته."""
-        end = max((e.until for e in self.of(var) if e.pos > pos), default=pos)
+        end = pos
+        for e in self.of(var):
+            if e.pos > pos:
+                # استعمال في حلقة بدأت بعد الموضع يتكرر حتى آخرها
+                end = max([end, e.until] + [self.spans[lid][1] for lid in self.loops_of(e.path) if lid not in path])
         for lid in self.loops_of(path):
             start, stop = self.spans[lid]
             first = min((e.pos for e in self.of(var) if start < e.pos), default=None)
@@ -837,6 +875,8 @@ class OwnershipCheck:
             return node.name
         if isinstance(node, GetFieldNode):
             return f"{self.text(node.obj_expr)}.{node.field_name}"
+        if is_deref(node):
+            return f"deref({self.text(node.args[0])})"
         if isinstance(node, IndexNode):
             base = node.var_name if isinstance(node.var_name, str) else self.text(node.var_name)
             index = node.index_expr
@@ -884,12 +924,7 @@ class OwnershipCheck:
         others = [e for e in f.of(x, "assign") if e.node is not s.into]
         if any(e.path != s.path for e in others):
             return x                    # اسم يأخذ قيمة في فرع أو دورة وغيرها في آخر: لا يُعرف أيملك أم لا
-        family = {s.var} | f.ancestors(s.var)
-        for o in f.stores:              # الأصل يُعطى مالكاً آخر والاسم ما زال يُستعمل: لا يُعرف بعدها ما يغيّره
-            if o is not s and o.whole and o.var in family and low < o.pos <= end and o.var not in f.borrowed_names \
-                    and not f.is_view(o.var, o.pos, o.path) and not f.used_after(o.var, o.pos, o.path):
-                return o.var
-        return None
+        return f.given_away({s.var} | f.ancestors(s.var), low, end, s)
 
     def check_loops(self, f):
         for var, node, start, end, t in f.iterations:
@@ -909,14 +944,16 @@ class OwnershipCheck:
                     break
         for name, owner, pos, node in f.bindings:
             if owner is not None and f.heap(f.types.get(name)):
-                if any(e.var != name for e in f.disturbed(name, pos, f.last_use(name, pos, ()))):
+                end = f.last_use(name, pos, ())
+                if any(e.var != name for e in f.disturbed(name, pos, end)) or f.given_away({owner} | f.ancestors(owner), pos, end):
                     self.refuse("binding", node, name, owner=owner)
         for node, var in f.overlaps:
             self.refuse("overlap", node, var)
 
     def check_free(self, f):
         for e in f.of_kinds("free_part"):
-            if not is_raw(getattr(e.place, "sem_type", None)) and not self.is_manual(f, e.place):
+            # ما وراء مؤشر (p.name): الحقل يُفرَّغ، فتحرير الخانة بعده صحيح
+            if not is_raw(getattr(e.place, "sem_type", None)) and not is_raw(f.types.get(e.var)) and not self.is_manual(f, e.place):
                 self.refuse("free_part", e.node, e.var, shown=self.text(e.place))
         for e in f.of_kinds("free", "defer_free"):
             t = getattr(e.place, "sem_type", None) or f.types.get(e.var)
@@ -1053,7 +1090,9 @@ class OwnershipCheck:
             if getattr(n, "sem_own", None) is not None:
                 source, target = self.is_manual(f, n), self.into_manual(f, n)
                 if target:
-                    n.sem_own = "manual" if source or not is_place(n) else "copy"
+                    # من الافتراضي إلى حاوية بمخصص صريح: نسخة من مخصصها، فتعود معها
+                    n.sem_own = "manual" if source else "copy" if is_place(n) else "into"
+                    n.sem_own_manual_target = True
                 elif source:
                     n.sem_own = "detach"        # يخرج إلى مالك: نسخة من الافتراضي
             stack.extend(v for k, v in vars(n).items() if isinstance(v, (ASTNode, list, tuple)) and k != "sem_own_into"

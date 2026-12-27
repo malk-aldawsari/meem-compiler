@@ -34,7 +34,7 @@ from my_compiler import language                          # noqa: E402  (يسج�
 from my_compiler import __version__ as DEV_VERSION         # noqa: E402  (إصدار الشجرة: ما ليس في حزمة الإصدار)
 from my_compiler.builtin_funcs import BUILTINS             # noqa: E402
 from my_compiler.builtin_signatures import describe as describe_signatures   # noqa: E402
-from my_compiler.scripts.migrate_0_20 import pass_1_main   # noqa: E402  (0.20.0: الجمل في main)
+from my_compiler.tests.sources import as_program
 
 
 def release_version():
@@ -251,7 +251,8 @@ def run(source, meem=None, stdin="", flags=()):
 def example_block(source, stdin=""):
     # 0.20.0 (البند 1): أمثلة هذا الملف قصيرة بلا main، فتُلفّ جملها في  func main():‎ بمحوّل الترحيل
     # نفسه قبل التشغيل والعرض — فما في الكتاب صيغة 0.20 كاملة (ومثالٌ فيه main أصلاً يبقى كما هو)
-    source = pass_1_main(source)
+    # ثم محوّل 0.21: ما فيه مؤشرات أو مخصصات يُلفّ في danger (tests/sources.py)
+    source = as_program(source)
     out, err, code = run(source, stdin=stdin)
     if code == 0 and not err:
         return f"```meem\n{source}\n```\n\n```output\n{out}```\n"

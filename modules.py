@@ -23,7 +23,7 @@ import sys
 from .ast_nodes import (
     ASTNode, TypeExpr, VarNode, GetFieldNode, FuncCallNode, FuncDefNode, StructDefNode, StructFieldNode,
     AssignNode, ConstAssignNode, ImportNode, SetFieldNode, ExternFuncNode, EnumDefNode, ErrorSetNode, CallExprNode,
-    NoDefaultNode, TypeArgNode, TaggedUnionPatternNode,
+    NoDefaultNode, TypeArgNode, TaggedUnionPatternNode, IndexNode, GenericArgsNode,
 )
 from .builtin_funcs import BUILTINS
 from .diagnostics import (
@@ -688,6 +688,64 @@ class Resolver:
                        hint="a 'case' with fields names a member of a tagged union: "
                             f"{alias}.EnumName.member(field).")
 
+    # ---------------------------------------------------------------- بناء معمَّم بأنواع مكتوبة (0.21.0)
+
+    def written_type(self, expr):
+        """تعبير الفهرسة مقروءاً نوعاً، ومعه «وحدة.نوع»: عدد64، قائمة[نص]، lib.Box[i64]. أو None."""
+        if isinstance(expr, TypeArgNode):
+            return expr.texpr
+        if isinstance(expr, VarNode):
+            return TypeExpr(expr.name, line=expr.line, column=expr.column)
+        if isinstance(expr, GetFieldNode) and isinstance(expr.obj_expr, VarNode):
+            return TypeExpr(expr.field_name, line=expr.line, column=expr.column + 1, qualifier=expr.obj_expr.name)
+        if isinstance(expr, IndexNode):
+            base = self.written_type(VarNode(expr.var_name, line=expr.line, column=expr.column)
+                                     if isinstance(expr.var_name, str) else expr.var_name)
+            inner = self.written_type(expr.index_expr)
+            if base is not None and inner is not None and not base.args:
+                return TypeExpr(base.base, (inner,), line=base.line, column=base.column, qualifier=getattr(base, "qualifier", None))
+        return None
+
+    def generic_name(self, name, qualifier, node):
+        """الاسم الداخلي لهيكل أو تعداد معمَّم ذُكر بأنواعه في تعبير، أو None إن لم يكن كذلك."""
+        if qualifier is not None:
+            if qualifier not in self.aliases:
+                return None
+            imported = self.aliases[qualifier]
+            definition = imported.structs.get(name) or imported.enums.get(name)
+            if definition is None or not definition.type_params:
+                return None
+            return imported.internal(name) if self.qualified(qualifier, name, node, "callable") is not None else None
+        for module in [self.module] + ([] if name in self.module.local_defs else [m for m, _a in self.distinct_imports()]):
+            definition = module.structs.get(name) or module.enums.get(name)
+            if definition is not None and definition.type_params and (module is self.module or name not in module.private):
+                return self.type_name(name, node, node.column)
+        return None
+
+    def generic_callee(self, node):
+        """
+        lib.Result[i64].done(5)، وlib.Box[i64](4)، وBox[i64](4) داخل وحدتها: الاسم يُحَل إلى الداخلي وأنواعه معه، فيراه المحلل
+        كأنه من ملفه. وما ليس اسمه معمَّماً فهرسة كما هو.
+        """
+        holder = node.callee if isinstance(node.callee, (IndexNode, GenericArgsNode)) else \
+            node.callee.obj_expr if isinstance(node.callee, GetFieldNode) else None
+        if isinstance(holder, GenericArgsNode):
+            name = self.generic_name(holder.name, holder.qualifier.name if holder.qualifier is not None else None, holder)
+            holder.qualifier = None
+            if name is not None:
+                holder.name = name
+            holder.type_exprs = [self.type_expr(t, holder) for t in holder.type_exprs]
+        elif isinstance(holder, IndexNode):
+            place = holder.var_name
+            qualified = isinstance(place, GetFieldNode) and isinstance(place.obj_expr, VarNode)
+            if not (qualified or isinstance(place, str)):
+                return
+            name = self.generic_name(place.field_name if qualified else place, place.obj_expr.name if qualified else None, holder)
+            written = self.written_type(holder.index_expr) if name is not None and name != place else None
+            if written is not None:
+                holder.var_name = name
+                holder.index_expr = TypeArgNode(written, line=written.line, column=written.column)
+
     # ---------------------------------------------------------------- المرور
 
     def visit(self, node):
@@ -732,6 +790,8 @@ class Resolver:
                 length=len(node.obj_expr.name),
             )
 
+        if isinstance(node, CallExprNode):
+            self.generic_callee(node)
         if isinstance(node, CallExprNode) and isinstance(node.callee, GetFieldNode) \
                 and not hasattr(node, "ufcs_candidates"):
             # تعبير.ف(...) (س.قص().حروف_كبيرة()): الاستدعاء الموحَّد إن لم يكن ف حقلاً من نوع داله (المحلل يحسم)

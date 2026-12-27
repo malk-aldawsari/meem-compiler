@@ -1,0 +1,10 @@
+done(value: 5)
+done(value: [1])
+done(value: person { name: x })
+both(a: a, b: 2)
+[x]
+done(value: generic_types.Box[i64] { item: 3 })
+4
+done(value: 7)both(a: k, b: 1)
+no 1.5
+--- exit: 0 ---

@@ -315,6 +315,7 @@ class CodeGenerator(OwnershipCodegen):
         self.structs = {}               # اسم الهيكل -> (أسماء الحقول، أنواعها)
         STRUCT_LLVM_TYPES.clear()
         STRUCT_LLVM_TYPES.context = self.module.context
+        STRUCT_LLVM_TYPES.layouts = self.structs
         from .values import _TAGGED_UNION_LLVM_TYPES
         _TAGGED_UNION_LLVM_TYPES.clear()
         self.module.triple = binding.get_default_triple()
@@ -805,15 +806,19 @@ class CodeGenerator(OwnershipCodegen):
         """قيمة عنصر من موضعه في كتلة أو شريحة: (القيمة، نوعها). الأعداد بأحجامها أنواع قيم منذ 0.12.0."""
         return self.value_from_slot(slot, storage_t), storage_t
 
-    def store_element(self, val, vtype, slot, storage_t, node, unchecked=False):
+    def store_element(self, val, vtype, slot, storage_t, node, unchecked=False, block=None):
         """
-        يكتب قيمة في عنصر كتلة أو شريحة (لا قيم مُدارة في الذاكرة الخام: كتابة بلا عدّ). داخل بلا_فحص يلتف التضييق
-        (تُقطع البتات) بدل فحص المدى.
+        يكتب قيمة في عنصر كتلة أو شريحة. داخل بلا_فحص يلتف التضييق (تُقطع البتات) بدل فحص المدى. عنصر الشريحة (block نوعها)
+        يملك قيمته فتُحرَّر السابقة: كتلة alloc تبدأ أصفاراً. وما وراء مؤشر خام قد لا يكون كُتب، فلا يُقرأ.
         """
         if unchecked and vtype in lang_types.NUMERIC_INFO and storage_t in lang_types.NUMERIC_INFO:
             val = self.numeric_cast(val, vtype, storage_t, node, checked=False)
             vtype = storage_t
-        self.store_typed(self.coerce(val, vtype, storage_t, node), storage_t, slot)
+        val = self.coerce(val, vtype, storage_t, node)
+        if block is not None and block[0] == "slice" and self.own_storing and self.heap(storage_t):
+            val = self.materialize(val, storage_t)
+            self.drop_slot(self.builder, slot, storage_t)
+        self.store_typed(val, storage_t, slot)
 
     def execute_slice_loop(self, node, slice_ptr, slice_type):
         """لكل ع في شريحة: يمرّ على عناصرها بترتيبها. الطول يُقرأ مرة عند البدء (الشريحة قيمة لا تتغير)."""
@@ -4486,7 +4491,7 @@ class CodeGenerator(OwnershipCodegen):
                     slot, storage_t = self.low_level_slot(container_val, container_type, idx_val, node)
                 finally:
                     self._unchecked = saved
-                self.store_element(val, val_type, slot, storage_t, node, unchecked=unchecked)
+                self.store_element(val, val_type, slot, storage_t, node, unchecked=unchecked, block=container_type)
             elif kind == "dict":
                 self.dict_set(container_val, container_type, idx_val, idx_type, val, val_type, node)
             else:
@@ -4554,7 +4559,7 @@ class CodeGenerator(OwnershipCodegen):
                     current, current_type = self.load_element(slot, storage_t)
                     val, val_type = self.eval_expr(node.value_expr)
                     res, res_type = self.apply_bin_op(current, current_type, val, val_type, node.op, node)
-                    self.store_element(res, res_type, slot, storage_t, node, unchecked=unchecked)
+                    self.store_element(res, res_type, slot, storage_t, node, unchecked=unchecked, block=located[1])
                     return None
                 slot, slot_type = self.index_slot(*located, target)
                 if isinstance(located[1], tuple) and located[1][0] == "dict":

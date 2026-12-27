@@ -279,6 +279,10 @@ class OwnershipCodegen:
         if how == "name" or isinstance(node, (StringNode, NoneNode)):
             return val
         if fresh:
+            allocator = self.manual_container_allocator(node) if how == "into" else None
+            if allocator is not None:
+                self.keep_temp(val, t)
+                return self.emit_clone(val, t, allocator)
             if how == "detach":
                 self.keep_temp(val, t)
                 return self.emit_clone(val, t)

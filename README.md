@@ -2,10 +2,11 @@
 
 **A simple, statically typed systems language with low-level control.**
 
-Meem compiles ahead of time to native code through LLVM. Memory is managed by
-hand, with a checker that finds leaks and use-after-free, errors are ordinary
-return values that the compiler makes you check, and there is one way to write
-each thing: one loop, one entry point, no hidden control flow.
+Meem compiles ahead of time to native code through LLVM. Memory is
+freed by itself, with no garbage collector: every list and map has one owner, and
+the compiler refuses a program that would use one after it is gone. Errors are
+ordinary return values that the compiler makes you check, and there is one way to
+write each thing: one loop, one entry point, no hidden control flow.
 
 - Website: **[meemlang.org](https://meemlang.org)**
 - Editor: **[Meem for VS Code](https://github.com/Malk-Aldawsari/meem-vscode)** — highlighting, a run button, and it installs the compiler for you
@@ -17,7 +18,7 @@ Linux x86-64, glibc 2.35 or newer. The release archive is self-contained: it
 needs no Python, no LLVM and no C compiler.
 
 ```sh
-V=0.20.3
+V=0.21.0
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz.sha256
 sha256sum -c meem-$V-linux-x86_64.tar.xz.sha256
@@ -123,7 +124,8 @@ n: 1
 
 - [Website and guides](https://meemlang.org)
 - [Reference handbook](docs/handbook/README.md) — the source of truth for the language
-- [Migrating from 0.19 to 0.20](docs/handbook/migration/0.19-to-0.20.md), with an automatic converter
+- [What is guaranteed about memory, and what is not](docs/handbook/language/15-safety.md)
+- [Migrating from 0.20 to 0.21](docs/handbook/migration/0.20-to-0.21.md), with a converter that wraps low-level code and points at the rest
 - [Changelog](CHANGELOG.md), [command line](docs/cli.md), and the [contract for editors and tools](docs/handbook/tools/contract-4.md)
 
 ## From source

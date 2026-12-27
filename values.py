@@ -13,6 +13,7 @@ I32 = ir.IntType(32)
 class _StructTypes(dict):
     """النوع المسمّى يُعلن عند أول طلب (قد يُذكر هيكل قبل تسجيل جسمه)، وجسمه يُملأ عند تسجيله."""
     context = None
+    layouts = {}            # اسم الهيكل -> (أسماء حقوله، أنواعها): سجل المولّد، لحساب الحجم (storage_size)
 
     def __missing__(self, name):
         self[name] = self.context.get_identified_type(f"struct.{name}")
@@ -25,44 +26,50 @@ STRUCT_LLVM_TYPES = _StructTypes()
 _TAGGED_UNION_LLVM_TYPES = {}
 
 
-def _llvm_type_align(t):
-    """محاذاة ABI للنوع t في x86-64 (بالبايت)."""
-    if isinstance(t, ir.IntType):
-        return min(t.width // 8, 8)
-    if isinstance(t, ir.FloatType):
-        return 4
-    if isinstance(t, ir.DoubleType):
-        return 8
-    if isinstance(t, ir.PointerType):
-        return 8
-    if isinstance(t, ir.ArrayType):
-        return _llvm_type_align(t.element)
-    if isinstance(t, ir.LiteralStructType):
-        return max((_llvm_type_align(e) for e in t.elements), default=1)
-    return 8
+def storage_size(t):
+    """
+    (حجم ABI، محاذاته) بالبايت لخانة نوع من أنواع ميم في x86-64. يُحسب من النوع لا من نوع LLVM: القائمة والقاموس والمؤشر ثمانية
+    بلا نظر فيما تحويه، فتعداد يحوي قائمة من نفسه له حجم.
+    """
+    from . import lang_types as _lt
+    if isinstance(t, tuple):
+        kind = t[0]
+        if kind in ("list", "dict", "ptr", "func"):
+            return 8, 8
+        if kind == "slice":
+            return 24, 8
+        if kind == "array":
+            size, align = storage_size(t[1])
+            return size * t[2], align
+        if kind == "struct":
+            fields = (STRUCT_LLVM_TYPES.layouts.get(t[1]) or _lt.TUPLES[t[1]])[1]
+            return _packed_size(fields, STRUCT_LLVM_TYPES[t[1]].packed)
+        if kind == "enum" and _lt.is_tagged_union(t[1]):
+            return 8 + _payload_size(t[1]), 8
+        if kind == "opt" and t[1] != "error":
+            return storage_size(t[1]) if _lt.is_pointer_like(t[1]) else _packed_size(["bool", t[1]])
+        if kind == "fallible":
+            return _packed_size(["error"] + ([] if t[1] == "void" else [t[1]]))
+    if t == "str":
+        return 24, 8
+    llvm = get_llvm_type(t)
+    size = (llvm.width + 7) // 8 if isinstance(llvm, ir.IntType) else 4 if isinstance(llvm, ir.FloatType) else 8
+    return size, size
 
 
-def _llvm_type_size(t):
-    """حجم ABI للنوع t في x86-64 (بالبايت)، مع الحشو النهائي."""
-    if isinstance(t, ir.IntType):
-        return t.width // 8
-    if isinstance(t, ir.FloatType):
-        return 4
-    if isinstance(t, ir.DoubleType):
-        return 8
-    if isinstance(t, ir.PointerType):
-        return 8
-    if isinstance(t, ir.ArrayType):
-        return _llvm_type_size(t.element) * t.count
-    if isinstance(t, ir.LiteralStructType):
-        offset, max_align = 0, 1
-        for elem in t.elements:
-            a = _llvm_type_align(elem)
-            max_align = max(max_align, a)
-            offset = (offset + a - 1) & ~(a - 1)
-            offset += _llvm_type_size(elem)
-        return (offset + max_align - 1) & ~(max_align - 1)
-    return 8
+def _packed_size(fields, packed=False):
+    offset, largest = 0, 1
+    for size, align in map(storage_size, fields):
+        align = 1 if packed else align
+        largest = max(largest, align)
+        offset = (offset + align - 1) // align * align + size
+    return (offset + largest - 1) // largest * largest, largest
+
+
+def _payload_size(name):
+    from . import lang_types as _lt
+    sizes = [_packed_size([ft for _fn, ft in payload])[0] for payload in _lt.ENUM_INFO[name].get("payloads", []) if payload]
+    return max([(size + 7) // 8 * 8 for size in sizes] + [8])
 
 
 def _tagged_union_llvm_type(name):
@@ -70,18 +77,7 @@ def _tagged_union_llvm_type(name):
     cached = _TAGGED_UNION_LLVM_TYPES.get(name)
     if cached is not None:
         return cached
-    from . import lang_types as _lt
-    payloads = _lt.ENUM_INFO[name].get("payloads", [])
-    max_size = 0
-    for payload in payloads:
-        if payload:
-            field_llvm_types = [get_llvm_type(ft) for _fn, ft in payload]
-            payload_struct = ir.LiteralStructType(field_llvm_types)
-            size = _llvm_type_size(payload_struct)
-            if size > max_size:
-                max_size = size
-    n = max(((max_size + 7) // 8) * 8, 8)   # مضاعف 8 على الأقل
-    tu_type = ir.LiteralStructType([ir.IntType(64), ir.ArrayType(ir.IntType(8), n)])
+    tu_type = ir.LiteralStructType([ir.IntType(64), ir.ArrayType(ir.IntType(8), _payload_size(name))])
     _TAGGED_UNION_LLVM_TYPES[name] = tu_type
     return tu_type
 

@@ -199,7 +199,7 @@ class HandbookTruthTests(unittest.TestCase):
             for name in files:
                 path = os.path.join(root, name)
                 rel = os.path.relpath(path, HANDBOOK)
-                if name == "manifest.json" or (rel.startswith("migration") and name != "0.19-to-0.20.md"):
+                if name == "manifest.json" or (rel.startswith("migration") and name not in ("0.19-to-0.20.md", "0.20-to-0.21.md")):
                     continue        # البيان نسخة من مصادر الأمثلة ونواتجها
                 with open(path, encoding="utf-8") as f:
                     text = f.read()

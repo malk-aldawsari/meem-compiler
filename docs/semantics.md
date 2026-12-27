@@ -429,12 +429,13 @@ the sum 5
 
 ```ميم
 func twice(n i64) i64:
-    m = new(n * 2)
-    closure free(m)
-    closure print("  freeing the slot")
-    if n > 5:
-        return deref(m)
-    return deref(m) + 1
+    danger:
+        m = new(n * 2)
+        closure free(m)
+        closure print("  freeing the slot")
+        if n > 5:
+            return deref(m)
+        return deref(m) + 1
 
 func main():
     print(twice(3))

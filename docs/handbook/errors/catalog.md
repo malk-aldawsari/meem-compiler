@@ -555,16 +555,17 @@ exit code: 2
 
 ```meem
 func main():
-    m pointer[i64] = nil
-    print(deref(m))
+    danger:
+        m pointer[i64] = nil
+        print(deref(m))
 ```
 
 ```error
 exit code: 3
 --- stdout ---
 --- stderr ---
-[runtime error E0368] line 3:11 - dereferencing a pointer whose value is nil (check it first: pointer != nil)
-      print(deref(m))
+[runtime error E0368] line 4:15 - dereferencing a pointer whose value is nil (check it first: pointer != nil)
+          print(deref(m))
 ```
 
 ### A statement that is not simple after closure
@@ -1201,7 +1202,6 @@ exit code: 2
 | `E0061` | 'range' is only used in the head of a 'loop' | 2 | `builtin_funcs.py (emit)` | `tests/programs/errors/semantic_builtin.me` |
 | `E0062` | 'from_c_str' takes a c_str (pointer[u8]) but '…' was found | 2 | `lowlevel.py (check)` | `tests/programs/errors/str_c_errors.me` |
 | `E0063` | 'copy' works with lists, maps, structs, arrays and strings but the type '…' was found | 2 | `builtin_funcs.py (check)` | `tests/programs/errors/containers_with_allocator_errors.me` |
-| `E0064` | 'copy' does not work with the type '…' | 2 | `builtin_funcs.py (emit)` | — |
 | `E0065` | 'c_str' takes a str but '…' was found | 2 | `lowlevel.py (check)` | `tests/programs/errors/str_c_errors.me` |
 | `E0068` | '…' is a command, not a function that returns a value | 2 | `semantic_analyzer.py (analyze_value)` | `tests/programs/errors/semantic_builtin.me` |
 | `E0069` | '…' is a function's name, not a variable | 2 | `semantic_analyzer.py (undefined_name_error)` | — |
@@ -1510,7 +1510,7 @@ exit code: 2
 | `E0601` | '…' is returned, and 'closure free(…)' frees it on the way out | 2 | `ownership.py (say_return_freed)` | `tests/programs/errors/ownership_rules.me` |
 | `E0602` | 'free' takes a whole name, and '…' is a part of '…' | 2 | `ownership.py (say_free_part)` | `tests/programs/errors/ownership_rules.me` |
 | `E0603` | '…' does not own its value, so it cannot be freed here | 2 | `ownership.py (say_free_view)` | `tests/programs/debug_memory/container_free_double.me` |
-| `E0604` | … only inside 'danger' | 2 | `ownership.py (say_danger)` | — |
+| `E0604` | … only inside 'danger' | 2 | `ownership.py (say_danger)` | `tests/programs/ownership/17_arena_escape.me` |
 
 ## warning
 
@@ -1608,12 +1608,11 @@ exit code: 2
 | `E0337` | the key '%s' is not in the map | 3 | `codegen.py (emit_missing_key_error)` | `tests/programs/errors/runtime_key_not_AlreadyExists.me` |
 | `E0338` | system and default are not reset: 'reset' is for an arena and a tracker | 3 | `allocators.py (emit)` | `tests/programs/errors/runtime_reset_system.me` |
 | `E0339` | the function '…' ended without returning a value of type '…' (add 'return' on every path) | 3 | `codegen.py (function_instance)` | — |
-| `E0340` | a cyclic structure is not copied (a container holding itself, or nesting deeper than … levels) | 3 | `codegen.py (emit_copy_cycle_error)` | — |
 | `E0341` | the type '…' overflowed in the operation '…' | 3 | `codegen.py (int_arith)` | `tests/programs/precision/skip_add.me` |
 | `E0342` | the recursion depth was exceeded: the program's stack filled up (does the function have a stopping case?) | 3 | `target_os.py` | `tests/programs/safety/recursion_no_end.me` |
 | `E0343` | freeing with the default allocator a slot allocated from another one: free it with that one, free(pointer, allocator) | 3 | `codegen.py (emit_free)` | `tests/programs/debug_memory/allocators_owner_last.me` |
 | `E0344` | freeing part of a block: free the whole slice that alloc returned | 3 | `codegen.py (emit_free)` | `tests/programs/errors/runtime_free_sub_from_block.me` |
-| `E0345` | freeing part of a str: free the str that fills its buffer (not a part of it and not one appended after it), or it was already freed under another name | 3 | `codegen.py (emit_free_str)` | `tests/programs/errors/runtime_free_sub_from_str.me` |
+| `E0345` | freeing part of a str: free the str that fills its buffer (not a part of it and not one appended after it), or it was already freed under another name | 3 | `codegen.py (emit_free_str)` | — |
 | `E0346` | freeing a container with an allocator other than the one that allocated it | 3 | `codegen.py (emit_free_container)` | `tests/programs/errors/runtime_free_container_with_allocator_last.me` |
 | `E0347` | freeing a container whose value is nil (was it freed before?) | 3 | `codegen.py (emit_free_container)` | — |
 | `E0348` | freeing a slice that owns no block (empty, or already freed, or from raw_slice) | 3 | `codegen.py (emit_free)` | — |
@@ -1663,13 +1662,13 @@ exit code: 2
 | `E0427` | out of memory: could not allocate a str's memory (or its allocator is an arena that was reset) | 3 | `runtime_lib.py (str_buffer)` | — |
 | `E0428` | the container '…' was used after it was freed (its value is nil) | 3 | `codegen.py (check_freed_container)` | — |
 | `E0429` | using the list or the map after it was freed (…) | 3 | `codegen.py (check_freed_container)` | `tests/programs/memory/tracker_arena_after_reset.me` |
-| `E0430` | using the str after it was freed (…) | 3 | `codegen.py (check_str_live)` | `tests/programs/memory/tracker_width_pending.me` |
-| `E0431` | a double free: the str was already freed (under another name holding it) | 3 | `codegen.py (emit_free_str)` | `tests/programs/memory/tracker_free_str_twice.me` |
-| `E0443` | the extern function '…' returned NULL, and the type 'str' is never nil: declare its return as 'str?' | 3 | `codegen.py (call_extern)` | `tests/programs/ownership/22_c_keeps_pointer.me` |
+| `E0430` | using the str after it was freed (…) | 3 | `codegen.py (check_str_live)` | — |
+| `E0431` | a double free: the str was already freed (under another name holding it) | 3 | `codegen.py (emit_free_str)` | — |
+| `E0443` | the extern function '…' returned NULL, and the type 'str' is never nil: declare its return as 'str?' | 3 | `codegen.py (call_extern)` | — |
 | `E0462` | the value %llu is outside the range of '…' (… to …) | 3 | `codegen.py (numeric_cast)` | `tests/programs/errors/runtime_u64_no_fits.me` |
 | `E0492` | the position %lld is in the middle of a character: cutting by byte happens on a UTF-8 character boundary | 3 | `collection_builtins.py (_utf8_boundary_check)` | `tests/programs/errors/sub_byte_middle_char.me` |
 | `E0494` | fs: the file was used after it was closed | 3 | `stdlib/fs.me` | `tests/programs/errors/file_after_closing_it.me` |
 | `E0534` | a key of type '…' is not in the map | 3 | `codegen.py (emit_missing_key_error)` | — |
 | `E0559` | the container '…' came from a call that failed: check its error first | 3 | `codegen.py (_eval_expr)` | `tests/programs/errors/errors_zero_container.me` |
 
-Messages: 546; with an example in the reference programs: 294.
+Messages: 544; with an example in the reference programs: 291.

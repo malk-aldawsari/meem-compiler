@@ -143,13 +143,14 @@ func main():
 
 ```ميم
 func main():
-    x = arena(system)
-    closure reset(x)
-    greeting = concat("hello ", 3, " times", x)
-    name = sub("welcome everyone", 6)
-    monotonic = "temporary " + str(1)
-    print(greeting, " | ", name, " | ", monotonic)
-    free(monotonic)
+    danger:
+        x = arena(system)
+        closure reset(x)
+        greeting = concat("hello ", 3, " times", x)
+        name = sub("welcome everyone", 6)
+        monotonic = "temporary " + str(1)
+        print(greeting, " | ", name, " | ", monotonic)
+        free(monotonic)
 ```
 
 ```الناتج

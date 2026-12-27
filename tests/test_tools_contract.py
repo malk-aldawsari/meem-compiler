@@ -302,6 +302,26 @@ class ToolsContractTests(unittest.TestCase):
         self.assertIsNone(found["builtin", "print"]["definition"])
         self.assertNotIn(("function", "quiet"), found)          # في الملف الآخر ولم يستعملها هذا
 
+    def test_a_call_is_not_a_use_of_a_variable_with_the_same_name(self):
+        self.write("own.me", "func twice(n i64) i64:\n    return n * 2\n\nfunc main():\n    x = [1]\n    copy = copy(x)\n    y = copy(copy)\n"
+                   "    f = main_name\n    print(f(twice(len(y))))\n\nfunc main_name(n i64) i64:\n    return n\n")
+        _info, found = self.symbols("own.me")
+        self.assertEqual(self.uses(found["variable", "copy"]), [("own.me", 7, 14, "read")])
+        self.assertEqual(self.uses(found["builtin", "copy"]), [("own.me", 6, 12, "call"), ("own.me", 7, 9, "call")])
+        self.assertEqual(self.uses(found["function", "twice"]), [("own.me", 9, 13, "call")])
+        self.assertEqual(self.uses(found["variable", "f"]), [("own.me", 9, 11, "call")])
+
+    def test_explicit_types_on_a_qualified_name(self):
+        self.write("lib.me", "enum Result[T]:\n    done(value T)\n    failed\n\nenum Pair[A, B]:\n    both(a A, b B)\n\nstruct Box[T]:\n    item T\n")
+        self.write("use.me", "import lib\n\nfunc main():\n    print(lib.Result[i64].done(5), lib.Pair[str, i64].both(\"a\", 1), lib.Box[i64](2))\n")
+        info, found = self.symbols("use.me")
+        self.assertTrue(info["ok"])
+        self.assertEqual(self.uses(found["enum", "Result"])[-1:], [("use.me", 4, 15, "read")])
+        self.assertEqual(self.uses(found["enum_member", "done"]), [("use.me", 4, 27, "call")])
+        self.assertEqual(self.uses(found["enum", "Pair"])[-1:], [("use.me", 4, 40, "read")])
+        self.assertEqual(self.uses(found["enum_member", "both"]), [("use.me", 4, 55, "call")])
+        self.assertEqual([u[1:3] for u in self.uses(found["struct", "Box"])], [(4, 73)])
+
     def test_symbols_of_a_library_and_of_a_broken_file(self):
         self.write("lib.me", LIB)
         info, found = self.symbols("lib.me")

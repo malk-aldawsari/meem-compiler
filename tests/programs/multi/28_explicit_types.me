@@ -1,0 +1,18 @@
+// أنواع مكتوبة على اسم من وحدة: lib.Result[i64].done(5) كانت خطأ E0138 حتى 0.20.3
+import generic_types
+
+func main():
+    print(generic_types.Result[i64].done(5))
+    print(generic_types.Result[list[i64]].done([1]))
+    print(generic_types.Result[generic_types.person].done(generic_types.person("x")))
+    print(generic_types.Pair[str, i64].both("a", 2))
+    b = generic_types.Box[list[str]](["x"])
+    print(b.item)
+    print(generic_types.Result[generic_types.Box[i64]].done(generic_types.Box(3)))
+    print(generic_types.inner(), generic_types.inner2())
+    r = Result[str].failed("no")
+    match r:
+        case generic_types.Result.done(value):
+            print(value)
+        case generic_types.Result.failed(why):
+            print(why, " ", Box[f64](1.5).item)

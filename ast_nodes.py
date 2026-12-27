@@ -136,10 +136,11 @@ class GenericArgsNode(ASTNode):
     الفاصلة داخل الأقواس المربعة ليست فهرسة (الفهرسة فهرس واحد)، فلا التباس. والنوع الواحد
     (صندوق[عدد64](...)) يبقى IndexNode يحسمه المحلل الدلالي بالاسم (design-generics 2.3).
     """
-    def __init__(self, name, type_exprs, line=0, column=0):
+    def __init__(self, name, type_exprs, line=0, column=0, qualifier=None):
         super().__init__(line, column)
         self.name = name
         self.type_exprs = type_exprs
+        self.qualifier = qualifier      # وحدة.زوج[نص, عدد64](...) (0.21.0)؛ يحلّها محمّل الوحدات
 
 class BinaryOpNode(ASTNode):
     def __init__(self, left, op, right, line=0, column=0):

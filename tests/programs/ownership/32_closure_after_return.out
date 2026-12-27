@@ -1,0 +1,14 @@
+--- stderr ---
+
+[semantic error E0593] line 5:12 - 'q' is used after it is returned
+   5 |     return q
+     |            ^
+  hint: a list or a map has one owner. give a copy:  copy(q)
+
+[semantic error E0588] line 10:5 - 'row' and 'grid' would be two names for one list, and 'grid' changes while the other is in use
+  10 |     row = grid[0]
+     |     ^~~
+  hint: take a copy:  row = copy(grid[0])   or change it in its place, or lend it to a function with '&'. a name that is only read needs nothing, as long as its owner does not change.
+
+could not finish: 2 errors found.
+--- exit: 2 ---

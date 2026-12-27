@@ -1,0 +1,16 @@
+// وحدة: تعدادان وهيكل معمَّمة، تُبنى بأنواع مكتوبة من خارجها ومن داخلها (0.21.0)
+enum Result[T]:
+    done(value T)
+    failed(why str)
+enum Pair[A, B]:
+    both(a A, b B)
+struct Box[T]:
+    item T
+struct person:
+    name str
+func inner() Result[i64]:
+    b = Box[i64](4)
+    print(b.item)
+    return Result[i64].done(7)
+func inner2() Pair[str, i64]:
+    return Pair[str, i64].both("k", 1)

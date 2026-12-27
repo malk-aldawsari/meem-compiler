@@ -1,5 +1,8 @@
 # المخصصات (0.7.0)
 
+**منذ 0.21.0** المخصصات والمؤشرات والشرائح تُكتب داخل `danger:` (`E0604`)، وما خارجها يحرّره مالكه ([memory.md](memory.md)).
+وما بُني بمخصص صريح يبقى على كاتبه كما هنا.
+
 **الحالة:** المرحلتان 1 و2 من 0.7.0 والخطوتان 3 و4 من الترحيل ([manual-memory.md](manual-memory.md)، القرار 13): المخصص وأصنافه والافتراضي،
 والطبقة المنخفضة فوقه ([low-level.md](low-level.md))، **إضافةً بلا حذف**. العدّ المرجعي باقٍ، والنصوص والقوائم
 والقواميس ما زالت تُحجز من الافتراضي ضمناً. ما يأخذ مخصصاً: `new` و`free` و`alloc` و`try_alloc` و`alloc_raw`، ومنذ الخطوة 3 كل مدمجة تبني نصاً
@@ -49,16 +52,17 @@
 
 ```ميم
 func main():
-    x = arena(system)
-    closure reset(x)
-    numbers = list_of([1, 2], x)
-    loop z in range(3, 6):
-        append(numbers, z)
-    tree map[str, list[i64]] = copy({"a": [1]}, x)
-    append(tree["a"], 2)
-    monotonic = [9, 9]
-    print(numbers, " ", tree, " ", len(monotonic))
-    free(monotonic)
+    danger:
+        x = arena(system)
+        closure reset(x)
+        numbers = list_of([1, 2], x)
+        loop z in range(3, 6):
+            append(numbers, z)
+        tree map[str, list[i64]] = copy({"a": [1]}, x)
+        append(tree["a"], 2)
+        monotonic = [9, 9]
+        print(numbers, " ", tree, " ", len(monotonic))
+        free(monotonic)
 ```
 
 ```الناتج
@@ -76,13 +80,15 @@ func main():
 ```ميم
 no_default
 func greeting(name str, m allocator) str:
-    return concat("hello ", name, m)
+    danger:
+        return concat("hello ", name, m)
 
 func main():
-    x = arena(system)
-    closure reset(x)
-    q = list_of([1, 2], x)
-    print(greeting("meem", x), " ", q)
+    danger:
+        x = arena(system)
+        closure reset(x)
+        q = list_of([1, 2], x)
+        print(greeting("meem", x), " ", q)
 ```
 
 ```الناتج
@@ -100,21 +106,24 @@ struct point:
     y i64
 
 func make(x i64, m allocator) pointer[point]:
-    return new(point(x, x * 2), m)
+    danger:
+        return new(point(x, x * 2), m)
 
 func total_stage(count_points i64) i64:
-    x = arena(system)
-    closure reset(x)                 // كل ما حُجز في المرحلة يعود دفعة واحدة
-    total = 0
-    loop z in range(0, count_points):
-        total += make(z, x).y
-    return total
+    danger:
+        x = arena(system)
+        closure reset(x)                 // كل ما حُجز في المرحلة يعود دفعة واحدة
+        total = 0
+        loop z in range(0, count_points):
+            total += make(z, x).y
+        return total
 
 func main():
-    print(total_stage(1000))
-    d = make(7)                       // المخصص متروك: الافتراضي
-    closure free(d)
-    print(d.y)
+    danger:
+        print(total_stage(1000))
+        d = make(7)                       // المخصص متروك: الافتراضي
+        closure free(d)
+        print(d.y)
 ```
 
 ```الناتج
