@@ -244,9 +244,10 @@ func is_inf(x f64) bool:
 /// example: format_float(2.5, 0)  ←  2
 /// The text comes from the allocator `a` if passed, otherwise from the default.
 func format_float(x f64, places i64, a allocator) str:
-    if places < 0 or places > 100:
-        panic("math.format_float: the number of places must be between 0 and 100")
-    return _str_format(x, places, a)
+    danger:
+        if places < 0 or places > 100:
+            panic("math.format_float: the number of places must be between 0 and 100")
+        return _str_format(x, places, a)
 
 /// The integer as text in a width of at least `width` characters (0 to 100): padded on the left with
 /// spaces, or with zeros after the sign when `zeros` is true. A number longer than the width is left
@@ -256,25 +257,26 @@ func format_float(x f64, places i64, a allocator) str:
 /// example: format_int(123456, 3, true)  ←  123456
 /// The text comes from the allocator `a` if passed, otherwise from the default.
 func format_int(n i64, width i64, zeros bool, a allocator) str:
-    if width < 0 or width > 100:
-        panic("math.format_int: the width must be between 0 and 100")
-    digits = str(n, a)
-    missing = width - len(digits)
-    if missing <= 0:
-        return digits
-    filler = " "
-    if zeros:
-        filler = "0"
-    padding = concat("", a)
-    loop _unused in range(0, missing):
-        previous = padding
-        padding = concat(previous, filler, a)
-        free(previous, a)
-    result = padding
-    if zeros and n < 0:
-        result = concat("-", padding, sub(digits, 1), a)
-    else:
-        result = concat(padding, digits, a)
-    free(padding, a)
-    free(digits, a)
-    return result
+    danger:
+        if width < 0 or width > 100:
+            panic("math.format_int: the width must be between 0 and 100")
+        digits = str(n, a)
+        missing = width - len(digits)
+        if missing <= 0:
+            return digits
+        filler = " "
+        if zeros:
+            filler = "0"
+        padding = concat("", a)
+        loop _unused in range(0, missing):
+            previous = padding
+            padding = concat(previous, filler, a)
+            free(previous, a)
+        result = padding
+        if zeros and n < 0:
+            result = concat("-", padding, sub(digits, 1), a)
+        else:
+            result = concat(padding, digits, a)
+        free(padding, a)
+        free(digits, a)
+        return result

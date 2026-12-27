@@ -17,43 +17,44 @@ struct tree:
     neighbors list[pointer[tree]] = []
 
 func main():
-    // حالات دقيقة: حرر على عنصر حاوية يكبّرها فهرسه، مؤشر إلى هيكل ذاتي الإشارة مع نسخ()، ومؤشرات في حقول
-    q list[pointer[i64]] = [new(1), new(2), new(3)]
-    d map[str, pointer[i64]] = {"a": new(10)}
-    // الفهرس يكبّر القائمة فيتحرك مخزنها: التحرير والتفريغ في الموضع الجديد
-    rest = q[2]
-    free(q[grow(&q, &d, 1)])
-    print(q[0] != nil, " ", q[1], " ", deref(q[2]), " ", deref(rest), " ", len(q))
-    free(q[grow(&q, &d, 0)])
-    print(q[0], " ", len(q), " ", len(d))
-    free(d["a"])
-    print(d["a"], " ", contains(d, "a"))
-    zz = new(pair(new(7), new(8)))
-    minutes = new(new(5))
-    free(zz.first)
-    free(deref(minutes))
-    print(deref(zz), " ", deref(zz.second), " ", deref(minutes), " ", minutes != nil)
-    sh = new(tree(1))
-    append(sh.children, tree(2))
-    append(sh.children[0].children, tree(3))
-    near = new(tree(50))
-    append(sh.neighbors, near)
-    append(sh.children[0].neighbors, sh)
-    print(deref(sh))
-    n = copy(deref(sh))
-    append(n.children[0].children, tree(4))
-    n.children[0].value = 20
-    append(n.neighbors, nil)
-    n.neighbors[0].value = 51
-    print(len(sh.children[0].children), " ", len(n.children[0].children), " ", sh.children[0].value, " ", n.children[0].value)
-    print(len(sh.neighbors), " ", len(n.neighbors), " ", near.value, " ", n.neighbors[0] == near, " ", n.children[0].neighbors[0] == sh)
-    // دائرة عبر مؤشر: الطباعة تقف عند المؤشر، ونسخ() ينسخ العنوان فلا يدور
-    append(near.neighbors, near)
-    print(deref(near))
-    copy_near = copy(deref(near))
-    print(copy_near.neighbors[0] == near, " ", len(copy_near.neighbors))
-    // مؤشر يُنشأ من نسخة مستقلة
-    standalone = new(copy(deref(sh)))
-    standalone.value = 100
-    append(standalone.children, tree(9))
-    print(sh.value, " ", len(sh.children), " ", standalone.value, " ", len(standalone.children), " ", standalone == sh)
+    danger:
+        // حالات دقيقة: حرر على عنصر حاوية يكبّرها فهرسه، مؤشر إلى هيكل ذاتي الإشارة مع نسخ()، ومؤشرات في حقول
+        q list[pointer[i64]] = [new(1), new(2), new(3)]
+        d map[str, pointer[i64]] = {"a": new(10)}
+        // الفهرس يكبّر القائمة فيتحرك مخزنها: التحرير والتفريغ في الموضع الجديد
+        rest = q[2]
+        free(q[grow(&q, &d, 1)])
+        print(q[0] != nil, " ", q[1], " ", deref(q[2]), " ", deref(rest), " ", len(q))
+        free(q[grow(&q, &d, 0)])
+        print(q[0], " ", len(q), " ", len(d))
+        free(d["a"])
+        print(d["a"], " ", contains(d, "a"))
+        zz = new(pair(new(7), new(8)))
+        minutes = new(new(5))
+        free(zz.first)
+        free(deref(minutes))
+        print(deref(zz), " ", deref(zz.second), " ", deref(minutes), " ", minutes != nil)
+        sh = new(tree(1))
+        append(sh.children, tree(2))
+        append(sh.children[0].children, tree(3))
+        near = new(tree(50))
+        append(sh.neighbors, near)
+        append(sh.children[0].neighbors, sh)
+        print(deref(sh))
+        n = copy(deref(sh))
+        append(n.children[0].children, tree(4))
+        n.children[0].value = 20
+        append(n.neighbors, nil)
+        n.neighbors[0].value = 51
+        print(len(sh.children[0].children), " ", len(n.children[0].children), " ", sh.children[0].value, " ", n.children[0].value)
+        print(len(sh.neighbors), " ", len(n.neighbors), " ", near.value, " ", n.neighbors[0] == near, " ", n.children[0].neighbors[0] == sh)
+        // دائرة عبر مؤشر: الطباعة تقف عند المؤشر، ونسخ() ينسخ العنوان فلا يدور
+        append(near.neighbors, near)
+        print(deref(near))
+        copy_near = copy(deref(near))
+        print(copy_near.neighbors[0] == near, " ", len(copy_near.neighbors))
+        // مؤشر يُنشأ من نسخة مستقلة
+        standalone = new(copy(deref(sh)))
+        standalone.value = 100
+        append(standalone.children, tree(9))
+        print(sh.value, " ", len(sh.children), " ", standalone.value, " ", len(standalone.children), " ", standalone == sh)

@@ -12,15 +12,16 @@ func release_vessel[n](z &vessel[n]):
     z.items = []
 
 func main():
-    numbers list[i64] = []
-    append(numbers, 1)
-    append(numbers, 2)
-    z = vessel_from(numbers)
-    print(length_vessel(z))
-    release_vessel(&z)
-    x = arena(system)
-    names list[str] = list_of(["Alef"], x)
-    k = vessel_from(names)
-    print(length_vessel(k), " ", k.items[0])
-    release_vessel(&k)
-    reset(x)
+    danger:
+        numbers list[i64] = []
+        append(numbers, 1)
+        append(numbers, 2)
+        z = vessel_from(numbers)
+        print(length_vessel(z))
+        release_vessel(&z)
+        x = arena(system)
+        names list[str] = list_of(["Alef"], x)
+        k = vessel_from(names)
+        print(length_vessel(k), " ", k.items[0])
+        release_vessel(&k)
+        reset(x)

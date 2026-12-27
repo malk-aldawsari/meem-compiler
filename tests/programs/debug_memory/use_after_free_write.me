@@ -3,12 +3,14 @@ struct node:
     value i64
     next pointer[node] = nil
 func inc(z pointer[node]):
-    z.value += 1
+    danger:
+        z.value += 1
 
 func main():
-    head = new(node(1))
-    history = [head]
-    inc(history[0])
-    print(head.value)
-    free(head)
-    inc(history[0])
+    danger:
+        head = new(node(1))
+        history = [head]
+        inc(history[0])
+        print(head.value)
+        free(head)
+        inc(history[0])

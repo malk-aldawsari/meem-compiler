@@ -1,6 +1,9 @@
 3 text1
+slot2
 --- stderr ---
+[memory] slots not freed: 1 of 1 (24 bytes)
+  line 7: pointer[str] × 1
 [memory] note: blocks not freed from default: 1 (22 bytes), returned to the system at exit
-  line 4: 1 block, 22 bytes
-[memory] --debug-mem=fail: 1 left unfreed at exit, so the run failed
+  line 7: 1 block, 22 bytes
+[memory] --debug-mem=fail: 2 left unfreed at exit, so the run failed
 --- exit: 4 ---

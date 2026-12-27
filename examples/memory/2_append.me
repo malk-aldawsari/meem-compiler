@@ -1,13 +1,11 @@
 func main():
-    // Appending in place (0.7.0): 'n += tail' writes past the end of the string inside its own buffer, as long as
-    // the string ends where the buffer ends; the buffer doubles when it fills, so twenty thousand appends use few
-    // buffers. Run it:  meem run 2_append.me --debug-mem
+    // Appending in place (0.7.0): 'n += tail' writes past the end of the string inside its own buffer; the buffer
+    // doubles when it fills, and the old one is freed. Run it:  meem run 2_append.me --debug-mem
     n = "" + str(0)                 // a string in a fresh buffer (a literal is never appended to)
     loop z in range(0, 20000):
         n += "a"
     print(len(n))
-    // another name sees the string as it was: a later append is not written inside what it sees
+    // another name shares the string (a hidden count); the append then goes to a buffer of its own
     image = n
     n += "!"
     print(len(image), " ", len(n))
-    free(n)                         // the buffer comes back (and 'image', which lives in it, is not used after this)

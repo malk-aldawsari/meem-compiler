@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0343] line 4:5 - freeing with the default allocator a slot allocated from another one: free it with that one, free(pointer, allocator)
-      free(a)
+[runtime error E0343] line 5:9 - freeing with the default allocator a slot allocated from another one: free it with that one, free(pointer, allocator)
+          free(a)
 --- exit: 3 ---

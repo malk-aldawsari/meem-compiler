@@ -4,43 +4,46 @@ struct point:
     y i64
 
 func make(x i64, m allocator) pointer[point]:
-    return new(point(x, x * 2), m)
+    danger:
+        return new(point(x, x * 2), m)
 
 // ساحة: ألف خانة بلا حرر واحد، وكلها تعود إلى أصلها عند اعد
 func total_stage(count_points i64) i64:
-    x = arena(system)
-    closure reset(x)
-    total = 0
-    loop z in range(0, count_points):
-        n = make(z, x)
-        total += n.y
-    return total
+    danger:
+        x = arena(system)
+        closure reset(x)
+        total = 0
+        loop z in range(0, count_points):
+            n = make(z, x)
+            total += n.y
+        return total
 
 // المخصص قيمة: يُسند ويُمرَّر ويُطبع
 const m allocator = system
 
 func main():
-    print("sum ", total_stage(1000))
-    // ساحة فوق ساحة، وفوق الافتراضي
-    kharjya = arena(default)
-    inner = arena(kharjya)
-    q = new(5, inner)
-    deref(q) += 1
-    print("arena in arena ", deref(q))
-    reset(inner)
-    reset(kharjya)
-    // كاشف: كل ما حُرّر به لا يظهر في تقريره
-    k = tracker(system)
-    a = new(1, k)
-    b = new(2, k)
-    free(a, k)
-    free(b, k)
-    print("a after free ", a == nil)
-    reset(k)
-    // المعامل الأخير من النوع مخصص يجوز تركه: الافتراضي
-    d = make(7)
-    print("from the default ", d.x, " ", d.y)
-    free(d)
-    h = new(9, default)
-    free(h, default)
-    print(m, " ", default)
+    danger:
+        print("sum ", total_stage(1000))
+        // ساحة فوق ساحة، وفوق الافتراضي
+        kharjya = arena(default)
+        inner = arena(kharjya)
+        q = new(5, inner)
+        deref(q) += 1
+        print("arena in arena ", deref(q))
+        reset(inner)
+        reset(kharjya)
+        // كاشف: كل ما حُرّر به لا يظهر في تقريره
+        k = tracker(system)
+        a = new(1, k)
+        b = new(2, k)
+        free(a, k)
+        free(b, k)
+        print("a after free ", a == nil)
+        reset(k)
+        // المعامل الأخير من النوع مخصص يجوز تركه: الافتراضي
+        d = make(7)
+        print("from the default ", d.x, " ", d.y)
+        free(d)
+        h = new(9, default)
+        free(h, default)
+        print(m, " ", default)

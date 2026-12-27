@@ -4,13 +4,14 @@ struct node:
     next pointer[node] = nil
 
 func main():
-    head pointer[node] = nil
-    loop z in range(100):
-        head = new(node(z, head))
-    total = 0
-    loop head != nil:
-        total += head.value
-        next2 = head.next
-        free(head)
-        head = next2
-    print(total)
+    danger:
+        head pointer[node] = nil
+        loop z in range(100):
+            head = new(node(z, head))
+        total = 0
+        loop head != nil:
+            total += head.value
+            next2 = head.next
+            free(head)
+            head = next2
+        print(total)

@@ -22,22 +22,23 @@ func show_box(value box, message str):
     print(value, " | ", message)
 
 func main():
-    q = {"a": "value" + str(1), "b": "second" + str(2)}
-    l = ["first" + str(1), "second" + str(2)]
-    e = new(box("in the slot" + str(3)))
-    z = box("global" + str(4))
-    show(q["a"], ahdhf_warja(&q, "a"))
-    print(q["b"], " ", ahdhf_warja(&q, "b"), " ", len(q))
-    show(l[0], astbdl_first(&l))
-    print(l[0], " ", l[1], astbdl_first(&l))
-    show(e.its_content, release_ha(&e))
-    show(z.its_content, change_shared_name(&z))
-    show_box(z, change_shared_name(&z))
-    print(z.its_content == "other5", " ", e == nil)
-    // المفتاح نفسه يُحذف وهو ممرَّر
-    keys = {"m" + str(1): 1, "m" + str(2): 2}
-    loop m in keys:
-        show(m, str(len(keys)))
-        remove(keys, m)
-        print(m)
-        stop
+    danger:
+        q = {"a": "value" + str(1), "b": "second" + str(2)}
+        l = ["first" + str(1), "second" + str(2)]
+        e = new(box("in the slot" + str(3)))
+        z = box("global" + str(4))
+        show(q["a"], ahdhf_warja(&q, "a"))
+        print(q["b"], " ", ahdhf_warja(&q, "b"), " ", len(q))
+        show(l[0], astbdl_first(&l))
+        print(l[0], " ", l[1], astbdl_first(&l))
+        show(e.its_content, release_ha(&e))
+        show(z.its_content, change_shared_name(&z))
+        show_box(z, change_shared_name(&z))
+        print(z.its_content == "other5", " ", e == nil)
+        // المفتاح نفسه يُحذف وهو ممرَّر
+        keys = {"m" + str(1): 1, "m" + str(2): 2}
+        loop m in keys:
+            show(m, str(len(keys)))
+            remove(keys, m)
+            print(m)
+            stop

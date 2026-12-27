@@ -455,6 +455,7 @@ def _emit_list_remove(cg, node):
     cg.emit_runtime_error_if(b.or_(b.icmp_signed("<", idx, I64(0)), b.icmp_signed(">=", idx, count)), node,
                              "the index %lld is outside the list's bounds (its length is %lld)", [idx, count])
     b = cg.builder
+    cg.drop_list_item(header, idx, list_t[1], node)
     data = b.load(p_data)
     moved = b.mul(b.sub(b.sub(count, idx), I64(1)), cg.sizeof(b, elem_ty))
     b.call(_memmove(cg), [b.bitcast(b.gep(data, [idx]), I8P),
@@ -704,6 +705,10 @@ class _DictView(Builtin):
                 from .runtime_lib import _copy_bytes
                 copied = _copy_bytes(cg, b, b.extract_value(value, 0), b.extract_value(value, 1))
                 value = fresh_str(b, copied)
+            elif cg.heap(elem_t):       # القائمة الجديدة تملك عناصرها
+                value = b.load(b.gep(entries, [i])) if not cg.is_aggregate(elem_t) else b.gep(entries, [i])
+                value = cg.emit_clone(value, elem_t)
+                value = b.load(value) if cg.is_aggregate(elem_t) else value
             emit_list_push(cg, b, fn, out, value, elem_ty)
             b.branch(step_bb)
             b.position_at_end(step_bb)

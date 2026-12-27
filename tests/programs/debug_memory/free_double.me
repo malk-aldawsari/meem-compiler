@@ -3,9 +3,10 @@ struct point:
     x i64
 
 func main():
-    a = new(point(1))
-    b = a
-    free(a)
-    print("freed once")
-    free(b)
-    print("not printed")
+    danger:
+        a = new(point(1))
+        b = a
+        free(a)
+        print("freed once")
+        free(b)
+        print("not printed")

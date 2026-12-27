@@ -1,8 +1,9 @@
 func main():
-    // Use after free: reading a cell through an old name after it was freed.
-    // Run it:  meem run 4b_after_free.me --debug-mem   and the detector stops the program at the read.
-    m = new(5)
-    n = m
-    free(m)
-    print(deref(n))       // an error: 'n' points at a freed cell
-    print("not printed")
+    danger:
+        // Use after free: reading a cell through an old name after it was freed.
+        // Run it:  meem run 4b_after_free.me --debug-mem   and the detector stops the program at the read.
+        m = new(5)
+        n = m
+        free(m)
+        print(deref(n))       // an error: 'n' points at a freed cell
+        print("not printed")

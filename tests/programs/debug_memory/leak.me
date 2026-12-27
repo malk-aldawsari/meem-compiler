@@ -3,7 +3,8 @@ struct node:
     value i64
     next pointer[node] = nil
 func make(q i64) pointer[i64]:
-    return new(q)
+    danger:
+        return new(q)
 
 func main():
     // تسريب مقصود لتجربة التقرير: داخل danger (قرار المالك 3 في 0.20.0)

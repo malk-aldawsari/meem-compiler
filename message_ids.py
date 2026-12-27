@@ -70,7 +70,6 @@ MESSAGES = (
     ('E0061', 'semantic', "'range' is only used in the head of a 'loop'"),
     ('E0062', 'semantic', "'from_c_str' takes a c_str (pointer[u8]) but '…' was found"),
     ('E0063', 'semantic', "'copy' works with lists, maps, structs, arrays and strings but the type '…' was found"),
-    ('E0064', 'semantic', "'copy' does not work with the type '…'"),
     ('E0065', 'semantic', "'c_str' takes a str but '…' was found"),
     ('E0068', 'semantic', "'…' is a command, not a function that returns a value"),
     ('E0069', 'semantic', "'…' is a function's name, not a variable"),
@@ -327,7 +326,6 @@ MESSAGES = (
     ('E0337', 'runtime', "the key '%s' is not in the map"),
     ('E0338', 'runtime', "system and default are not reset: 'reset' is for an arena and a tracker"),
     ('E0339', 'runtime', "the function '…' ended without returning a value of type '…' (add 'return' on every path)"),
-    ('E0340', 'runtime', "a cyclic structure is not copied (a container holding itself, or nesting deeper than … levels)"),
     ('E0341', 'runtime', "the type '…' overflowed in the operation '…'"),
     ('E0342', 'runtime', "the recursion depth was exceeded: the program's stack filled up (does the function have a stopping case?)"),
     ('E0343', 'runtime', "freeing with the default allocator a slot allocated from another one: free it with that one, free(pointer, allocator)"),
@@ -577,7 +575,9 @@ MESSAGES = (
 
 # رسائل حُذفت من المجمّع: معرّفاتها محجوزة لا تُعاد
 RETIRED = (
-    # 0.21.0: التحرير تلقائي (ownership.py)، فلا تسريب يُرفض ولا «لا دليل على التحرير»
+    # 0.21.0: التحرير تلقائي (ownership.py)، فلا تسريب يُرفض ولا «لا دليل على التحرير»؛ ولا دورة تُبنى، وcopy تعمل على كل ما يحجز
+    ('E0064', 'semantic', "'copy' does not work with the type '…'"),
+    ('E0340', 'runtime', "a cyclic structure is not copied (a container holding itself, or nesting deeper than … levels)"),
     ('E0471', 'warning', "no evidence that the … '…' is freed: …"),
     ('E0472', 'warning', "… '…' is allocated on every … and never freed: …"),
     ('E0473', 'warning', "'free(…)' returns the list alone: the parts from 'split' inside it are left with no owner"),

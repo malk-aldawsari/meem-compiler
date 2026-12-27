@@ -172,9 +172,9 @@ class ModuleTests(unittest.TestCase):
         self.assertIn("does not exist", out)
 
     def test_emit_ir_and_debug_mem_with_several_files(self):
-        main = self.write("project/main.me", 'import unit\nm = slot(4)\nprint(deref(m) + double(1))\n')
+        main = self.write("project/main.me", 'import unit\ndanger:\n    m = slot(4)\n    print(deref(m) + double(1))\n')
         self.write("project/unit.me",
-                   'func double(x i64) i64:\n    return x * 2\nfunc slot(x i64) pointer[i64]:\n    return new(x)\n')
+                   'func double(x i64) i64:\n    return x * 2\nfunc slot(x i64) pointer[i64]:\n    danger:\n        return new(x)\n')
         code, out, _ = self.run_compiler("run", main, "--emit-ir")
         self.assertEqual((code, out), (0, "6\n"))
         with open(self.path("project", "main.ll"), encoding="utf-8") as f:
@@ -185,7 +185,7 @@ class ModuleTests(unittest.TestCase):
         code, out, err = self.run_compiler("run", main, "--debug-mem")
         self.assertEqual((code, out), (0, "6\n"))
         self.assertIn("[memory] slots not freed: 1 of 1", err)
-        self.assertIn("unit.me, line 4: pointer[i64] × 1", err)    # موضع الإنشاء بملفه
+        self.assertIn("unit.me, line 5: pointer[i64] × 1", err)    # موضع الإنشاء بملفه
 
     def test_backslash_in_quoted_path(self):
         main = self.write("project/main.me", 'import "sub\\\\unit"\nprint(from_ayn())\n')

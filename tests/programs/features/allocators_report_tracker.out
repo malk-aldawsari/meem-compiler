@@ -2,8 +2,8 @@ before reset
 after reset
 the end
 --- stderr ---
-[memory] alert: blocks not freed from the tracker made on line 3: 1 (8 bytes)
-  line 4: 1 block, 8 bytes
-[memory] alert: blocks not freed from the tracker made on line 11: 12 (96 bytes)
-  line 13: 12 blocks, 96 bytes
+[memory] alert: blocks not freed from the tracker made on line 4: 1 (8 bytes)
+  line 5: 1 block, 8 bytes
+[memory] alert: blocks not freed from the tracker made on line 12: 12 (96 bytes)
+  line 14: 12 blocks, 96 bytes
 --- exit: 0 ---

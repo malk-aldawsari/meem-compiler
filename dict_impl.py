@@ -522,7 +522,7 @@ def build_helpers(cg, key_t, val_t, tag):
         keys = b.load(_field(b, h, F_KEYS))
         vals = b.load(_field(b, h, F_VALS))
         if key_t == "str" and planted_fault() != "leak":
-            cg.str_free_buffer(b, b.load(b.gep(keys, [entry])), box_allocator(b, h))     # نسخة القاموس من المفتاح
+            cg.str_free_buffer(b, b.load(b.gep(keys, [entry])))     # نسخة القاموس من المفتاح
         live = b.sub(b.load(_field(b, h, F_LIVE)), I32(1))
         b.store(live, _field(b, h, F_LIVE))
         index = b.load(_field(b, h, F_INDEX))

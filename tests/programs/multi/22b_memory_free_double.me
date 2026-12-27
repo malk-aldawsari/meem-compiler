@@ -2,7 +2,8 @@
 import pointers_module
 
 func main():
-    a = node_fresh(1)
-    copy = a
-    release_node(a)
-    free(copy)
+    danger:
+        a = node_fresh(1)
+        copy = a
+        release_node(a)
+        free(copy)

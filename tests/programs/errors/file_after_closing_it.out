@@ -1,7 +1,7 @@
 closed
 --- stderr ---
-[runtime error E0494] <stdlib>/fs.me:204:9 - fs: the file was used after it was closed
-          panic("fs: the file was used after it was closed")
+[runtime error E0494] <stdlib>/fs.me:215:13 - fs: the file was used after it was closed
+              panic("fs: the file was used after it was closed")
   the call's place in your program: file_after_closing_it.me:10:8
       fs.close(b)
 --- exit: 3 ---

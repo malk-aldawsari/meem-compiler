@@ -44,19 +44,20 @@ func check(n i64) error?:
     return nil
 
 func main():
-    greet("a", 2)
-    early(-1)
-    early(3)
-    each([1, 2], show)
-    twice(show, 7)
-    f func(i64) = pick()                            // before '='
-    f(9)
-    all list[func(i64)] = [show, early]             // before ']'
-    loop g in all:
-        g(4)
-    b = button("ok", pressed)
-    b.action(b.label)
-    err = may_fail(check, 9)
-    if err != nil:
-        print("failed: ", err)
-    release(duplicate("x"))
+    danger:
+        greet("a", 2)
+        early(-1)
+        early(3)
+        each([1, 2], show)
+        twice(show, 7)
+        f func(i64) = pick()                            // before '='
+        f(9)
+        all list[func(i64)] = [show, early]             // before ']'
+        loop g in all:
+            g(4)
+        b = button("ok", pressed)
+        b.action(b.label)
+        err = may_fail(check, 9)
+        if err != nil:
+            print("failed: ", err)
+        release(duplicate("x"))

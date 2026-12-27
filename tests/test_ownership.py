@@ -21,8 +21,7 @@ from ..semantic_analyzer import SemanticAnalyzer
 from .fuzz_own import OwnProgram
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PROTOTYPE = os.path.join(PROJECT_ROOT, "my_compiler", "docs", "experiments", "memory-2")
-COMMAND = json.loads(os.environ.get("MEEM_COMMAND", "null")) or [sys.executable, os.path.join(PROTOTYPE, "owned.py")]
+COMMAND = json.loads(os.environ.get("MEEM_COMMAND", "null")) or [sys.executable, "-m", "my_compiler"]
 VALGRIND = os.environ.get("OWN_VALGRIND") == "1"
 WORKERS = max(1, (os.cpu_count() or 1) * 3 // 4)
 # أخطاء القاعدة نفسها (وغيرها، كاسم حُذف تعريفه، يُحذف كله معاً)
@@ -60,7 +59,7 @@ def check(text, want):
         code, out, err = run([*COMMAND, "run", path, "--debug-mem"], tmp)
         if (code, out) != (0, want):
             return f"exit {code}, the output {'matches' if out == want else 'differs'}: {err[:600]}"
-        if "not freed" in err:
+        if "blocks not freed" in err or "slots not freed" in err:
             return f"blocks left: {err[:600]}"
         if not VALGRIND:
             return None
@@ -78,7 +77,14 @@ def one(seed):
     program = OwnProgram(seed)
     if program.repair(rejected) is None:
         return seed, program.meem(), "the program could not be repaired"
-    return seed, program.meem(), check(program.meem(), program.expected())
+    while True:
+        try:
+            want = program.expected()
+            break
+        except UnboundLocalError as e:      # اسم في حلقة قد لا تدور: لا قيمة له يُتفق عليها
+            if not program.forget(e.name or str(e).split("'")[1]) or program.repair(rejected) is None:
+                return seed, program.meem(), f"no reference: {e}"
+    return seed, program.meem(), check(program.meem(), want)
 
 
 class OwnershipSeedTests(unittest.TestCase):

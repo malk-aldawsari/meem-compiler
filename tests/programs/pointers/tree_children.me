@@ -16,56 +16,63 @@ func count_tree(sh tree) i64:
 
 // ---- بمؤشرات: العقدة واحدة يراها الأب والأبناء، ولكل ابن مؤشر إلى أبيه
 func gen(parent pointer[branch], name str) pointer[branch]:
-    child = new(branch(name, parent))
-    append(parent.children, child)
-    return child
+    danger:
+        child = new(branch(name, parent))
+        append(parent.children, child)
+        return child
 func count(f pointer[branch]) i64:
-    z = 1
-    loop child in f.children:
-        z += count(child)
-    return z
+    danger:
+        z = 1
+        loop child in f.children:
+            z += count(child)
+        return z
 func depth(f pointer[branch]) i64:
-    deeper = 0
-    loop child in f.children:
-        z = depth(child)
-        if z > deeper:
-            deeper = z
-    return deeper + 1
+    danger:
+        deeper = 0
+        loop child in f.children:
+            z = depth(child)
+            if z > deeper:
+                deeper = z
+        return deeper + 1
 func path(f pointer[branch]) str:
-    if f.parent == nil:
-        return f.name
-    return path(f.parent) + "/" + f.name
+    danger:
+        if f.parent == nil:
+            return f.name
+        return path(f.parent) + "/" + f.name
 func draw(f pointer[branch], shift str):
-    print(shift, f.name, " (", len(f.children), ")")
-    loop child in f.children:
-        draw(child, shift + "  ")
+    danger:
+        print(shift, f.name, " (", len(f.children), ")")
+        loop child in f.children:
+            draw(child, shift + "  ")
 func release_branch(f pointer[branch]) i64:
-    z = 1
-    loop child in f.children:
-        z += release_branch(child)
-    free(f)
-    return z
+    danger:
+        z = 1
+        loop child in f.children:
+            z += release_branch(child)
+        free(f)
+        return z
 
 func main():
-    sqrt = tree("root")
-    born = tree("child")
-    append(sqrt.children, copy(born))
-    born.name = "changed after the append"
-    append(sqrt.children[0].children, tree("grandson"))
-    append(sqrt.children, tree("daughter", [tree("granddaughter"), tree("grandson2")]))
-    print(sqrt)
-    print(count_tree(sqrt), " ", sqrt.children[0].name, " ", born.name)
-    parent2 = new(branch("original"))
-    a = gen(parent2, "a")
-    b = gen(parent2, "b")
-    a1 = gen(a, "a1")
-    a2 = gen(a, "a2")
-    deep = gen(gen(a2, "s"), "f")
-    a.name = "Alef"
-    print(count(parent2), " ", depth(parent2), " ", path(deep), " ", path(b))
-    draw(parent2, "")
-    print(parent2.children[0] == a, " ", a1.parent == a, " ", a1.parent == b, " ", deep.parent.parent == a2)
-    // طباعة هيكل فيه مؤشرات وقائمة مؤشرات: لا تتبع المؤشر
-    print(deref(a))
-    print(parent2.children)
-    print(release_branch(parent2))
+    danger:
+        sqrt = tree("root")
+        born = tree("child")
+        append(sqrt.children, copy(born))
+        born.name = "changed after the append"
+        append(sqrt.children[0].children, tree("grandson"))
+        append(sqrt.children, tree("daughter", [tree("granddaughter"), tree("grandson2")]))
+        print(sqrt)
+        print(count_tree(sqrt), " ", sqrt.children[0].name, " ", born.name)
+        parent2 = new(branch("original"))
+        a = gen(parent2, "a")
+        b = gen(parent2, "b")
+        a1 = gen(a, "a1")
+        a2 = gen(a, "a2")
+        deep = gen(gen(a2, "s"), "f")
+        a.name = "Alef"
+        print(count(parent2), " ", depth(parent2), " ", path(deep), " ", path(b))
+        draw(parent2, "")
+        print(parent2.children[0] == a, " ", a1.parent == a, " ", a1.parent == b, " ", deep.parent.parent == a2)
+        // طباعة هيكل فيه مؤشرات وقائمة مؤشرات: لا تتبع المؤشر
+        print(deref(a))
+        print(parent2.children)
+        print(release_branch(parent2))

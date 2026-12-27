@@ -1,7 +1,8 @@
 func main():
-    // حرر(م) يجعل م لاشيء: استعماله بعدها خطأ تشغيل واضح لا سلوك غير معرَّف
-    m = new(5)
-    print(deref(m))
-    free(m)
-    print(m == nil)
-    deref(m) += 1
+    danger:
+        // حرر(م) يجعل م لاشيء: استعماله بعدها خطأ تشغيل واضح لا سلوك غير معرَّف
+        m = new(5)
+        print(deref(m))
+        free(m)
+        print(m == nil)
+        deref(m) += 1

@@ -1,20 +1,17 @@
-// The default memory (0.7.0): strings, lists and maps are taken from the default allocator and all come back
-// when the program exits. To get them back sooner, call 'free'; easier still, gather one round's memory in an
-// arena and return it in one go.
-// Run it like this to see what was still held at exit (information, not an error):
-//   meem run 1_arena_for_round.me --debug-mem
-func abn(number i64, m allocator) map[str, list[str]]:
-    names = list_of(["Zack", concat("Aaron", number, m)], m)
-    record map[str, list[str]] = copy({"original": names}, m)       // the map and the variable hold the same list
-    record["image"] = copy(names, m)                              // an independent copy: a second list
-    return record
+// Memory comes back by itself (0.21.0): a string, a list or a map goes with the variable that holds it. An arena is
+// for speed: one round's memory is taken from one block and returned in one go. It is written inside 'danger',
+// because the compiler does not follow what lives in it.  meem run 1_arena_for_round.me --debug-mem
+func build(number i64, m allocator) list[str]:
+    danger:
+        names = list_of(["Zack", concat("Aaron", number, m)], m)
+        append(names, copy("new", m))
+        return names
 
 func main():
-    total = 0
-    loop round in range(0, 1000):
-        arena = arena(default)               // everything this round builds goes in its arena...
-        closure reset(arena)                     // ...and comes back in one go at the round's end
-        record = abn(round, arena)
-        append(record["image"], "new")
-        total += len(record["original"]) + len(record["image"])
-    print(total)
+    danger:
+        total = 0
+        loop round in range(0, 1000):
+            arena = arena(default)               // everything this round builds goes in its arena...
+            closure reset(arena)                     // ...and comes back in one go at the round's end
+            total += len(build(round, arena))
+        print(total)

@@ -22,13 +22,14 @@ func hypot(a f64, b f64) f64:
     return sqrt(pow(a, 2) + pow(b, 2))
 
 func main():
-    print(sqrt(16), " ", pow(2, 10), " ", length_baytat("hello"), " ", abs32(-7), " ", big(97))
-    print(env("NO_SUCH_VARIABLE"), " ", env("PATH") != nil, " ", copy_file("a copied str"), " ", root32(2))
-    m = grab_from_c(64)
-    print(m, " ", m != nil, " ", to_count("123") + 1)
-    release(m)
-    empty raw_pointer = nil
-    print(empty, " ", empty == nil)
-    print(letter_abjdy(1575) != 0, " ", letter_abjdy(49) != 0, " ", floor(7), " ", compare("a", "a"), " ", compare("a", "b") < 0)
-    print(find_letter("key=value", 61), " ", find_letter("none", 61))
-    print(hypot(3, 4))
+    danger:
+        print(sqrt(16), " ", pow(2, 10), " ", length_baytat("hello"), " ", abs32(-7), " ", big(97))
+        print(env("NO_SUCH_VARIABLE"), " ", env("PATH") != nil, " ", copy_file("a copied str"), " ", root32(2))
+        m = grab_from_c(64)
+        print(m, " ", m != nil, " ", to_count("123") + 1)
+        release(m)
+        empty raw_pointer = nil
+        print(empty, " ", empty == nil)
+        print(letter_abjdy(1575) != 0, " ", letter_abjdy(49) != 0, " ", floor(7), " ", compare("a", "a"), " ", compare("a", "b") < 0)
+        print(find_letter("key=value", 61), " ", find_letter("none", 61))
+        print(hypot(3, 4))

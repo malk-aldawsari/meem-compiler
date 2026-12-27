@@ -20,12 +20,14 @@ from .ast_nodes import (
     DictNode, StructInitNode, AssignNode, ConstAssignNode, IndexAssignNode, SetFieldNode, AugAssignNode, DerefAssignNode,
     DestructureNode, ReturnNode, UnsafeBlockNode, IfNode, SwitchNode, WhileNode, ForInNode, DeferNode, StructDefNode, EnumDefNode,
     BreakNode, ContinueNode, FuncDefNode, ExternFuncNode, TaggedUnionPatternNode, DefaultAllocatorNode, StructFieldNode,
-    ValuePartNode, ErrorPartNode,
+    ValuePartNode, ErrorPartNode, BinaryOpNode,
 )
 from .builtin_funcs import BUILTINS
 
 HEAP = ("str", "list", "dict")
 CONTAINERS = ("list", "dict")
+# مدمجات ناتجها قد يكون عرضاً على وسيطها، فلا تستهلكه
+VIEWS = frozenset({"sub", "trim", "byte_slice", "from_c_str", "str"})
 MUTATORS = frozenset({"append", "insert", "remove", "sort", "sort_by", "reverse"})
 # ما لا يُضمن خارج danger: المؤشرات والكتل، والمخصصات
 RAW = frozenset({"new", "deref", "alloc", "alloc_raw", "try_alloc", "raw_slice", "slice", "convert", "c_str", "from_c_str", "bytes",
@@ -33,7 +35,7 @@ RAW = frozenset({"new", "deref", "alloc", "alloc_raw", "try_alloc", "raw_slice",
 ALLOCATORS = frozenset({"arena", "tracker", "fixed_buffer", "reset"})
 CHANGES = ("mutate", "field", "free", "grow_str", "free_part", "assign", "number")
 USES = ("read", "mutate", "field", "free", "grow_str", "number", "free_part", "defer_free", "defer_read")
-DANGER_RULE = False             # المؤشرات والمخصصات داخل danger: مع التحرير التلقائي (المرحلة 3)
+DANGER_RULE = True               # المؤشرات والمخصصات داخل danger: مع التحرير التلقائي
 HIDDEN = "·"                    # أسماء يصنعها المجمّع لتفكيك «value, err = f()» و«a, b = f()»
 
 
@@ -57,6 +59,11 @@ def holds(table, t, kinds, seen=()):
     if t[0] == "enum" and lang_types.is_tagged_union(t[1]) and t[1] not in seen:
         return any(holds(table, ft, kinds, seen + (t[1],)) for p in lang_types.ENUM_INFO[t[1]]["payloads"] for _n, ft in p)
     return False
+
+
+def owns_memory(analyzer, t):
+    """نوع قيمة فيه نص أو قائمة أو قاموس: يملكها متغير، وfree وcopy تعملان عليها كلها."""
+    return holds(layouts(analyzer), t, HEAP)
 
 
 def is_raw(t):
@@ -108,10 +115,12 @@ class Link:
 
 
 class Event:
-    __slots__ = ("pos", "kind", "var", "node", "path", "place")
+    # until: قُرئ ولم يُستهلك حين نودي في الجملة نفسها ما أُعير له اسم بـ&: يعيش إلى ذلك النداء
+    __slots__ = ("pos", "kind", "var", "node", "path", "place", "until")
 
     def __init__(self, pos, kind, var, node, path, place=None):
         self.pos, self.kind, self.var, self.node, self.path, self.place = pos, kind, var, node, path, place
+        self.until = pos
 
 
 class Store:
@@ -136,6 +145,7 @@ class Body:
         self.danger = 1 if getattr(node, "unsafe", False) else 0
         self.raw_sites, self.allocator_sites, self.extern_sites = [], [], []
         self.borrowed_names = set()     # أسماء للقراءة لا تملك (decide)
+        self.open = []                  # ما قرأته الجملة الجارية ولم يُستهلك بعد
         self.manual = set()             # أسماء بُنيت قيمتها بمخصص صريح
         self.block(body)
 
@@ -155,6 +165,8 @@ class Body:
             return
         event = Event(self.tick(), kind, var, node, tuple(self.path), place)
         self.events.append(event)
+        if kind == "read":
+            self.open.append(event)
         self.by_name.setdefault(var, []).append(event)
 
     # ------------------------------------------------------------- المرور بترتيب التقييم
@@ -164,6 +176,14 @@ class Body:
             self.stmt(s)
 
     def expr(self, node):
+        before = len(self.open)
+        self.visit(node)
+        if isinstance(node, (FuncCallNode, CallExprNode, BinaryOpNode)) and not (
+                isinstance(node, FuncCallNode) and node.name in VIEWS and node.name not in self.check.functions) \
+                or isinstance(node, ASTNode) and not self.heap(getattr(node, "sem_type", None)):
+            del self.open[before:]      # ناتجه قيمة مستقلة: ما قُرئ لها استُهلك
+
+    def visit(self, node):
         if isinstance(node, (list, tuple)):
             for x in node:
                 self.expr(x)
@@ -273,6 +293,9 @@ class Body:
                 self.expr(a)
         for a in lent:
             self.add("mutate", root(a)[0], a, a.place_expr)
+        if lent:
+            for e in self.open:
+                e.until = self.pos
 
     def store(self, node, what, into, target=None):
         self.expr(node)
@@ -285,13 +308,15 @@ class Body:
 
     def stmt(self, s):
         self.lent_and_read(s)
+        self.open = []
         if isinstance(s, DestructureNode):
             self.block(getattr(s, "sem_expanded", None) or [])
             return
         if isinstance(s, (AssignNode, ConstAssignNode)):
             value = s.value_expr
             self.types.setdefault(s.var_name, getattr(s, "sem_var_type", None) or getattr(value, "sem_type", None))
-            self.store(value, "a name", s)
+            # معامل &: القيمة تُخزَّن عند المستدعي، وتعيش بعد هذه الدالة
+            self.store(value, "what the caller lent" if s.var_name in self.refs else "a name", s)
             self.add("assign", s.var_name, s)
             return
         if isinstance(s, IndexAssignNode):
@@ -416,6 +441,8 @@ class Body:
         walk([getattr(s, k) for k in header] if header is not None else s)
         if isinstance(s, (IndexAssignNode,)) and isinstance(s.var_name, str):
             reads.add(s.var_name)
+        if isinstance(s, AugAssignNode) and self.heap(self.types.get(root(s.target)[0])):
+            reads.add(root(s.target)[0])            # x += f(&x): القيمة القديمة تُقرأ، وقد حُرّرت
         seen = set()
         for name, node, call in lent:
             # عدد يُعار لنداءين متتابعين لا خطر فيه؛ ولنداء واحد مرتين مكان باسمين
@@ -479,7 +506,7 @@ class Body:
 
     def last_use(self, var, pos, path):
         """آخر موضع يُستعمل فيه الاسم بعد الموضع؛ وما يُحمل إلى دورة تالية يعيش إلى آخر حلقته."""
-        end = max((e.pos for e in self.of(var) if e.pos > pos), default=pos)
+        end = max((e.until for e in self.of(var) if e.pos > pos), default=pos)
         for lid in self.loops_of(path):
             start, stop = self.spans[lid]
             first = min((e.pos for e in self.of(var) if start < e.pos), default=None)
@@ -857,6 +884,11 @@ class OwnershipCheck:
         others = [e for e in f.of(x, "assign") if e.node is not s.into]
         if any(e.path != s.path for e in others):
             return x                    # اسم يأخذ قيمة في فرع أو دورة وغيرها في آخر: لا يُعرف أيملك أم لا
+        family = {s.var} | f.ancestors(s.var)
+        for o in f.stores:              # الأصل يُعطى مالكاً آخر والاسم ما زال يُستعمل: لا يُعرف بعدها ما يغيّره
+            if o is not s and o.whole and o.var in family and low < o.pos <= end and o.var not in f.borrowed_names \
+                    and not f.is_view(o.var, o.pos, o.path) and not f.used_after(o.var, o.pos, o.path):
+                return o.var
         return None
 
     def check_loops(self, f):
@@ -989,12 +1021,12 @@ class OwnershipCheck:
                 continue                # ما وراء مؤشر قد يتغير باسم آخر: النص يُشارَك بعدّاده
             if self.name_conflict(f, s, x) is not None:
                 continue
-            end = f.last_use(x, s.pos, s.path)
-            if any(o.var in family and o.whole and getattr(o.node, "sem_own", "") == "move" and s.pos < o.pos <= end for o in f.stores):
-                continue
             node.sem_own = "name"
             s.into.sem_own_name = True
             f.borrowed_names.add(x)
+        for var, node, start, end, t in f.iterations:
+            if t == "str" and f.disturbed(var, start, end, node):
+                node.sem_hold = True        # الحلقة على نص يُسنَد إلى اسمه في جسمها: تمسك نسختها
         self.mark_manual(f)
 
     def mark_manual(self, f):
@@ -1007,10 +1039,17 @@ class OwnershipCheck:
                 continue
             if not isinstance(n, ASTNode) or isinstance(n, TypeExpr):
                 continue
+            if isinstance(n, StructDefNode):
+                mark_inner(n)
             if isinstance(n, AssignNode) and n.var_name in f.manual:
                 n.sem_own_manual = True
-            if isinstance(n, FuncCallNode) and n.name == "free" and n.args and self.is_manual(f, n.args[0]):
-                n.sem_own_manual = True
+            place = (n.args[0] if isinstance(n, FuncCallNode) and n.name in ("free", "remove", "append", "insert") and n.args else
+                     n.obj_expr if isinstance(n, SetFieldNode) else n.target if isinstance(n, AugAssignNode) else
+                     IndexNode(n.var_name, n.index_expr) if isinstance(n, IndexAssignNode) else None)
+            if place is not None and self.is_manual(f, place):
+                n.sem_own_manual = True         # كما كان قبل 0.21: ما يُستبدل أو يُحذف منها يحرّره كاتبها
+                if isinstance(n, FuncCallNode) and n.name == "remove" and getattr(n, "sem_own", None) is None:
+                    n.sem_own = "manual"
             if getattr(n, "sem_own", None) is not None:
                 source, target = self.is_manual(f, n), self.into_manual(f, n)
                 if target:

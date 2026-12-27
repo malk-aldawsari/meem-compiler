@@ -1,13 +1,13 @@
 --- stderr ---
 
-[semantic error E0598] line 25:17 - 'q' is lent with '&' and used again in the same statement
-  25 |     free(q[grow(&q, &d, 1)])
-     |                 ^
+[semantic error E0598] line 26:21 - 'q' is lent with '&' and used again in the same statement
+  26 |         free(q[grow(&q, &d, 1)])
+     |                     ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 27:17 - 'q' is lent with '&' and used again in the same statement
-  27 |     free(q[grow(&q, &d, 0)])
-     |                 ^
+[semantic error E0598] line 28:21 - 'q' is lent with '&' and used again in the same statement
+  28 |         free(q[grow(&q, &d, 0)])
+     |                     ^
   hint: the function may change it before or after it is read. split the statement in two.
 
 could not finish: 2 errors found.

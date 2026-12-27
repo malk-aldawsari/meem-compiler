@@ -2,9 +2,11 @@
 struct point:
     x i64
 func write(n pointer[point]):
-    print("inside the function")
-    n.x = 5
+    danger:
+        print("inside the function")
+        n.x = 5
 
 func main():
-    write(new(point(1)))
-    write(nil)
+    danger:
+        write(new(point(1)))
+        write(nil)

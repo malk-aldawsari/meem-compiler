@@ -1,10 +1,2 @@
 2000 xy 7
---- stderr ---
-[memory] note: blocks not freed from default: 3003 (105195 bytes), returned to the system at exit
-  line 15: 1 block, 49152 bytes
-  line 14: 2000 blocks, 36000 bytes
-  line 9: 1000 blocks, 20000 bytes
-  line 6: 1 block, 24 bytes
-  line 4: 1 block, 19 bytes
-  hint: a repeated allocation on one line (a loop, most likely) is returned with  closure free(...)  right after it is made, or with an arena for the stage
 --- exit: 0 ---

@@ -5,13 +5,14 @@ struct node:
     taly pointer[node]
 
 func main():
-    head pointer[node] = nil
-    loop z in range(1, 4):
-        head = new(node(z, head))        // three cells, each pointing at the one before it
-    total = 0
-    loop head != nil:
-        total += head.value
-        taly = head.taly                  // keep the next one before the cell is freed
-        free(head)                         // the cell comes back, and 'head' becomes nil
-        head = taly
-    print(total)
+    danger:
+        head pointer[node] = nil
+        loop z in range(1, 4):
+            head = new(node(z, head))        // three cells, each pointing at the one before it
+        total = 0
+        loop head != nil:
+            total += head.value
+            taly = head.taly                  // keep the next one before the cell is freed
+            free(head)                         // the cell comes back, and 'head' becomes nil
+            head = taly
+        print(total)

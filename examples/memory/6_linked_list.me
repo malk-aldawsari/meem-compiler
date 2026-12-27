@@ -1,0 +1,20 @@
+// A linked list with no pointers: the cells live in one list, and a link is an index (-1 is "none").
+struct cell:
+    value str
+    next i64
+
+struct chain:
+    cells list[cell]
+    head i64
+func push(c &chain, value str):
+    append(c.cells, cell(value, c.head))
+    c.head = len(c.cells) - 1
+
+func main():
+    c = chain([], -1)
+    push(&c, "one")
+    push(&c, "two")
+    at = c.head
+    loop at != -1:
+        print(c.cells[at].value)
+        at = c.cells[at].next

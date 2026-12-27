@@ -1,5 +1,6 @@
 func main():
-    k = alloc(i64, 3)
-    sh = chunk(k, 0, 3)
-    free(k)
-    print(sh[0])
+    danger:
+        k = alloc(i64, 3)
+        sh = chunk(k, 0, 3)
+        free(k)
+        print(sh[0])

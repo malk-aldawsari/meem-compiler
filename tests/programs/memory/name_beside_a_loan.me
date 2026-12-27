@@ -1,0 +1,17 @@
+// نص له اسم ثانٍ، والأصل يُعار بـ& في الجملة نفسها: الاسم يُمسك نصه (بعدّاده)
+func change(target &str) str:
+    target = "changed" + str(1)
+    return "+tail"
+
+func size(grid &list[list[i64]], n i64) i64:
+    append(grid, [n])
+    return len(grid)
+
+func main():
+    name = "old" + str(1)
+    before = name
+    name = before + change(&name)
+    print(name)
+    grid = [[1, 2]]
+    row = grid[0]
+    print(size(&grid, len(row)))

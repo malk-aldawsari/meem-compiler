@@ -1,2 +1,7 @@
-5
---- exit: 0 ---
+--- stderr ---
+
+[semantic error E0604] line 3:9 - 'new' works with pointers, and is only inside 'danger'
+   3 |     p = new(5)
+     |         ^~~
+  hint: there are 3 more places like it in this function. the compiler cannot prove when such memory ends. put the lines in a  danger:  block, or use a list with indexes in place of pointers. scripts/migrate_0_21.py wraps a function for you.
+--- exit: 2 ---

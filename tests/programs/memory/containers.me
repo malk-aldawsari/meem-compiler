@@ -43,67 +43,68 @@ func first_even(q list[i64]) list[i64]:
     return []
 
 func main():
-    shared_name_list = [1, 2, 3]
-    shared_name_shelf = shelf("global" + str(1), ["k" + str(1)])
-    // 1) مؤقتات وإعادة إسناد
-    q = [1, 2]
-    loop round in range(0, 4):
-        q = [round, round + 1]
-    q = q
-    print(q, " ", len([9, 8, 7]), " ", sum_of(make(5)))
-    // 2) دوال: إرجاع، تمرير، تعديل عبر المرجع
-    b = pass(q)
-    adf_wahda(&b)
-    temp_list = pass(make(2))
-    adf_wahda(&temp_list)
-    print(q, " ", b, " ", first_even([3, 5, 8, 9]), " ", first_even([1]))
-    // 3) عام يُعاد إسناده أثناء تمريره وأثناء المرور عليه
-    before = total_then(shared_name_list, 0)
-    changed = swap_shared_name(&shared_name_list)
-    print(before + changed, " ", shared_name_list)
-    loop z in copy(shared_name_list):
-        shared_name_list = [z * 10]
-        print(z)
-    print(shared_name_list)
-    // 4) قوائم قوائم وقواميس قوائم
-    grid list[list[i64]] = [make(2), [5], []]
-    append(grid, copy(grid[0]))
-    grid[1] = copy(grid[3])
-    append(grid[2], 4)
-    print(grid, " ", len(grid))
-    c = table(3)
-    c["m0"] = copy(c["m2"])
-    c["new"] = []
-    remove(c, "m1")
-    print(c, " ", sum_of(table(4)["m3"]))
-    // 5) هياكل فيها حاويات
-    r = shelf_jdyd("arts")
-    r2 = copy(r)
-    append(r2.wrote, "shared")
-    r3 = copy(r)
-    append(r3.wrote, "in the copy")
-    r.wrote = ["replaced"]
-    print(r, " ", r2.wrote, " ", r3.wrote, " ", shelf_jdyd("temporary").index)
-    shared_name_shelf = shelf_jdyd("fallback")
-    shelves = [r, copy(r2), shelf_jdyd("third")]
-    shelves[0] = copy(shelves[2])
-    print(len(shelves), " ", shelves[0].wrote, " ", shared_name_shelf.name)
-    // 6) خانات فيها حاويات
-    e = new(make(3))
-    append(deref(e), 99)
-    deref(e) = [1]
-    out = new(shelf_jdyd("slot"))
-    append(out.wrote, "extra")
-    print(deref(e), " ", out.wrote)
-    free(e)
-    free(out)
-    // 7) مدمجات تنشئ حاويات
-    ajzaa = split("a b c", " ")
-    print(join(ajzaa, "+"), " ", len(split("x,y", ",")), " ", copy(grid)[0], " ", copy(c)["new"])
-    loop sub in split("1-2-3", "-"):
-        if sub == "2":
-            skip
-        print(sub)
-    loop key in table(2):
-        print(key)
-        stop
+    danger:
+        shared_name_list = [1, 2, 3]
+        shared_name_shelf = shelf("global" + str(1), ["k" + str(1)])
+        // 1) مؤقتات وإعادة إسناد
+        q = [1, 2]
+        loop round in range(0, 4):
+            q = [round, round + 1]
+        q = q
+        print(q, " ", len([9, 8, 7]), " ", sum_of(make(5)))
+        // 2) دوال: إرجاع، تمرير، تعديل عبر المرجع
+        b = pass(q)
+        adf_wahda(&b)
+        temp_list = pass(make(2))
+        adf_wahda(&temp_list)
+        print(q, " ", b, " ", first_even([3, 5, 8, 9]), " ", first_even([1]))
+        // 3) عام يُعاد إسناده أثناء تمريره وأثناء المرور عليه
+        before = total_then(shared_name_list, 0)
+        changed = swap_shared_name(&shared_name_list)
+        print(before + changed, " ", shared_name_list)
+        loop z in copy(shared_name_list):
+            shared_name_list = [z * 10]
+            print(z)
+        print(shared_name_list)
+        // 4) قوائم قوائم وقواميس قوائم
+        grid list[list[i64]] = [make(2), [5], []]
+        append(grid, copy(grid[0]))
+        grid[1] = copy(grid[3])
+        append(grid[2], 4)
+        print(grid, " ", len(grid))
+        c = table(3)
+        c["m0"] = copy(c["m2"])
+        c["new"] = []
+        remove(c, "m1")
+        print(c, " ", sum_of(table(4)["m3"]))
+        // 5) هياكل فيها حاويات
+        r = shelf_jdyd("arts")
+        r2 = copy(r)
+        append(r2.wrote, "shared")
+        r3 = copy(r)
+        append(r3.wrote, "in the copy")
+        r.wrote = ["replaced"]
+        print(r, " ", r2.wrote, " ", r3.wrote, " ", shelf_jdyd("temporary").index)
+        shared_name_shelf = shelf_jdyd("fallback")
+        shelves = [r, copy(r2), shelf_jdyd("third")]
+        shelves[0] = copy(shelves[2])
+        print(len(shelves), " ", shelves[0].wrote, " ", shared_name_shelf.name)
+        // 6) خانات فيها حاويات
+        e = new(make(3))
+        append(deref(e), 99)
+        deref(e) = [1]
+        out = new(shelf_jdyd("slot"))
+        append(out.wrote, "extra")
+        print(deref(e), " ", out.wrote)
+        free(e)
+        free(out)
+        // 7) مدمجات تنشئ حاويات
+        ajzaa = split("a b c", " ")
+        print(join(ajzaa, "+"), " ", len(split("x,y", ",")), " ", copy(grid)[0], " ", copy(c)["new"])
+        loop sub in split("1-2-3", "-"):
+            if sub == "2":
+                skip
+            print(sub)
+        loop key in table(2):
+            print(key)
+            stop

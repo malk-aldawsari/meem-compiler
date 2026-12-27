@@ -161,6 +161,21 @@ def _ptr_diff(b, hi, lo):
 # ===================================================================
 
 STR_BUF_HEAD = 16
+# 0.21.0: أعلى خانة السعة للملكية. بتات 48 فما فوق: كم مالكاً آخر للنص (العدّاد، codegen_own.py). والإشارة: المخزن من مخصص صريح
+# غير الافتراضي، ومقبضه في ثمانية بايتات بعد السعة: لا يُشارَك، وتحريره إليه
+STR_SHARE = 1 << 48
+STR_CAP_MASK = STR_SHARE - 1
+STR_FOREIGN = -(1 << 63)
+
+
+def str_capacity(b, owner):
+    return b.and_(b.load(str_cap_slot(b, owner)), I64(STR_CAP_MASK))
+
+
+def str_foreign_slot(b, owner):
+    """موضع مقبض المخصص الصريح: أول مضاعف لثمانية بعد السعة وصفرها المنهي."""
+    at = b.and_(b.add(str_capacity(b, owner), I64(STR_BUF_HEAD + 8)), I64(-8))
+    return b.bitcast(b.gep(owner, [at]), I8P.as_pointer())
 
 
 def str_cap_slot(b, owner):
@@ -183,7 +198,7 @@ def str_buffer(cg, b, cap):
     b.cbranch(b.icmp_unsigned("!=", ctx, NO_CTX), chosen_bb, default_bb)
     b.position_at_end(chosen_bb)
     runtime = cg.allocators()
-    chosen = b.call(runtime.function("alloc"), [*ctx_fields(b, ctx)[:1], size, *ctx_fields(b, ctx)[1:]])
+    chosen = b.call(runtime.function("alloc"), [*ctx_fields(b, ctx)[:1], b.add(size, I64(16)), *ctx_fields(b, ctx)[1:]])
     chosen_end = b.block
     b.branch(done_bb)
     b.position_at_end(default_bb)
@@ -210,6 +225,18 @@ def str_buffer(cg, b, cap):
     b.position_at_end(ok_bb)
     b.store(cap, str_cap_slot(b, owner))
     b.store(I64(0), str_used_slot(b, owner))
+    if ctx is not NO_CTX:
+        mark_bb, plain_bb = fn.append_basic_block("str_foreign"), fn.append_basic_block("str_plain")
+        test_bb = fn.append_basic_block("str_which")
+        b.cbranch(b.icmp_unsigned("!=", ctx, NO_CTX), test_bb, plain_bb)
+        b.position_at_end(test_bb)
+        given = ctx_fields(b, ctx)[0]
+        b.cbranch(b.icmp_unsigned("!=", given, runtime.default_value()), mark_bb, plain_bb)
+        b.position_at_end(mark_bb)
+        b.store(given, str_foreign_slot(b, owner))
+        b.store(b.or_(cap, I64(STR_FOREIGN)), str_cap_slot(b, owner))
+        b.branch(plain_bb)
+        b.position_at_end(plain_bb)
     return owner
 
 
@@ -278,20 +305,6 @@ def _ret_if_nonzero(b, value):
     b.position_at_end(go_bb)
 
 
-def _build_str_freeze(cg):
-    """
-    نص مُرِّر لدالة C قد تحتفظ بعنوان بايتاته (putenv): مخزنه لا يُلحق به في مكانه بعد اليوم (السعة تصير المستعمل)،
-    فلا يُكتب فوق صفره المنهي ولا بعده. الإلحاق التالي ينسخ.
-    """
-    f = FnBuilder(cg, "_str_foreign", VOID, [STR_TYPE])
-    b = f.b
-    owner = b.extract_value(f.args[0], 2)
-    f.if_(b.icmp_unsigned("!=", owner, ir.Constant(I8P, None)),
-          lambda: b.store(b.load(str_used_slot(b, owner)), str_cap_slot(b, owner)))
-    b.ret_void()
-    return f.fn
-
-
 def _build_str_append(cg):
     """
     مكان لـ extra بايتاً بعد نص (ن += ذيل): يرجع النص الأطول (البايتات الجديدة يكتبها المستدعي ثم الصفر). في
@@ -308,7 +321,7 @@ def _build_str_append(cg):
     def in_place():
         used = b.load(str_used_slot(b, owner))
         at_end = b.icmp_unsigned("==", b.gep(data, [n]), b.gep(owner, [b.add(used, I64(STR_BUF_HEAD))]))
-        fits = b.icmp_unsigned("<=", b.add(used, extra), b.load(str_cap_slot(b, owner)))
+        fits = b.icmp_unsigned("<=", b.add(used, extra), str_capacity(b, owner))
 
         def grow_here():
             b.store(b.add(used, extra), str_used_slot(b, owner))
@@ -349,7 +362,7 @@ def box_free_key(cg, t):
 def build_box_free(cg, t, name):
     """
     دالة إعادة قائمة أو قاموس (حرر(ق) منذ 0.7.0): void(i8*). تعيد ذاكرة البيانات والرأس إلى مخصص الحاوية؛
-    العناصر لا تُتبع (القائمة لا تحرر ما فيها)، إلا نسخ القاموس من مفاتيحه النصية فهي له. تُسجَّل في cg._rc_fns
+    العناصر يحررها قبلها codegen_own.drop_fn (0.21.0)، إلا نسخ القاموس من مفاتيحه النصية فهي له. تُسجَّل في cg._rc_fns
     قبل بناء جسمها: نوع قد يحوي نفسه عبر هيكل.
     """
     from . import dict_impl          # يستورد هذه الوحدة: الاستيراد عند الحاجة
@@ -375,7 +388,7 @@ def build_box_free(cg, t, name):
             count = b.zext(dict_impl.used_count(b, box), I64)
 
             def drop(i):
-                cg.str_free_buffer(b, b.load(b.gep(keys, [i])), allocator)   # نسخ المفاتيح (القرار 3)
+                cg.str_free_buffer(b, b.load(b.gep(keys, [i])))   # نسخ المفاتيح (القرار 3)
 
             # قاموس بلا تجزئات (صغير) لا محذوف فيه: حلقة بلا فحص، كما كانت
             hashes = b.load(b.gep(box, [I32(0), I32(dict_impl.F_HASHES)]))
@@ -617,112 +630,6 @@ def emit_list_push(cg, b, fn, header, value, elem_llvm_ty):
     b.position_at_end(put_bb)
     b.store(value, b.gep(b.load(p_data), [count]))
     b.store(b.add(count, I32(1)), p_count)
-
-
-def needs_deep_copy(cg, t, _seen=None):
-    """هل في قيمة من هذا النوع قائمة أو قاموس (مباشرة أو داخل هيكل/مصفوفة بالقيمة) يجب نسخه؟"""
-    if not isinstance(t, tuple):
-        return False
-    if t[0] in ("list", "dict"):
-        return True
-    if t[0] == "array":
-        return needs_deep_copy(cg, t[1], _seen)
-    if t[0] == "struct":
-        _seen = set() if _seen is None else _seen
-        if t[1] in _seen:
-            return False
-        _seen.add(t[1])
-        return any(needs_deep_copy(cg, ft, _seen) for ft in cg.struct_layout(t)[1])
-    return False
-
-
-def _copy_slot(cg, b, src_ptr, dst_ptr, t):
-    """ينسخ قيمة من النوع t من موضع إلى موضع نسخاً عميقاً (النصوص ثابتة فلا تُنسخ: تُشارَك بمرجع جديد)."""
-    if isinstance(t, tuple) and t[0] in ("list", "dict"):
-        b.store(alloc_call(cg, b, cg.copy_fn(t), [b.load(src_ptr)]), dst_ptr)
-    elif needs_deep_copy(cg, t):
-        alloc_call(cg, b, cg.copy_fn(t), [src_ptr, dst_ptr])
-    else:
-        b.store(b.load(src_ptr), dst_ptr)        # النصوص تُشارك (لا عدّ)
-
-
-def build_copy_fn(cg, t, name):
-    """
-    دالة النسخ العميق لنوع: القوائم والقواميس تُنسخ هي وما بداخلها، ومنه ما في الهياكل والمصفوفات.
-      * قائمة/قاموس: دالة(الأصل) ترجع نسخة جديدة.
-      * هيكل/مصفوفة (فيهما حاوية): دالة(موضع الأصل، موضع النسخة) تملأ النسخة.
-    البنية الدائرية (قائمة تحوي نفسها عبر هيكل) تُكشف بعدّاد عمق: خطأ تشغيل بدل نسخ لا ينتهي.
-    """
-    if t[0] in ("struct", "array"):
-        ptr_ty = get_llvm_type(t).as_pointer()
-        f = FnBuilder(cg, name, ir.VoidType(), [ptr_ty, ptr_ty], ctx="param")
-        cg._copy_fns[t] = f.fn      # يُحجز قبل بناء الجسم: نوع قد يحوي نفسه عبر قائمة
-        b = f.b
-        src, dst = f.args
-        if t[0] == "struct":
-            for idx, field_t in enumerate(cg.struct_layout(t)[1]):
-                _copy_slot(cg, b, b.gep(src, [I32(0), I32(idx)]), b.gep(dst, [I32(0), I32(idx)]), field_t)
-        else:
-            f.count_loop(I64(t[2]), lambda i: _copy_slot(
-                cg, b, b.gep(src, [I32(0), i]), b.gep(dst, [I32(0), i]), t[1]))
-        b.ret_void()
-        return f.fn
-
-    llvm_ty = get_llvm_type(t)
-    f = FnBuilder(cg, name, llvm_ty, [llvm_ty], ctx="param")
-    cg._copy_fns[t] = f.fn
-    b = f.b
-    src = f.args[0]
-
-    # كل دورة في البنية تمر بقائمة أو قاموس: يُعدّ العمق هنا
-    depth_var = cg.copy_depth_var()
-    depth = b.add(b.load(depth_var), I64(1))
-    b.store(depth, depth_var)
-    f.if_(b.icmp_signed(">", depth, I64(cg.max_copy_depth)), lambda: cg.emit_copy_cycle_error(b))
-
-    def leave():
-        b.store(b.sub(b.load(depth_var), I64(1)), depth_var)
-
-    if t[0] == "list":
-        elem_t = t[1]
-        elem_ty = get_llvm_type(elem_t)
-        count = b.load(b.gep(src, [I32(0), I32(1)]))
-        cap = b.select(b.icmp_unsigned("<", count, I32(4)), I32(4), count)
-        header, data = emit_new_list(cg, b, elem_ty, cap)
-        b.store(count, b.gep(header, [I32(0), I32(1)]))
-        src_data = b.load(b.gep(src, [I32(0), I32(0)]))
-        count64 = b.zext(count, I64)
-        if needs_deep_copy(cg, elem_t):
-            f.count_loop(count64, lambda i: _copy_slot(
-                cg, b, b.gep(src_data, [i]), b.gep(data, [i]), elem_t))
-        else:
-            b.call(_c(cg, "memcpy"), [b.bitcast(data, I8P), b.bitcast(src_data, I8P),
-                                      b.mul(count64, cg.sizeof(b, elem_ty))])
-        leave()
-        b.ret(header)
-    else:
-        from . import dict_impl
-        _, key_t, val_t = t
-        rt = cg.dict_runtime(key_t, val_t)
-        new_dict = alloc_call(cg, b, rt["new"], [])
-        keys = b.load(b.gep(src, [I32(0), I32(0)]))
-        vals = b.load(b.gep(src, [I32(0), I32(1)]))
-        # المدخلات الحية بترتيبها: النسخة مرصوصة (بلا شواهد) وبترتيب الإدراج نفسه
-        count64 = b.zext(dict_impl.used_count(b, src), I64)
-        if needs_deep_copy(cg, val_t):
-            tmp = b.alloca(get_llvm_type(val_t))        # خارج الحلقة: موضع النسخة قبل إدراجها
-
-            def copy_entry(i):
-                _copy_slot(cg, b, b.gep(vals, [i]), tmp, val_t)
-                b.call(rt["set"], [new_dict, b.load(b.gep(keys, [i])), b.load(tmp)])
-        else:
-            def copy_entry(i):
-                b.call(rt["set"], [new_dict, b.load(b.gep(keys, [i])), b.load(b.gep(vals, [i]))])
-
-        f.count_loop(count64, lambda i: f.if_(dict_impl.entry_is_live(b, src, i), lambda: copy_entry(i)))
-        leave()
-        b.ret(new_dict)
-    return f.fn
 
 
 # ===================================================================
@@ -1272,7 +1179,6 @@ RUNTIME_BUILDERS = {
     "str_cstr": _build_str_cstr,
     "str_cmp": _build_str_cmp,
     "str_append": _build_str_append,
-    "str_foreign": _build_str_freeze,
     "str_from_c": _build_str_from_c,
     "latin_digits": _build_latin_digits,
     "str_dup": _build_str_dup,

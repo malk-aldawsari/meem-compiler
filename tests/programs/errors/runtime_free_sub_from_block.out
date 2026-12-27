@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0344] line 4:5 - freeing part of a block: free the whole slice that alloc returned
-      free(sub)
+[runtime error E0344] line 5:9 - freeing part of a block: free the whole slice that alloc returned
+          free(sub)
 --- exit: 3 ---

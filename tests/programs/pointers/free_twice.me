@@ -3,7 +3,8 @@ struct point:
     x i64
 
 func main():
-    n = new(point(1))
-    free(n)
-    print("freed")
-    free(n)
+    danger:
+        n = new(point(1))
+        free(n)
+        print("freed")
+        free(n)

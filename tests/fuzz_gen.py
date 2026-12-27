@@ -140,7 +140,7 @@ class Gen:
         self.tr = random.Random(seed * 32452843 + 7)
         # السمات (0.17.0): مولّد مستقل كذلك، فبرامج البذور كما كانت إلى ما قبل هذا القسم
         self.sr = random.Random(seed * 49979687 + 11)
-        self.mem_bug = None         # "double_free" / "read_after_free" / "write_after_free" / "قائمة" / "قاموس" / "نص": خطأ ذاكرة مزروع
+        self.mem_bug = None         # "double_free" / "read_after_free" / "write_after_free": خطأ ذاكرة مزروع
         self.vars = {"int": [], "float": [], "bool": [], "str": [], "list": [], "dict": [], "sdict": [],
                      "struct": [], "flist": [], "array": []}
         self.array_size = {}
@@ -1055,26 +1055,7 @@ class Gen:
             for v in state:
                 self.emit(0, f"print({v})", f"out({v})")
             self.emit(0, f"print({plist}, {head})", f"out({plist}, {head})")
-            if self.mem_bug in ("list", "map", "str"):
-                # استعمال قائمة أو قاموس أو نص بعد تحريره عبر اسم آخر (0.10.0): غير معرَّف بلا كاشف، ويكشفه الكاشف
-                a, b2 = self.name("ea"), self.name("eb")
-                e, pe = self.int_e(1)
-                if self.mem_bug == "list":
-                    self.emit(0, f"{a} = [{e}, 2]", f"{a} = [{pe}, 2]")
-                    use, kind = f"print({b2}[0])", "use_box"
-                elif self.mem_bug == "map":
-                    self.emit(0, f'{a} map[str, i64] = {{"k": {e}}}', f'{a} = {{"k": {pe}}}')
-                    use, kind = f"print(len({b2}))", "use_box"
-                else:
-                    self.emit(0, f'{a} = "x" + str({e})', f'{a} = cat("x", {pe})')
-                    use, kind = f'print({b2}, "!")', "use_text"
-                self.emit(0, f"{b2} = {a}", f"{b2} = {a}")
-                self.emit(0, f"print({b2})", f"out({b2})")
-                self.emit(0, f"free({a})", f"{a} = None")
-                self.emit(0, 'print("before error memory")', 'out("before error memory")')
-                self.emit(0, use, f'_mem_error.append("{kind}"); raise RuntimeErrorExit("{kind}")')
-                self.emit(0, 'print("no printed")', 'out("no printed")')
-            elif self.mem_bug:
+            if self.mem_bug:
                 # خطأ ذاكرة عبر اسم آخر: غير معرَّف في الوضع العادي، ويكشفه --debug-mem دائماً
                 a, b2 = self.name("ea"), self.name("eb")
                 e, pe = self.int_e(1)
@@ -1406,7 +1387,8 @@ class Gen:
         text = 'import math\n' + "\n".join(self.lang) + "\n"
         # 0.20.0 (البند 1): جمل المستوى الأعلى تصير جسم main (و«return err» فيها تجعلها ترجع error?)
         from ..scripts.migrate_0_20 import pass_1_main
-        text = pass_1_main(text)
+        from .sources import wrap_low_level
+        text = wrap_low_level(pass_1_main(text))         # 0.21.0: المؤشرات والمخصصات داخل danger
         return text, PRELUDE + "\n".join(self.py) + "\n"
 
 

@@ -4,6 +4,7 @@ struct node:
     next pointer[node] = nil
 
 func main():
-    head = new(node(1, new(node(2))))
-    print(head.next.value)
-    print(head.next.next.value)
+    danger:
+        head = new(node(1, new(node(2))))
+        print(head.next.value)
+        print(head.next.next.value)

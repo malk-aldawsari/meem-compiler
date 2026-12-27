@@ -1,8 +1,8 @@
 5
 --- stderr ---
 [memory] note: blocks not freed from default: 2 (536 bytes), returned to the system at exit
-  line 10: 1 block, 528 bytes
-  line 3 (called from line 6): 1 block, 8 bytes
+  line 12: 1 block, 528 bytes
+  line 4 (called from line 8): 1 block, 8 bytes
 [memory] alert: blocks not freed from system: 1 (8 bytes)
-  line 3 (called from line 7): 1 block, 8 bytes
+  line 4 (called from line 9): 1 block, 8 bytes
 --- exit: 0 ---

@@ -545,7 +545,7 @@ class DictDelete(Builtin):
 class Copy(Builtin):
     names = ("copy",)
     usage = "copy(value[, allocator])"
-    summary = "an independent deep copy of a list, a map, a struct or an array (with every container inside it), or a copy of a str (since 0.13.0), from the allocator if passed and otherwise from the default; strings inside containers are shared, not copied"
+    summary = "an independent deep copy of a list, a map, a struct or an array (with every container inside it), or a copy of a str (since 0.13.0), from the allocator if passed and otherwise from the default; strings inside containers are shared, not copied. Inside a generic function it takes any value (since 0.21.0)"
     returns_label = "the same type as the argument"
     returns = UNKNOWN
     pure = True
@@ -553,7 +553,10 @@ class Copy(Builtin):
 
     def check(self, an, node, arg_types):
         t = arg_types[0]
-        if not is_aggregate_like(t) and t != "str":
+        from .ownership import owns_memory
+        # دالة معمَّمة [T]: النوع قد يكون عدداً هنا وقائمة هناك، ونسخة العدد هو نفسه (0.21.0)
+        generic = an.current_func is not None and an.current_func["node"].type_params
+        if not is_aggregate_like(t) and t != "str" and not owns_memory(an, t) and not generic:
             an.raise_error(
                 f"'copy' works with lists, maps, structs, arrays and strings but the type '{type_to_arabic(t)}' was found",
                 node.args[0], hint="single values are copied on assignment on their own.",
@@ -566,14 +569,14 @@ class Copy(Builtin):
         from .ast_nodes import ListNode, DictNode
         if cg.allocator_arg(node) is not None and isinstance(node.args[0], (ListNode, DictNode)):
             # قيمة حرفية: تُبنى في المخصص مباشرة (نسخها العميق لا يختلف عنها)، بلا نسخة مؤقتة من الافتراضي
-            return cg.with_string_allocator(node, lambda: cg.eval_expr(node.args[0]))
+            return cg.with_string_allocator(node, lambda: cg.eval_built(node.args[0]))
         val, t = cg.eval_expr(node.args[0])
         if t == "str":
             # نص مستقل بمخزنه (منذ 0.13.0، قرار المالك 7): يبقى بعد تحرير الأصل أو بنيته، ويُحرَّر بـ حرر
             return cg.with_string_allocator(node, lambda: cg.emit_to_string([(val, t)], node)), "str"
-        if not is_aggregate_like(t):
-            raise cg.error(f"'copy' does not work with the type '{type_to_arabic(t)}'", node)
-        return cg.with_string_allocator(node, lambda: cg.emit_deep_copy(val, t, node)), t
+        if not is_aggregate_like(t) and not cg.heap(t):
+            return val, t
+        return cg.with_string_allocator(node, lambda: cg.emit_clone(val, t)), t
 
 
 @register
@@ -601,8 +604,10 @@ class ListFrom(Builtin):
         from .ast_nodes import ListNode
         if isinstance(node.args[0], ListNode):
             # قائمة حرفية: تُبنى في المخصص مباشرة، بلا نسخة مؤقتة من الافتراضي
-            return cg.with_string_allocator(node, lambda: cg.eval_expr(node.args[0]))
+            return cg.with_string_allocator(node, lambda: cg.eval_built(node.args[0]))
         source, t = cg.eval_expr(node.args[0])
+        if cg.heap(t[1]):       # القائمة الجديدة تملك عناصرها
+            return cg.with_string_allocator(node, lambda: cg.emit_clone(source, t)), t
 
         def build():
             b = cg.builder
@@ -723,7 +728,9 @@ class Free(Builtin):
     def check(self, an, node, arg_types):
         from .lang_types import is_slice
         # شريحة من احجز تُحرَّر كالمؤشر (كتلتها)، والنص يعيد مخزنه، والقائمة والقاموس ذاكرتهما (0.7.0)
-        container = isinstance(arg_types[0], tuple) and arg_types[0][0] in ("list", "dict")
+        from .ownership import owns_memory
+        # 0.21.0: وهيكل أو تعداد أو مصفوفة فيها ما يحجز: يُحرَّر ما فيها كله
+        container = isinstance(arg_types[0], tuple) and (arg_types[0][0] in ("list", "dict") or owns_memory(an, arg_types[0]))
         if not is_slice(arg_types[0]) and arg_types[0] != "str" and not container:
             _require_pointer(an, node, arg_types[0], "free")
         if len(arg_types) == 2:

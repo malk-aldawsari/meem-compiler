@@ -1,0 +1,4 @@
+person { name: b8, n: 2 }
+[person { name: 10, n: 2 }]
+[6, 2]
+--- exit: 0 ---

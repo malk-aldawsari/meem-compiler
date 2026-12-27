@@ -26,11 +26,12 @@ private func _last_separator(p str) i64:
 /// example: join("data/", "log.txt")  ←  data/log.txt
 /// example: join("data", "/tmp/x")  ←  /tmp/x
 func join(first str, second str, a allocator) str:
-    if first == "" or starts_with(second, "/"):
-        return concat(second, a)
-    if ends_with(first, "/"):
-        return concat(first, second, a)
-    return concat(first, "/", second, a)
+    danger:
+        if first == "" or starts_with(second, "/"):
+            return concat(second, a)
+        if ends_with(first, "/"):
+            return concat(first, second, a)
+        return concat(first, "/", second, a)
 
 /// The last part of the path, after the last "/": the whole path when it holds no separator, and nil
 /// when it ends in one (since 0.12.0; it used to be the empty string).

@@ -613,8 +613,8 @@ class AllocatorRuntime:
         b.position_at_end(after_others)
         b.cbranch(b.and_(is_default, b.load(repeated)), hint_bb, done_bb)
         b.position_at_end(hint_bb)
-        cg.target.error_printf(cg, b, [text("  hint: a repeated allocation on one line (a loop, most likely) is returned with  closure free(...)  "
-                                            "right after it is made, or with an arena for the stage\n")])
+        cg.target.error_printf(cg, b, [text("  hint: only what danger code allocates is left: a slot, a block, or a value with an allocator of its own. "
+                                            "return it with  closure free(...)  right after it is made, or with an arena for the stage\n")])
         b.branch(done_bb)
 
         b.position_at_end(done_bb)

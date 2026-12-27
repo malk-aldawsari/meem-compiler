@@ -1,4 +1,7 @@
 --- stderr ---
-[runtime error E0401] line 6:15 - using a slice after its block was freed: the block was made on line 3 and freed on line 5
-      print(part[0])
---- exit: 3 ---
+
+[semantic error E0604] line 3:13 - 'alloc' works with pointers, and is only inside 'danger'
+   3 |     block = alloc(i64, 4)
+     |             ^~~~~
+  hint: there are 2 more places like it in this function. the compiler cannot prove when such memory ends. put the lines in a  danger:  block, or use a list with indexes in place of pointers. scripts/migrate_0_21.py wraps a function for you.
+--- exit: 2 ---

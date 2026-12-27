@@ -82,9 +82,7 @@ class StringValueTests(unittest.TestCase):
         self.assertNotIn(INTERNAL, checked[2])
         self.assertEqual(checked[:2], plain[:2])
         self.assertIn("literal|literal and 121.5trueح|ite|a-b-c|A+B+C|input line|literal|A+B+C|input line|c", plain[1])
-        # ما لم يُحرَّر من النصوص معلومة وحدها: لا خانة ولا قيمة مُدارة باقية
-        self.assertEqual(without_default_info(checked[2]), "")
-        self.assertGreater(default_blocks(checked[2]), 0)
+        self.assertEqual(checked[2], "")                # 0.21.0: لا كتلة باقية
 
     def test_generated_code_never_calls_strdup_itself(self):
         source = ALL_STRING_SOURCES.replace('extern func copy_of_c(n str) owned_str as "strdup"\n', "").replace(
@@ -100,7 +98,7 @@ class StringValueTests(unittest.TestCase):
         kept = run_source(loop.format(free=""), "--debug-mem")
         freed = run_source(loop.format(free='    free(n)\n'), "--debug-mem")
         self.assertEqual((kept[:2], freed[:2]), ((0, "3890\n"), (0, "3890\n")))
-        self.assertEqual(default_blocks(kept[2]), 1000)          # مخزن واحد لكل دمج (نص(ع) يُكتب فيه مباشرة)
+        self.assertEqual(default_blocks(kept[2]), 0)             # 0.21.0: free اختيارية
         self.assertEqual(default_blocks(freed[2]), 0)
         self.assertEqual(run_source(loop.format(free='    free(n)\n'))[1:3], ("3890\n", ""))
 
@@ -127,12 +125,10 @@ class ManagedValueDetectorTests(unittest.TestCase):
         code, out, err, _ = run_source(self.PROGRAM, report=True)
         self.assertEqual((code, out), (0, "211\n"))
         self.assertTrue(err.startswith("[memory] slots not freed: 1 of 1 (16 bytes)\n"
-                                       "  line 6: pointer[struct box] × 1\n"), err)
-        # القائمتان والقاموس: رأس وبيانات لكل قائمة، ورأس ومفاتيح وقيم للقاموس، بسطر إنشائها
-        # (الأسطر داخل main منذ 0.20.0: سطران بعد مواضعها القديمة)
-        self.assertEqual(default_blocks(err), 7, err)
-        self.assertIn("  line 7: ", err)
-        self.assertIn("  line 6: ", err)
+                                       "  line 7: pointer[struct box] × 1\n"), err)
+        # ما في الخانة المنسية: رأس وبيانات للقائمة، ورأس ومفاتيح وقيم للقاموس. والقائمة mwqth حُرّرت وحدها (0.21.0)
+        self.assertEqual(default_blocks(err), 5, err)
+        self.assertIn("  line 7: 5 blocks", err)
 
     def test_debug_mem_reports_leaks_and_is_silent_when_all_is_freed(self):
         self.assertEqual(run_source(self.PROGRAM, "--debug-mem")[2], run_source(self.PROGRAM, report=True)[2])
@@ -262,7 +258,7 @@ class ReferenceCountingTests(unittest.TestCase):
         kept = run_source(loop.format(free=""), "--debug-mem")
         freed = run_source(loop.format(free='    free(q)\n'), "--debug-mem")
         self.assertEqual((kept[:2], freed[:2]), ((0, "499500\n"), (0, "499500\n")))
-        self.assertEqual((default_blocks(kept[2]), default_blocks(freed[2])), (2000, 0))
+        self.assertEqual((default_blocks(kept[2]), default_blocks(freed[2])), (0, 0))       # 0.21.0: free اختيارية
 
     def test_double_free_of_a_container_is_a_compile_error(self):
         # 0.21.0: كان خطأ تشغيل بالكاشف وحده
@@ -290,30 +286,18 @@ class ReferenceCountingTests(unittest.TestCase):
         # الإلحاق في المكان لا يمسّ ما يراه نص آخر في المخزن نفسه؛ ونص لا ينتهي حيث ينتهي المخزن ينسخ
         shared = 'n = "a" + str(1)\nb = n\nn = n + "c"\nb = b + "d"\nprint(b, " ", n)\n'
         count, out = self.buffers(shared)
-        self.assertEqual(out, "a1d a1c\n")
-        self.assertEqual(count, 3)                  # «ا1» (نص(1) يُكتب فيه مباشرة)، المخزن الأكبر لـ ن، ثم نسخة لـ ب
-
-    def test_append_never_touches_a_string_that_was_passed_to_c(self):
-        """
-        نص مُرِّر لدالة C قد تحتفظ بعنوان بايتاته: لا يُلحق به في مكانه بعدها (لا يُكتب فوق صفره المنهي): الإلحاق
-        ينشئ مخزناً جديداً كما لو كان للنص حامل آخر.
-        """
-        plain = 'x = "a" + str(1)\nx = x + "b"\nx = x + "c"\nprint(x)\n'
-        passed = ('extern func length_c(n str) u64 as "strlen"\n'
-                  'x = "a" + str(1)\nx = x + "b"\nprint(length_c(x))\nx = x + "c"\nprint(x)\n')
-        plain_count, plain_out = self.buffers(plain)
-        passed_count, passed_out = self.buffers(passed)
-        self.assertEqual((plain_out, passed_out), ("a1bc\n", "3\na1bc\n"))
-        self.assertEqual(passed_count, plain_count + 1)
+        self.assertEqual((count, out), (0, "a1d a1c\n"))
 
     PUTENV = (
         'extern func da_fy_albyya(n str) i32 as "putenv"\n'
         'extern func env(name str) str? as "getenv"\n'
         'x = "MEEM_INTERIOR_TEST=" + "value" + str(1)\n'
         'x = x + "!"\n'                       # مخزن بسعة فائضة: الإلحاق التالي يصلح في مكانه لولا التجميد
+        'kept = x\n'                         # 0.21.0: ما تحتفظ به C يُمسك باسم، وإلا حُرّر عند تغيّر x
         'da_fy_albyya(x)\n'               # putenv تحتفظ بالمؤشر نفسه: البيئة تشير إلى بايتات س
         'x = x + "+suffix"\n'
         'print(env("MEEM_INTERIOR_TEST"), " | ", x)\n'
+        '_ = kept\n'
     )
 
     def test_c_keeps_seeing_the_bytes_it_was_given(self):
@@ -321,17 +305,6 @@ class ReferenceCountingTests(unittest.TestCase):
             with self.subTest(options=options):
                 code, out, err, _ = run_source(self.PUTENV, *options)
                 self.assertEqual((code, out), (0, "value1! | MEEM_INTERIOR_TEST=value1!+suffix\n"), err)
-
-    def test_without_the_mark_c_would_see_the_appended_bytes(self):
-        # الخطأ المزروع: التجميد معطَّل، فيُلحق في المكان وتتغير البايتات التي تحتفظ بها C
-        unmarked = ("def no_mark(cg):\n"
-                    "    f = runtime_lib.FnBuilder(cg, '_str_foreign', runtime_lib.VOID, [runtime_lib.STR_TYPE])\n"
-                    "    f.b.ret_void()\n"
-                    "    return f.fn\n"
-                    "runtime_lib.RUNTIME_BUILDERS['str_foreign'] = no_mark")
-        code, out, _, _ = run_source(self.PUTENV, mutate=unmarked)
-        self.assertEqual(code, 0)
-        self.assertNotEqual(out, "value1! | MEEM_INTERIOR_TEST=value1!+suffix\n")
 
     def test_append_reads_the_variable_before_a_call_that_reassigns_it(self):
         program = ('n = "original" + str(1)\n'
@@ -357,7 +330,8 @@ class ReferenceCountingTests(unittest.TestCase):
             # 0.20.0 (البند 5): المعامل للقراءة، فالإلحاق على نسخة محلية بدأت بقيمة مستعارة
             'func local(x str) str:\n    y = x\n    y += "!"\n    n = y\n    n += n\n    return n\n'
             'n = "a" + str(1)\nb = n\nn += "b"\nn += n\n'                # حامل آخر، ثم المتغير في ذيله
-            'shared_name_n += yghyr(&shared_name_n)\n'                   # الذيل يسند إلى المتغير نفسه
+            'before = shared_name_n\n'                   # 0.21.0: x += f(&x) يُرفض (E0598)
+            'shared_name_n = before + yghyr(&shared_name_n)\n'
             'q = ["x" + str(1), "y"]\nq[0] += "1"\n'
             'd = {"m": "value" + str(2)}\nd["m"] += "!"\n'
             'bt = card("name" + str(3))\nbt.name += "-" + q[0]\n'

@@ -1,0 +1,15 @@
+// One owner (0.21.0): a list is held by one variable, one field or one item, and is freed with it. No 'free' here.
+// Run it:  meem run 5_owner.me --debug-mem   (the detector prints nothing: nothing was left)
+struct person:
+    name str
+    marks list[i64]
+
+func main():
+    marks = [17, 19]
+    first = person("Ali", copy(marks))      // a copy: 'marks' is still used below
+    append(marks, 20)
+    second = person("Mona", marks)          // the last use of 'marks': the list moves, nothing is copied
+    people = [first, second]
+    append(people[0].marks, 5)              // change an item in its place
+    loop p in people:
+        print(p.name, " ", p.marks)

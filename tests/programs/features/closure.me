@@ -18,9 +18,10 @@ func find(q list[i64], target i64) i64:
     return -1
 
 func cell(n i64) i64:
-    m = new(n * 2)
-    closure free(m)
-    return deref(m)
+    danger:
+        m = new(n * 2)
+        closure free(m)
+        return deref(m)
 
 func main():
     print(f(1))

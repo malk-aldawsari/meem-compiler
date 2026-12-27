@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0588] line 5:9 - 'last' and 'row' would be two names for one list, and 'grid' changes while the other is in use
+[semantic error E0588] line 5:9 - 'last' and 'row' would be two names for one list, and 'row' changes while the other is in use
    5 |         last = row
      |         ^~~~
   hint: take a copy:  last = copy(row)   or change it in its place, or lend it to a function with '&'. a name that is only read needs nothing, as long as its owner does not change.

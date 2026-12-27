@@ -5,37 +5,38 @@ struct pair:
     b f64
 
 func main():
-    k = alloc(i32, 10)
-    closure free(k)
-    loop z in range(0, 10):
-        k[z] = i32(z * 1000)
-    total = 0
-    loop q in chunk(k, 2, 5):
-        total += q
-    print("chunk sum ", total, " length ", len(k), " size ", size_of(i32))
-    x = arena(system)
-    closure reset(x)
-    zz = alloc(pair, 3, x)
-    zz[1] = pair(5, 2.5)
-    print(zz[1].a, " ", zz[1].b)
-    m = fixed_buffer(alloc(byte, 64))
-    a = alloc(i64, 4, m)
-    b, e = try_alloc(i64, 100, m)
-    if e != nil:
-        print("try_alloc: ", e)
-        b = alloc(i64, 0)
-    print("the buffer: ", len(a), " ", len(b))
-    t = alloc(u64, 2)
-    closure free(t)
-    t[0] = 9223372036854775807
-    print("u64 ", t[0])
-    print("cast ", i8(-100), " ", u16(65535), " ", f32(0.5))
     danger:
-        raw = alloc_raw(byte, 1)
-        closure free(raw)
-        three_hundred = 300
-        raw[0] = unchecked u8(three_hundred)
-        print("unchecked truncates ", raw[0], " and wraps ", unchecked i8(200))
-    monotonic = alloc(i64, 2)
-    free(monotonic)
-    print("after free ", monotonic == nil, " ", len(monotonic))
+        k = alloc(i32, 10)
+        closure free(k)
+        loop z in range(0, 10):
+            k[z] = i32(z * 1000)
+        total = 0
+        loop q in chunk(k, 2, 5):
+            total += q
+        print("chunk sum ", total, " length ", len(k), " size ", size_of(i32))
+        x = arena(system)
+        closure reset(x)
+        zz = alloc(pair, 3, x)
+        zz[1] = pair(5, 2.5)
+        print(zz[1].a, " ", zz[1].b)
+        m = fixed_buffer(alloc(byte, 64))
+        a = alloc(i64, 4, m)
+        b, e = try_alloc(i64, 100, m)
+        if e != nil:
+            print("try_alloc: ", e)
+            b = alloc(i64, 0)
+        print("the buffer: ", len(a), " ", len(b))
+        t = alloc(u64, 2)
+        closure free(t)
+        t[0] = 9223372036854775807
+        print("u64 ", t[0])
+        print("cast ", i8(-100), " ", u16(65535), " ", f32(0.5))
+        danger:
+            raw = alloc_raw(byte, 1)
+            closure free(raw)
+            three_hundred = 300
+            raw[0] = unchecked u8(three_hundred)
+            print("unchecked truncates ", raw[0], " and wraps ", unchecked i8(200))
+        monotonic = alloc(i64, 2)
+        free(monotonic)
+        print("after free ", monotonic == nil, " ", len(monotonic))

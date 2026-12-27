@@ -52,14 +52,16 @@ struct DateTime:
 /// ./program a b
 /// example: len(args())  ←  0
 func args(a allocator) list[str]:
-    return _os_args(a)
+    danger:
+        return _os_args(a)
 
 /// The value of an environment variable, or nil when it is not defined. A variable defined with an
 /// empty value gives an empty string, not nil.
 /// The string is a view over the process's own environment (not copied, not freed).
 /// example: env("NO_SUCH_VARIABLE_AT_ALL") == nil  ←  true
 func env(name str) str?:
-    return _str_view_c(getenv_c(name))
+    danger:
+        return _str_view_c(getenv_c(name))
 
 /// Ends the program at once with the given exit code (0 is success). The code is between 0 and 255;
 /// anything else is a runtime error.
@@ -106,13 +108,14 @@ func now() DateTime:
 /// the allocator `a` if passed, otherwise from the default.
 /// example: format_date(DateTime(2026, 3, 7, 9, 5, 0))  ←  2026-03-07T09:05:00
 func format_date(d DateTime, a allocator) str:
-    year = str(d.year, system)
-    day = concat(year, "-", _two_digits(d.month), "-", _two_digits(d.day), system)
-    result = concat(day, "T", _two_digits(d.hour), ":", _two_digits(d.minute), ":",
-                    _two_digits(d.second), a)
-    free(day, system)
-    free(year, system)
-    return result
+    danger:
+        year = str(d.year, system)
+        day = concat(year, "-", _two_digits(d.month), "-", _two_digits(d.day), system)
+        result = concat(day, "T", _two_digits(d.hour), ":", _two_digits(d.minute), ":",
+                        _two_digits(d.second), a)
+        free(day, system)
+        free(year, system)
+        return result
 
 // A two-digit part of the date (0 to 99): a view over a constant string, nothing is allocated
 private const two_digit_numbers = "00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899"

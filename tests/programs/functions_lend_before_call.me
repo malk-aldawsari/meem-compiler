@@ -1,0 +1,25 @@
+// & على هيكل أو مصفوفة ثم وسيط فيه نداء: كانت الدالة تغيّر نسخة، وتضيع كتابتها (حتى 0.20.3)
+struct person:
+    name str
+    n i64
+
+func rename(p &person, name str):
+    p.name = name
+    p.n += 1
+
+func put(q &array[i64, 2], v i64):
+    q[0] = v
+
+func twice(n i64) i64:
+    return n * 2
+
+func main():
+    p = person("a", 1)
+    rename(&p, "b" + str(twice(4)))
+    print(p)
+    people = [person("x", 1)]
+    rename(&people[0], str(twice(5)))
+    print(people)
+    q array[i64, 2] = [1, 2]
+    put(&q, twice(3))
+    print(q)

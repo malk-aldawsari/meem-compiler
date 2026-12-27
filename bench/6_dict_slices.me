@@ -9,33 +9,34 @@ func slot(mfatyh_ slice[i64], mstaml_ slice[byte], key i64) i64:
     return r
 
 func main():
-    keys = alloc(i64, saa)
-    values = alloc(i64, saa)
-    mstaml = alloc(byte, saa)
-    closure free(keys)
-    closure free(values)
-    closure free(mstaml)
-    count_ = 0
-    mj = 0
-    ghayb = 0
-    n = 1000000
-    z = 0
-    loop z < n:
-        m = z * 7919 % 10000019
-        r = slot(keys, mstaml, m)
-        if mstaml[r] == 0:
-            mstaml[r] = 1
-            keys[r] = m
-            count_ += 1
-        values[r] = z
-        z += 1
-    z = 0
-    loop z < n:
-        mj += values[slot(keys, mstaml, z * 7919 % 10000019)]
-        z += 1
-    z = 0
-    loop z < n:
-        if mstaml[slot(keys, mstaml, 10000019 + z)] == 0:
-            ghayb += 1
-        z += 1
-    print(count_, " ", mj, " ", ghayb)
+    danger:
+        keys = alloc(i64, saa)
+        values = alloc(i64, saa)
+        mstaml = alloc(byte, saa)
+        closure free(keys)
+        closure free(values)
+        closure free(mstaml)
+        count_ = 0
+        mj = 0
+        ghayb = 0
+        n = 1000000
+        z = 0
+        loop z < n:
+            m = z * 7919 % 10000019
+            r = slot(keys, mstaml, m)
+            if mstaml[r] == 0:
+                mstaml[r] = 1
+                keys[r] = m
+                count_ += 1
+            values[r] = z
+            z += 1
+        z = 0
+        loop z < n:
+            mj += values[slot(keys, mstaml, z * 7919 % 10000019)]
+            z += 1
+        z = 0
+        loop z < n:
+            if mstaml[slot(keys, mstaml, 10000019 + z)] == 0:
+                ghayb += 1
+            z += 1
+        print(count_, " ", mj, " ", ghayb)

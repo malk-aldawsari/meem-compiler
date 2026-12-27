@@ -1,0 +1,18 @@
+// A tree with no pointers: a node holds the list of its children, so the whole tree goes with its root.
+struct node:
+    name str
+    children list[node] = []
+
+func count(n node) i64:
+    total = 1
+    loop child in n.children:
+        total += count(child)
+    return total
+
+func main():
+    root = node("root")
+    append(root.children, node("left"))
+    append(root.children, node("right"))
+    append(root.children[0].children, node("leaf"))
+    print(count(root))
+    print(root.children[0].children[0].name)

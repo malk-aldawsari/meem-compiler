@@ -624,10 +624,15 @@ class OwnProgram:
             node.dead = done = True
             made = re.match(r"([vac]\d+)(, err\d+)?( [\w\[\], ]+)? = ", node.meem)
             if made:
-                word = re.compile(rf"\b{made.group(1)}\b")
-                for other in self.nodes():
-                    if word.search(other.meem) and not getattr(other, "fixed", False):
-                        other.dead = True
+                self.forget(made.group(1))
+        return done
+
+    def forget(self, name):
+        """يحذف كل جملة تذكر الاسم. يرجع هل حُذف شيء."""
+        word, done = re.compile(rf"\b{name}\b"), False
+        for other in self.nodes():
+            if word.search(other.meem) and not other.dead and not getattr(other, "fixed", False):
+                other.dead = done = True
         return done
 
     def repair(self, rejected, rounds=60):

@@ -1,11 +1,11 @@
 ended: 3 1
 --- stderr ---
 [memory] slots not freed: 7 of 9 (104 bytes)
-  line 6: pointer[i64] × 1
-  line 13: pointer[struct node] × 4
-  line 16: pointer[str] × 1
-  line 17: pointer[list[i64]] × 1
+  line 7: pointer[i64] × 1
+  line 14: pointer[struct node] × 4
+  line 17: pointer[str] × 1
+  line 18: pointer[list[i64]] × 1
 [memory] note: blocks not freed from default: 2 (56 bytes), returned to the system at exit
-  line 17: 2 blocks, 56 bytes
-  hint: a repeated allocation on one line (a loop, most likely) is returned with  closure free(...)  right after it is made, or with an arena for the stage
+  line 18: 2 blocks, 56 bytes
+  hint: only what danger code allocates is left: a slot, a block, or a value with an allocator of its own. return it with  closure free(...)  right after it is made, or with an arena for the stage
 --- exit: 0 ---

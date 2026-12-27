@@ -218,11 +218,11 @@ class DifferentialTests(unittest.TestCase):
 
     def test_debug_mem_catches_planted_bugs(self):
         """
-        خطأ ذاكرة مزروع عبر اسم آخر يُكشف دائماً: تحرير خانة مرتين، وقراءتها أو الكتابة فيها بعد التحرير، واستعمال
-        قائمة أو قاموس أو نص بعد تحريره (منذ 0.10.0).
+        خطأ ذاكرة مزروع عبر اسم آخر يُكشف دائماً: تحرير خانة مرتين، وقراءتها أو الكتابة فيها بعد التحرير. (استعمال قائمة
+        أو قاموس أو نص بعد تحريره خطأ ترجمة منذ 0.21.0: tests/programs/ownership)
         """
         for seed in selected_seeds():
-            mem_bug = ("double_free", "read_after_free", "write_after_free", "list", "map", "str")[seed % 6]
+            mem_bug = ("double_free", "read_after_free", "write_after_free")[seed % 3]
             with self.subTest(seed=seed, mem_bug=mem_bug):
                 problem = memory_mismatch(seed, mem_bug)
                 if problem == "skip":

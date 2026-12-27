@@ -3,17 +3,19 @@ import os
 extern func open(path str, mode str) raw_pointer as "fopen"
 extern func anshy_c(path str, y u32) i32 as "mkdir"
 func open_c(path str) (raw_pointer, error?):
-    m = open(path, "r")
-    if m == nil:
-        return os.last_error() with "fopen ", path
-    return m, nil
+    danger:
+        m = open(path, "r")
+        if m == nil:
+            return os.last_error() with "fopen ", path
+        return m, nil
 
 func main():
-    _, e = open_c("/no/such")
-    if e != nil:
-        print(e)
-    if anshy_c("/tmp", 511) != 0:
-        e = os.last_error()
-        print(e, " ", errno(e))
-    if anshy_c("/proc/not_writable_here", 511) != 0:
-        print(os.last_error())
+    danger:
+        _, e = open_c("/no/such")
+        if e != nil:
+            print(e)
+        if anshy_c("/tmp", 511) != 0:
+            e = os.last_error()
+            print(e, " ", errno(e))
+        if anshy_c("/proc/not_writable_here", 511) != 0:
+            print(os.last_error())

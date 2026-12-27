@@ -1,4 +1,7 @@
 --- stderr ---
-[runtime error E0429] line 6:12 - using the list or the map after it was freed (it was made on line 4 and freed on line 5)
-      print(q[0])
---- exit: 3 ---
+
+[semantic error E0604] line 3:9 - 'arena' takes or makes an allocator, and is used only inside 'danger'
+   3 |     a = arena(system)
+     |         ^~~~~
+  hint: there are 2 more places like it in this function. the compiler cannot prove when such memory ends. put the lines in a  danger:  block, or use a list with indexes in place of pointers. scripts/migrate_0_21.py wraps a function for you.
+--- exit: 2 ---

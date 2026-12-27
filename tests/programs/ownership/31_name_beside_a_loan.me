@@ -1,0 +1,9 @@
+// اسم لجزء من قيمة، والقيمة تُعار بـ& في الجملة نفسها
+func clear(q &list[list[i64]], row list[i64]) i64:
+    q = []
+    return len(row)
+
+func main():
+    grid = [[1, 2], [3]]
+    row = grid[0]
+    print(clear(&grid, row))
