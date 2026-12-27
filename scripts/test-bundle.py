@@ -41,7 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 PROJECT_ROOT = os.path.dirname(REPO)
 sys.path.insert(0, PROJECT_ROOT)
-from my_compiler.scripts.migrate_0_20 import pass_1_main as as_program   # noqa: E402  (0.20.0)
+from my_compiler.tests.sources import as_program   # noqa: E402  (0.20.0: main، و0.21.0: danger)
 PROGRAMS = os.path.join(REPO, "tests", "programs")
 CLEAN_ENV = {"PATH": "/meem-test-no-such-directory"}
 # ما تحتاجه الحزمة من النظام: مكتبة C وحدها (والمحمِّل الحركي)
@@ -208,10 +208,10 @@ def feature_checks(exe, bundle, work):
     bundled = (code, out) == (0, "4.0\n")
     code, out, err = run([exe, "run", math_user], env=dict(CLEAN_ENV, MEEM_STDLIB=os.path.join(work, "stdlike")))
     report(bundled and (code, out) == (0, "99.0\n"), "MEEM_STDLIB (والمكتبة المرفقة بدونه)", err.strip()[-200:])
-    # تقرير الكاشف (0.7.0): ما لم يُحرَّر من الافتراضي معلومة، ولا شيء حين يُحرَّر كل ما حُجز
-    leak = write("report.me", 'q = [1, 2]\nprint(len(q))\n')
+    # تقرير الكاشف: ما بقي مما حُجز في danger يُذكر؛ والقائمة خارجها تُحرَّر وحدها (0.21.0) فلا يُذكر شيء
+    leak = write("report.me", 'm = new([1, 2])\nprint(len(deref(m)))\n')
     code, out, err = run([exe, "run", leak, "--debug-mem"])
-    freed = write("freed.me", 'q = [1, 2]\nprint(len(q))\nfree(q)\n')
+    freed = write("freed.me", 'q = [1, 2]\nprint(len(q))\n')
     silent = run([exe, "run", freed, "--debug-mem"])[2]
     report(code == 0 and "[memory] note" in err and silent == "", "تقرير --debug-mem: معلومة لما بقي، وصمت لما حُرّر",
            err.strip()[-200:])

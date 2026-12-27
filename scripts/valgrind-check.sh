@@ -3,7 +3,7 @@
 #
 #   scripts/valgrind-check.sh مجلد_السجلات [مسار_حزمة]
 #
-# يبني برامج مختارة ويشغّلها تحت Valgrind (leak-check=full)؛ يفشل إن وُجد خطأ ذاكرة.
+# يبني برامج مختارة ويشغّلها تحت Valgrind؛ يفشل إن وُجد خطأ ذاكرة (وما بقي يفحصه الكاشف في المجموعة).
 # البرامج: الملفات المفردة + مجلدات ذاكرة ومؤشرات وميزات وامان + قوائم وقواميس وهياكل.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -40,15 +40,15 @@ check_one() {   # $1 = مسار المصدر .me
     tmp=$(mktemp -d -t "meem-vg-XXXXXX")
     bin="$tmp/$name"
 
-    # compile to static binary
-    if ! "$MEEM" build "$src" -o "$bin" --static "${extra_args[@]+"${extra_args[@]}"}" >/dev/null 2>&1; then
+    # حركياً: Valgrind لا يرى malloc في ملف ساكن، فكان يفوته كل استعمال بعد التحرير (حتى 0.20.3)
+    if ! "$MEEM" build "$src" -o "$bin" --dynamic "${extra_args[@]+"${extra_args[@]}"}" >/dev/null 2>&1; then
         SKIP=$((SKIP + 1)); rm -rf "$tmp"; return
     fi
     [ -x "$bin" ] || { SKIP=$((SKIP + 1)); rm -rf "$tmp"; return; }
 
     # run under valgrind — only check for memory errors (exit 100); output is verified by the main suite
     local vg_rc
-    valgrind --leak-check=full --error-exitcode=100 --quiet \
+    valgrind --leak-check=no --error-exitcode=100 --quiet \
              "$bin" </dev/null >/dev/null 2>/tmp/vg_stderr_$$.txt
     vg_rc=$?
     local vg_err
@@ -73,8 +73,8 @@ for src in "$PROG"/*.me; do
     check_one "$src"
 done
 
-# المجلدات المختارة: memory، pointers، features، safety
-for dir in memory pointers features safety; do
+# المجلدات المختارة: memory، pointers، features، safety، types، ownership، stdlib
+for dir in memory pointers features safety types ownership stdlib; do
     for src in "$PROG/$dir"/*.me; do
         [ -f "$src" ] || continue
         check_one "$src"
