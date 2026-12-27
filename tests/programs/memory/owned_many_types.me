@@ -1,0 +1,103 @@
+enum tree:
+    leaf(value i64)
+    node(children list[tree], label str)
+    empty
+struct pair[A, B]:
+    first A
+    second B
+struct person:
+    name str
+    marks list[str]
+func grow(t tree, n i64) tree:
+    if n == 0:
+        return tree.leaf(n)
+    return tree.node([copy(t), tree.leaf(n)], "L" + str(n))
+func total(t tree) i64:
+    match t:
+        case tree.leaf(value):
+            return value
+        case tree.node(children, label):
+            s = len(label)
+            loop c in children:
+                s += total(c)
+            return s
+        case tree.empty:
+            return 0
+func ret() list[str]:
+    q = ["a" + str(1)]
+    closure print("end ", q)
+    return copy(q)
+func swap[T](a &list[T], b &list[T]):
+    c = copy(a)
+    a = copy(b)
+    b = c
+func first_of[A, B](p pair[A, B]) A:
+    return copy(p.first)
+func nested() str:
+    p = person("n" + str(1), ["u" + str(1)])
+    loop z in range(3):
+        if z == 1:
+            t = p.name + str(z)
+            return t + p.marks[0]
+    return p.name
+func main():
+    t = tree.empty
+    loop z in range(1, 5):
+        t = grow(t, z)
+    print(total(t), t)
+    print(ret())
+    a = ["x" + str(1)]
+    b = ["y" + str(1), "z"]
+    swap(&a, &b)
+    print(a, b)
+    p = pair(["q" + str(1)], {"k" + str(1): [1]})
+    print(first_of(p), p.second)
+    p.first = ["new" + str(2)]
+    print(p)
+    print(nested())
+    m map[str, list[person]] = {}
+    m["one"] = []
+    append(m["one"], person("i" + str(1), ["j" + str(2)]))
+    loop k in m:
+        m2 = copy(m[k])
+        print(k, m2)
+    loop w in split("c b a", " "):
+        a[0] += w
+    print(a)
+    sort(a)
+    reverse(a)
+    insert(a, 0, "ins" + str(9))
+    print(a, join(a, "-" + str(1)))
+    n str? = nil
+    loop z in range(3):
+        n = "opt" + str(z)
+        if n != nil:
+            print(n)
+    u = "u" + str(1)
+    u += u
+    u += u + str(2)
+    v = u
+    v += "v"
+    print(u, v, replace(u, "u", "w" + str(3)))
+    danger:
+        cell = new(person("c" + str(1), ["d" + str(1)]))
+        cell.name += "x"
+        cell.marks = ["e" + str(1)]
+        kept = copy(deref(cell))
+        inner = cell.name
+        free(cell)
+        print(kept, inner)
+        block = alloc(str, 3)
+        block[0] = "s" + str(1)
+        block[1] = block[0]
+        block[0] = "r" + str(2)
+        print(block[0], block[1])
+        free(block)
+        ar = arena(default)
+        big = list_of(["in arena" + str(1)], ar)
+        append(big, "more" + str(2))
+        out = copy(big)
+        put_in = person("moved", big)
+        print(put_in)
+        reset(ar)
+        print(out)

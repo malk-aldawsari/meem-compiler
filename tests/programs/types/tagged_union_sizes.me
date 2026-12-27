@@ -1,0 +1,24 @@
+struct person:
+    name str
+    marks list[i64]
+    a i64
+    b i64
+enum box:
+    one(p person, k i64)
+    nothing
+enum wide:
+    mix(a str, b bool, c str, d i32, e array[bool, 1], f f32, g str)
+    small(a bool, b u8, c str, d bool, e (x str, y i64))
+func main():
+    q list[box] = []
+    loop z in range(5):
+        append(q, box.one(person("p" + str(z), [z], z, z * 2), z * 3))
+    print(q)
+    match q[2]:
+        case box.one(p, k):
+            print(p, k)
+        case box.nothing:
+            print(0)
+    w = wide.mix("a" + str(1), true, "c" + str(2), 7, [true], 1.5, "last" + str(3))
+    print(w)
+    print(wide.small(true, u8(3), "s" + str(4), false, ("t" + str(1), 5)))

@@ -1,0 +1,25 @@
+t1[l1]
+t0[l0]t10
+t1[l1]t11
+t2[l2]t12
+[m1, more1]
+true
+[r0, ok]
+[r1, ok]
+[r2, ok]
+TooBig: n is 3
+TooBig: n is 4
+Partial
+none0
+[[c2], []][[c2], [b, d3]]
+[k1, z]item { name: d, tags: [x2] }
+[item { name: one1+5, tags: [py1] }, item { name: two, tags: [k1, z] }]item { name: one1, tags: [a, b] }
+closing 3
+[1, 2, 3]
+HEY1!HEY1?!ee?
+Q!w1
+t9[l9]
+item { name: in1!, tags: [w2] }0
+cond
+10
+--- exit: 0 ---

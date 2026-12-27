@@ -1,0 +1,92 @@
+errors:
+    TooBig
+    Partial
+struct item:
+    name str
+    tags list[str]
+const names = ["k" + str(1), "z"]
+const defaults = item("d", ["x" + str(2)])
+func two(n i64) (first str, rest list[str]):
+    return ("t" + str(n), ["l" + str(n)])
+func maybe(n i64) list[str]?:
+    if n == 0:
+        return nil
+    return ["m" + str(n)]
+func risky(n i64) (list[str], error?):
+    if n > 2:
+        return error.TooBig with "n is " + str(n)
+    return ["r" + str(n)], nil
+func partial(n i64) (str, error?):
+    return "half" + str(n), error.Partial
+func pick(q list[item], n i64) item:
+    return copy(q[n])
+func deferred() list[i64]:
+    q = [1, 2]
+    closure print("closing ", len(q))
+    append(q, 3)
+    return copy(q)
+func apply(f func(str) str, x str) str:
+    return f(x) + f(x + "?")
+func shout(x str) str:
+    return upper(x) + "!"
+func echo(x str) str:
+    return x
+func main():
+    a, b = two(1)
+    print(a, b)
+    loop z in range(3):
+        a, b = two(z)
+        c, _ = two(z + 10)
+        print(a, b, c)
+    m = maybe(1)
+    if m != nil:
+        append(m, "more" + str(1))
+        print(m)
+    print(maybe(0) == nil)
+    loop z in range(5):
+        r, err = risky(z)
+        if err != nil:
+            print(err)
+            skip
+        append(r, "ok")
+        print(r)
+    p, e2 = partial(3)
+    if e2 != nil:
+        print(e2)
+        p = "none" + str(0)
+    print(p)
+    arr array[list[str], 2] = [["a" + str(1)], ["b"]]
+    arr[0] = ["c" + str(2)]
+    append(arr[1], "d" + str(3))
+    brr = copy(arr)
+    arr[1] = []
+    print(arr, brr)
+    items = [item("one" + str(1), ["p"]), item("two", copy(names))]
+    print(names, defaults)
+    x = pick(items, 0)
+    items[0].name += "+" + str(5)
+    items[0].tags[0] += "y" + str(1)
+    x.tags = split("a,b", ",")
+    print(items, x)
+    print(deferred())
+    print(apply(shout, "hey" + str(1)), apply(echo, "e"))
+    fs = [shout, echo]
+    print(fs[0]("q"), fs[1]("w" + str(1)))
+    t = two(9)
+    print(t.first, t.rest)
+    d map[str, item] = {}
+    d["a"] = item("in" + str(1), ["q" + str(1)])
+    d["a"].tags = ["w" + str(2)]
+    d["a"].name += "!"
+    got = remove(d, "a")
+    print(got, len(d))
+    _ = maybe(4)
+    maybe(5)
+    if len(two(3).rest) == 1 and maybe(6) != nil or risky_text(1) == "x":
+        print("cond")
+    k = 0
+    loop len("s" + str(k)) < 3:
+        k += 5
+    print(k)
+func risky_text(n i64) str:
+    return "x" + str(n)
