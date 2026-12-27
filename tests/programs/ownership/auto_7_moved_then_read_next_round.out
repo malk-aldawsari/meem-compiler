@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0593] line 5:21 - 'q' is used after it is stored in an item
+   5 |         append(all, q)
+     |                     ^
+  hint: a list or a map has one owner. give a copy:  copy(q)
+--- exit: 2 ---

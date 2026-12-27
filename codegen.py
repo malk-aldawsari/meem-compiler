@@ -3543,6 +3543,8 @@ class CodeGenerator:
                 )
             idx = field_names.index(place.field_name)
             return self.builder.gep(obj_ptr, [I32(0), I32(idx)]), field_types[idx]
+        if isinstance(place, IndexNode):
+            return self.index_slot(*self.eval_container_and_index(place), place)
         raise self.error("'&' is written before a variable or a field of one", node, kind=PHASE_INTERNAL)
 
     def _eval_expr(self, node):

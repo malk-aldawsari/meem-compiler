@@ -4,6 +4,12 @@ func atwl(a str, b str) str:
         return a
     return b
 
+func put(row &list[str], t str, at i64):
+    if len(row) < 50:
+        append(row, t)
+    else:
+        row[at] = t
+
 func main():
     names list[str] = []
     loop z in range(0, 1000):
@@ -17,10 +23,6 @@ func main():
             n = names[z]
             m = names[(z * 7 + round) % 1000]
             t = atwl(n, m)
-            row = index["set" + str(z % 100)]
-            if len(row) < 50:
-                append(row, t)
-            else:
-                row[(z + round) % 50] = t
+            put(&index["set" + str(z % 100)], t, (z + round) % 50)
             mj += len(t)
     print(mj, " ", len(index["set7"]))

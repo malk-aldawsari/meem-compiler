@@ -3,13 +3,13 @@ struct vessel[n]:
     items list[n]
 
 func vessel_from[n](items list[n]) vessel[n]:
-    return vessel(items)
+    return vessel(copy(items))
 
 func length_vessel[n](z vessel[n]) i64:
     return len(z.items)
 
-func release_vessel[n](z &vessel[n], m allocator):
-    free(z.items, m)
+func release_vessel[n](z &vessel[n]):
+    z.items = []
 
 func main():
     numbers list[i64] = []
@@ -22,5 +22,5 @@ func main():
     names list[str] = list_of(["Alef"], x)
     k = vessel_from(names)
     print(length_vessel(k), " ", k.items[0])
-    release_vessel(&k, x)
+    release_vessel(&k)
     reset(x)

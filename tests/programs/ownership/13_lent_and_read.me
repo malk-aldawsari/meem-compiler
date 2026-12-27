@@ -1,0 +1,10 @@
+// إعارة وقراءة في التعبير نفسه
+func replace_first(grid &list[list[i64]]) i64:
+    old = grid[0]
+    grid[0] = [9, 9]
+    free(old)
+    return 1
+
+func main():
+    grid = [[1, 2], [3, 4]]
+    print(grid[0][replace_first(&grid)])

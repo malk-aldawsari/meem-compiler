@@ -49,7 +49,7 @@ func release_branch(f pointer[branch]) i64:
 func main():
     sqrt = tree("root")
     born = tree("child")
-    append(sqrt.children, born)
+    append(sqrt.children, copy(born))
     born.name = "changed after the append"
     append(sqrt.children[0].children, tree("grandson"))
     append(sqrt.children, tree("daughter", [tree("granddaughter"), tree("grandson2")]))

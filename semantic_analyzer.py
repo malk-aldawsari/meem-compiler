@@ -183,6 +183,11 @@ REMOVED_BUILTINS = {
 }
 
 
+def is_raw_place(t):
+    """عنصر يُعار من كتلة: مؤشر أو شريحة (داخل danger)."""
+    return isinstance(t, tuple) and t[0] in ("ptr", "slice")
+
+
 class SemanticAnalyzer:
     def __init__(self, source_code: str = ""):
         self.source_code = source_code
@@ -512,6 +517,9 @@ class SemanticAnalyzer:
             # الدوال غير المستدعاة (ما لا يُستدعى لا يسرّب)
             from .memory_check import MemoryCheck
             MemoryCheck(self).run(program, nodes if program is None else None)
+        if not self.errors:
+            from .ownership import OwnershipCheck       # المالك الواحد (0.21.0)
+            OwnershipCheck(self).run(program, nodes if program is None else None)
         self.finalize()
         # 0.20.0 (البند 3): بعد كل الوحدات ودوالها، والدوال غير المستدعاة تُحلَّل في finalize
         self.check_top_unread()
@@ -5240,13 +5248,19 @@ class SemanticAnalyzer:
             arg.sem_type = t
             return t
         base = place_base_name(place)
-        if base is None or not isinstance(place, (VarNode, GetFieldNode)):
-            # 0.20.0: المكان متغير أو حقل فيه. وعنصر حاوية (&ق[0]) غير مدعوم: القاموس بلا موضع ثابت
+        # 0.21.0: وعنصر قائمة أو قاموس أو مصفوفة كذلك (&q[0]، &index[key]). الحاوية لا تتغير أثناء النداء: ما يُعار لا يُذكر
+        # في الجملة نفسها مرة أخرى (E0598)، فموضع العنصر ثابت حتى ترجع الدالة
+        item = isinstance(place, IndexNode)
+        if item:
+            container = getattr(place, "var_name", None)
+            held = self.analyze_value(VarNode(container, line=place.line, column=place.column - len(container))
+                                      if isinstance(container, str) else container)
+            item = isinstance(held, tuple) and held[0] in ("list", "dict", "array") or is_raw_place(held)
+        if base is None or not (isinstance(place, (VarNode, GetFieldNode)) or item):
             self.raise_error(
-                "'&' is written before a variable, or before a field of one", arg,
+                "'&' is written before a variable, or before a field or an item of one", arg,
                 hint=f"the parameter '{pname}' of '{fname}' is written '&{written}', so the argument is a place "
-                     f"the function changes: &value, &value.field, or &deref(p) for a slot from 'new'. An item of "
-                     f"a list or a map is first taken into a variable: v = q[0], then f(&v), and then q[0] = v.",
+                     f"the function changes: &value, &value.field, &list[0], &map[key], or &deref(p) for a slot from 'new'.",
             )
         symbol = self.current_scope.lookup(base) if self.current_scope is not None else None
         if symbol is not None and symbol.is_const:

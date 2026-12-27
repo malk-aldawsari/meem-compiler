@@ -1,0 +1,7 @@
+--- stderr ---
+
+[syntax error E0574] line 7:12 - '&T' is only written in a function parameter
+   7 |     f func(&list[i64]) = finish
+     |            ^
+  hint: '&' marks a parameter that the function changes for its caller: func move(p &point). A variable, a field and a return type are written without '&'.
+--- exit: 2 ---

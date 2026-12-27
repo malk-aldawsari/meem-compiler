@@ -1,0 +1,4 @@
+--- stderr ---
+[runtime error E0429] line 6:12 - using the list or the map after it was freed (it was made on line 4 and freed on line 5)
+      print(q[0])
+--- exit: 3 ---

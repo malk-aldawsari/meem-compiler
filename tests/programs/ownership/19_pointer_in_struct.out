@@ -1,0 +1,4 @@
+--- stderr ---
+[runtime error E0402] line 10:22 - using a pointer after it was freed: the slot was made on line 7 and freed on line 9
+      print(second.next.value)
+--- exit: 3 ---

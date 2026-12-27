@@ -1,5 +1,7 @@
-1
 --- stderr ---
-[runtime error E0429] line 5:15 - using the list or the map after it was freed (it was made on line 3 and freed on line 7)
-      loop x in b:
---- exit: 3 ---
+
+[semantic error E0600] line 7:9 - 'q' is freed twice (on some path)
+   7 |         free(q)
+     |         ^~~~
+  hint: one is enough, and none is needed: the value is freed by itself when its owner ends.
+--- exit: 2 ---

@@ -1,13 +1,19 @@
-the container
-the index
-20
-the str
-the index
-a
-30 201
-2 200
-7 0
-the index
-the index
-[40, 5, 7]
---- exit: 0 ---
+--- stderr ---
+
+[semantic error E0598] line 38:31 - 'rows' is lent with '&' and used again in the same statement
+  38 |     print(rows[0].slots[grows(&rows)], " ", len(rows))
+     |                               ^~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 39:29 - 'table' is lent with '&' and used again in the same statement
+  39 |     print(table[0][replaces(&table)], " ", table[0][1])
+     |                             ^~~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 40:29 - 'dict' is lent with '&' and used again in the same statement
+  40 |     print(dict["a"][removes(&dict)], " ", len(dict))
+     |                             ^~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+could not finish: 3 errors found.
+--- exit: 2 ---

@@ -12,7 +12,7 @@
     "unproven"  لا يُعرض افتراضياً؛ يظهر تحذيراً مع --warn-unproven
     "warning"   يبقى تحذيراً افتراضياً (صنف «لم يُستعمل» وحده)
 
-درجات الذاكرة في memory_policy.py، فهي تُضبط هناك (وتُذكر هنا للجدول وحده).
+ودرجات الذاكرة (E0471–E0473) تقاعدت في 0.21.0: التحرير تلقائي (ownership.py).
 """
 
 # (أ) ما يثبته المجمّع ويضرّ: صار خطأ ترجمة في 0.17.0
@@ -44,16 +44,14 @@ AS_UNPROVEN = {
     "E0268": "\"may be used before assignment\": a path analysis that may warn falsely",
     "E0270": "a temporary str in a loop: no proof that it leaks (the owner's decision)",
     "E0400": "the errors of a function never called: it was never tried with real types",
-    "E0471": "\"no evidence that it is freed\": absence of evidence is not evidence of absence (the owner's decision)",
-    "E0473": "'free' on a list from 'split': its parts may be owned elsewhere",
     "E0514": "more than 256 generic instances: a cost, not an error (the owner's decision)",
 }
 
 # (ج) ما يبقى تحذيراً: صنف «لم يُستعمل» وحده (لا تحذير منه اليوم؛ محفوظ للسياسة)
 AS_WARNING = {}
 
-# درجات الذاكرة المضبوطة في memory_policy.py (للجدول في وثيقة الإصدار)
-IN_MEMORY_POLICY = {"E0471": "unproven", "E0472": "error (since 0.14.0)", "E0473": "unproven"}
+# كانا خلف --warn-unproven من 0.17.0 إلى 0.20.x، وتقاعدا في 0.21.0 مع التحرير التلقائي (تذكرهما أدلة الترحيل القديمة)
+RETIRED_UNPROVEN = ("E0471", "E0473")
 
 
 def severity(message_id):

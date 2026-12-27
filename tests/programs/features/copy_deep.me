@@ -36,7 +36,7 @@ func main():
     print("copy: ", copy)
     // الإسناد: الهيكل يُنسخ بالقيمة وقوائمه الداخلية مشتركة
     a = player("Sam", bag("linen"))
-    b = a
+    b = copy(a)
     b.name = "Nora"
     append(b.hqybth.goods, "shared")
     print("assign: ", a.name, " ", a.hqybth.goods, " | ", b.name, " ", b.hqybth.goods)
@@ -74,13 +74,13 @@ func main():
     n.x = 9
     print("struct with no containers: ", n)
     shared = [1]
-    zz = pair(shared, shared)
+    zz = pair(copy(shared), copy(shared))
     append(zz.first, 2)
     print("the original is shared: ", zz.first, " ", zz.second)
     zz2 = copy(zz)
     append(zz2.first, 3)
     print("the copy is independent in both fields: ", zz2.first, " ", zz2.second, " | original: ", zz.first)
-    pairs = [shared, shared]
+    pairs = [copy(shared), copy(shared)]
     pairs2 = copy(pairs)
     append(pairs2[0], 9)
     print("list of two references: ", pairs, " | ", pairs2)

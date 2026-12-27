@@ -186,7 +186,9 @@ CATALOG_EXAMPLES = [
     ("A definition that shadows an imported name (error)", 'import math\nfunc sqrt(x f64) f64:\n    return x\nprint(sqrt(4.0))', "defining the function 'sqrt' here shadows 'sqrt' imported from 'math'"),
     ("A cstruct field with no layout in C", 'cstruct window:\n    address str', "it has no layout in C"),
     ("A fraction outside the integer range (runtime)", 'import math\nx = 1.0\nloop z in range(0, 30):\n    x = x * 10000000000.0\nprint(math.trunc(x))', "cannot convert the fraction 9.999999999999998e+299 to an integer: outside the integer range, or not a number"),
-    ("A str whose value is nil (runtime)", 'n = "a" + str(1)\nfree(n)\nprint(len(n))', "a str whose value is nil cannot be used here (was it freed with free?)"),
+    ("Two names for one list, and one changes", 'a = [1, 2]\nb = a\nappend(b, 3)\nprint(a, b)', "would be two names for one list"),
+    ("A list given away and used again", 'struct box:\n    items list[i64]\nq = [1]\nb = box(q)\nprint(b, q)', "is used after it is stored in a field"),
+    ("Using a value after freeing it", 'n = "a" + str(1)\nfree(n)\nprint(len(n))', "is used after it was freed"),
     ("Overflowing 64 bits (runtime)", 'x = 9223372036854775807\nprint(x + 1)', "the type 'i64' overflowed in the operation '+'"),
     ("A field's value of another type", 'struct person:\n    name str\n    age i64\nsh = person("Sarah", "thirty")', "the value of the field 'age' is of type 'str' but the field in the struct 'person' is of type 'i64'"),
     ("A field that does not exist", 'struct point:\n    x i64\nn = point(1)\nprint(n.z)', "the struct 'point' has no field named 'z'"),
@@ -346,7 +348,7 @@ def module_page(name):
 
 SOURCES = ("lexer.py", "parser.py", "semantic_analyzer.py", "builtin_funcs.py", "lowlevel.py", "allocators.py",
            "collection_builtins.py", "std_intrinsics.py", "modules.py", "codegen.py", "runtime_lib.py", "dict_impl.py",
-           "target_os.py", "main.py", "memory_check.py")
+           "target_os.py", "main.py", "memory_check.py", "ownership.py")
 COMPILE_CALLS = {"raise_error", "report", "make_error", "no_default_error", "error", "removed_form", "unsafe_error"}
 # warn_advisory: غلاف warn للتحذير الاستشاري (0.17.0)؛ ونصوصه تُجمع كما تُجمع نصوص warn
 WARN_CALLS = {"warn", "warn_advisory"}
@@ -439,6 +441,10 @@ def scan_python():
                 found.append((text, phase, code, name, funcs.get(id(node)), owners.get(id(node))))
 
         for node in ast.walk(tree):
+            # رسائل المالك الواحد (ownership.py): «def say_…» ترجع (الرسالة، التلميح، الطول)
+            if isinstance(node, ast.Return) and isinstance(node.value, ast.Tuple) and (funcs.get(id(node)) or "").startswith("say_"):
+                add(node.value.elts[0], "semantic", 2, node)
+                continue
             if not isinstance(node, ast.Call) or not node.args:
                 continue
             if isinstance(node.func, ast.Name):
@@ -536,7 +542,7 @@ def scanned_messages():
 def build_catalog():
     """الفهرس: كل رسالة بمعرّفها الثابت من سجلّ message_ids.py، وأول برنامج مرجعي يطبعها (بمعرّفها في خرجه)."""
     from my_compiler.message_ids import MESSAGES
-    from my_compiler import memory_policy, warning_policy
+    from my_compiler import warning_policy
     ids = {(phase, text): ident for ident, phase, text in MESSAGES}
     outputs = reference_outputs()
     entries = []
@@ -544,9 +550,7 @@ def build_catalog():
         ident = ids.get((entry["phase"], entry["message"]))
         marker = f" {ident}]" if ident else None
         entry["id"] = ident or "—"
-        if ident in memory_policy.LEVELS and memory_policy.severity(ident) == "error":
-            entry["exit"] = 2       # درجة ذاكرة صارت خطأ بإعداد memory_policy (E0472 منذ 0.14.0)
-        elif warning_policy.severity(ident) == "error":
+        if warning_policy.severity(ident) == "error":
             entry["exit"] = 2       # تحذير صار خطأ ترجمة بسياسة التحذيرات (0.17.0، warning_policy.py)
         entry["example"] = next((path for path, out in outputs if marker and marker in out), None)
         entries.append(entry)

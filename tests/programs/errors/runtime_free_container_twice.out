@@ -1,4 +1,7 @@
 --- stderr ---
-[runtime error E0347] line 4:5 - freeing a container whose value is nil (was it freed before?)
-      free(q)
---- exit: 3 ---
+
+[semantic error E0600] line 4:5 - 'q' is freed twice (on some path)
+   4 |     free(q)
+     |     ^~~~
+  hint: one is enough, and none is needed: the value is freed by itself when its owner ends.
+--- exit: 2 ---

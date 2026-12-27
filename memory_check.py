@@ -1,7 +1,6 @@
 # my_compiler/memory_check.py
 """
-تحليلة الهروب الواحدة وتحذيرات الذاكرة (0.13.0، docs/design-memory-visibility.md الأقسام 4 و5.1 و8.1، بقرارات المالك
-2026-11-07). تعمل على الشجرة المنوَّعة بعد التحليل الدلالي، ولا تغيّر معنى البرنامج.
+تحليلة الهروب الواحدة (0.13.0، docs/design-memory-visibility.md القسم 4). تحذيراتها تقاعدت في 0.21.0 (ownership.py). تعمل على الشجرة المنوَّعة بعد التحليل الدلالي، ولا تغيّر معنى البرنامج.
 
 1. **ملخص لكل دالة** (summaries): هل ترجع حجزاً جديداً دائماً (returns_fresh)، وأي معاملاتها قد تحتفظ بها (retains):
    تُرجعها، أو تخزّنها في حاوية أو حقل أو عام، أو تمررها إلى ما يحتفظ (دالة كذلك، أو خارجي، أو مؤشر دالة). المولّد يستعمله
@@ -21,7 +20,6 @@ from .ast_nodes import (
     UnaryOpNode, CallExprNode, UnsafeBlockNode,
 )
 from .builtin_funcs import BUILTINS
-from . import memory_policy, message_ids
 
 # مدمجات تبني نصاً أو حاوية جديدة من الافتراضي (نص لغير النص؛ نسخ للقائمة والقاموس والنص)
 FRESH_BUILDERS = frozenset({"str", "replace", "upper", "lower", "join", "concat", "split", "keys",
@@ -271,23 +269,6 @@ class MemoryCheck:
     def run(self, program, nodes):
         self.build_summaries()
         self.annotate()
-        for s in self.summaries.values():
-            body = s.body()
-            module = s.info.get("module")
-            if s.extern or body is None or self.is_std(module):
-                continue
-            self.an.enter_module(module)
-            # 0.20.0 (البند 1): main هي المستوى الأعلى القديم — تُنفَّذ مرة، ونهايتها نهاية البرنامج، فما
-            # حجزته مرة واحدة ليس تسريباً (وما في حلقة فيها يبقى تسريباً كما كان في المستوى الأعلى)
-            entry = s.node.name == "main" and self.is_main_module(module)
-            self.check_body(body, s.node.name, s.params, in_function=not entry)
-        modules = program.modules if program is not None else [None]
-        for module in modules:
-            if module is not None and module.is_std:
-                continue
-            self.an.enter_module(module.key if module is not None else None)
-            top = module.nodes if module is not None else nodes
-            self.check_body(top, None, [], in_function=False)
 
     def is_main_module(self, module_key):
         """هل هذه وحدة البرنامج الرئيسي (أو ملفٌ واحد بلا وحدات)؟"""
@@ -320,179 +301,3 @@ class MemoryCheck:
         if not self.an.contexts:
             for statement in getattr(self.an, "_plain_nodes", []):
                 walk(statement)
-
-    def check_body(self, body, fname, params, in_function):
-        """التحذيران E0471 وE0472 لكل محلي يُسند إليه حجز ضمني في جسم دالة (أو حلقة في المستوى الأعلى)."""
-        assigned = {}               # المتغير -> [(العقدة، المسار، نوع الحجز)]
-        other = set()               # متغيرات أُسند إليها ما ليس حجزاً جديداً
-        declared_global = set()      # 0.20.0 (البند 1): لا متغيرات خارج الدوال، فتبقى فارغة
-        dead = set()
-
-        def visit(node, parent, path):
-            if isinstance(node, FuncDefNode):
-                return
-            if isinstance(node, IfNode) and isinstance(node.condition, BoolNode) and not node.condition.value:
-                dead.add(id(node.body))
-            if isinstance(node, AssignNode):
-                kind = self.fresh_kind(node.value_expr)
-                self_append = (kind == "str" and isinstance(node.value_expr, BinaryOpNode) and any(
-                    isinstance(p, VarNode) and p.name == node.var_name for p in concat_parts(node.value_expr)))
-                if kind is not None and not self_append:
-                    assigned.setdefault(node.var_name, []).append((node, path, kind))
-                elif not isinstance(node.value_expr, NoneNode) and not self_append:
-                    other.add(node.var_name)
-            for child in inner(node):
-                if not isinstance(child, FuncDefNode):
-                    visit(child, node, path)
-        self.walk_blocks(body, visit)
-        global_reads = self.global_reads() if not in_function else set()
-        for var, sites in assigned.items():
-            if var in other or var in params or var in declared_global or var in global_reads:
-                continue
-            if any(seg[0] in dead for _n, path, _k in sites for seg in path):
-                continue
-            escaped, frees = self.uses(body, var)
-            if escaped:
-                continue
-            node, path, kind = sites[0]
-            in_loop = any(seg[2] == "loop" for seg in path)
-            if not in_function and not in_loop:
-                continue                    # المستوى الأعلى خارج الحلقات: يبقى مرئياً حتى الخروج، ليس تسريباً
-            noun = NOUNS[kind]
-            if not frees:
-                if in_function:
-                    where, rest = self.confirmed_parts(fname, in_loop)
-                    self.warn(f"{noun} '{var}' is allocated on every {where} and never freed: {rest}", node,
-                              self.confirmed_hint(var, in_loop), len(var))
-                else:
-                    reason = "it is allocated on every round, and the previous one is lost on the next round without being freed"
-                    self.warn(f"no evidence that the {noun} '{var}' is freed: {reason}", node,
-                              f"write after it  closure free({var}), so it is returned at the end of every round, or make it once before the loop.",
-                              len(var))
-                continue
-            problem = self.free_problem(body, path, frees, in_loop)
-            if problem:
-                self.warn(f"no evidence that the {noun} '{var}' is freed: " + problem, node,
-                          f"right after the allocation write  closure free({var}), so it is freed on every exit from the block.", len(var))
-                continue
-            if isinstance(node.value_expr, FuncCallNode) and node.value_expr.name == "split" \
-                    and not self.parts_freed(body, var):
-                self.warn(f"'free({var})' returns the list alone: the parts from 'split' inside it are left with no owner", node,
-                          f"build it in an arena:  a = arena(default)  and  split(..., a)  and  closure reset(a); "
-                          f"and copy what you need after it:  copy({var}[0])", len(var))
-
-    @staticmethod
-    def confirmed_parts(fname, in_loop):
-        """E0472: «في كل نداء لـ'ف' … يبقى حتى خروج البرنامج»، أو في حلقة: «في كل دورة في 'ف' … يبقى كله …»."""
-        if in_loop:
-            return f"a cycle in '{fname}'", "all of it stays until the program exits"
-        return f"a call to '{fname}'", "it stays until the program exits"
-
-    @staticmethod
-    def confirmed_hint(var, in_loop):
-        if in_loop:
-            return f"write after it  closure free({var}), so it is returned at the end of every round, or free the previous one before the assignment."
-        return f"write after it  closure free({var}), so it is returned when the function is left, or return {var}  if you want the caller to own it."
-
-    def free_problem(self, body, path, frees, in_loop):
-        """None إن ثبت التحرير على كل مسار، وإلا وصف المسار الذي يضيع فيه (القسم 8.5)."""
-        block_path, index = path[:-1], path[-1][1]
-        for free in frees:
-            if free[-1][2] == "defer":
-                # خاتمه حرر(س) في كتلة الحجز أو كتلة تحويها، بلا حلقة بينهما: تُنفَّذ على كل خروج
-                container = free[:-1]
-                if path[:len(container)] == container and not any(seg[2] == "loop" for seg in path[len(container):]):
-                    return None
-                continue
-            if free[:-1] == block_path and free[-1][1] > index:
-                between = self.exits_between(path[-1][0], index, free[-1][1])
-                if between:
-                    return "it is not freed if the block is left before the free line (" + between + ")"
-                return None
-        outer = [f for f in frees if len(f) - 1 < len(block_path) and block_path[:len(f) - 1] == f[:-1]]
-        if outer and in_loop and any(seg[2] == "loop" for seg in path[len(outer[0]) - 1:]):
-            return "it is allocated on every round and freed after the loop, so every earlier value is lost on the next round"
-        return "it is freed on some paths and not on others"
-
-    def exits_between(self, block_id, start, end):
-        """خروج مبكر (ارجع، جرّب) بين الحجز وحرر في الكتلة نفسها: مسار لا يصل إلى حرر."""
-        block = self.blocks.get(block_id)
-        if block is None:
-            return None
-        found = []
-
-        def walk(node):
-            if isinstance(node, FuncDefNode):
-                return
-            if isinstance(node, ReturnNode):
-                found.append("return")
-            for child in kids(node):
-                walk(child)
-        for statement in block[start + 1:end]:
-            walk(statement)
-        return ", ".join(dict.fromkeys(found)) or None
-
-    def parts_freed(self, body, var):
-        """هل تُحرَّر أجزاء القائمة (لكل ج في var: حرر(ج))؟"""
-        freed = [False]
-
-        def walk(node, parent, path):
-            if isinstance(node, ForInNode) and isinstance(node.iterable_expr, VarNode) and node.iterable_expr.name == var:
-                escaped, frees = self.uses(node.body, node.item_name)
-                if frees:
-                    freed[0] = True
-            for child in inner(node):
-                if not isinstance(child, FuncDefNode):
-                    walk(child, node, path)
-        self.walk_blocks(body, walk)
-        return freed[0]
-
-    def global_reads(self):
-        """متغيرات المستوى الأعلى التي تقرؤها دالة أو تكتبها (تهرب إلى نطاق البرنامج: لا يُحذَّر منها في حلقاته)."""
-        names = set()
-        for s in self.summaries.values():
-            body = s.body()
-            if body is None:
-                continue
-            local = set(s.params)
-
-            def collect(node):
-                if isinstance(node, AssignNode):
-                    local.add(node.var_name)
-                if isinstance(node, ForInNode):
-                    local.add(node.item_name)
-                for child in kids(node):
-                    if not isinstance(child, FuncDefNode):
-                        collect(child)
-
-            def scan(node):
-                if isinstance(node, VarNode) and node.name not in local:
-                    names.add(node.name)
-                for attr in ("var_name",):
-                    value = getattr(node, attr, None)
-                    if isinstance(value, str) and isinstance(node, (IndexNode, IndexAssignNode)) and value not in local:
-                        names.add(value)
-                for child in kids(node):
-                    if not isinstance(child, FuncDefNode):
-                        scan(child)
-            for statement in body:
-                collect(statement)
-            for statement in body:
-                scan(statement)
-        return names
-
-    def warn(self, message, node, hint, length):
-        """تحذير الذاكرة، أو خطأ إن جعلت memory_policy شدّة درجته خطأ (المعرّف من نص الرسالة)."""
-        message_id = message_ids.message_id("warning", message, fallback=("semantic",))
-        # --strict-memory (0.17.0): «لا دليل على التحرير» خطأ. افتراضي للمكتبة القياسية وحدها
-        in_std = self.an.module is not None and getattr(self.an.module, "is_std", False)
-        if (self.an.strict_memory or in_std) and memory_policy.strict_memory_promotes(message_id):
-            self.an.report(message, node, hint=hint, length=length)
-            return
-        if memory_policy.severity(message_id) == "error":
-            self.an.report(message, node, hint=hint, length=length)
-            return
-        # warn يرجع False إن أسقطته سياسة التحذيرات (غير مثبت، بلا --warn-unproven)
-        if self.an.warn(message, node, hint=hint, length=length) \
-                and not memory_policy.strict_promotes(message_id):
-            self.an.warnings[-1].advisory = True

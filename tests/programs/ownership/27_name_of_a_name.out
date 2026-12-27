@@ -1,0 +1,19 @@
+--- stderr ---
+
+[semantic error E0588] line 5:5 - 'again' and 'row' would be two names for one list, and 'grid' changes while the other is in use
+   5 |     again = row
+     |     ^~~~~
+  hint: take a copy:  again = copy(row)   or change it in its place, or lend it to a function with '&'. a name that is only read needs nothing, as long as its owner does not change.
+
+[semantic error E0588] line 6:5 - 'old' and 'grid' would be two names for one list, and 'grid' changes while the other is in use
+   6 |     old = grid[0]
+     |     ^~~
+  hint: take a copy:  old = copy(grid[0])   or change it in its place, or lend it to a function with '&'. a name that is only read needs nothing, as long as its owner does not change.
+
+[semantic error E0603] line 8:5 - 'old' does not own its value, so it cannot be freed here
+   8 |     free(old)
+     |     ^~~~
+  hint: it is only a name for a part of another value. remove the 'free': its owner frees it.
+
+could not finish: 3 errors found.
+--- exit: 2 ---

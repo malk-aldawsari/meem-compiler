@@ -622,7 +622,7 @@ class Gen:
             kind = r.choice([k for k in ("list", "dict") if self.vars[k]])
             src = r.choice(self.vars[kind])
             v = self.name("jj")
-            self.emit(ind, f"loop {v} in {src}:", f"for {v} in {src}:" if kind == "list" else f"for {v} in list({src}.keys()):")
+            self.emit(ind, f"loop {v} in copy({src}):", f"for {v} in list({src}):" if kind == "list" else f"for {v} in list({src}.keys()):")
             self.vars["int"].append(v)
             self.block(ind + 1, depth - 1, True)
             self.vars["int"].remove(v)
@@ -786,6 +786,10 @@ class Gen:
                 else:
                     op, f = r.choice([("+=", "add"), ("-=", "sub"), ("*=", "mul")])
                     rhs, prhs = call, pcall
+                # 0.21.0 (E0598): ما يُعار بـ& لا يُقرأ في الجملة نفسها، فالنداء يسبق الإسناد
+                changed = self.name("chg")
+                self.emit(0, f"{changed} = {rhs}", f"{changed} = {prhs}")
+                rhs = prhs = changed
                 c = r.random()
                 if c < 0.4:
                     i = r.randrange(3)

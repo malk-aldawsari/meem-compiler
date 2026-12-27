@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0598] line 8:18 - 'q' is lent with '&' and used again in the same statement
+   8 |     move_all(&q, &q)
+     |                  ^
+  hint: the function may change it before or after it is read. split the statement in two.
+--- exit: 2 ---

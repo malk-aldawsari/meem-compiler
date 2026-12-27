@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0588] line 7:5 - 'm' and 'people' would be two names for one list, and 'people' changes while the other is in use
+   7 |     m = people[0].marks
+     |     ^
+  hint: take a copy:  m = copy(people[0].marks)   or change it in its place, or lend it to a function with '&'. a name that is only read needs nothing, as long as its owner does not change.
+--- exit: 2 ---

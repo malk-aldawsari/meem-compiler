@@ -1,0 +1,4 @@
+--- stderr ---
+[runtime error E0443] line 9:11 - the extern function 'getenv' returned NULL, and the type 'str' is never nil: declare its return as 'str?'
+      print(getenv("MEEM_X"))
+--- exit: 3 ---

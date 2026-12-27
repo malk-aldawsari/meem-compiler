@@ -27,7 +27,7 @@ INTERNAL = "[internal memory-management error]"
 REPORT_ENV = "MEEM_RC_REPORT"      # مع --debug-mem: يطبع سطر «حُرّرت كلها» أيضاً، لا الباقي وحده
 
 # برنامج يمرّ بكل مصدر لقيمة نص: حرفيّ، دمج، تحويل، قص، تقسيم، دمج قائمة، استبدال، إدخال، قاموس، FFI، نسخ
-ALL_STRING_SOURCES = 'extern func env(name str) str? as "getenv"\nextern func copy_of_c(n str) owned_str as "strdup"\nstruct record:\n    name str\n    tags list[str] = []\na = "literal"\nb = a + " and " + str(12) + str(1.5) + str(true) + str(\'ح\')\nc = copy(sub(b, 1, 4))\najzaa = split("a,b,c", ",")\nd = join(ajzaa, "-")\nh = upper(lower(replace(d, "-", "+")))\nline = read_line()\nif line == nil:\n    line = ""\nq = {"key": a}\nq[c] = h\nx = record(line, ajzaa)\nn = copy(x)\nprint(a, "|", b, "|", c, "|", d, "|", h, "|", line, "|", q["key"], "|", q[c], "|", n.name, "|", n.tags[2])\nprint(env("NO_SUCH_VARIABLE"), "|", copy_of_c("from C"), "|", len(b))\nloop sub in ajzaa:\n    print(sub + "!")\n'
+ALL_STRING_SOURCES = 'extern func env(name str) str? as "getenv"\nextern func copy_of_c(n str) owned_str as "strdup"\nstruct record:\n    name str\n    tags list[str] = []\na = "literal"\nb = a + " and " + str(12) + str(1.5) + str(true) + str(\'ح\')\nc = copy(sub(b, 1, 4))\najzaa = split("a,b,c", ",")\nd = join(ajzaa, "-")\nh = upper(lower(replace(d, "-", "+")))\nline = read_line()\nif line == nil:\n    line = ""\nq = {"key": a}\nq[c] = h\nx = record(line, copy(ajzaa))\nn = copy(x)\nprint(a, "|", b, "|", c, "|", d, "|", h, "|", line, "|", q["key"], "|", q[c], "|", n.name, "|", n.tags[2])\nprint(env("NO_SUCH_VARIABLE"), "|", copy_of_c("from C"), "|", len(b))\nloop sub in ajzaa:\n    print(sub + "!")\n'
 
 
 def run_source(source, *options, stdin=b"", mutate=None, report=False):
@@ -104,16 +104,10 @@ class StringValueTests(unittest.TestCase):
         self.assertEqual(default_blocks(freed[2]), 0)
         self.assertEqual(run_source(loop.format(free='    free(n)\n'))[1:3], ("3890\n", ""))
 
-    def test_freeing_a_string_without_its_own_buffer_is_a_runtime_error(self):
-        for program, message in (
-                ('x = "literal"\nfree(x)\n', "freeing a str that owns no buffer"),
-                ('x = "a" + str(1)\nfree(x)\nfree(x)\n', "freeing a str that owns no buffer"),     # صار لاشيء بعد الأول
-                ('x = "a" + str(1)\nb = x\nfree(x)\nfree(b)\n', "a double free")):
-            with self.subTest(program=program):
-                options = ("--debug-mem",) if message == "a double free" else ()
-                code, _, err, _ = run_source(program, *options)
-                self.assertEqual(code, 3, err)
-                self.assertIn(message, err)
+    def test_freeing_a_string_twice_is_a_compile_error(self):
+        code, _, err, _ = run_source('x = "a" + str(1)\nfree(x)\nfree(x)\n')
+        self.assertEqual(code, 2, err)
+        self.assertIn("E0600", err)
 
 
 class ManagedValueDetectorTests(unittest.TestCase):
@@ -243,22 +237,25 @@ for _path in test_golden.discover_programs():
 class ReferenceCountingTests(unittest.TestCase):
     """(الاسم باقٍ للتاريخ) الذاكرة بلا عدّ: الحاويات والنصوص، والإلحاق، والقاموس، وأخطاء مزروعة يكشفها وضع الكشف."""
 
-    def test_a_cycle_through_lists_is_harmless(self):
-        # بلا عدّ لا تسرّب الدورة شيئاً لا يتسرّبه غيرها: ما لم يُحرَّر يعود عند الخروج، والتقرير يذكره معلومة
+    def test_a_cycle_through_lists_cannot_be_built(self):
+        # 0.21.0: القيمة لها مالك واحد، فلا يملك شيء نفسه: الدورة تُرفض، وcopy تضع نسخة
         program = ('struct node:\n    name str\n    children list[node] = []\n'
                    'n = node("a" + str(1))\nappend(n.children, n)\nprint(len(n.children))\n')
-        code, out, err, _ = run_source(program, report=True)
-        self.assertEqual((code, out), (0, "1\n"))
-        self.assertEqual(without_default_info(err), "")
-        self.assertGreater(default_blocks(err), 0)
+        code, _, err, _ = run_source(program)
+        self.assertEqual(code, 2, err)
+        self.assertIn("E0593", err)
+        code, out, err, _ = run_source(program.replace("(n.children, n)", "(n.children, copy(n))"), "--debug-mem")
+        self.assertEqual((code, out), (0, "1\n"), err)
 
-    def test_freeing_an_outer_list_does_not_follow_into_inner_lists(self):
-        # حرر لا يتبع: القوائم الداخلية تبقى صالحة بعد تحرير الخارجية
-        program = ('inner = [1, 2]\nkharjya = [inner, [3]]\nfree(kharjya)\nappend(inner, 9)\nprint(inner)\n'
+    def test_an_inner_list_is_not_owned_by_two(self):
+        # 0.21.0: ما وُضع في حاوية ملكها، فمن أراد إبقاءه وضع نسخة
+        code, _, err, _ = run_source('inner = [1, 2]\nkharjya = [inner, [3]]\nprint(kharjya, inner)\n')
+        self.assertEqual(code, 2)
+        self.assertIn("E0593", err)
+        program = ('inner = [1, 2]\nkharjya = [copy(inner), [3]]\nfree(kharjya)\nappend(inner, 9)\nprint(inner)\n'
                    'free(inner)\n')
         code, out, err, _ = run_source(program, "--debug-mem")
         self.assertEqual((code, out), (0, "[1, 2, 9]\n"), err)
-        self.assertEqual(default_blocks(err), 2)                # [3] وحدها: رأسها وبياناتها
 
     def test_freed_container_memory_goes_back(self):
         loop = 'mj = 0\nloop z in range(0, 1000):\n    q = [z, z]\n    mj += q[1]\n{free}print(mj)\n'
@@ -267,14 +264,12 @@ class ReferenceCountingTests(unittest.TestCase):
         self.assertEqual((kept[:2], freed[:2]), ((0, "499500\n"), (0, "499500\n")))
         self.assertEqual((default_blocks(kept[2]), default_blocks(freed[2])), (2000, 0))
 
-    def test_double_free_of_a_container_is_a_runtime_error(self):
-        program = 'q = [1]\nb = q\nfree(q)\nfree(b)\n'
-        code, _, err, _ = run_source(program, "--debug-mem")
-        self.assertEqual(code, 3, err)
-        self.assertIn("a double free: the container was already freed", err)
-        code, _, err, _ = run_source('q = [1]\nfree(q)\nfree(q)\n')
-        self.assertEqual(code, 3)
-        self.assertIn("freeing a container whose value is nil", err)
+    def test_double_free_of_a_container_is_a_compile_error(self):
+        # 0.21.0: كان خطأ تشغيل بالكاشف وحده
+        for program, ident in (('q = [1]\nb = q\nfree(q)\nfree(b)\n', "E0588"), ('q = [1]\nfree(q)\nfree(q)\n', "E0600")):
+            code, _, err, _ = run_source(program)
+            self.assertEqual(code, 2, err)
+            self.assertIn(ident, err)
 
     # ------------------------------------------------------------ الإلحاق في المكان (بلا عدّ، 0.7.0)
 
@@ -342,7 +337,7 @@ class ReferenceCountingTests(unittest.TestCase):
         program = ('n = "original" + str(1)\n'
                    # 0.20.0 (البند 1): الدالة تغيّر المتغير بمعامل «&» بدل «global»
                    'func yghyr(n &str) str:\n    n = "changed"\n    return "+tail"\n'
-                   'n = n + yghyr(&n)\nprint(n)\n'
+                   'old = n\ntail = yghyr(&n)\nn = old + tail\nprint(n)\n'
                    'm = "m" + str(2)\nm = m + m + "!"\nprint(m)\n')
         _count, out = self.buffers(program)
         self.assertEqual(out, "original1+tail\nm2m2!\n")
@@ -473,9 +468,9 @@ class ReferenceCountingTests(unittest.TestCase):
             '    loop z in range(100, 130):\n        table[z] = row([0, 0, 0])\n'
             '    loop z in range(100, 130):\n        remove(table, z)\n'
             '    return 1\n'
-            'x = table[35].slots[yrs(&table)]\n'                # قراءة: المصفوفة تُنسخ قبل تقييم الفهرس، فالمقروء محدد
+            'at = yrs(&table)\nx = table[35].slots[at]\n'       # 0.21.0: الإعارة في جملة وحدها
             'print(len(table), " ", table[35].slots[1], " ", x)\n'
-            'table[36].slots[yrs(&table)] = 7\n'                # كتابة: الموضع قد يكون لمدخل آخر
+            'at = yrs(&table)\ntable[36].slots[at] = 7\n'
             'print(len(table))\n'
         )
         for mode in ({}, {"MEEM_DICT_SMALL": "0"}, {"MEEM_DICT_SMALL": "1000000000"}):

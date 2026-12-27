@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0601] line 5:12 - 'q' is returned, and 'closure free(q)' frees it on the way out
+   5 |     return q
+     |            ^
+  hint: remove the 'closure free': returning gives the value to the caller.
+--- exit: 2 ---

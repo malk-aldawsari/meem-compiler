@@ -1,4 +1,14 @@
 --- stderr ---
-[runtime error E0350] line 5:5 - a double free: the container was already freed (under another name holding it)
-      free(b)
---- exit: 3 ---
+
+[semantic error E0588] line 3:5 - 'b' and 'q' would be two names for one list, and 'q' changes while the other is in use
+   3 |     b = q
+     |     ^
+  hint: take a copy:  b = copy(q)   or change it in its place, or lend it to a function with '&'. a name that is only read needs nothing, as long as its owner does not change.
+
+[semantic error E0603] line 5:5 - 'b' does not own its value, so it cannot be freed here
+   5 |     free(b)
+     |     ^~~~
+  hint: it is only a name for a part of another value. remove the 'free': its owner frees it.
+
+could not finish: 2 errors found.
+--- exit: 2 ---

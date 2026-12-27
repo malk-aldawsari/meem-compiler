@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0602] line 5:5 - 'free' takes a whole name, and 'names[0]' is a part of 'names'
+   5 |     free(names[0])
+     |     ^~~~
+  hint: what is inside 'names' goes with it. to drop this part now, give it a new value or use remove.
+--- exit: 2 ---

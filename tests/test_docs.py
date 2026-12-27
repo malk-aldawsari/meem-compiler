@@ -270,14 +270,16 @@ class HandbookTruthTests(unittest.TestCase):
         """عدّ التحذيرات ومعرّفاتها في CHANGELOG ودليل الترحيل من warning_policy، فلا يتقادم العدّ."""
         sys.path.insert(0, PROJECT_ROOT)
         from my_compiler import warning_policy
+        # ما كان في 0.17: المتقاعد في 0.21.0 تذكره الصفحات القديمة
+        unproven = (*warning_policy.AS_UNPROVEN, *warning_policy.RETIRED_UNPROVEN)
         places = [   # (الملف، الجملة، مجموعة السياسة، ما ينتهي عنده القسم)
             (os.path.join(PACKAGE, "CHANGELOG.md"), "تحذيراً صارت أخطاء ترجمة", warning_policy.AS_ERROR, "\n- "),
             (os.path.join(PACKAGE, "CHANGELOG.md"), "تحذيراً خرجت من الوضع الافتراضي",
-             warning_policy.AS_UNPROVEN, "\n- "),
+             unproven, "\n- "),
             (os.path.join(HANDBOOK, "migration", "0.16-to-0.17.md"), "تحذيراً صارت أخطاء ترجمة",
              warning_policy.AS_ERROR, "\n### "),
             (os.path.join(HANDBOOK, "migration", "0.16-to-0.17.md"), "تحذيراً خرجت من الوضع الافتراضي",
-             warning_policy.AS_UNPROVEN, "\n### "),
+             unproven, "\n### "),
         ]
         for path, phrase, policy, end in places:
             with self.subTest(page=os.path.basename(path), phrase=phrase):

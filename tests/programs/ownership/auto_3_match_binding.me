@@ -1,0 +1,13 @@
+enum box:
+    full(items list[i64])
+    empty
+
+func main():
+    b = box.full([1, 2, 3])
+    match b:
+        case box.full(items):
+            b = box.empty
+            print(items[0])
+        case box.empty:
+            print(0)
+    print(b == box.empty)

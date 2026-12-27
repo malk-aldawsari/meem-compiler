@@ -74,7 +74,9 @@ func main():
     local("ignored")
     print(b, " ", c, " ", dropped("literal"))
     // 3) عام يغيّره المستدعى أثناء تمريره
-    print(two(shared_name_text, change(&shared_name_text)), " ", shared_name_text)
+    old_text = shared_name_text
+    changed = change(&shared_name_text)
+    print(two(old_text, changed), " ", shared_name_text)
     // 4) إرجاع مبكر
     print(early(3), " ", early(99))
     // 5) هياكل

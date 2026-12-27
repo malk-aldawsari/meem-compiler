@@ -452,11 +452,6 @@ MESSAGES = (
     ('E0467', 'semantic', "'parse' reads a number of the numeric types, not '…'"),
     ('E0468', 'semantic', "'wrapping' converts an integer into an integer type"),
     ('E0469', 'semantic', "'…' is for integers, not '…'"),
-    # 0.13.0: تحذيرات الذاكرة (design-memory-visibility؛ شدّتها في memory_policy.py). E0471 يحلّ محل E0270
-    ('E0471', 'warning', "no evidence that the … '…' is freed: …"),
-    # E0472 مسجَّل في صنف التحذير لأن memory_check يبلّغه بـ warn؛ وشدّته **خطأ منذ 0.14.0** من memory_policy.py
-    ('E0472', 'warning', "… '…' is allocated on every … and never freed: …"),
-    ('E0473', 'warning', "'free(…)' returns the list alone: the parts from 'split' inside it are left with no owner"),
     # 0.14.0: العيوب الصغيرة من design-types-survey القسم 1.6
     ('E0474', 'syntax', "'…' is a builtin's name and cannot be the name of a variable or a parameter"),
     ('E0475', 'lexical', "the … literal '…' is incomplete or holds something that is not one of its digits"),
@@ -539,7 +534,7 @@ MESSAGES = (
     ('E0568', 'semantic', "the parameter '…' of '…' is written '&…': the argument is written '&'"),
     ('E0569', 'semantic', "the parameter '…' of '…' is read-only, so the argument is not written '&'"),
     ('E0570', 'semantic', "the reference argument for the parameter '…' in the function '…' must be of type '…' exactly but '…' was passed"),
-    ('E0571', 'semantic', "'&' is written before a variable, or before a field of one"),
+    ('E0571', 'semantic', "'&' is written before a variable, or before a field or an item of one"),
     ('E0572', 'semantic', "'&' is only written for an argument to a parameter declared '&T'"),
     ('E0573', 'semantic', "the parameter '…' of the extern function '…' is not written '&'"),
     ('E0574', 'syntax', "'&T' is only written in a function parameter"),
@@ -560,10 +555,32 @@ MESSAGES = (
     ('E0586', 'syntax', "'global' was removed in 0.20.0: there are no variables outside the functions"),
     # 0.20.2: void حُذفت من اللغة
     ('E0587', 'syntax', "remove 'void': a function with no return type returns nothing"),
+    # 0.21.0: المالك الواحد (ownership.py)
+    ('E0588', 'semantic', "'…' and '…' would be two names for one …, and '…' changes while the other is in use"),
+    ('E0589', 'semantic', "'…' belongs to the caller, so it cannot be …"),
+    ('E0590', 'semantic', "'…' is an item of its loop, so it cannot be …"),
+    ('E0591', 'semantic', "'…' stays in '…', so it cannot be … as well"),
+    ('E0592', 'semantic', "'…' is a constant, so it cannot be …"),
+    ('E0593', 'semantic', "'…' is used after it is …"),
+    ('E0594', 'semantic', "'…' changes while a loop goes over it"),
+    ('E0595', 'semantic', "'…' is an item of '…', and changing it here would not be clear"),
+    ('E0596', 'semantic', "'…' belongs to its loop and cannot be used after it"),
+    ('E0597', 'semantic', "'…' is part of '…', which changes while '…' is in use"),
+    ('E0598', 'semantic', "'…' is lent with '&' and used again in the same statement"),
+    ('E0599', 'semantic', "'…' is used after it was freed (on some path)"),
+    ('E0600', 'semantic', "'…' is freed twice (on some path)"),
+    ('E0601', 'semantic', "'…' is returned, and 'closure free(…)' frees it on the way out"),
+    ('E0602', 'semantic', "'free' takes a whole name, and '…' is a part of '…'"),
+    ('E0603', 'semantic', "'…' does not own its value, so it cannot be freed here"),
+    ('E0604', 'semantic', "… only inside 'danger'"),
 )
 
 # رسائل حُذفت من المجمّع: معرّفاتها محجوزة لا تُعاد
 RETIRED = (
+    # 0.21.0: التحرير تلقائي (ownership.py)، فلا تسريب يُرفض ولا «لا دليل على التحرير»
+    ('E0471', 'warning', "no evidence that the … '…' is freed: …"),
+    ('E0472', 'warning', "… '…' is allocated on every … and never freed: …"),
+    ('E0473', 'warning', "'free(…)' returns the list alone: the parts from 'split' inside it are left with no owner"),
     # 0.19.0: حُذفت صيغة !T وtry وiferr وerr_closure، فرسائلها زالت
     ('E0033', 'syntax', "expected an expression after '…'"),
     ('E0010', 'syntax', "'iferr' does not chain: handle the error once"),

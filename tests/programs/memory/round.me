@@ -6,7 +6,7 @@ struct node:
 
 func abn_round(name str) i64:
     n = node(name + "!")
-    append(n.children, n)             // القائمة تحوي هيكلاً حقله القائمة نفسها
+    append(n.children, copy(n))             // القائمة تحوي هيكلاً حقله القائمة نفسها
     return len(n.children)
 
 func main():

@@ -16,7 +16,7 @@ func log_line(record &list, message str):
 func main():
     // القوائم بدلالة مرجعية (مثل القواميس) + نسخ() للنسخة المستقلة
     a = [1, 2, 3]
-    b = a
+    b = copy(a)
     b[0] = 99
     append(b, 4)
     append(b, 5)
@@ -41,7 +41,7 @@ func main():
     append(grid2, [5])
     print(grid)
     print(grid2)
-    row = grid[0]
+    row = copy(grid[0])
     row[1] = 22
     print(grid)
     // نسخ القواميس
@@ -56,7 +56,7 @@ func main():
     append(names, "Karl")
     print(names)
     hh1 = bag("first", [1])
-    hh2 = hh1
+    hh2 = copy(hh1)
     hh2.name = "second"
     append(hh2.things, 2)
     print(hh1)

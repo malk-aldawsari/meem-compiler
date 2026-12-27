@@ -1,0 +1,4 @@
+--- stderr ---
+[runtime error E0401] line 6:15 - using a slice after its block was freed: the block was made on line 3 and freed on line 5
+      print(part[0])
+--- exit: 3 ---

@@ -1,0 +1,14 @@
+--- stderr ---
+
+[semantic error E0594] line 5:9 - 'q' changes while a loop goes over it
+   5 |         free(q)
+     |         ^
+  hint: go over a copy:  loop item in copy(q):   or collect the changes and make them after the loop.
+
+[semantic error E0600] line 5:9 - 'q' is freed twice (on some path)
+   5 |         free(q)
+     |         ^~~~
+  hint: one is enough, and none is needed: the value is freed by itself when its owner ends.
+
+could not finish: 2 errors found.
+--- exit: 2 ---

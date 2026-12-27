@@ -1,0 +1,116 @@
+// every rule of one owner (0.21.0), one function each: the message names the names, and the hint gives the way out
+struct person:
+    name str
+    marks list[i64]
+
+enum box:
+    full(items list[i64])
+    nothing
+
+const fixed = [1, 2]
+
+func two_names():
+    a = [1]
+    b = a
+    append(b, 2)
+    print(a, b)
+
+func only_read():
+    a = [1]
+    b = a
+    print(a, b)
+
+func return_parameter(q list[i64]) list[i64]:
+    return q
+
+func store_item(grid list[list[i64]]) list[list[i64]]:
+    out list[list[i64]] = []
+    loop row in grid:
+        append(out, row)
+    return out
+
+func store_part(p person) list[i64]:
+    kept = p.marks
+    return kept
+
+func store_constant() person:
+    return person("a", fixed)
+
+func use_after_store():
+    marks = [1]
+    p = person("a", marks)
+    print(p, marks)
+
+func change_in_loop():
+    q = [1, 2]
+    loop z in q:
+        append(q, z)
+
+func change_item():
+    grid = [[1], [2]]
+    loop row in grid:
+        append(row, 9)
+    print(grid)
+
+func read_after_loop():
+    loop z in [1, 2]:
+        print(z)
+    print(z)
+
+func binding_changed():
+    b = box.full([1])
+    match b:
+        case box.full(items):
+            b = box.nothing
+            print(items)
+        case box.nothing:
+            print(b == box.nothing)
+
+func change(q &list[i64]) i64:
+    append(q, 1)
+    return len(q)
+
+func lent_and_read():
+    q = [1]
+    print(q, change(&q))
+
+func after_free(n i64):
+    q = [1]
+    if n > 0:
+        free(q)
+    print(q)
+
+func freed_twice():
+    q = [1]
+    closure free(q)
+    free(q)
+
+func returned_and_freed() list[i64]:
+    q = [1]
+    closure free(q)
+    return q
+
+func free_a_part():
+    p = person("a", [1])
+    free(p.marks)
+
+func free_a_view():
+    grid = [[1]]
+    row = grid[0]
+    free(row)
+
+func main():
+    two_names()
+    only_read()
+    print(return_parameter([1]), store_item([[1]]), store_part(person("a", [1])), store_constant())
+    use_after_store()
+    change_in_loop()
+    change_item()
+    read_after_loop()
+    binding_changed()
+    lent_and_read()
+    after_free(1)
+    freed_twice()
+    print(returned_and_freed())
+    free_a_part()
+    free_a_view()

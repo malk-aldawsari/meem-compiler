@@ -1,11 +1,14 @@
-true nil 3 3 100003
-nil 200003 3001
-nil true
-pair { first: nil, second: <pointer> } 8 nil true
-tree { value: 1, children: [tree { value: 2, children: [tree { value: 3, children: [], neighbors: [] }], neighbors: [<pointer>] }], neighbors: [<pointer>] }
-1 2 2 20
-1 2 51 true true
-tree { value: 51, children: [], neighbors: [<pointer>] }
-true 1
-1 1 100 2 false
---- exit: 0 ---
+--- stderr ---
+
+[semantic error E0598] line 25:17 - 'q' is lent with '&' and used again in the same statement
+  25 |     free(q[grow(&q, &d, 1)])
+     |                 ^
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 27:17 - 'q' is lent with '&' and used again in the same statement
+  27 |     free(q[grow(&q, &d, 0)])
+     |                 ^
+  hint: the function may change it before or after it is read. split the statement in two.
+
+could not finish: 2 errors found.
+--- exit: 2 ---

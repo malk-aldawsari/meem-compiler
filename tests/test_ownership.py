@@ -26,7 +26,7 @@ COMMAND = json.loads(os.environ.get("MEEM_COMMAND", "null")) or [sys.executable,
 VALGRIND = os.environ.get("OWN_VALGRIND") == "1"
 WORKERS = max(1, (os.cpu_count() or 1) * 3 // 4)
 # أخطاء القاعدة نفسها (وغيرها، كاسم حُذف تعريفه، يُحذف كله معاً)
-RULE = ()
+RULE = {f"E{n:04d}" for n in range(588, 604)}
 
 
 def seeds():
@@ -36,17 +36,13 @@ def seeds():
 
 def rejected(text):
     """[(السطر، من القاعدة؟)] لما يرفضه المجمّع."""
-    sys.path.insert(0, PROTOTYPE)
-    import checker
-    with tempfile.NamedTemporaryFile("w", suffix=".me", encoding="utf-8") as f:
-        f.write(text)
-        f.flush()
-        try:
-            c = checker.Checker(f.name, text)
-        except CompilationFailed as e:
-            return [(x.line, False) for x in e.errors]
-    c.check_b()
-    return [(i[2], True) for i in c.found if i[0] == "B"]
+    try:
+        errors, _warnings = SemanticAnalyzer(text).analyze_program(load_program("seed.me", text))
+    except CompilationFailed as e:
+        errors = e.errors
+    except CompilerError as e:
+        errors = [e]
+    return [(e.line, e.id in RULE) for e in errors]
 
 
 def run(command, cwd, timeout=120):

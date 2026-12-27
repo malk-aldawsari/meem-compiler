@@ -49,7 +49,7 @@ func tnazly(n i64) list:
 // نفس الدالة بنوعين مختلفين من العناصر
 func repeated(q &list) list:
     append(q, q[0])
-    return q
+    return copy(q)
 
 const n = shift(parent(), 3, 4)
 

@@ -223,17 +223,44 @@
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
+    "func"
+   ],
+   "flags": [],
+   "stdout": "",
+   "stderr": "\n[semantic error E0588] line 3:5 - 'b' and 'a' would be two names for one list, and 'b' changes while the other is in use\n   3 |     b = a\n     |     ^\n  hint: take a copy:  b = copy(a)   or change it in its place, or lend it to a function with '&'. a name that is only read needs nothing, as long as its owner does not change.\n",
+   "exit": 2,
+   "version": "0.20.3"
+  },
+  {
+   "path": "docs/handbook/errors/catalog.md#18",
+   "title": "Index of error and warning messages",
+   "topic": "errors",
+   "tags": [
+    "struct",
+    "func"
+   ],
+   "flags": [],
+   "stdout": "",
+   "stderr": "\n[semantic error E0593] line 6:13 - 'q' is used after it is stored in a field\n   6 |     b = box(q)\n     |             ^\n  hint: a list or a map has one owner. give a copy:  copy(q)\n",
+   "exit": 2,
+   "version": "0.20.3"
+  },
+  {
+   "path": "docs/handbook/errors/catalog.md#19",
+   "title": "Index of error and warning messages",
+   "topic": "errors",
+   "tags": [
     "free",
     "func"
    ],
    "flags": [],
    "stdout": "",
-   "stderr": "[runtime error E0369] line 4:15 - a str whose value is nil cannot be used here (was it freed with free?)\n      print(len(n))\n",
-   "exit": 3,
+   "stderr": "\n[semantic error E0599] line 4:15 - 'n' is used after it was freed (on some path)\n   4 |     print(len(n))\n     |               ^\n  hint: remove the 'free': the value is freed by itself when its owner ends. or give the name a new value first.\n",
+   "exit": 2,
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#18",
+   "path": "docs/handbook/errors/catalog.md#20",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -246,7 +273,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#19",
+   "path": "docs/handbook/errors/catalog.md#21",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -260,7 +287,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#20",
+   "path": "docs/handbook/errors/catalog.md#22",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -274,7 +301,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#21",
+   "path": "docs/handbook/errors/catalog.md#23",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -287,7 +314,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#22",
+   "path": "docs/handbook/errors/catalog.md#24",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -300,7 +327,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#23",
+   "path": "docs/handbook/errors/catalog.md#25",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -313,7 +340,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#24",
+   "path": "docs/handbook/errors/catalog.md#26",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -326,7 +353,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#25",
+   "path": "docs/handbook/errors/catalog.md#27",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -340,7 +367,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#26",
+   "path": "docs/handbook/errors/catalog.md#28",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -354,7 +381,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#27",
+   "path": "docs/handbook/errors/catalog.md#29",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -367,7 +394,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#28",
+   "path": "docs/handbook/errors/catalog.md#30",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -380,7 +407,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#29",
+   "path": "docs/handbook/errors/catalog.md#31",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -393,7 +420,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#30",
+   "path": "docs/handbook/errors/catalog.md#32",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -407,7 +434,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#31",
+   "path": "docs/handbook/errors/catalog.md#33",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -420,7 +447,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#32",
+   "path": "docs/handbook/errors/catalog.md#34",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -433,7 +460,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#33",
+   "path": "docs/handbook/errors/catalog.md#35",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -446,7 +473,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#34",
+   "path": "docs/handbook/errors/catalog.md#36",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -460,7 +487,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#35",
+   "path": "docs/handbook/errors/catalog.md#37",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -473,7 +500,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#36",
+   "path": "docs/handbook/errors/catalog.md#38",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -487,7 +514,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#37",
+   "path": "docs/handbook/errors/catalog.md#39",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -500,7 +527,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#38",
+   "path": "docs/handbook/errors/catalog.md#40",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -513,7 +540,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#39",
+   "path": "docs/handbook/errors/catalog.md#41",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -526,7 +553,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#40",
+   "path": "docs/handbook/errors/catalog.md#42",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -540,7 +567,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#41",
+   "path": "docs/handbook/errors/catalog.md#43",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -553,7 +580,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#42",
+   "path": "docs/handbook/errors/catalog.md#44",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -566,7 +593,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#43",
+   "path": "docs/handbook/errors/catalog.md#45",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -579,7 +606,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#44",
+   "path": "docs/handbook/errors/catalog.md#46",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -592,7 +619,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#45",
+   "path": "docs/handbook/errors/catalog.md#47",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -605,7 +632,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#46",
+   "path": "docs/handbook/errors/catalog.md#48",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -618,7 +645,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#47",
+   "path": "docs/handbook/errors/catalog.md#49",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -631,7 +658,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#48",
+   "path": "docs/handbook/errors/catalog.md#50",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -644,7 +671,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#49",
+   "path": "docs/handbook/errors/catalog.md#51",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -657,7 +684,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#50",
+   "path": "docs/handbook/errors/catalog.md#52",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -670,7 +697,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#51",
+   "path": "docs/handbook/errors/catalog.md#53",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -683,7 +710,7 @@
    "version": "0.20.3"
   },
   {
-   "path": "docs/handbook/errors/catalog.md#52",
+   "path": "docs/handbook/errors/catalog.md#54",
    "title": "Index of error and warning messages",
    "topic": "errors",
    "tags": [
@@ -1152,7 +1179,7 @@
     "func"
    ],
    "flags": [],
-   "stdout": "3.5 [meem, noon] [1, 2] [9, 2]\n",
+   "stdout": "3.5 [meem] [1, 2] [9, 2]\n",
    "stderr": "",
    "exit": 0,
    "version": "0.20.3"

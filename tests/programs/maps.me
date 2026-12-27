@@ -19,7 +19,7 @@ func main():
     empty map[str, i64] = {}
     print(len(empty))
     // القاموس مرجعي: النسخة تشارك نفس البيانات
-    copy = ages
+    copy = copy(ages)
     copy["new"] = 1
     print(len(ages))
     total = 0

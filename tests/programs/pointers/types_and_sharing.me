@@ -77,7 +77,7 @@ func main():
     print(h.x, " ", h2.x, " ", copy_value.x, " ", h == h2, " ", h == new(point(99, 7)))
     // مؤشر إلى قائمة: الخانة تحمل مرجع القائمة؛ تبديله يراه كل من يحمل المؤشر
     parent = [1, 2]
-    mq = new(parent)
+    mq = new(copy(parent))
     mq2 = mq
     append(deref(mq), 3)
     deref(mq2) = [7]

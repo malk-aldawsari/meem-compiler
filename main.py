@@ -81,7 +81,7 @@ Run options:
   --no-default-allocator   every allocation must name its allocator
   --warn-unproven   show what the compiler cannot prove (no evidence of a free, may be used before
                     assignment, how many generic instances): outside the default mode
-  --strict-memory   memory level two: every allocation needs a proven free in the same unit
+  --strict-memory   accepted and does nothing since 0.21.0 (memory is freed by its owner)
   --emit-ir[=file]  save the LLVM IR in the named file, or beside the source with a .ll extension
   --version         the version number
 
@@ -161,8 +161,7 @@ OPTIONS = (
      "description": "with --check: the file is a library, so it needs no 'func main', and every function in it is "
                     "checked as if another file called it"},
     {"name": "--strict-memory", "value": None, "scope": "run", "since": "0.17.0",
-     "description": "memory level two: every allocation needs a proven free in the same unit. The "
-                    "default for the standard library only, and optional for a user program"},
+     "description": "accepted and does nothing since 0.21.0: memory is freed by its owner, so nothing is left to prove"},
     {"name": "--debug-mem", "value": "fail", "optional": True, "scope": "run", "since": None,
      "description": "the tracker and a report of what was never freed at the end (the tracker alone is "
                     "the default in a direct run since 0.10.0); and --debug-mem=fail (since 0.13.0): "

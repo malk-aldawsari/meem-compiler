@@ -1,10 +1,10 @@
 // حاوية[فهرس] = [] حين الحاوية نتيجة استدعاء: القائمة الفارغة تأخذ نوع العنصر (كانت تفشل في توليد الكود)
 const all list[list[str]] = [["A", "b"], ["c"]]
 func c() list[list[str]]:
-    return all
+    return copy(all)
 const table map[str, list[f64]] = {"A": [1, 2]}
 func d() map[str, list[f64]]:
-    return table
+    return copy(table)
 
 func main():
     c()[0] = []

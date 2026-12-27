@@ -1,11 +1,39 @@
-original1|new2
-a1,b2|fallback3
-log1/w1|last4
-in the list1/e1|took its place5
-new2|new2! new2
-local6+local6+|fallback3 local6 [fallback3]
-last4* last4* [added]
-local6 literal local6?
-2 3 [fallback3, local6, temporary7]
-e4321 18 15
---- exit: 0 ---
+--- stderr ---
+
+[semantic error E0598] line 50:21 - 'shared_name_text' is lent with '&' and used again in the same statement
+  50 |     print(ybdl_alns(&shared_name_text, shared_name_text))
+     |                     ^~~~~~~~~~~~~~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 51:24 - 'shared_name_list' is lent with '&' and used again in the same statement
+  51 |     print(ybdl_alqayma(&shared_name_list, shared_name_list))
+     |                        ^~~~~~~~~~~~~~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 52:22 - 'shared_name_record' is lent with '&' and used again in the same statement
+  52 |     print(ybdl_alsjl(&shared_name_record, shared_name_record))
+     |                      ^~~~~~~~~~~~~~~~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 53:25 - 'buffer' is lent with '&' and used again in the same statement
+  53 |     print(yfrgh_almkhzn(&buffer, buffer[0]))
+     |                         ^~~~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 54:23 - 'shared_name_text' is lent with '&' and used again in the same statement
+  54 |     print(abr_mstwyyn(&shared_name_text, shared_name_text), " ", shared_name_text)
+     |                       ^~~~~~~~~~~~~~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 57:28 - 'shared_name_record' is lent with '&' and used again in the same statement
+  57 |     print(tadl_hql_maamlha(&shared_name_record), " ", shared_name_record.name, " ", shared_name_reco…
+     |                            ^~~~~~~~~~~~~~~~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 59:32 - 'shared_name_list' is lent with '&' and used again in the same statement
+  59 |     print(tkhzn_maamlha(local, &shared_name_list), " ", tkhzn_maamlha("temporary" + str(7), &shared_…
+     |                                ^~~~~~~~~~~~~~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+could not finish: 7 errors found.
+--- exit: 2 ---

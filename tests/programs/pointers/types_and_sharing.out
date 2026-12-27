@@ -3,7 +3,7 @@
 43 2.5 false text! point { x: 10, y: 7 } [1, 20, 4]
 [3] {a: 11, b: 2} 1 became a str
 99 99 -1 true false
-[1, 2, 3] [7, 8] [7, 8]
+[1, 2] [7, 8] [7, 8]
 1 2
 2 1 8 1 true
 holder { name: first, target: nil, counters: [] } true

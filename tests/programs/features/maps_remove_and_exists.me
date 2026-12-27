@@ -32,7 +32,7 @@ func main():
     print(counter)
     // الحذف أثناء المرور لا يقرأ خارج العناصر الحالية
     numbers = {1: "a", 2: "b", 3: "c"}
-    loop m in numbers:
+    loop m in copy(numbers):
         print(m)
         if m == 1:
             remove(numbers, 3)

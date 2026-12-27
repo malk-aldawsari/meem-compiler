@@ -5,11 +5,6 @@
      |                     ^
   hint: write it a reference in this function too: p &point, and &value at its call site.
 
-[semantic error E0577] line 22:5 - the variable 'numbers' is assigned and never read
-  22 |     numbers = [point(1, 2)]
-     |     ^~~~~~~
-  hint: read it, or drop the value with '_ = ...', or remove the line.
-
 [semantic error E0567] line 24:12 - the constant 'fixed' is not lent for changing with '&'
   24 |     counts(&fixed)
      |            ^~~~~
@@ -20,15 +15,10 @@
      |            ^
   hint: a '&' parameter is the caller's own variable, so its type matches with no conversion: put the value in a variable of type 'i64' and pass it.
 
-[semantic error E0571] line 26:21 - '&' is written before a variable, or before a field of one
+[semantic error E0571] line 26:21 - '&' is written before a variable, or before a field or an item of one
   26 |     takes_reference(&made())
      |                     ^
-  hint: the parameter 'p' of 'takes_reference' is written '&point', so the argument is a place the function changes: &value, &value.field, or &deref(p) for a slot from 'new'. An item of a list or a map is first taken into a variable: v = q[0], then f(&v), and then q[0] = v.
+  hint: the parameter 'p' of 'takes_reference' is written '&point', so the argument is a place the function changes: &value, &value.field, &list[0], &map[key], or &deref(p) for a slot from 'new'.
 
-[semantic error E0571] line 27:21 - '&' is written before a variable, or before a field of one
-  27 |     takes_reference(&numbers[0])
-     |                     ^
-  hint: the parameter 'p' of 'takes_reference' is written '&point', so the argument is a place the function changes: &value, &value.field, or &deref(p) for a slot from 'new'. An item of a list or a map is first taken into a variable: v = q[0], then f(&v), and then q[0] = v.
-
-could not finish: 6 errors found.
+could not finish: 4 errors found.
 --- exit: 2 ---
