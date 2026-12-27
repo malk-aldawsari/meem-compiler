@@ -1,0 +1,85 @@
+struct bag:
+    names list[str]
+    by map[str, list[str]]
+func take(q &list[str]) list[str]:
+    out = copy(q)
+    q = []
+    return out
+func add(b &bag, name str) i64:
+    append(b.names, name)
+    if contains(b.by, name):
+        append(b.by[name], name + "2")
+    else:
+        b.by[name] = [name]
+    return len(b.names)
+func early(q list[str], stop_at str) str?:
+    loop n in q:
+        t = n + "!"
+        if t == stop_at:
+            return t
+        if len(t) > 100:
+            stop
+    return nil
+func choose(n i64) list[str]:
+    q list[str] = []
+    match n:
+        case 0:
+            q = ["zero" + str(n)]
+        case 1:
+            return ["one" + str(n)]
+        case _:
+            q = split("a,b", ",")
+            append(q, str(n))
+    return q
+func fold(q list[list[str]]) list[str]:
+    best list[str] = []
+    loop row in q:
+        if len(row) > len(best):
+            best = copy(row)
+    return best
+func main():
+    b = bag([], {})
+    loop z in range(4):
+        print(add(&b, "n" + str(z % 2)))
+    print(b)
+    got = take(&b.names)
+    print(got, b.names)
+    more = take(&b.by["n1"])
+    print(more, b.by)
+    print(early(["x" + str(1), "y"], "y!"), early([], "q") == nil)
+    loop z in range(3):
+        print(choose(z))
+    print(fold([["a" + str(1)], ["b", "c" + str(2)], []]))
+    grid = [["g" + str(1)], ["h"]]
+    loop z in range(2):
+        cell = grid[z]
+        print(cell)
+        grid[z] = [grid[z][0] + "?"]
+    x = grid
+    grid = [["new"]]
+    print(x, grid)
+    a = "s" + str(1)
+    parts list[str] = []
+    loop z in range(3):
+        a += str(z)
+        append(parts, a)
+        c = a
+        c += "-"
+        append(parts, c)
+    print(parts, a)
+    m = {"k": "v" + str(1)}
+    v = m["k"]
+    m["k"] = "w" + str(2)
+    print(v, m)
+    w = remove(m, "k")
+    print(w, m)
+    n = 0
+    loop:
+        s = "loop" + str(n)
+        n += 1
+        if n == 2:
+            skip
+        if n > 3:
+            stop
+        print(s)
+    closure print("bye " + a)

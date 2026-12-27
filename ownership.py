@@ -151,6 +151,7 @@ class Body:
         self.danger = 1 if getattr(node, "unsafe", False) else 0
         self.raw_sites, self.allocator_sites, self.extern_sites = [], [], []
         self.borrowed_names = set()     # أسماء للقراءة لا تملك (decide)
+        self.late = []                  # ما تغيّره closure
         self.jumps = []                 # مواضع stop وskip
         self.open = []                  # ما قرأته الجملة الجارية ولم يُستهلك بعد
         self.manual = set()             # أسماء بُنيت قيمتها بمخصص صريح
@@ -186,7 +187,7 @@ class Body:
         for e in self.events[first:]:       # ما أُجِّل بـ closure يُقرأ عند نهاية كتلته
             if e.kind == "defer_read" and e.path == path:
                 e.until = self.tick()
-            elif e.kind == "defer_free" and e.path == path:
+            elif (e.kind == "defer_free" or e in self.late) and e.path == path:
                 self.add("late_free", e.var, e.node, e.place)
 
     def expr(self, node):
@@ -406,7 +407,9 @@ class Body:
             before = len(self.events)
             self.stmt(s.stmt)
             for e in self.events[before:]:
-                e.kind = {"free": "defer_free", "read": "defer_read"}.get(e.kind, e.kind)
+                if e.kind in CHANGES and e.kind != "free":
+                    self.late.append(e)     # يتغير الاسم عند نهاية الكتلة، لا هنا
+                e.kind = {"free": "defer_free", "read": "defer_read", "assign": "defer_write"}.get(e.kind, e.kind)
             return
         if isinstance(s, (BreakNode, ContinueNode)):
             self.jumps.append(self.tick())

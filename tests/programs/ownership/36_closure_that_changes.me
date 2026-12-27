@@ -1,0 +1,14 @@
+// closure تغيّر الأصل عند نهاية الكتلة، وما أُخذ منه يُستعمل بعدها
+func main():
+    q = [[1], [2]]
+    row = [0]
+    if len(q) > 1:
+        closure q = []
+        row = q[0]
+    print(row)
+
+func second():
+    q = [1]
+    all = [q]
+    closure q = []
+    print(all, q)
