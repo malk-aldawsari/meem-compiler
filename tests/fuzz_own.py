@@ -95,6 +95,7 @@ class OwnProgram:
         self.loop = 0
         self.returns = None         # نوع إرجاع الدالة الجارية
         self.fails = False
+        self.main = True            # الجسم الجاري جسم main
         self.tree = []              # (رأس ميم، رأس بايثون، جمل الجسم، ذيل)
         for _ in range(self.r.randint(3, 6)):
             self.function()
@@ -224,6 +225,7 @@ class OwnProgram:
     # ------------------------------------------------------------- الدوال
     def function(self):
         r = self.r
+        self.main = False
         name = self.name("f")
         kinds = [r.choice(HEAP) for _ in range(r.randint(1, 3))]
         lent = {i for i in range(len(kinds)) if r.random() < 0.35}
@@ -252,7 +254,7 @@ class OwnProgram:
         self.tree.append((head, f"def {name}({', '.join(p.name for p in params)}):", body + tail,
                           [f"return ({', '.join(refs)},)"] if refs else []))
         self.functions.append((name, kinds, lent, result, fails))
-        self.returns, self.fails = None, False
+        self.returns, self.fails, self.main = None, False, True
 
     @staticmethod
     def guards(*exprs):
@@ -453,7 +455,7 @@ class OwnProgram:
                  "ML": f'contains({root.name}, "a")', "MS": f'contains({root.name}, "a")'}.get(root.kind)
         step, kind = r.choice(steps[root.kind])
         a, b, c = self.name("a"), self.name("a"), self.name("a")
-        how = r.randint(0, 6)
+        how = r.randint(0, 8)
         whole = self.literal(root.kind)
         again = Node(f"{root.name} = {whole[0]}", f"{root.name} = D({whole[1]})")
         if how == 6 and root.kind in ("LS", "LL", "MS"):        # قراءة وإعارة في جملة واحدة: المرجع من اليسار
@@ -503,6 +505,26 @@ class OwnProgram:
             body = [Node(f"{a} {TYPES[item]} = {start[0]}", f"{a} = D({start[1]})"),
                     Node(f"loop {w} in {root.name}:", f"for {w} in list(D({root.name})):", [[name(b, w, w), name(a, b, b)]]),
                     self.change(root), show(a)]
+            guard = None
+        elif how >= 7:                          # نقل في فرع يخرج (stop، skip، return) أو لا يخرج، والاسم يُستعمل بعد الفرع (0.21.1)
+            bag, i = self.name("v"), self.name("i")
+            leave = r.choice([("stop", "break"), ("stop", "break"), ("skip", "continue"), None] + ([("return", "return")] if self.main else []))
+            inside = [Node(f"{bag} = [{root.name}]", f"{bag} = [D({root.name})]"), show(bag)]
+            if r.random() < 0.25:               # قفز آخر قبل الخروج
+                jump = r.choice([("stop", "break"), ("skip", "continue")])
+                inside.append(Node(f"if {i} == {r.randint(0, 2)}:", f"if {i} == {r.randint(0, 2)}:", [[Node(*jump)]]))
+                inside[-1].python = inside[-1].meem
+            if leave:
+                inside.append(Node(*leave))
+            branch = Node(f"if {i} == {r.randint(0, 2)}:", "", [inside])
+            branch.python = branch.meem
+            inner = [branch, self.change(root), show(root.name)]
+            if r.random() < 0.4:
+                inner.insert(r.randint(0, 2), again)
+            body = [Node(f"loop {i} in range(3):", f"for {i} in range(3):", [inner])]
+            if r.random() < 0.6:
+                body.append(again)
+            body.append(show(root.name))
             guard = None
         else:                                   # إعارة وقراءة في جملة واحدة
             lenders = [f for f in self.functions if f[2] == {0} and len(f[1]) == 1 and f[1][0] == root.kind]

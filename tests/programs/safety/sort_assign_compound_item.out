@@ -45,11 +45,6 @@
      |                          ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 82:37 - 'row_now' is lent with '&' and used again in the same statement
-  82 |     row_now[0] -= clear(&q, &d, &h, &row_now)
-     |                                     ^~~~~~~
-  hint: the function may change it before or after it is read. split the statement in two.
-
 [semantic error E0598] line 85:33 - 'h' is lent with '&' and used again in the same statement
   85 |     h.slots[1] *= clear(&q, &d, &h, &row_now)
      |                                 ^
@@ -80,25 +75,5 @@
      |                             ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 110:36 - 'rows' is lent with '&' and used again in the same statement
- 110 |     rows2(rows)[0].m[1] += scatter(&rows, &record)
-     |                                    ^~~~
-  hint: the function may change it before or after it is read. split the statement in two.
-
-[semantic error E0598] line 113:33 - 'rows' is lent with '&' and used again in the same statement
- 113 |     rows2(rows)[0].z -= scatter(&rows, &record)
-     |                                 ^~~~
-  hint: the function may change it before or after it is read. split the statement in two.
-
-[semantic error E0598] line 116:49 - 'record' is lent with '&' and used again in the same statement
- 116 |     record2(record)["a"].m[0] *= scatter(&rows, &record)
-     |                                                 ^~~~~~
-  hint: the function may change it before or after it is read. split the statement in two.
-
-[semantic error E0598] line 119:60 - 'rows' is lent with '&' and used again in the same statement
- 119 |     rows2(rows)[0].m[len(rows) - len(rows) + 1] += scatter(&rows, &record) + rows2(rows)[0].m[1]
-     |                                                            ^~~~
-  hint: the function may change it before or after it is read. split the statement in two.
-
-could not finish: 20 errors found.
+could not finish: 15 errors found.
 --- exit: 2 ---

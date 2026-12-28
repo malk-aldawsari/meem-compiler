@@ -1,0 +1,14 @@
+line 1
+line 0
+line 2
+line 1
+line 2lastnil
+line 0lastnil
+line 2lastnil
+line 0lastnil
+line 1lastnil
+in a
+in bb
+--- stderr ---
+err
+--- exit: 0 ---

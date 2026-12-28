@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0266] line 2:1 - the function 'stops' may end without returning a value
+   2 | func stops() i64:
+     | ^~~~~
+  hint: add 'return value' at the end of the function and on every path through the conditions.
+--- exit: 2 ---

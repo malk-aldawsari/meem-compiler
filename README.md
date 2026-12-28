@@ -18,7 +18,7 @@ Linux x86-64, glibc 2.35 or newer. The release archive is self-contained: it
 needs no Python, no LLVM and no C compiler.
 
 ```sh
-V=0.21.0
+V=0.21.1
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz.sha256
 sha256sum -c meem-$V-linux-x86_64.tar.xz.sha256
@@ -127,6 +127,11 @@ n: 1
 - [What is guaranteed about memory, and what is not](docs/handbook/language/15-safety.md)
 - [Migrating from 0.20 to 0.21](docs/handbook/migration/0.20-to-0.21.md), with a converter that wraps low-level code and points at the rest
 - [Changelog](CHANGELOG.md), [command line](docs/cli.md), and the [contract for editors and tools](docs/handbook/tools/contract-4.md)
+
+## Example programs
+
+[examples/apps](examples/apps/) holds three complete programs of 370 to 560 lines, with no `danger` in them: a JSON reader and
+printer, a task list for the terminal, and a small game.
 
 ## From source
 

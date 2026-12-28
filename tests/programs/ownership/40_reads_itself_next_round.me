@@ -1,0 +1,8 @@
+// q = copy(q) في أول الدورة تقرأ ما أُعطي في الدورة السابقة: كانت تُقبل في 0.21.0 وتسقط (SIGSEGV)
+func main():
+    q = [[1], [2]]
+    loop z in range(3):
+        q = copy(q)
+        if z == 0:
+            other = [q]
+            print(other)

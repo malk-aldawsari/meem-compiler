@@ -1,0 +1,143 @@
+$ json data.json
+{
+  "name": "Meem ميم",
+  "n": [
+    1,
+    -2.5,
+    1000.0,
+    1.2345678901234567e+19
+  ],
+  "ok": true,
+  "none": null,
+  "deep": {
+    "b": {},
+    "a": [],
+    "users": [
+      {
+        "name": "Ali\n"
+      }
+    ]
+  }
+}
+$ json data.json --compact --sort
+{"deep":{"a":[],"b":{},"users":[{"name":"Ali\n"}]},"n":[1,-2.5,1000.0,1.2345678901234567e+19],"name":"Meem ميم","none":null,"ok":true}
+$ json data.json --indent 4 --get deep.users[0]
+{
+    "name": "Ali\n"
+}
+$ json data.json --stats
+a boolean: 1
+a list: 3
+a number: 4
+a text: 2
+an object: 4
+null: 1
+depth: 5
+$ json data.json --get deep.users[3]
+--- stderr ---
+json: BadPath: the index 3 is outside a list of 1
+--- exit: 1 ---
+$ json data.json --get deep.zz
+--- stderr ---
+json: BadPath: no key 'zz'; the keys are: b, a, users
+--- exit: 1 ---
+$ json data.json --get ok.x
+--- stderr ---
+json: BadPath: 'x' is asked of a boolean
+--- exit: 1 ---
+$ json data.json --indent x
+--- stderr ---
+json: BadOption: --indent takes a number from 0 to 16, not 'x'
+--- exit: 1 ---
+$ json data.json --what
+--- stderr ---
+json: BadOption: '--what' is not understood
+--- exit: 1 ---
+$ json 
+--- stderr ---
+json: BadOption: usage: json file.json [--indent n | --compact] [--sort] [--get path] [--stats]
+--- exit: 1 ---
+$ json missing.json
+--- stderr ---
+json: NotFound: missing.json (system number 2: no file or directory by this name)
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 6: expected ':' after the key, found '1'
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 4: expected a value, found ']'
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 4: expected ']' or ',' after an item, found '2'
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 8: the key "a" is written twice
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 1: a number does not start with an extra zero
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 1: this text is not closed
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 2: 'tru' is not a value (true, false, null, a number, a text in quotes)
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 3: expected a digit after the point, found the end of the file
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 3: expected a digit in the exponent, found the end of the file
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 2: expected a digit after '-', found the end of the file
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 1: expected a value, found the end of the file
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 5: expected the end of the file, found 'x'
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 3: '\q' is not an escape
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 6: expected four hexadecimal digits after \u, found '"'
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 3: this program does not know the character of the code point 55357
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 3: a control character is written as an escape inside a text
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 513: nested deeper than 512 levels
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 1: the number 1e999 is out of range
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 1, column 7: expected '}' or ',' after a value, found the end of the file
+--- exit: 1 ---
+$ json - --compact
+--- stderr ---
+json: BadJson: line 3, column 3: expected a value, found '}'
+--- exit: 1 ---

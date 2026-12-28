@@ -4567,6 +4567,9 @@ class SemanticAnalyzer:
             # كتلة خطر: تُنفَّذ دائماً، فإرجاعها إرجاع الدالة (كان تحذيراً كاذباً E0266)
             if isinstance(s, UnsafeBlockNode) and self.always_returns(s.body):
                 return True
+            # «loop:» بلا stop لا تنتهي إلا بإرجاع (كان رفضاً زائداً E0266 حتى 0.21.0)
+            if isinstance(s, WhileNode) and isinstance(s.condition, BoolNode) and s.condition.value and not self.can_stop(s.body):
+                return True
             if isinstance(s, IfNode) and s.else_body:
                 if self.always_returns(s.body) and self.always_returns(s.else_body):
                     return True
@@ -4576,6 +4579,17 @@ class SemanticAnalyzer:
                                               or self.covers_error(s)):
                 if all(self.always_returns(c.body) for c in s.cases):
                     return True
+        return False
+
+    def can_stop(self, stmts):
+        """هل في جسم الحلقة stop لها هي؟ (stop داخل حلقة أعمق لتلك)"""
+        for s in stmts or []:
+            if isinstance(s, BreakNode):
+                return True
+            inner = [s.body] if isinstance(s, UnsafeBlockNode) else [s.body, s.else_body] if isinstance(s, IfNode) else \
+                [c.body for c in s.cases] if isinstance(s, SwitchNode) else []
+            if any(self.can_stop(body if isinstance(body, list) else [body]) for body in inner if body):
+                return True
         return False
 
     def covers_error(self, switch):

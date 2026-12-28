@@ -1,0 +1,36 @@
+// قيمة أُعطيت في فرع يخرج: ما بعده لا يراه من خرج (كان رفضاً زائداً حتى 0.21.0)
+struct box:
+    all list[i64]
+
+func pick(n i64) box:
+    q = [n]
+    if n == 0:
+        return box(q)
+    loop z in range(3):
+        append(q, z)
+        if z == n:
+            found = box(q)
+            print("found ", found)
+            return found
+    append(q, 9)
+    return box(q)
+
+func last(n i64) box:
+    q = [n]
+    out = box([])
+    loop:
+        append(q, len(q))
+        if len(q) > n:
+            out = box(q)
+            stop
+    return out
+
+func forever(n i64) i64:
+    loop:
+        n2 = n * 2
+        if n2 > 1:
+            return n2
+
+func main():
+    print(pick(0), pick(1), pick(5), last(3))
+    print(forever(4))

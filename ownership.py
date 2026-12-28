@@ -95,6 +95,16 @@ def root(node):
             return None, False
 
 
+def lends(node):
+    """هل في التعبير إعارة بـ&؟"""
+    if isinstance(node, (list, tuple)):
+        return any(lends(x) for x in node)
+    if not isinstance(node, ASTNode) or isinstance(node, TypeExpr):
+        return False
+    return isinstance(node, RefNode) or any(lends(v) for k, v in vars(node).items()
+                                            if not k.startswith("sem_") and isinstance(v, (ASTNode, list, tuple)))
+
+
 def is_deref(node):
     return isinstance(node, FuncCallNode) and node.name == "deref" and len(node.args) == 1
 
@@ -152,6 +162,7 @@ class Body:
         self.raw_sites, self.allocator_sites, self.extern_sites = [], [], []
         self.borrowed_names = set()     # أسماء للقراءة لا تملك (decide)
         self.late = []                  # ما تغيّره closure
+        self.exits = []                 # كتل آخرها return أو stop: (مسارها، نهايتها، أهو return؟)
         self.jumps = []                 # مواضع stop وskip
         self.open = []                  # ما قرأته الجملة الجارية ولم يُستهلك بعد
         self.manual = set()             # أسماء بُنيت قيمتها بمخصص صريح
@@ -184,6 +195,8 @@ class Body:
         for s in stmts:
             self.stmt(s)
         path = tuple(self.path)
+        if stmts and isinstance(stmts[-1], (ReturnNode, BreakNode)):
+            self.exits.append((path, self.pos, isinstance(stmts[-1], ReturnNode)))
         for e in self.events[first:]:       # ما أُجِّل بـ closure يُقرأ عند نهاية كتلته
             if e.kind == "defer_read" and e.path == path:
                 e.until = self.tick()
@@ -445,6 +458,10 @@ class Body:
             if isinstance(node, RefNode):
                 lent.append((root(node)[0], node, call))
                 return
+            if node is not s and isinstance(node, (FuncCallNode, CallExprNode, GetFieldNode, IndexNode, BinaryOpNode)) \
+                    and isinstance(getattr(node, "sem_type", None), str) and node.sem_type != "str" and not lends(node):
+                # عدد أو منطقي حُسب كله (b.today، len(q)): قيمته في اليد قبل النداء. والهيكل والمصفوفة يُمرَّران بموضعهما، فلا
+                return
             if isinstance(node, (FuncCallNode, CallExprNode)):
                 call = id(node)
             if is_place(node):
@@ -460,8 +477,8 @@ class Body:
         header = {IfNode: ("condition",), WhileNode: ("condition",), ForInNode: ("iterable_expr",), SwitchNode: ("expr",),
                   UnsafeBlockNode: (), DestructureNode: ("value_expr",)}.get(type(s))
         walk([getattr(s, k) for k in header] if header is not None else s)
-        if isinstance(s, (IndexAssignNode,)) and isinstance(s.var_name, str):
-            reads.add(s.var_name)
+        if isinstance(s, IndexAssignNode):          # الموضع يُحسب مع الفهرس: boxes[0].m[grow(&boxes)] = 9
+            reads.add(s.var_name if isinstance(s.var_name, str) else root(s.var_name)[0])
         if isinstance(s, AugAssignNode) and self.heap(self.types.get(root(s.target)[0])):
             reads.add(root(s.target)[0])            # x += f(&x): القيمة القديمة تُقرأ، وقد حُرّرت
         seen = set()
@@ -503,15 +520,36 @@ class Body:
         fresh = next((a for a in assigns if a.pos > pos and self.sure(a, path) and self.loops_of(a.path) == here), None)
         if fresh is not None and not any(pos < at < fresh.pos for at in self.jumps):
             return any(pos < e.pos < fresh.pos and not self.exclusive(e.path, path) for e in self.of(var, *USES))
+        left = self.left_by(pos, path)
         for e in self.of(var, *USES):
+            if any(e.pos > end and (out is None or out in e.path) for end, out, _loops in left):
+                continue                    # return (أو stop) في آخر كتلة الموضع: لا يصل إليه أحد من هنا
             if e.pos > pos and not self.exclusive(e.path, path) \
                     and not any(pos < a.pos < e.pos and self.sure(a, e.path) for a in assigns):
                 return True
         for lid in self.loops_of(path):
+            if any(lid in loops for _end, _out, loops in left):
+                continue                    # يخرج من الحلقة قبل دورتها التالية
             start, _end = self.spans[lid]
-            if not any(start < a.pos <= pos and self.sure(a, path) and lid in a.path for a in assigns):
+            # الدورة التالية ترى قيمة جديدة إن أُسندت فيها حتماً، ولم يُقرأ الاسم قبل ذلك: q = copy(q) في أولها تقرأ القديم
+            given = min((a.pos for a in assigns if start < a.pos <= pos and self.sure(a, path) and lid in a.path), default=None)
+            if given is None or any(start < e.pos < given and lid in e.path for e in self.of(var, *USES)):
                 return True
         return False
+
+    def left_by(self, pos, path):
+        """
+        الكتل التي فيها الموضع وآخرها خروج، ولا قفز بينهما: [(نهايتها، الحلقة التي تُترك أو None للدالة كلها، الحلقات التي لا تعود)].
+        """
+        found = []
+        for block, end, returns in self.exits:
+            if pos <= end and path[:len(block)] == block:
+                loops = self.loops_of(block)
+                jump = end if returns else end - 1          # stop الأخيرة قفز هي نفسها
+                if any(pos < at <= jump for at in self.jumps) or not (returns or loops):
+                    continue
+                found.append((end, None, loops) if returns else (end, loops[-1], loops[-1:]))
+        return found
 
     def ancestors(self, var, seen=None):
         """كل اسم قد تكون قيمة هذا الاسم جزءاً منه: ما أُخذ منه، وما أُخذ ذاك منه، وما تمرّ عليه حلقته، وما فكّه match."""

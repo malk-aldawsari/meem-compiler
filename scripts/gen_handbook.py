@@ -670,7 +670,7 @@ def manifest(pages):
             items.append(_entry(f"docs/handbook/{page}#{index}", title, topic, source, ()))
     examples = os.path.join(ROOT, "examples")
     for root, dirs, files in os.walk(examples):
-        dirs.sort()
+        dirs[:] = sorted(d for d in dirs if d != "apps")    # برامج كاملة بوسائط وملفات: tests/test_apps.py
         for f in sorted(files):
             if f.endswith(".me"):
                 path = os.path.join(root, f)

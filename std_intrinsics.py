@@ -479,6 +479,22 @@ class StandardStream(Internal):
                         b.select(b.icmp_signed("==", which, I64(1)), streams[1], streams[2])), "rawptr"
 
 
+@register
+class FileTable(Internal):
+    """ذاكرة ثابتة مصفَّرة لجدول الملفات المفتوحة (fs._file_table، 0.21.1): حالة وحيدة للبرنامج، والمكتبة بلا متغيرات عامة."""
+    names = ("_fs_table",)
+    min_args = max_args = 0
+    returns = "rawptr"
+    BYTES = 48                  # أربع خانات وعدّادها ومخزن سطر الدخل القياسي: يطابق _file_table في fs.me
+
+    def emit(self, cg, node):
+        if "_meem_file_table" not in cg.module.globals:
+            kind = ir.ArrayType(I64, self.BYTES // 8)
+            table = ir.GlobalVariable(cg.module, kind, "_meem_file_table")
+            table.linkage, table.initializer = "internal", ir.Constant(kind, None)
+        return cg.builder.bitcast(cg.module.globals["_meem_file_table"], I8P), "rawptr"
+
+
 # errno على لينكس (glibc وmusl) ← اسم الخطأ القياسي (docs/errors-design.md، القسم 5)
 ERRNO_ERRORS = {2: "NotFound", 1: "PermissionDenied", 13: "PermissionDenied", 17: "AlreadyExists", 21: "NotAFile", 20: "NotADirectory",
                 12: "OutOfMemory", 39: "AlreadyExists"}

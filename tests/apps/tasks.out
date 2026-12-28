@@ -1,0 +1,63 @@
+$ tasks add write the report --due 2027-01-03 --high --tag work
+added 1: write the report
+$ tasks add buy milk --due today --tag Home
+added 2: buy milk
+$ tasks add call Ali --due friday --low
+added 3: call Ali
+$ tasks add x --due 2027-02-30
+--- stderr ---
+tasks: BadDate: '2027-02-30' is not a date (2027-01-03, today, tomorrow, friday, +5)
+--- exit: 1 ---
+$ tasks list
+  2 [ ] buy milk #home  - today
+  3 [ ] call Ali (low)  - in 4 days
+  1 [ ] ! write the report #work  - in 6 days
+$ tasks done 2
+done: buy milk
+$ tasks list --all
+  2 [x] buy milk #home  - 2026-12-28
+  3 [ ] call Ali (low)  - in 4 days
+  1 [ ] ! write the report #work  - in 6 days
+$ tasks edit 3 call Ali now --due +2 --normal
+  3 [ ] call Ali now  - in 2 days
+$ tasks list #work
+  1 [ ] ! write the report #work  - in 6 days
+$ tasks remove 1 9
+--- stderr ---
+tasks: NoTask: there is no task 9
+--- exit: 1 ---
+$ tasks 
+2 open, 0 late, 1 done
+  #work: 1
+tasks>   3 [ ] call Ali now  - in 2 days
+  1 [ ] ! write the report #work  - in 6 days
+(1 done: list --all)
+tasks> added 4: a  b
+tasks> added 5: back\slash
+tasks> 4 open, 1 late, 1 done
+  #work: 1
+  #xy: 1
+tasks> open: buy milk
+tasks> done: write the report
+done: a  b
+tasks> cleaned 2
+tasks> error: 'frob' is not a command; try help
+tasks> error: a quote is not closed
+tasks> tasks> add TEXT [--due DATE] [--high | --low] [--tag NAME]
+list [--all] [WORD | #TAG ...]      open tasks, the late ones first
+done N ...    open N ...            finish tasks, or open them again
+edit N [TEXT] [--due DATE | none] [--high | --normal | --low] [--tag NAME]
+remove N ...                        delete tasks
+clean                               delete everything done
+stats                               how many, and by tag
+DATE is 2027-01-03, today, tomorrow, friday or +5
+tasks> $ tasks list
+  2 [ ] buy milk #home  - today
+  3 [ ] call Ali now  - in 2 days
+  5 [ ] back\slash
+$ tasks remove 2
+removed: buy milk
+--- tasks.txt ---
+# tasks 1
+3	open	normal	2026-12-30		call Ali now
+5	open	normal	-		back\\slash

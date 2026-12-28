@@ -1,0 +1,26 @@
+// الفهرس نفسه يغيّر القائمة التي يُفهرَس فيها
+func clear(q &list[i64]) i64:
+    q = []
+    return 0
+
+struct cell:
+    m array[i64, 2]
+    x i64
+
+func grow(cells &list[cell]) i64:
+    append(cells, cell([1, 2], 3))
+    return 0
+
+func pair(cells &list[cell], c cell) i64:
+    cells = []
+    return c.x
+
+func main():
+    cells = [cell([0, 0], 1)]
+    cells[0].m[grow(&cells)] = 9
+    cells[grow(&cells)].x = 9
+    cells[0].x += grow(&cells)
+    print(pair(&cells, cells[0]))
+    print(cells[0].m, grow(&cells))
+    q = [1]
+    print(q[clear(&q)])

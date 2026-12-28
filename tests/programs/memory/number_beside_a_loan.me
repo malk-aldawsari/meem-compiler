@@ -1,0 +1,24 @@
+// عدد يُقرأ من قيمة تُعار في الجملة نفسها: حُسب قبل النداء (كان E0598 حتى 0.21.0)
+struct book:
+    today i64
+    tasks list[str]
+
+func grow(q &list[i64], n i64) i64:
+    append(q, n)
+    return len(q)
+
+func rename(t &str, day i64):
+    t += " " + str(day)
+
+func clear(q &list[i64]) i64:
+    q = []
+    return 7
+
+func main():
+    q = [1]
+    print(len(q), " ", grow(&q, len(q)), " ", len(q))
+    print(grow(&q, q[0] + len(q)))
+    print(q[0], " ", clear(&q), " ", len(q))
+    b = book(5, ["a" + str(1)])
+    rename(&b.tasks[0], b.today)
+    print(b)

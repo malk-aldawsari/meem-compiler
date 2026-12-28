@@ -1,0 +1,5 @@
+1 2 2
+3
+1 7 0
+book { today: 5, tasks: [a1 5] }
+--- exit: 0 ---

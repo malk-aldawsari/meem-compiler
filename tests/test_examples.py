@@ -52,6 +52,8 @@ def _make_test(path, folder):
 
 
 for _root, _dirs, _files in os.walk(EXAMPLES_DIR):
+    if os.path.relpath(_root, EXAMPLES_DIR).split(os.sep)[0] == "apps":
+        continue                        # برامج كاملة بوسائط وملفات: test_apps.py
     for _name in sorted(_files):
         if _name.endswith(".me"):
             _folder = os.path.relpath(_root, EXAMPLES_DIR).split(os.sep)[0]
