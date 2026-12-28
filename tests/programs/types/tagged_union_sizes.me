@@ -10,7 +10,8 @@ enum wide:
     mix(a str, b bool, c str, d i32, e array[bool, 1], f f32, g str)
     small(a bool, b u8, c str, d bool, e (x str, y i64))
 func main():
-    q list[box] = []
+    q = dynlist[box]()
+    closure free(q)
     loop z in range(5):
         append(q, box.one(person("p" + str(z), [z], z, z * 2), z * 3))
     print(q)

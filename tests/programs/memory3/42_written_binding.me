@@ -1,0 +1,14 @@
+// ومثلها رابط match
+enum box:
+    label(text str)
+    none
+
+func main():
+    b = box.label("a" + str(1))
+    match b:
+        case box.label(text):
+            text += "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            print(text)
+        case box.none:
+            print(0)
+    print(b)

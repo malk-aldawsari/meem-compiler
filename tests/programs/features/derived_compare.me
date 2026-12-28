@@ -38,7 +38,7 @@ func main():
           wrapper(backwards(1), "t") < wrapper(backwards(2), "t"), " ",
           wrapper(backwards(2), "t") < wrapper(backwards(1), "t"))
     // a struct with every field hashable is a map key with no declaration
-    d map[point, str] = {}
+    d = dynmap[point, str]()
     d[point(1, 1)] = "one"
     d[point(2, 2)] = "two"
     print(len(d), " ", d[point(2, 2)], " ", contains(d, point(3, 3)))

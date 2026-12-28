@@ -1,0 +1,10 @@
+// خروج مبكر قبل تحرير نص ينمو
+func label(n i64) str:
+    s = "n"
+    s += str(n)
+    if n > 3:
+        return "big"
+    return s
+
+func main():
+    print(label(1), label(5))

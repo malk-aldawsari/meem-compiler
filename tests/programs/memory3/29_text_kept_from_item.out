@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0614] line 5:5 - 'names[0]' is freed with 'names'. remove this line, or free 'names'
+   5 |     free(names[0])
+     |     ^~~~
+--- exit: 2 ---

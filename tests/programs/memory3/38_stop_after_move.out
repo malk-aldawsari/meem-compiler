@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0621] line 9:13 - 'q' is moved to 'bags' on line 8, but not when the loop ends by itself. free it on both paths, or after the loop
+   9 |             stop
+     |             ^
+--- exit: 2 ---

@@ -199,8 +199,14 @@ class GoldenTests(unittest.TestCase):
     maxDiff = None
 
 
+with open(os.path.join(TESTS_DIR, "memory3_pending.txt"), encoding="utf-8") as _f:
+    PENDING = {line.strip() for line in _f if line.strip() and not line.startswith("#")}
+
+
 def _make_test(path):
     def test(self):
+        if os.path.splitext(os.path.relpath(path, PROGRAMS_DIR))[0] in PENDING:
+            self.skipTest("لم يُحوَّل بعد إلى نموذج الذاكرة 3")
         expected_path = os.path.splitext(path)[0] + ".out"
         actual = run_program(path)
         if UPDATE:

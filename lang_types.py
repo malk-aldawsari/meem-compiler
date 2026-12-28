@@ -26,6 +26,8 @@ ARABIC_TYPES = {
     "nil": "none",
     "map": "dict",
     "list": "list",
+    "dynmap": "dynmap",
+    "dynlist": "dynlist",
     "array": "array",
     "pointer": "ptr",
     "raw_pointer": "rawptr",
@@ -211,6 +213,12 @@ def is_tuple(t):
     return isinstance(t, tuple) and len(t) == 2 and t[0] == "struct" and t[1] in TUPLES
 
 
+def tuple_name(names, types):
+    """اسم الصف كما يُكتب: (count i64, name str)، أو (i64, str) بلا أسماء (حقوله 0 و1)."""
+    plain = list(names) == [str(i) for i in range(len(names))]
+    return "(" + ", ".join(type_to_arabic(t) if plain else f"{n} {type_to_arabic(t)}" for n, t in zip(names, types)) + ")"
+
+
 def enum_width(name):
     """النوع الصحيح الداخلي لعرض التعداد (i32 افتراضياً)."""
     info = ENUM_INFO.get(name)
@@ -291,6 +299,34 @@ def struct_display(name):
     return STRUCT_DISPLAY.get(name, name)
 
 
+# نموذج الذاكرة 3 (docs/design-memory-3.md): القائمة والقاموس ثابتان، ("list", ع) و("dict", م, ق)، والديناميكي منهما نوع
+# الثابت نفسه بوسم أخير. التمثيل واحد، فتحويل الديناميكي إلى ثابت لا يولّد شيئاً
+DYNAMIC = "dyn"
+
+
+def is_dynamic(t):
+    """dynlist[ع] أو dynmap[م, ق] نفسه (لا ما يحويه)."""
+    return isinstance(t, tuple) and len(t) > 2 and t[0] in ("list", "dict") and t[-1] == DYNAMIC
+
+
+def dynamic_of(t):
+    return t if is_dynamic(t) or not (isinstance(t, tuple) and t and t[0] in ("list", "dict")) else (*t, DYNAMIC)
+
+
+def fixed_of(t):
+    return t[:-1] if is_dynamic(t) else t
+
+
+def settles(target, value):
+    """هل يصير value نوعَ target حين تُنقل قيمته؟ الديناميكي إلى ثابت من عناصره، وعناصره كذلك."""
+    if target == value:
+        return True
+    if not (isinstance(target, tuple) and isinstance(value, tuple) and target and value) or target[0] not in ("list", "dict") \
+            or target[0] != value[0] or is_dynamic(target):
+        return False
+    return all(settles(a, b) for a, b in zip(target[1:], fixed_of(value)[1:]))
+
+
 def type_to_arabic(t):
     if t == UNKNOWN:
         return "unknown"
@@ -306,9 +342,9 @@ def type_to_arabic(t):
         if t[0] == "array":
             return f"array[{type_to_arabic(t[1])}, the size {t[2]}]"
         if t[0] == "list":
-            return f"list[{type_to_arabic(t[1])}]"
+            return f"{'dynlist' if is_dynamic(t) else 'list'}[{type_to_arabic(t[1])}]"
         if t[0] == "dict":
-            return f"map[{type_to_arabic(t[1])}, {type_to_arabic(t[2])}]"
+            return f"{'dynmap' if is_dynamic(t) else 'map'}[{type_to_arabic(t[1])}, {type_to_arabic(t[2])}]"
         if t[0] == "ptr":
             return f"pointer[{type_to_arabic(t[1])}]"
         if t[0] == "slice":
@@ -380,6 +416,8 @@ def is_assignable(target, value):
         return True
     if target == value:
         return True
+    if settles(target, value):
+        return True            # ديناميكي يُنقل إلى مكان ثابت
     if widens(value, target):
         return True            # التوسيع الآمن الضمني (design-numerics القسم 4.1)
     if is_optional(target):
@@ -426,6 +464,9 @@ def type_to_source(t):
                 return f"func({', '.join(params)})"
             ret = type_to_source(t[2])
             return f"func({', '.join(params)}) {ret}" if ret else None
+        if is_dynamic(t):
+            inside = type_to_source(fixed_of(t))
+            return inside and "dyn" + inside
         parts = [str(x) if isinstance(x, int) else type_to_source(x) for x in t[1:]]
         if t[0] in ("list", "dict", "array", "ptr", "slice") and all(parts):
             return f"{INTERNAL_TO_ARABIC[t[0]]}[{', '.join(parts)}]"
@@ -505,13 +546,22 @@ def spec_matches(spec, actual):
             return True
         return spec_matches(spec[1], strip_optional(actual))
     if isinstance(spec, tuple) and spec and spec[0] in ("list", "dict", "array", "ptr", "slice"):
+        if is_dynamic(actual) and not is_dynamic(spec):
+            actual = fixed_of(actual)       # معامل list[T] يقبل dynlist[T]
         if not isinstance(actual, tuple) or actual[0] != spec[0] or len(actual) != len(spec):
             return False
+        # في الداخل تطابق تام بين الثابت والديناميكي: الدالة ترى عناصر list[list[T]] ثابتة، فلا يُعار لها ما عناصره ديناميكية
         return all(
-            (a == b) if isinstance(a, int) and not isinstance(a, bool) else spec_matches(a, b)
+            (a == b) if isinstance(a, int) and not isinstance(a, bool) else is_dynamic(a) == is_dynamic(b) and spec_matches(a, b)
             for a, b in zip(spec[1:], actual[1:])
         )
     return spec == actual
+
+
+def lendable(spec, actual):
+    """هل تُعار قيمة actual لمعامل spec؟ dynlist[T] لمعامل list[T] نعم، وdynlist[dynlist[T]] لمعامل list[list[T]] لا (تصير ثابتة بالنقل وحده)."""
+    spec, actual = strip_optional(spec), strip_optional(actual)
+    return spec_matches(spec, actual) or not settles(spec, actual)
 
 
 def substitute_type_params(t, bindings):
@@ -553,6 +603,8 @@ def unify_type_params(spec, actual, bindings):
         return bindings
     if not isinstance(spec, tuple) or not isinstance(actual, tuple):
         return bindings
+    if is_dynamic(actual) and not is_dynamic(spec):
+        actual = fixed_of(actual)
     if spec[0] != actual[0] or len(spec) != len(actual):
         return bindings
     for s, a in zip(spec[1:], actual[1:]):

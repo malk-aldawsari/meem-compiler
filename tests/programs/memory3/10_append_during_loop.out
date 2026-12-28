@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0608] line 6:13 - 'q' changes while a loop goes over it (line 4). change it after that, or go over copy(q)
+   6 |             append(q, z + "!")
+     |             ^
+--- exit: 2 ---

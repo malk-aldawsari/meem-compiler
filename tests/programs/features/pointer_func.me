@@ -6,7 +6,7 @@ func square_of(x i64) i64:
     return x * x
 
 func apply(f func(i64) i64, q list[i64]) list[i64]:
-    result list[i64] = []
+    result = dynlist[i64]()
     loop z in q:
         append(result, f(z))
     return result

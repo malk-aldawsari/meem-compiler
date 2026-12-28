@@ -31,7 +31,6 @@ func read_sample(path str) (i64, error?):
         if line == nil:
             stop
         print("[", line, "] ", len(line))
-        free(line)
         count_ += 1
     return count_, nil
 const path = "reader_writer_test.txt"

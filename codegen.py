@@ -53,7 +53,7 @@ from .builtin_funcs import resolve_builtin, is_range_call, BUILTINS
 from .runtime_lib import (
     RUNTIME_BUILDERS, FLOAT_TEXT_SIZE, PARSE_INVALID, PARSE_OVERFLOW, emit_new_list,
     FnBuilder, compile_fast, build_box_free, box_free_key,
-    make_str, fresh_str, STR_BUF_HEAD, STR_SHARE, str_cap_slot, str_foreign_slot, _rc_internal_error, box_allocator,
+    make_str, fresh_str, STR_BUF_HEAD, STR_SHARE, BOX_PREFIX, str_cap_slot, str_foreign_slot, _rc_internal_error, box_allocator,
 )
 
 # أقصى عمق تداخل يتبعه نسخ() قبل خطأ «بنية دائرية» (عمق العودية نفسه يحرسه حارس المكدس)
@@ -1009,8 +1009,8 @@ class CodeGenerator(OwnershipCodegen):
         return val
 
     def coerce(self, val, from_t, to_t, node=None):
-        if from_t == to_t:
-            return val
+        if from_t == to_t or lang_types.settles(to_t, from_t):
+            return val              # (الديناميكي والثابت تمثيل واحد: لا شيء يُولَّد)
         if from_t in lang_types.NUMERIC_INFO and to_t in lang_types.NUMERIC_INFO:
             # التوسيع، أو (في الترحيل المؤقت) تضييق ضمني أجازه المحلل: بفحص المدى
             return self.numeric_cast(val, from_t, to_t, node)
@@ -1351,7 +1351,7 @@ class CodeGenerator(OwnershipCodegen):
     def declare_var(self, name, val, vtype, is_const=False):
         slot = self.new_var_slot(get_llvm_type(vtype), name)
         if self.own_storing:
-            self.own_variable(slot, vtype)
+            self.own_variable(slot, vtype, dynamic=getattr(self.current_node, "sem_dynamic", False))
         if self.loop_stack:
             self.assign(val, vtype, slot)   # الجملة قد تتكرر (حلقة): في الموضع قيمة الدورة السابقة
         else:
@@ -1840,7 +1840,7 @@ class CodeGenerator(OwnershipCodegen):
         return helpers
 
     def dict_set(self, hdr, dict_type, key, key_type, val, val_type, node):
-        _, key_t, val_t = dict_type
+        key_t, val_t = dict_type[1:3]
         rt = self.dict_runtime(key_t, val_t, node)
         key = self.dict_key(key, key_type, key_t, node)
         val = self.coerce(val, val_type, val_t, node)
@@ -1861,7 +1861,7 @@ class CodeGenerator(OwnershipCodegen):
 
     def dict_lookup_slot(self, hdr, dict_type, key, key_type, node):
         """يرجع (مؤشر إلى القيمة، نوعها) مع فحص وجود المفتاح وقت التشغيل."""
-        _, key_t, val_t = dict_type
+        key_t, val_t = dict_type[1:3]
         rt = self.dict_runtime(key_t, val_t, node)
         key = self.dict_key(key, key_type, key_t, node)
         slot = self.builder.call(rt["lookup"], [hdr, key])
@@ -2751,7 +2751,7 @@ class CodeGenerator(OwnershipCodegen):
         if self.debug_mem:
             # الكاشف: حاوية حُرّرت عبر اسم آخر (أو أُعيدت ساحتها) رأسها محرَّر: «بعد التحرير» لا قراءة نفايات
             with b.if_then(b.icmp_unsigned("!=", val, ir.Constant(val.type, None))):
-                header = self.mem_header(b.gep(b.bitcast(val, I8P), [I64(-8)]))
+                header = self.mem_header(b.gep(b.bitcast(val, I8P), [I64(-BOX_PREFIX)]))
                 self.emit_runtime_error_if(self.mem_is_freed(header), node,
                                            f"using the list or the map after it was freed ({self.freed_history()})",
                                            lambda: self.mem_lines(header))
@@ -2770,7 +2770,7 @@ class CodeGenerator(OwnershipCodegen):
         if self.debug_mem:
             b = self.builder
             with b.if_then(b.icmp_unsigned("!=", iter_val, ir.Constant(iter_val.type, None))):
-                header = self.mem_header(b.gep(b.bitcast(iter_val, I8P), [I64(-8)]))
+                header = self.mem_header(b.gep(b.bitcast(iter_val, I8P), [I64(-BOX_PREFIX)]))
                 self.emit_runtime_error_if(self.mem_is_freed(header), source,
                                            f"using the list or the map after it was freed ({self.freed_history()})",
                                            lambda: self.mem_lines(header))
@@ -3125,14 +3125,14 @@ class CodeGenerator(OwnershipCodegen):
                                        "freeing a container with an allocator other than the one that allocated it")
         if self.debug_mem:
             # رأس الحاوية حُجز متتبَّعاً: حاوية حُرّرت عبر اسم آخر تحريرٌ مزدوج من المستخدم (لا خطأ داخلي)
-            raw = self.builder.gep(self.builder.bitcast(box, I8P), [I64(-8)])
+            raw = self.builder.gep(self.builder.bitcast(box, I8P), [I64(-BOX_PREFIX)])
             self.emit_runtime_error_if(self.mem_is_freed(self.mem_header(raw)), node,
                                        "a double free: the container was already freed (under another name holding it)")
         self.builder.call(self.box_free_fn(ctype), [self.builder.bitcast(box, I8P)])
         if self.debug_mem:
             # الرأس شاهد على موضع التحرير (رسالة «بعد التحرير»): الإعادة الداخلية لا تعرف السطر
             b = self.builder
-            header = self.mem_header(b.gep(b.bitcast(box, I8P), [I64(-8)]))
+            header = self.mem_header(b.gep(b.bitcast(box, I8P), [I64(-BOX_PREFIX)]))
             line, file_name = self.site(node)
             b.store(line, b.gep(header, [I32(0), I32(3)]))
             b.store(file_name, b.gep(header, [I32(0), I32(5)]))
@@ -3756,7 +3756,8 @@ class CodeGenerator(OwnershipCodegen):
             pfmt("(" if is_tuple else f"{struct_display(name)} {{ ")      # الصف: (خارج: 3, باقي: 1)
             for idx, f_name in enumerate(field_names):
                 f_type = field_types[idx]
-                pfmt(f"{f_name}: ")
+                if not (is_tuple and f_name.isdigit()):         # صف بلا أسماء: (1, a)
+                    pfmt(f"{f_name}: ")
                 f_ptr = self.builder.gep(val, [I32(0), I32(idx)])
                 if is_sized(f_type):
                     self.emit_print_single_inline(*self.load_element(f_ptr, f_type))
@@ -4008,7 +4009,7 @@ class CodeGenerator(OwnershipCodegen):
                 return
 
             if kind == "dict":
-                _, key_t, val_t = val_type
+                key_t, val_t = val_type[1:3]
                 keys = b.load(b.gep(val, [I32(0), I32(0)]))
                 vals = b.load(b.gep(val, [I32(0), I32(1)]))
                 count_val = dict_impl.used_count(b, val)

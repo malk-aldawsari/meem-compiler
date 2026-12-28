@@ -1,0 +1,8 @@
+// نص أُعير بـ & فصار ينمو، ولم يُحرَّر
+func add(out &str):
+    out += "x"
+
+func main():
+    s = "a"
+    add(&s)
+    print(s)

@@ -1,0 +1,107 @@
+import collections
+struct node:
+    name str
+    kids dynlist[node] = dynlist[node]()
+struct deep:
+    a dynmap[str, dynlist[node]]
+func pick(n i64) dynlist[i64]?:
+    if n == 0:
+        return nil
+    return dynlist(n)
+func partial(n i64) (dynlist[i64], error?):
+    q = dynlist(n)
+    if n > 1:
+        return q, error.TooLarge
+    return q, nil
+func swap[T](a &dynlist[T], b &dynlist[T]):
+    c = copy(a)
+    a = copy(b)
+    b = c
+func apply(f func(list[i64]) i64, q list[i64]) i64:
+    return f(q)
+func size(q list[i64]) i64:
+    return len(q)
+func count(n node) i64:
+    t = 1
+    loop k in n.kids:
+        t += count(k)
+    return t
+func frozen() list[list[i64]]:
+    g = dynlist[dynlist[i64]]()
+    append(g, dynlist(1))
+    append(g, dynlist(2, 3))
+    return g
+func late(q &dynlist[str]):
+    closure append(q, "late")
+    append(q, "early")
+func early(n i64) i64:
+    q = dynlist(1)
+    closure free(q)
+    loop z in range(5):
+        r = dynlist(z)
+        closure free(r)
+        loop y in r:
+            if y == n:
+                return len(q) + y
+    return 0
+func main():
+    p = pick(1)
+    if p != nil:
+        append(p, 5)
+        print(p)
+        free(p)
+    print(pick(0) == nil)
+    x, err = partial(5)
+    if err != nil:
+        print(err)
+    else:
+        print(x)
+        free(x)
+    a = dynlist(1)
+    closure free(a)
+    b = dynlist(2, 3)
+    closure free(b)
+    swap(&a, &b)
+    print(a, b, apply(size, a))
+    root = node("root")
+    closure free(root)
+    append(root.kids, node("k" + str(1)))
+    append(root.kids[0].kids, node("leaf"))
+    print(count(root), root)
+    d = deep(dynmap("x": dynlist(node("n"))))
+    append(d.a["x"], node("m"))
+    d.a["y"] = dynlist[node]()
+    print(d)
+    e = copy(d)
+    free(d)
+    gone = remove(e.a, "x")
+    print(gone, len(e.a))
+    free(gone)
+    free(e)
+    g = frozen()
+    h = g
+    k = copy(g)
+    append(k, [9])
+    print(g, h, k, g[1][0])
+    free(k)
+    w = dynlist[str]()
+    late(&w)
+    print(w)
+    free(w)
+    print(early(3))
+    s = collections.stack_of([dynlist2(1)])
+    closure free(s)
+    print(s)
+    t = "x"
+    loop z in range(3):
+        t = t + str(z)
+    print(t)
+    u = "long" + str(1)
+    u += "er"
+    v = u
+    print(v)
+    m = {"a": [1, 2], "b": [3]}
+    n = m["a"]
+    print(m, n)
+func dynlist2(n i64) list[i64]:
+    return [n]

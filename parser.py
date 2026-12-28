@@ -335,20 +335,14 @@ class Parser:
             if len(types) < 2:
                 raise self.error("a tuple has two fields or more", open_tok,
                                  hint="for one value write its type alone; and a tuple:  (quotient i64, rest i64)")
-            if any(name is None for name in names):
-                raise self.error("every field of a tuple has a name", open_tok,
-                                 hint="a tuple is written with its field names and types:  (quotient i64, rest i64)")
-            return TypeExpr("()", types, line=open_tok.line, column=open_tok.column, fields=names)
+            return TypeExpr("()", types, line=open_tok.line, column=open_tok.column, fields=self.tuple_names(names, open_tok))
 
         if not types:                       # (error?) وحدها: كـerror? المجرّدة
             inner = TypeExpr("void", [], line=open_tok.line, column=open_tok.column)
         elif len(types) == 1:
             inner = types[0]
         else:
-            if any(name is None for name in names):
-                raise self.error("with two values or more every one of them has a name", open_tok,
-                                 hint="write:  (min i64, max i64, error?)")
-            inner = TypeExpr("()", types, line=open_tok.line, column=open_tok.column, fields=names)
+            inner = TypeExpr("()", types, line=open_tok.line, column=open_tok.column, fields=self.tuple_names(names, open_tok))
         return TypeExpr("!", [inner], line=open_tok.line, column=open_tok.column, fallible=True, error_set=None)
 
     def parse_tuple_type(self, what):
@@ -360,19 +354,33 @@ class Parser:
         open_tok = self.consume(TOKEN_OP, "(")
         names, types = [], []
         while True:
-            name_tok = self.name(what="a field name in the tuple", hint=tuple_hint)
-            if name_tok.value in names:
-                raise self.error(f"the field '{name_tok.value}' is repeated in the tuple", name_tok, hint=tuple_hint)
-            names.append(name_tok.value)
-            types.append(self.parse_type(f"the type of the field '{name_tok.value}' in the tuple", tuple_hint))
+            after = self.peek(1)
+            named = bool(self.peek() and self.peek().type == TOKEN_IDENT and after is not None
+                         and (after.type == TOKEN_IDENT or (after.type == TOKEN_OP and after.value == "(")))
+            name = None
+            if named:
+                name_tok = self.name(what="a field name in the tuple", hint=tuple_hint)
+                name = name_tok.value
+                if name in names:
+                    raise self.error(f"the field '{name}' is repeated in the tuple", name_tok, hint=tuple_hint)
+            names.append(name)
+            types.append(self.parse_type(f"the type of '{name}' in the tuple" if name else "a type in the tuple", tuple_hint))
             if not self.is_punct(","):
                 break
             self.consume(TOKEN_PUNCT, ",")
         self.consume(TOKEN_OP, ")", hint=tuple_hint)
-        if len(names) < 2:
-            raise self.error("a tuple has two fields or more", open_tok,
-                             hint="for one value write its type alone; and a tuple:  (quotient i64, rest i64)")
-        return TypeExpr("()", types, line=open_tok.line, column=open_tok.column, fields=names)
+        if len(types) < 2:
+            raise self.error("a tuple has two fields or more", open_tok, hint="for one value write its type alone, with no brackets.")
+        return TypeExpr("()", types, line=open_tok.line, column=open_tok.column, fields=self.tuple_names(names, open_tok))
+
+    def tuple_names(self, names, open_tok):
+        """أسماء حقول صف: كلها مكتوبة، أو لا اسم لشيء منها فأرقامها (0، 1، ...)."""
+        if all(name is None for name in names):
+            return [str(i) for i in range(len(names))]
+        if any(name is None for name in names):
+            raise self.error("in a tuple either every field has a name or none has", open_tok,
+                             hint="write:  (i64, str)   or   (count i64, name str)")
+        return names
 
     def _parse_type_base(self, what, hint=None):
         """
@@ -456,7 +464,7 @@ class Parser:
             raise self.error("an invalid field definition inside the struct", name_tok, hint=field_hint)
         self.name()
         type_expr = None
-        if self.peek() and (self.peek().type == TOKEN_IDENT or self.is_op("&")):
+        if self.peek() and (self.peek().type == TOKEN_IDENT or self.is_op("&") or self.is_op("(")):
             # 0.20.0 (البند 5): «&» هنا تصل parse_type فتقول إنها للمعامل وحده (لا «حقل غير صالح»)
             type_expr = self.parse_type(f"the type of the field '{name_tok.value}'")
         default = None
@@ -1499,19 +1507,28 @@ class Parser:
         return self.parse_primary()
 
     def starts_tuple_declaration(self):
-        """اسم ثم «(» ثم اسم حقل (ليس كلمة) يتبعه نوع (اسم أو «(»): تعريف متغير بنوع صف."""
-        t = self.tokens[self.pos:self.pos + 6]
-        if len(t) < 4 or t[0].type != TOKEN_IDENT or not (t[1].type == TOKEN_OP and t[1].value == "("):
-            return False
-        if is_keyword_builtin(t[0].value):
-            return False
-        if t[2].type != TOKEN_IDENT or t[2].value in reserved_words() or t[2].value == "unchecked":
-            return False
-        if t[3].type == TOKEN_IDENT:
-            return True
-        # نوع الحقل صف متداخل: «(» ثم «اسم نوع» مرة أخرى (لا استدعاء ف(غ(...)))
-        return (t[3].type == TOKEN_OP and t[3].value == "(" and len(t) >= 6 and t[4].type == TOKEN_IDENT
-                and t[5].type == TOKEN_IDENT)
+        """
+        «n (i64, str) = ...» أو «n (count i64, name str) = ...»: اسم ثم قوس يُغلق ويليه «=». والنداء n(...) لا تليه «=».
+        """
+        after = self.peek(1)
+        if self.peek().type != TOKEN_IDENT or BUILTINS.get(self.peek().value) is not None \
+                or after is None or after.type != TOKEN_OP or after.value != "(":
+            return False                # deref(p) = 5، وq[0] = 5
+        depth = 0
+        for at in range(self.pos + 1, len(self.tokens)):
+            tok = self.tokens[at]
+            if tok.type == TOKEN_NEWLINE:
+                return False
+            if tok.value in ("(", "[") and tok.type in (TOKEN_OP, TOKEN_PUNCT):
+                depth += 1
+            elif tok.value in (")", "]") and tok.type in (TOKEN_OP, TOKEN_PUNCT):
+                depth -= 1
+                if depth == 0:
+                    after = self.tokens[at + 1] if at + 1 < len(self.tokens) else None
+                    return after is not None and after.type == TOKEN_PUNCT and after.value == "="
+            elif at == self.pos + 1:
+                return False
+        return False
 
     def starts_destructure(self):
         """اسم (أو _) ثم فاصلة ثم أسماء حتى «=»: تفكيك صف. و«_ =» وحدها إهمال صريح (0.19.0)."""
@@ -1606,6 +1623,35 @@ class Parser:
         return FuncCallNode(call_name, args, line=name_tok.line, column=name_tok.column,
                                  arg_names=arg_names, arg_name_positions=arg_name_positions)
 
+    def parse_dynamic(self, tok):
+        """dynlist(1, 2)، وdynmap("a": 1)، وبنوعها: dynlist[str]()، وdynmap[str, i64]()."""
+        name, mapping = tok.value, tok.value == "dynmap"
+        form = 'the form is:  dynmap("a": 1)   or   dynmap[str, i64]()' if mapping else "the form is:  dynlist(1, 2)   or   dynlist[str]()"
+        self.consume(TOKEN_IDENT)
+        types, keys, values = [], [], []
+        if self.is_punct("["):
+            self.consume(TOKEN_PUNCT, "[")
+            types.append(self.parse_type(f"the item type of '{name}'"))
+            if mapping:
+                self.consume(TOKEN_PUNCT, ",", hint=form)
+                types.append(self.parse_type(f"the value type of '{name}'"))
+            self.consume(TOKEN_PUNCT, "]", hint=form)
+        self.consume(TOKEN_OP, "(", hint=form)
+        while not self.is_op(")"):
+            first = self.parse_expression()
+            if mapping:
+                self.consume(TOKEN_PUNCT, ":", hint=form)
+                keys.append(first)
+                first = self.parse_expression()
+            values.append(first)
+            if not self.is_punct(","):
+                break
+            self.consume(TOKEN_PUNCT, ",")
+        self.consume(TOKEN_OP, ")", hint=form)
+        if mapping:
+            return DictNode(keys, values, line=tok.line, column=tok.column, dynamic=True, types=types)
+        return ListNode(values, line=tok.line, column=tok.column, dynamic=True, types=types)
+
     def parse_primary(self):
         tok = self.peek()
         if not tok:
@@ -1621,7 +1667,10 @@ class Parser:
             name_tok = self.consume(TOKEN_IDENT, what="an error name after 'error.'", hint="for example: error.NotFound")
             return ErrorValueNode(name_tok.value, line=t_err.line, column=t_err.column)
 
-        if tok.type == TOKEN_PUNCT and tok.value == "[":
+        if tok.type == TOKEN_IDENT and tok.value in ("dynlist", "dynmap") and after is not None and after.value in ("(", "["):
+            base_node = self.parse_dynamic(tok)
+
+        elif tok.type == TOKEN_PUNCT and tok.value == "[":
             start_tok = self.consume(TOKEN_PUNCT, "[")
             elements = []
             if not self.is_punct("]"):

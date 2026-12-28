@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0605] line 8:9 - 'n' belongs to another value, which frees it. remove this line
+   8 |         free(n)
+     |         ^~~~
+--- exit: 2 ---

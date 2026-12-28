@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0616] line 10:18 - 'text' is only read here: it is a part of 'b'. change it in its place, in 'b'
+  10 |             text += "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     |                  ^~~~
+--- exit: 2 ---

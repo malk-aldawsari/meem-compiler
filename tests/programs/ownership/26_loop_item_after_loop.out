@@ -1,7 +1,0 @@
---- stderr ---
-
-[semantic error E0603] line 8:9 - 'n' does not own its value, so it cannot be freed here
-   8 |         free(n)
-     |         ^~~~
-  hint: it is an item of its loop. remove the 'free': its owner frees it.
---- exit: 2 ---

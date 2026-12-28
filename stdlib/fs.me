@@ -127,16 +127,19 @@ func read_lines(path str, a allocator) (list[str], error?):
         content, err = read_file(path, a)
         if err != nil:
             return err
-        lines = split(content, "\n", a)
-        if len(lines) > 0 and lines[len(lines) - 1] == "":
-            last = lines[len(lines) - 1]
-            remove(lines, len(lines) - 1)
-            free(last, a)
-        loop index in range(0, len(lines)):
-            line = lines[index]
-            if ends_with(line, "\r"):
-                lines[index] = copy(sub(line, 0, len(line) - 1), a)
-                free(line, a)
+        lines = list_of([""], a)
+        remove(lines, 0)
+        from_byte = 0
+        loop from_byte < byte_len(content):
+            at = find_byte(content, "\n", from_byte)
+            end = byte_len(content)
+            if at != nil:
+                end = at
+            next = end + 1
+            if end > from_byte and byte_at(content, end - 1) == 13:
+                end -= 1
+            append(lines, copy(byte_slice(content, from_byte, end), a))
+            from_byte = next
         free(content, a)
         return lines, nil
 

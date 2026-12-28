@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0626] line 5:5 - 's' still holds its old value here. add before this line: free(s)
+   5 |     s = "b"
+     |     ^
+--- exit: 2 ---

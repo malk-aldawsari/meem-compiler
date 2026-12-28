@@ -2,8 +2,9 @@
 func count(q list) str:
     struct counter:
         limit i64 = 1
-        record list[i64] = []
+        record dynlist[i64] = dynlist[i64]()
     z = counter()
+    closure free(z)
     append(z.record, len(q))
     return "" + str(z.limit + len(q)) + ":" + str(len(z.record)) + str(z.record[0])
 
@@ -45,7 +46,8 @@ func main():
     print(make([1, 2, 3]), " ", make(["a"]))
     kharjya = mark(7, "outside")
     print(kharjya)
-    marks list[mark] = []
+    marks = dynlist[mark]()
+    closure free(marks)
     append(marks, mark(1))
     append(marks, kharjya)
     print(marks)

@@ -23,7 +23,7 @@ import sys
 from .ast_nodes import (
     ASTNode, TypeExpr, VarNode, GetFieldNode, FuncCallNode, FuncDefNode, StructDefNode, StructFieldNode,
     AssignNode, ConstAssignNode, ImportNode, SetFieldNode, ExternFuncNode, EnumDefNode, ErrorSetNode, CallExprNode,
-    NoDefaultNode, TypeArgNode, TaggedUnionPatternNode, IndexNode, GenericArgsNode,
+    NoDefaultNode, TypeArgNode, TaggedUnionPatternNode, IndexNode, GenericArgsNode, ListNode, DictNode,
 )
 from .builtin_funcs import BUILTINS
 from .diagnostics import (
@@ -845,6 +845,8 @@ class Resolver:
             node.expected_type = self.type_expr(node.expected_type, node)
         elif isinstance(node, TypeArgNode):
             node.texpr = self.type_expr(node.texpr, node)
+        elif isinstance(node, (ListNode, DictNode)):
+            node.types = [self.type_expr(t, node) for t in node.types]
 
         for key, value in list(vars(node).items()):
             if isinstance(value, (ASTNode, list, tuple)) and not isinstance(value, TypeExpr):

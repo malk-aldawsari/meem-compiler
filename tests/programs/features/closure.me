@@ -46,10 +46,10 @@ func main():
         case _:
             print("others")
     // التعبير يُقيَّم عند الخروج، والقيم المُدارة تبقى صحيحة
-    texts list[str] = []
+    texts = dynlist[str]()
+    closure free(texts)
     loop z in range(0, 3):
         tt = "round " + str(z)
-        closure free(tt)                     // تُنفَّذ بعد التي تليها (بعكس الترتيب): ت حيٌّ حين يُبنى منه ما يُضاف
         closure append(texts, tt + "!")
     print(texts)
     closure print("end of the program")

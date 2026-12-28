@@ -1,7 +1,0 @@
---- stderr ---
-
-[semantic error E0603] line 3:5 - 'q' does not own its value, so it cannot be freed here
-   3 |     free(q)
-     |     ^~~~
-  hint: it belongs to the caller. remove the 'free': its owner frees it.
---- exit: 2 ---

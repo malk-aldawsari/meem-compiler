@@ -1,0 +1,15 @@
+(1, a2)1a21a2
+1a2
+(3, p3)4x
+5
+truetruefalse
+a
+b3
+ytruefalse
+shelf { best: (8, y), all: [(1, one), (2, two)] }two
+([5], d5)
+[5, 6]d5
+[7]56
+1ok
+(1, nil)
+--- exit: 0 ---

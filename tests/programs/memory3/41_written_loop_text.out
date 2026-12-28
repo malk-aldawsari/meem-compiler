@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0616] line 5:11 - 'w' is only read here: it is a part of 'q'. change it in its place, in 'q'
+   5 |         w += "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     |           ^
+--- exit: 2 ---

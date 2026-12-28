@@ -1,0 +1,7 @@
+// عنصران في مكانين ثم تحريرهما
+func main():
+    grid = dynlist(dynlist(1), dynlist(2))
+    grid[0] = grid[1]
+    free(grid[0])
+    free(grid[1])
+    print(len(grid))

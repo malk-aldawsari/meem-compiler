@@ -1,7 +1,0 @@
---- stderr ---
-
-[semantic error E0599] line 10:26 - 'n' is used after it was freed (on some path)
-  10 |     print(first(q), " ", n == "a1")
-     |                          ^
-  hint: remove the 'free': the value is freed by itself when its owner ends. or give the name a new value first.
---- exit: 2 ---

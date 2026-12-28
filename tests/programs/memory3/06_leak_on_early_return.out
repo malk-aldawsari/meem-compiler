@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0615] line 6:9 - 'q' is not freed when the function ends here. add before this line: free(q)
+   6 |         return 0
+     |         ^
+  hint: one  closure free(q)  after it is made covers every path.
+--- exit: 2 ---

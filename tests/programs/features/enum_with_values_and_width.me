@@ -36,7 +36,7 @@ func main():
             print("done")
         case state.NotFound or state.server_error:
             print("failed")
-    d map[state, str] = {state.done: "OK"}
+    d dynmap[state, str] = dynmap(state.done: "OK")
     d[state.server_error] = "ERR"
     print(d, " ", hh == state.NotFound, " ", str(dir.left))
     free(d)

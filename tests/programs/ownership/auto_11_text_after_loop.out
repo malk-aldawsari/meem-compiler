@@ -1,7 +1,0 @@
---- stderr ---
-
-[semantic error E0596] line 7:12 - 'n' belongs to its loop and cannot be used after it
-   7 |     kept = n
-     |            ^
-  hint: keep it in a name of your own inside the loop:  last = n
---- exit: 2 ---

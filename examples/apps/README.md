@@ -1,6 +1,6 @@
 # Three small programs
 
-Complete programs in Meem, each in one file of 300 to 600 lines, with no `danger`, no `free` and nothing to install.
+Complete programs in Meem, each in one file of 300 to 600 lines, with no `danger` and nothing to install. What grows is written `dynlist`, and `closure free` stands right after it.
 
 | Program | What it is |
 |---|---|

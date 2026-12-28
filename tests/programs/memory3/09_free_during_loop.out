@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0608] line 5:9 - 'q' changes while a loop goes over it (line 4). change it after that, or go over copy(q)
+   5 |         free(q)
+     |         ^
+--- exit: 2 ---
