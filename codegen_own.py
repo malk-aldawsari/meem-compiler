@@ -342,6 +342,18 @@ class OwnershipCodegen:
         if self.heap(t):
             (self.frame.owned if self.in_function else self.own_globals).append((slot, t))
 
+    def set_part(self, node, name, val, t, slot):
+        """
+        متغير حلقة أو رابط match يأخذ قيمته. ما لا يُكتب عليه في جسمه اسم للقراءة لا يملك؛ وما يُكتب عليه (sem_own_parts) يملك
+        نسخته: تُحرَّر نسخة الدورة السابقة هنا، والأخيرة عند خروج الدالة.
+        """
+        if name not in getattr(node, "sem_own_parts", ()):
+            return self.assign(val, t, slot)
+        val = self.emit_clone(val, t)
+        self.drop_slot(self.builder, slot, t)
+        self.store_typed(val, t, slot)
+        self.own_variable(slot, t)
+
     def drop_frame(self, frame):
         seen = set()
         for slot, t in frame.owned:
@@ -358,8 +370,9 @@ class OwnershipCodegen:
 
     def execute_owning(self, node):
         """جملة: تُعرف أتكتب في موضع يملك، وتُحرَّر عند نهايتها ما بنته ولا مالك له."""
-        table, hidden = self.symbol_table, None
-        if isinstance(node, ForInNode) and self.in_function and table.contains_locally(node.item_name):
+        hidden, loop = None, isinstance(node, ForInNode) and self.in_function
+        table = self.symbol_table.home(node.item_name) if loop else self.symbol_table
+        if loop and table.contains_locally(node.item_name):
             # اسم الحلقة لها وحدها: لا يُكتب عنصر مستعار فوق متغير يملك
             hidden = table.symbols.pop(node.item_name, None)
         before = self.own_storing
@@ -371,6 +384,8 @@ class OwnershipCodegen:
         finally:
             self.own_storing = before
             self.drop_temps()
+            if loop:                            # وينتهي بها: w = ... بعدها متغير جديد، لا كتابة في خانة لا تملك (0.21.2)
+                table.symbols.pop(node.item_name, None)
             if hidden is not None:
                 table.symbols[node.item_name] = hidden
 

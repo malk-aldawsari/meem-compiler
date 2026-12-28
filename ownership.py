@@ -17,7 +17,7 @@
 from . import lang_types
 from .ast_nodes import (
     ASTNode, TypeExpr, VarNode, IndexNode, GetFieldNode, RefNode, FuncCallNode, CallExprNode, ListNode, ArrayNode, TupleNode,
-    DictNode, StructInitNode, AssignNode, ConstAssignNode, IndexAssignNode, SetFieldNode, AugAssignNode, DerefAssignNode,
+    NoneNode, DictNode, StructInitNode, AssignNode, ConstAssignNode, IndexAssignNode, SetFieldNode, AugAssignNode, DerefAssignNode,
     DestructureNode, ReturnNode, UnsafeBlockNode, IfNode, SwitchNode, WhileNode, ForInNode, DeferNode, StructDefNode, EnumDefNode,
     BreakNode, ContinueNode, FuncDefNode, ExternFuncNode, TaggedUnionPatternNode, DefaultAllocatorNode, StructFieldNode,
     ValuePartNode, ErrorPartNode, BinaryOpNode,
@@ -105,6 +105,24 @@ def lends(node):
                                             if not k.startswith("sem_") and isinstance(v, (ASTNode, list, tuple)))
 
 
+def replaces(f, e):
+    """هل يضع الحدث قيمة تحجز في خانة الاسم نفسه (كلها، أو حقل فيها)؟ وما وراء قائمة أو قاموس أو مؤشر ليس في خانته."""
+    if isinstance(e.node, ForInNode) or not (e.kind in ("assign", "defer_write", "grow_str", "field")
+                                             or e.kind == "mutate" and isinstance(e.node, (RefNode, IndexAssignNode))):
+        return False
+    value = getattr(e.node, "value_expr", None)
+    t = getattr(e.place, "sem_type", None) if isinstance(e.node, RefNode) else getattr(value, "sem_type", None)
+    if isinstance(t, str) and t != "str" and not isinstance(value, NoneNode):
+        return False                    # عدد أو منطقي: لا شيء يُحرَّر
+    node = e.place
+    while isinstance(node, (GetFieldNode, IndexNode, RefNode)):
+        node = node.place_expr if isinstance(node, RefNode) else node.obj_expr if isinstance(node, GetFieldNode) else node.var_name
+        t = f.types.get(node) if isinstance(node, str) else getattr(node, "sem_type", None)
+        if isinstance(t, tuple) and t[0] in ("list", "dict", "ptr", "slice"):
+            return False
+    return not is_deref(node)
+
+
 def is_deref(node):
     return isinstance(node, FuncCallNode) and node.name == "deref" and len(node.args) == 1
 
@@ -166,6 +184,7 @@ class Body:
         self.jumps = []                 # مواضع stop وskip
         self.open = []                  # ما قرأته الجملة الجارية ولم يُستهلك بعد
         self.manual = set()             # أسماء بُنيت قيمتها بمخصص صريح
+        self.parts = []                 # (الاسم، نوعه، حلقته أو حالة match التي تربطه، أول جسمها، آخره)
         self.block(body)
 
     def heap(self, t):
@@ -174,6 +193,12 @@ class Body:
     def shared(self, t):
         """نوع يُرى تشاركه اليوم: فيه قائمة أو قاموس. (النص ثابت، فتشاركه لا يُرى)"""
         return holds(self.table, t, CONTAINERS)
+
+    def note(self, name, t):
+        """نوع الاسم. واسم رابطين في حالتين من match قد يحمل نوعين (عدداً ثم نصاً): يُعامل بما يُدار منهما (0.21.2)."""
+        old = self.types.get(name)
+        if name not in self.types or (self.heap(t), self.shared(t)) > (self.heap(old), self.shared(old)):
+            self.types[name] = t
 
     def tick(self):
         self.pos += 1
@@ -224,7 +249,7 @@ class Body:
         if isinstance(node, VarNode):
             name, _ = root(node)
             if name:
-                self.types.setdefault(name, t)
+                self.note(name, t)
                 self.add("read", name, node)
             return
         if isinstance(node, IndexNode):
@@ -296,7 +321,7 @@ class Body:
             if var is None or not isinstance(first, VarNode):
                 self.expr(first)
             else:
-                self.types.setdefault(var, getattr(first, "sem_type", None))
+                self.note(var, getattr(first, "sem_type", None))
             for i, a in enumerate(node.args[1:], 1):
                 if name in ("append", "insert") and i == (1 if name == "append" else 2):
                     self.store(a, "an item", node, target=first)
@@ -342,7 +367,7 @@ class Body:
             return
         if isinstance(s, (AssignNode, ConstAssignNode)):
             value = s.value_expr
-            self.types.setdefault(s.var_name, getattr(s, "sem_var_type", None) or getattr(value, "sem_type", None))
+            self.note(s.var_name, getattr(s, "sem_var_type", None) or getattr(value, "sem_type", None))
             # معامل &: القيمة تُخزَّن عند المستدعي، وتعيش بعد هذه الدالة
             self.store(value, "what the caller lent" if s.var_name in self.refs else "a name", s)
             self.add("assign", s.var_name, s)
@@ -365,8 +390,8 @@ class Body:
             if not whole:
                 self.expr(s.target)
             self.expr(s.value_expr)
-            t = getattr(s.target, "sem_type", None) or (self.types.get(var) if whole else None)
-            self.add("grow_str" if t == "str" else "number", var, s, s.target)
+            # النوع من القيمة: نص لا يُضاف إليه إلا نص. (واسم الهدف قد يكون رابطين بنوعين)
+            self.add("grow_str" if getattr(s.value_expr, "sem_type", None) == "str" else "number", var, s, s.target)
             return
         if isinstance(s, DerefAssignNode):
             self.store(s.value_expr, "a slot", s, target=s.target)
@@ -393,26 +418,34 @@ class Body:
             for k, case in enumerate(s.cases):
                 self.expr([p for p in case.patterns if not isinstance(p, TaggedUnionPatternNode)])
                 for name, t in getattr(case, "sem_tu_bindings", None) or []:
-                    self.types.setdefault(name, t)
+                    self.note(name, t)
                     self.bindings.append((name, root(s.expr)[0], self.tick(), case))
+                start = self.pos
                 self.branch(s, k, case.body)
+                self.parts += [(name, t, case, start, self.pos) for name, t in getattr(case, "sem_tu_bindings", None) or []]
             return
         if isinstance(s, WhileNode):
             self.loop(s, lambda: (self.expr(s.condition), self.block(s.body)))
             return
         if isinstance(s, ForInNode):
+            first = len(self.events)
             self.expr(s.iterable_expr)
+            read = [e for e in self.events[first:] if e.kind == "read"]
             var, _ = root(s.iterable_expr)
             t = getattr(s.iterable_expr, "sem_type", None)
             start = self.pos
 
             def body():
                 if isinstance(t, tuple) and t[0] in ("list", "array", "dict", "slice"):
-                    self.types.setdefault(s.item_name, t[1])
+                    self.note(s.item_name, t[1])
                 self.add("assign", s.item_name, s)
                 self.block(s.body)
             self.loop(s, body)
             self.items.append((s, start, self.pos))
+            if var is not None:
+                for e in read:
+                    e.until = max(e.until, self.pos)        # الحلقة تقرأ ما تمرّ عليه حتى آخرها: اسم ثانٍ له يعيش مثلها (0.21.2)
+            self.parts.append((s.item_name, getattr(s, "sem_item_type", None) or self.types.get(s.item_name), s, start, self.pos))
             if var is not None and self.heap(t):
                 self.iterations.append((var, s, start, self.pos, t))
             return
@@ -479,7 +512,7 @@ class Body:
         walk([getattr(s, k) for k in header] if header is not None else s)
         if isinstance(s, IndexAssignNode):          # الموضع يُحسب مع الفهرس: boxes[0].m[grow(&boxes)] = 9
             reads.add(s.var_name if isinstance(s.var_name, str) else root(s.var_name)[0])
-        if isinstance(s, AugAssignNode) and self.heap(self.types.get(root(s.target)[0])):
+        if isinstance(s, AugAssignNode) and (self.heap(getattr(s.value_expr, "sem_type", None)) or self.heap(self.types.get(root(s.target)[0]))):
             reads.add(root(s.target)[0])            # x += f(&x): القيمة القديمة تُقرأ، وقد حُرّرت
         seen = set()
         for name, node, call in lent:
@@ -514,6 +547,11 @@ class Body:
         """هل يُستعمل الاسم بعد الموضع، أو في دورة تالية من حلقة لم يُسنَد فيها قبله؟"""
         if any(e.pos < pos and self.sure(e, path) for e in self.of(var, "defer_read")):
             return True                     # closure فيها الاسم، ولم تُنفَّذ بعد
+        for name, node, start, end, _t in self.iterations:
+            if name == var and start < pos <= end:          # داخل حلقة تمرّ عليه: دورتها التالية تقرؤه، وعنصرها جزء منه
+                if not any(id(node) in loops for _end, _out, loops in self.left_by(pos, path)) or any(
+                        pos < e.pos <= end and not self.exclusive(e.path, path) for e in self.of(node.item_name, *USES)):
+                    return True
         assigns = self.of(var, "assign")
         # إسناد يلي الموضع في كتلته (n = m في آخر الدورة)، ولا قفز بينهما: ما بعده يرى الجديد، في هذه الدورة وما يليها وبعد الحلقة
         here = self.loops_of(path)
@@ -984,10 +1022,14 @@ class OwnershipCheck:
                     self.refuse("after_loop", e.node, name)
                     break
         for name, owner, pos, node in f.bindings:
-            if owner is not None and f.heap(f.types.get(name)):
-                end = f.last_use(name, pos, ())
+            t, stop = next((t, stop) for n, t, case, _start, stop in f.parts if n == name and case is node)
+            if owner is not None and f.heap(t):
+                end = min(f.last_use(name, pos, ()), stop)      # الرابط لحالته وحدها: الاسم نفسه في match آخر رابط آخر
                 if any(e.var != name for e in f.disturbed(name, pos, end)) or f.given_away({owner} | f.ancestors(owner), pos, end):
                     self.refuse("binding", node, name, owner=owner)
+                for e in f.of(name, "mutate"):      # &w: الدالة قد تضيف إلى القائمة نفسها، وقد تضع غيرها
+                    if pos < e.pos <= end and isinstance(e.node, RefNode) and replaces(f, e) and f.shared(e.place.sem_type):
+                        self.refuse("item", e.node, name, owner=owner)
         for node, var in f.overlaps:
             self.refuse("overlap", node, var)
 
@@ -1080,6 +1122,7 @@ class OwnershipCheck:
 
     def decide(self, f):
         """نقل، أو اسم، أو نسخة، لكل قيمة توضع حيث تُملك. (الشجرة مقبولة: ما بقي من مشاركة لا يُرى)"""
+        bound = {b[0] for b in f.bindings}      # رابط match يُسنَد إليه: يملك (sem_own_parts)، فلا يصير اسماً لقيمة غيره
         through_pointer = {n for n, t in f.types.items() if is_raw(t)}
         for s in sorted(f.stores, key=lambda s: s.pos):
             if s.var.startswith(HIDDEN) or s.var in f.manual:
@@ -1092,7 +1135,7 @@ class OwnershipCheck:
             if s.what != "a name" or not isinstance(s.into, AssignNode):
                 continue
             x = s.into.var_name
-            if len(f.of(x, "assign")) != 1 or f.of(x, "mutate", "field", "free", "free_part", "grow_str", "defer_free", "number"):
+            if x in bound or len(f.of(x, "assign")) != 1 or f.of(x, "mutate", "field", "free", "free_part", "grow_str", "defer_free", "number"):
                 continue
             family = {s.var} | f.ancestors(s.var)
             if family & through_pointer and not f.shared(s.type):
@@ -1102,6 +1145,10 @@ class OwnershipCheck:
             node.sem_own = "name"
             s.into.sem_own_name = True
             f.borrowed_names.add(x)
+        for name, t, node, start, end in f.parts:
+            # متغير حلقة أو رابط match يُكتب عليه في جسمه: يأخذ نسخته في كل دورة، فلا يُحرَّر ما في الأصل (0.21.2)
+            if f.heap(t) and name not in f.manual and any(start < e.pos <= end and replaces(f, e) for e in f.of(name)):
+                node.sem_own_parts = getattr(node, "sem_own_parts", frozenset()) | {name}
         for var, node, start, end, t in f.iterations:
             if t == "str" and f.disturbed(var, start, end, node):
                 node.sem_hold = True        # الحلقة على نص يُسنَد إلى اسمه في جسمها: تمسك نسختها

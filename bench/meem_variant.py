@@ -89,12 +89,12 @@ if "nobounds" in VARIANT:
     codegen.CodeGenerator.emit_bounds_check = lambda self, idx_val, count_i64, node: None
 
 if "nooverflow" in VARIANT:
-    # بلا فحص تجاوز الحساب وحده، والحدود باقية (--fast يطفئ الاثنين معاً فلا يفصل السببين)
+    # بلا فحص تجاوز الحساب وحده، والحدود باقية
     original_codegen_init = codegen.CodeGenerator.__init__
 
     def init_without_overflow(self, *args, **kwargs):
         original_codegen_init(self, *args, **kwargs)
-        self.check_overflow = False         # check_bounds يبقى كما ضبطه __init__
+        self.check_overflow = False
 
     codegen.CodeGenerator.__init__ = init_without_overflow
 

@@ -287,6 +287,9 @@ class OwnProgram:
             found = self.pattern(depth)
             if found:
                 return found
+        items = [v for v in self.vars if v.item and v.kind != "I"]
+        if items and r.random() < 0.3:
+            return self.write_item(r.choice(items))
         roll = r.random()
         if roll < 0.20 or len(self.vars) < 3:                       # متغير جديد
             kind = r.choice(HEAP)
@@ -400,6 +403,8 @@ class OwnProgram:
             v = self.pick("B")
             if v:
                 x, y = Var(self.name("m"), "LS", item=True), Var(self.name("m"), "S", item=True)
+                if r.random() < 0.4:
+                    y.name = x.name                 # اسم واحد بنوعين في الحالتين
                 saved = list(self.vars)
                 self.vars.append(x)
                 first = [Node(f"print({x.name})", f"out({x.name})")] + self.block(r.randint(1, 3), depth + 1) \
@@ -414,6 +419,32 @@ class OwnProgram:
                 return [node]
         xs = [self.expr(r.choice(HEAP), 1) for _ in range(r.randint(1, 2))]
         return self.wrap(xs, [Node(f"print({', \" \", '.join(x[0] for x in xs)})", f"out({', \" \", '.join(x[1] for x in xs)})")])
+
+    def write_item(self, v):
+        """
+        كتابة على متغير حلقة أو رابط match (ثغرة 0.21.1): كله، أو +=، أو حقل فيه، أو إعارته بـ&. الأصل لا يتغير أبداً، والمرجع يمرّ على لقطة.
+        """
+        r, n = self.r, v.name
+        shown = Node(f"print({n})", f"out({n})")
+        how = r.random()
+        if v.kind == "S" and how < 0.5:
+            e = self.expr("S", 1)
+            return self.wrap([e], [Node(f"{n} += {e[0]}", f"{n} = {n} + {e[1]}"), shown])
+        if v.kind == "P" and how < 0.6:
+            e = self.expr("S", 1)
+            if how < 0.45:
+                return self.wrap([e], [Node(f"{n}.name += {e[0]}", f"{n}.name = {n}.name + {e[1]}"), shown])
+            return self.wrap([e], [Node(f"{n}.name = {e[0]}", f"{n}.name = {e[1]}"), shown])
+        if how > 0.8:
+            found = [f for f in self.functions if len(f[2]) == 1 and f[1][min(f[2])] == v.kind]
+            if found:
+                f = r.choice(found)
+                gs = [None if i in f[2] else self.expr(kind, 1) for i, kind in enumerate(f[1])]
+                return self.wrap([g for g in gs if g], [
+                    Node(f"{f[0]}({', '.join('&' + n if g is None else g[0] for g in gs)})",
+                         f"({n},) = {f[0]}({', '.join(n if g is None else f'D({g[1]})' for g in gs)})"), shown])
+        e = self.expr(v.kind)
+        return self.wrap([e], [Node(f"{n} = {e[0]}", f"{n} = D({e[1]})"), shown])
 
     def change(self, v):
         """جملة تغيّر المتغير: كله، أو عنصراً فيه."""
@@ -563,8 +594,13 @@ class OwnProgram:
             # المرجع يمرّ على لقطة: تغيير الأصل أثناء الحلقة يُرى فرقاً إن قبله المجمّع
             node = Node(f"loop {v.name} in {p[0]}:", f"for {v.name} in list(D({p[1]})):", [self.block(r.randint(1, 5), depth + 1)])
             self.vars = saved
-            if r.random() < 0.15:
+            roll = r.random()
+            if roll < 0.15:
                 self.vars.append(v)                     # يُقرأ بعد حلقته: يجب أن يُرفض
+            elif roll < 0.35 and not p[2]:              # والاسم نفسه بعد حلقته متغير جديد
+                e = self.literal(v.kind)
+                self.vars.append(Var(v.name, v.kind))
+                return [node, Node(f"{v.name} = {e[0]}", f"{v.name} = D({e[1]})"), Node(f"print({v.name})", f"out({v.name})")]
             return self.wrap([(0, 0, [p[2]], [p[3]])], [node])
         finally:
             self.loop -= 1

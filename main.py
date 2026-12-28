@@ -73,8 +73,8 @@ Run options:
                     never freed, slots and blocks
   --release         no memory tracker: faster and lighter (the default with build); use after free is
                     undefined behaviour
-  --fast            a fast build: no tracker, overflow wraps, and no index bounds checks (indexing
-                    outside them is undefined behaviour)
+  --fast            a fast build: no tracker, and overflow wraps. an index out of bounds is still an
+                    error (since 0.21.2)
   --no-ffi          reject any "extern" declaration (a C library function) outside the standard library
   --no-system       reject importing the fs and os modules in a user program (for the playground)
   --no-unsafe       reject "danger" blocks and functions
@@ -169,8 +169,8 @@ OPTIONS = (
     {"name": "--release", "value": None, "scope": "run", "since": "0.10.0",
      "description": "no memory tracker: faster and lighter, and use after free is undefined behaviour (the default with build)"},
     {"name": "--fast", "value": None, "scope": "run", "since": "0.12.0",
-     "description": "a fast build: no tracker, overflow wraps (defined), and no bounds checks when "
-                    "indexing lists and arrays (indexing outside them is undefined behaviour)"},
+     "description": "a fast build: no tracker, and overflow wraps (defined). an index out of bounds is still a "
+                    "runtime error (since 0.21.2; before it the check was removed)"},
     {"name": "--check-overflow", "value": None, "scope": "run", "since": None,
      "description": "accepted for compatibility and does nothing (overflow checking is on by default)"},
     {"name": "--no-ffi", "value": None, "scope": "run", "since": None,
@@ -734,7 +734,7 @@ def run():
     emit_ir = "--emit-ir" in args
     line_buffered = "--full-buffered" not in args
     # الأوضاع الثلاثة (0.12.0، design-numerics القسم 6): التطوير (الكاشف، افتراضي في التشغيل المباشر)، والإصدار الآمن
-    # (--release، افتراضي في build)، والإصدار السريع (--fast): التجاوز يلتف، وفحص حدود الفهرسة وحده يُحذف
+    # (--release، افتراضي في build)، والإصدار السريع (--fast): التجاوز يلتف. وفحص الحدود يبقى في الثلاثة (0.21.2)
     fast = "--fast" in args
     check_overflow = not fast
     # كاشف الذاكرة (0.10.0): افتراضي في التشغيل المباشر، ولا يكون في build إلا بـ --debug أو --debug-mem. والتقرير

@@ -45,6 +45,10 @@ class SymbolTable:
                 "symbol": Symbol(name, symbol_or_type, ptr, is_const)
             }
 
+    def home(self, name):
+        """النطاق الذي يُسجَّل فيه الاسم من هنا: داخل حالة match كل اسم سوى روابطها للدالة نفسها."""
+        return self.parent.home(name) if self.bindings_only and name not in self.symbols else self
+
     def set(self, name, ptr, var_type, is_const=False):
         self.define(name, var_type, ptr, is_const)
 

@@ -38,7 +38,7 @@ BENCHMARKS = [
     ("6", "قاموس: مليون مفتاح", "6_dict.me", None, "6_dict"),
     ("7", "قيم مُدارة كثيرة الحركة", "7_orbit.me", None, None),
 ]
-VARIANTS = [("بلا فحوص", "nobounds", ["--fast"])]
+VARIANTS = [("بلا فحوص", "nobounds", ["--fast"])]       # --fast وحدها تُبقي فحص الحدود (0.21.2)؛ nobounds يحذفه للقياس
 
 
 def meem_env(variant=None):

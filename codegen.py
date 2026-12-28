@@ -305,8 +305,6 @@ class CodeGenerator(OwnershipCodegen):
         # + و - و * والسالب تُفحص وتُنهي البرنامج بخطأ تشغيل عند تجاوز 64 بت؛
         # --fast يطفئ الفحص فتلتف القيمة كما في حساب المتمم الثنائي (0.12.0؛ كان --wrap-overflow)
         self.check_overflow = check_overflow
-        # --fast (0.12.0) يطفئ الاثنين معاً: التجاوز يلتف، وفحص حدود الفهرسة يُحذف
-        self.check_bounds = check_overflow
         self.source_code = source_code
         self.source_lines = source_code.splitlines() if source_code else []
 
@@ -843,7 +841,7 @@ class CodeGenerator(OwnershipCodegen):
         b.cbranch(b.icmp_signed("<", b.load(idx_var), length), body_bb, after_bb)
         b.position_at_end(body_bb)
         value, value_t = self.load_element(b.gep(data, [b.load(idx_var)]), slice_type[1])
-        self.assign(self.coerce(value, value_t, elem_type, node), elem_type, item_alloc)
+        self.set_part(node, node.item_name, self.coerce(value, value_t, elem_type, node), elem_type, item_alloc)
         self.push_loop(step_bb, after_bb)
         for stmt in node.body:
             r = self.execute_statement(stmt)
@@ -2377,7 +2375,7 @@ class CodeGenerator(OwnershipCodegen):
             cache[enum] = fn
         return cache[enum]
 
-    def _declare_tagged_union_bindings(self, tu_ptr, enum_name, pattern):
+    def _declare_tagged_union_bindings(self, tu_ptr, enum_name, pattern, case):
         """يُعلن متغيرات الربط لحمولة تعداد موسوم في جسم حاله."""
         b = self.builder
         payload = lang_types.member_payload(enum_name, pattern.sem_member_index)
@@ -2391,7 +2389,11 @@ class CodeGenerator(OwnershipCodegen):
             if binding == "_":
                 continue
             field_ptr = b.gep(payload_ptr, [I32(0), I32(i)])
-            if self.is_aggregate(field_type):
+            if binding in getattr(case, "sem_own_parts", ()):
+                slot = self.new_var_slot(get_llvm_type(field_type), binding)
+                self.symbol_table.set(binding, slot, field_type)
+                self.set_part(case, binding, field_ptr if self.is_aggregate(field_type) else b.load(field_ptr), field_type, slot)
+            elif self.is_aggregate(field_type):
                 # قيمة مركّبة: المؤشر نفسه (لا تُنسخ)
                 self.declare_var(binding, field_ptr, field_type)
             else:
@@ -2791,8 +2793,8 @@ class CodeGenerator(OwnershipCodegen):
                                        lambda: self.mem_lines(header))
 
     def emit_bounds_check(self, idx_val, count_i64, node):
-        if self._unchecked or not self.check_bounds:
-            return                      # بلا_فحص (داخل منطقة خطر) أو --fast: الفهرس على عاتق كاتبه
+        if self._unchecked:
+            return                      # بلا_فحص (داخل منطقة خطر): الفهرس على عاتق كاتبه. و--fast يفحص (0.21.2)
         b = self.builder
         bad = b.or_(b.icmp_signed("<", idx_val, I64(0)), b.icmp_signed(">=", idx_val, count_i64))
         self.emit_runtime_error_if(bad, node, "the index %lld is out of bounds (the size is %lld)", [idx_val, count_i64])
@@ -4418,7 +4420,7 @@ class CodeGenerator(OwnershipCodegen):
                     tu_patterns = [p for p in case.patterns if isinstance(p, TaggedUnionPatternNode)]
                     if tu_patterns:
                         self.symbol_table = SymbolTable(parent=saved_table)
-                        self._declare_tagged_union_bindings(target_val, target_type[1], tu_patterns[0])
+                        self._declare_tagged_union_bindings(target_val, target_type[1], tu_patterns[0], case)
                         self.symbol_table.bindings_only = True
 
                 self.execute_block(case.body)
@@ -4704,7 +4706,7 @@ class CodeGenerator(OwnershipCodegen):
                 data_ptr = self.builder.load(self.builder.gep(iter_val, [I32(0), I32(0)]))
                 elem_ptr = self.builder.gep(data_ptr, [curr_idx])
 
-            self.assign(self.load_element(elem_ptr, storage_t)[0], elem_type, item_alloc)
+            self.set_part(node, node.item_name, self.load_element(elem_ptr, storage_t)[0], elem_type, item_alloc)
 
             self.push_loop(loop_step_bb, loop_after_bb)
 

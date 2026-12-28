@@ -4,7 +4,8 @@
 وصول باطل فيه.
 
     OWN_SEEDS=0-299 python -m unittest my_compiler.tests.test_ownership        مدى أوسع
-    OWN_VALGRIND=1      وكل بذرة تُبنى كذلك وتُشغَّل تحت Valgrind (البوابة)
+    كل بذرة تُشغَّل بالكاشف، ثم تُبنى وتُشغَّل ملفاً.
+    OWN_VALGRIND=1      وتُشغَّل كذلك تحت Valgrind (البوابة)
     MEEM_COMMAND='["/path/meem"]'      بحزمة بدل مجمّع الشجرة (الفحص يبقى بالشجرة)
 """
 import json
@@ -61,9 +62,15 @@ def check(text, want):
             return f"exit {code}, the output {'matches' if out == want else 'differs'}: {err[:600]}"
         if "blocks not freed" in err or "slots not freed" in err:
             return f"blocks left: {err[:600]}"
+        exe = os.path.join(tmp, "seed")         # والملف المبني دائماً: لا كاشف فيه، فما أفلت منه يظهر هنا (0.21.2)
+        code, out, err = run([*COMMAND, "build", path, "-o", exe, "--dynamic"], tmp)
+        if code != 0:
+            return f"the build failed: {err[:600]}"
+        code, out, err = run([exe], tmp)
+        if (code, out) != (0, want):
+            return f"built, exit {code}, the output {'matches' if out == want else 'differs'}: {err[:600]}"
         if not VALGRIND:
             return None
-        exe = os.path.join(tmp, "seed")
         code, out, err = run([*COMMAND, "build", path, "-o", exe, "--dynamic", "-O0"], tmp)
         if code != 0:
             return f"the build failed: {err[:600]}"
