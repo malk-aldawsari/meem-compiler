@@ -57,6 +57,22 @@ from .ast_nodes import (
 IN_PLACE_BUILTINS = frozenset({"append", "insert", "sort", "sort_by", "reverse", "remove", "free"})
 
 
+def place_text(node):
+    """المكان كما كُتب، للرسائل: q، q[0]، p.name."""
+    if isinstance(node, str):
+        return node
+    if isinstance(node, VarNode):
+        return node.name
+    if isinstance(node, GetFieldNode):
+        return place_text(node.obj_expr) + (f"[{node.field_name}]" if node.field_name.isdigit() else f".{node.field_name}")
+    if isinstance(node, IndexNode):
+        index = node.index_expr
+        shown = index.name if isinstance(index, VarNode) else f'"{index.value}"' if isinstance(index, StringNode) else \
+            str(index.value) if isinstance(index, NumberNode) else "..."
+        return f"{place_text(node.var_name)}[{shown}]"
+    return "..."
+
+
 def place_base_name(expr):
     """اسم المتغير الذي يبدأ منه مكانٌ يُكتب فيه (س، س.حقل، س[ف]، س.أ[ف].ب)، أو None."""
     while True:
@@ -1189,6 +1205,9 @@ class SemanticAnalyzer:
                     "the type 'slice' needs its item type", node,
                     hint="write slice[i64] or slice[byte] or slice[StructName].", length=len(type_name), column=column,
                 )
+            if internal in ("dynlist", "dynmap"):
+                self.raise_error(f"the type '{internal}' needs its item type", node, length=len(type_name), column=column,
+                                 hint="write dynlist[i64] or dynmap[str, i64].")
             if internal in ("dict", "list", "array"):
                 return ("kind", internal)
             if internal == "ptr":
@@ -1234,9 +1253,12 @@ class SemanticAnalyzer:
                 self.raise_error(f"the type of the field '{fname}' in the tuple is not valid: '{ftexpr}'", node,
                                  length=len(str(ftexpr)), column=getattr(ftexpr, "column", column))
             types.append(t)
-        name = "(" + ", ".join(f"{n} {type_to_arabic(t)}" for n, t in zip(texpr.fields, types)) + ")"
+        return self.tuple_type(texpr.fields, types)
+
+    def tuple_type(self, names, types):
+        name = lang_types.tuple_name(names, types)
         if name not in lang_types.TUPLES:
-            layout = (tuple(texpr.fields), tuple(types))
+            layout = (tuple(names), tuple(types))
             lang_types.TUPLES[name] = layout
             sdef = {"fields": [{"name": n, "type": t, "default": None, "node": None} for n, t in zip(*layout)],
                     "node": None, "nodes": [], "type": ("struct", name), "module": None, "tuple": True}
@@ -1259,12 +1281,33 @@ class SemanticAnalyzer:
         return expected
 
     def visit_TupleNode(self, node):
-        for element in node.elements:
-            self.analyze_value(element)
-        self.raise_error(
-            "a tuple value with no known type: its type comes from its place", node,
-            hint="write a tuple where its type is known: a return in a function whose return type is a tuple, or a variable with its type: n (quotient i64, rest i64) = (3, 1), or an item in a list whose type is known.",
-            length=1)
+        """(1, "a"): نوعه من عناصره، بلا أسماء (نموذج الذاكرة 3)."""
+        types = [self.analyze_value(element) for element in node.elements]
+        if UNKNOWN in types:
+            return UNKNOWN
+        for t, element in zip(types, node.elements):
+            if t in ("none", "void") or is_fallible(t) or not is_concrete(t):
+                self.raise_error("this item of the tuple has no type of its own", element,
+                                 hint="give the tuple its type:  t (i64, str?) = (1, nil)")
+        return self.tuple_type([str(i) for i in range(len(types))], types)
+
+    def tuple_item(self, node, tuple_type):
+        """t[0]: الرقم ثابت مكتوب، ويُفحص الآن. وتصير العقدة قراءة حقل، فلا يعرفها ما بعد المحلل إلا كذلك."""
+        names, _types = lang_types.TUPLES[tuple_type[1]]
+        index = node.index_expr
+        if not isinstance(index, NumberNode):
+            self.raise_error("a tuple's index is a number written in the program, like t[0]", index,
+                             hint="its items may be of different types, so which one is read must be known. for a changing index use a list.")
+        if not 0 <= index.value < len(names):
+            self.raise_error(f"this tuple has {len(names)} items, from [0] to [{len(names) - 1}]", index)
+        held = node.var_name
+        if isinstance(held, str):
+            held = VarNode(held, line=node.line, column=max(1, node.column - len(held)))
+        line, column = node.line, node.column
+        node.__dict__.clear()
+        node.__class__ = GetFieldNode
+        node.__init__(held, names[index.value], line=line, column=column)
+        return self.analyze(node)
 
     def visit_ErrorPartNode(self, node):
         """داخلي: خطأ قيمةٍ قد تفشل."""
@@ -1459,6 +1502,9 @@ class SemanticAnalyzer:
         if base in self.generic_struct_templates or base in self.generic_enum_templates:
             return self.resolve_generic_type(texpr, base, node, column)
         kind = ARABIC_TYPES.get(base)
+        if kind in ("dynlist", "dynmap"):       # النوع الثابت المقابل بوسمه
+            inner = TypeExpr(base[3:], args=texpr.args, line=texpr.line, column=texpr.column)
+            return lang_types.dynamic_of(self.resolve_container_type(inner, node, column))
         forms = {"list": "list[item_type]", "dict": "map[key_type, value_type]",
                  "array": "array[item_type, size]", "ptr": "pointer[pointee_type]",
                  "slice": "slice[item_type]"}
@@ -1692,7 +1738,33 @@ class SemanticAnalyzer:
         known = [t for t in types if t != UNKNOWN]
         return spec in lang_types.NUMERIC_INFO and bool(known) and all(lang_types.widens(t, spec) for t in known)
 
+    def dynamic_literal(self, node, expected, base, read):
+        """نوع dynlist(...) أو dynmap(...): من عناصرها، أو مما كُتب بين القوسين المربعين، أو من مكانها إن كانت فارغة."""
+        name = "dyn" + base
+        if node.types:
+            written = self.resolve_declared(TypeExpr(name, args=node.types, line=node.line, column=node.column), node, node.column)
+            # حقل من نوع هيكله نفسه: kids dynlist[node] = dynlist[node]()؛ نوع الحقل يكمل ما لم يكتمل بعد
+            if is_concrete(written) or expected is None or not is_concrete(expected):
+                expected = written
+        elif isinstance(expected, tuple) and expected[0] != ("list" if base == "list" else "dict"):
+            expected = None
+        if not node.values if base == "map" else not node.elements:
+            if expected is None or not is_concrete(expected):
+                self.raise_error(f"an empty '{name}' needs its type", node, length=len(name),
+                                 hint="write  dynlist[str]()   or   dynmap[str, i64]()")
+            return lang_types.dynamic_of(expected)
+        node.dynamic = False
+        try:
+            t = read(node, lang_types.fixed_of(expected) if expected is not None else None)
+        finally:
+            node.dynamic = True
+        return lang_types.dynamic_of(t)
+
     def list_literal(self, node, expected=None):
+        if node.dynamic:
+            return self.dynamic_literal(node, expected, "list", self.list_literal)
+        if expected is not None:
+            expected = lang_types.fixed_of(expected)
         elem_spec = expected[1] if expected else None
         if not node.elements and (expected is None or expected[0] == "list"):
             list_type = self.empty_literal_type(node, expected, ("list", "int"), "an empty list")
@@ -1720,6 +1792,10 @@ class SemanticAnalyzer:
         return list_type
 
     def dict_literal(self, node, expected=None):
+        if node.dynamic:
+            return self.dynamic_literal(node, expected, "map", self.dict_literal)
+        if expected is not None:
+            expected = lang_types.fixed_of(expected)
         if not node.keys:
             dict_type = self.empty_literal_type(node, expected, ("dict", "str", "int"), "an empty map")
             return dict_type
@@ -1769,6 +1845,8 @@ class SemanticAnalyzer:
                 node, hint=self.optional_hint(val_type),
             )
         if isinstance(declared, tuple):  # حاوية بنوع عناصرها، أو مواصفة جزئية
+            if is_concrete(declared) and lang_types.settles(declared, val_type):
+                return declared             # ديناميكي نُقل إلى متغير ثابت النوع
             if not self.matches_kind(declared, val_type):
                 self.raise_error(
                     f"the type of {what} '{type_to_arabic(val_type)}' does not match the declared type '{type_to_arabic(declared)}'",
@@ -2282,6 +2360,10 @@ class SemanticAnalyzer:
             var_type = self.apply_declared(declared, val_type, node.value_expr, what="the assigned value")
         else:
             var_type = val_type
+        from .ownership import holds_dynamic, layouts
+        if holds_dynamic(layouts(self), var_type):
+            self.raise_error(f"a constant never changes, so '{node.var_name}' is not dynamic", node.value_expr,
+                             hint='write a list [1, 2] or a map {"a": 1}, with no dynlist or dynmap.')
 
         self.current_scope.define(node.var_name, Symbol(node.var_name, var_type, is_const=True))
 
@@ -2416,6 +2498,8 @@ class SemanticAnalyzer:
 
     def visit_IndexNode(self, node):
         container_type = self.container_type_of(node.var_name, node)
+        if lang_types.is_tuple(container_type):
+            return self.tuple_item(node, container_type)
         idx_type = self.analyze_value(node.index_expr)
 
         if container_type == UNKNOWN or idx_type == UNKNOWN:
@@ -2494,6 +2578,7 @@ class SemanticAnalyzer:
                 slot_type = value_type(container_type[1])       # الحرفية تتكيف مع نوع العنصر
             elif container_type[0] == "dict":
                 slot_type = container_type[2]
+        self.check_not_fixed(IndexNode(node.var_name, node.index_expr), node, "its items are not replaced")
         val_type = self.analyze_expected(node.value_expr, slot_type)
 
         if UNKNOWN in (container_type, idx_type, val_type):
@@ -2631,6 +2716,8 @@ class SemanticAnalyzer:
                 self.require_deref_target(target, op_text)
             target_type = self.analyze_value(target)
         val_type = self.analyze_value(node.value_expr)
+        if not isinstance(target, VarNode):
+            self.check_not_fixed(target, target, f"'{node.op}=' changes what is in it")
 
         if UNKNOWN in (target_type, val_type):
             return None
@@ -4311,6 +4398,7 @@ class SemanticAnalyzer:
         self.check_place_writable(node.obj_expr, node, f"writing into its field '{node.field_name}' changes it",
                                   through=True)
         obj_type = self.analyze_value(node.obj_expr)
+        self.check_not_fixed(GetFieldNode(node.obj_expr, node.field_name), node, f"writing the field '{node.field_name}' changes what is in it")
         field_hint = None
         struct_type = obj_type[1] if is_pointer(obj_type) else obj_type
         if isinstance(struct_type, tuple) and struct_type[0] == "struct":
@@ -4911,6 +4999,8 @@ class SemanticAnalyzer:
         name = func["name"]
         if is_pointer(spec) and vt == "none":
             vt = spec                   # ارجع لاشيء من دالة ترجع مؤشراً
+        if is_concrete(spec) and lang_types.settles(spec, vt):
+            vt = spec                   # الديناميكي يُنقل إلى المستدعي، ويثبت إن كان النوع المكتوب ثابتاً
         if not self.matches_kind(spec, vt):
             self.raise_error(
                 f"the returned value's type '{type_to_arabic(vt)}' does not match the declared return type '{type_to_arabic(spec)}' of the function '{name}'",
@@ -5215,6 +5305,31 @@ class SemanticAnalyzer:
     def param_type_source(self, symbol):
         return type_to_source(symbol.type) or type_to_arabic(symbol.type)
 
+    def check_not_fixed(self, place, node, how, length=None, column=None):
+        """
+        نموذج الذاكرة 3: قائمة list[T] وقاموس map[K, V] لا يتغيران بعد بنائهما، ولا ما فيهما. الطريق كله يُفحص: q[0].name = x تغيّر ما
+        في q إن كانت ثابتة. وترجع بعد أول حاوية ديناميكية؟ لا: ثابتة فوقها تملكها، فلا يوجد مثلها (الديناميكي داخل ثابت لا يُعدَّل).
+        """
+        at = place
+        while isinstance(at, (IndexNode, GetFieldNode)):
+            held = at.var_name if isinstance(at, IndexNode) else at.obj_expr
+            if isinstance(held, str):
+                symbol = self.current_scope.lookup(held)
+                t = symbol.type if symbol is not None else None
+            else:
+                t = getattr(held, "sem_type", None)
+            if lang_types.is_tuple(t):
+                self.raise_error(f"'{place_text(held)}' is a tuple, and a tuple never changes", node, length=length, column=column,
+                                 hint="make a new one:  t = (a, b)")
+            if isinstance(at, IndexNode) and isinstance(t, tuple) and t and t[0] in ("list", "dict") and not lang_types.is_dynamic(t):
+                shown = place_text(held)
+                what, maker = ("list", "dynlist") if t[0] == "list" else ("map", "dynmap")
+                self.raise_error(f"'{shown}' is a {what}, and a {what} never changes: {how}", node, length=length, column=column,
+                                 hint=f"make it with {maker}(...), or take one from it:  d = copy({shown})")
+            if held is None or isinstance(held, str):
+                return
+            at = held
+
     def check_place_writable(self, place, node, how, length=None, column=None, through=False):
         """
         0.20.0 (البند 5، قرار المالك): المعامل للقراءة، فالكتابة فيه خطأ ترجمة يقول الطريقين:
@@ -5244,6 +5359,14 @@ class SemanticAnalyzer:
         """مدمجة تعدّل وسيطها الأول في مكانه: وسيطها معامل للقراءة؟ خطأ البند 5."""
         if name not in IN_PLACE_BUILTINS or not node.args:
             return
+        if name != "free":
+            first = node.args[0]
+            t = getattr(first, "sem_type", None)
+            if isinstance(t, tuple) and t and t[0] in ("list", "dict") and not lang_types.is_dynamic(t):
+                what, maker = ("list", "dynlist") if t[0] == "list" else ("map", "dynmap")
+                self.raise_error(f"'{place_text(first)}' is a {what}, and a {what} never changes: '{name}' needs a {maker}", first,
+                                 hint=f"make it with {maker}(...), or take one from it:  d = copy({place_text(first)})")
+            self.check_not_fixed(first, first, f"'{name}' changes what is in it")
         base = place_base_name(node.args[0])
         symbol = self.writable_symbol(base)
         if symbol is None:
@@ -5382,16 +5505,17 @@ class SemanticAnalyzer:
                          f"put the value in a variable of type '{type_to_arabic(spec)}' and pass it.",
                 )
             if isinstance(spec, tuple) and not is_optional(spec):
-                if not self.matches_kind(spec, at):
+                exact = pname not in ref_names or lang_types.is_dynamic(spec) == lang_types.is_dynamic(at)
+                if not self.matches_kind(spec, at) or not exact:
                     self.raise_error(
                         f"the argument for the parameter '{pname}' in the function '{name}' must be of type '{type_to_arabic(spec)}' but '{type_to_arabic(at)}' was passed",
                         arg, hint=self.struct_mismatch_hint(spec, at) or self.pointer_mismatch_hint(spec, at),
                     )
                 # المعمَّم: المواصفة فيها معامل نوع أو نسخة لم تكتمل، فنوع هذه النسخة هو الفعلي
-                keep_spec = is_pointer(spec) and is_concrete(spec)
+                keep_spec = is_concrete(spec)
                 resolved.append(spec if keep_spec else at)
             else:
-                if not is_assignable(spec, at):
+                if not is_assignable(spec, at) or not lang_types.lendable(spec, at):
                     hint = "there is no automatic conversion from a fraction to an integer." if (spec == "int" and at == "float") else None
                     self.raise_error(
                         f"the argument for the parameter '{pname}' in the function '{name}' must be of type '{type_to_arabic(spec)}' but '{type_to_arabic(at)}' was passed",
@@ -5496,7 +5620,7 @@ class SemanticAnalyzer:
             self.raise_error(f"'{name}' of type '{type_to_arabic(ftype)}' {need}, got {got}", node,
                              length=len(name))
         for position, (p, at, arg) in enumerate(zip(params, arg_types, node.args), 1):
-            if at != UNKNOWN and not is_assignable(p, at) and not spec_matches(p, at):
+            if at != UNKNOWN and not (is_assignable(p, at) and lang_types.lendable(p, at)) and not spec_matches(p, at):
                 self.raise_error(
                     f"argument number {position} to '{name}' must be of type '{type_to_arabic(p)}' but '{type_to_arabic(at)}' was passed", arg)
         node.sem_indirect = ftype

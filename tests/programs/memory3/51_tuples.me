@@ -1,0 +1,48 @@
+struct shelf:
+    best (i64, str)
+    all dynlist[(i64, str)]
+func pair(n i64) (i64, str):
+    return (n, "p" + str(n))
+func named(n i64) (count i64, name str):
+    return (n, "x")
+func show(t (i64, str)) str:
+    return str(t[0]) + t[1]
+func dyn(n i64) (dynlist[i64], str):
+    return (dynlist(n), "d" + str(n))
+func fails(n i64) (i64, str, error?):
+    if n > 1:
+        return error.NotFound
+    return n, "ok", nil
+func main():
+    t = (1, "a" + str(2))
+    print(t, t[0], t[1], show(t))
+    a, b = t
+    print(a, b)
+    print(pair(3), named(4).count, named(4)[1])
+    c, _ = pair(5)
+    print(c)
+    print((1, "a") == (1, "a"), (1, "b") < (1, "c"), (2, "a") < (1, "z"))
+    q = [(1, "a"), (2, "b" + str(3))]
+    loop z in q:
+        print(z[1])
+    m = {(1, 2): "x", (3, 4): "y"}
+    print(m[(3, 4)], contains(m, (1, 2)), contains(m, (2, 1)))
+    s = shelf((9, "z"), dynlist((1, "one")))
+    closure free(s)
+    append(s.all, (2, "two"))
+    s.best = (8, "y")
+    print(s, s.all[1][1])
+    u = dyn(5)
+    print(u)
+    items, name = u
+    append(items, 6)
+    print(items, name)
+    free(items)
+    v = dyn(7)
+    closure free(v)
+    print(v[0], (5), ((6)))
+    x, y, err = fails(1)
+    if err == nil:
+        print(x, y)
+    n (i64, str?) = (1, nil)
+    print(n)

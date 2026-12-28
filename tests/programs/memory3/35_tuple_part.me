@@ -1,0 +1,7 @@
+// جزء ديناميكي يُؤخذ من صف، والصف يُحرَّر
+func main():
+    t = (dynlist(1, 2), "a")
+    q = t[0]
+    free(t)
+    print(q)
+    free(q)

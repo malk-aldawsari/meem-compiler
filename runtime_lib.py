@@ -380,7 +380,7 @@ def build_box_free(cg, t, name):
         mem_free(cg, b, allocator, data)
         arrays = [(0, None)]
     else:
-        _, key_t, val_t = t
+        key_t, val_t = t[1:3]
         keys = b.load(b.gep(box, [I32(0), I32(0)]))
         vals = b.load(b.gep(box, [I32(0), I32(1)]))
         if key_t == "str":
@@ -422,7 +422,7 @@ def build_box_free(cg, t, name):
         b.store(I32(0), count_slot)
         if t[0] == "dict":
             b.store(I32(0), b.gep(box, [I32(0), I32(dict_impl.F_USED)]))
-    mem_free(cg, b, allocator, b.gep(body.args[0], [I64(-8)]))
+    mem_free(cg, b, allocator, b.gep(body.args[0], [I64(-BOX_PREFIX)]))
     b.ret_void()
     return body.fn
 
@@ -452,7 +452,15 @@ def _build_str_from_c(cg):
 # ===================================================================
 
 def box_allocator(b, box):
-    return b.load(b.bitcast(b.gep(b.bitcast(box, I8P), [I64(-8)]), I8P.as_pointer()))
+    return b.load(b.bitcast(b.gep(b.bitcast(box, I8P), [I64(-BOX_PREFIX)]), I8P.as_pointer()))
+
+
+# قبل رأس كل حاوية: مقبض مخصصها، ثم كم مالكاً آخر لها (للثابتة وحدها: codegen_own.py)
+BOX_PREFIX = 16
+
+
+def box_owners(b, box):
+    return b.bitcast(b.gep(b.bitcast(box, I8P), [I64(-8)]), I64.as_pointer())
 
 
 def current_allocator(cg, b):
@@ -478,9 +486,11 @@ def current_allocator(cg, b):
 def box_alloc(cg, b, body_bytes):
     """رأس حاوية جديد (body_bytes) من مخصص سياق الحجز، ومقبض المخصص قبله: يرجع الرأس (i8*)."""
     allocator = current_allocator(cg, b)
-    raw = alloc_call(cg, b, cg.runtime("mem_alloc"), [allocator, b.add(body_bytes, I64(8))])
+    raw = alloc_call(cg, b, cg.runtime("mem_alloc"), [allocator, b.add(body_bytes, I64(BOX_PREFIX))])
     b.store(allocator, b.bitcast(raw, I8P.as_pointer()))
-    return b.gep(raw, [I64(8)])
+    box = b.gep(raw, [I64(BOX_PREFIX)])
+    b.store(I64(0), box_owners(b, box))
+    return box
 
 
 def mem_alloc(cg, b, allocator, n):

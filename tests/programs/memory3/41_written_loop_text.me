@@ -1,0 +1,7 @@
+// ثغرة 0.21.1: الكتابة في متغير الحلقة النصي تفسد القائمة
+func main():
+    q = ["a" + str(1), "b" + str(2)]
+    loop w in q:
+        w += "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        print(w)
+    print(q)

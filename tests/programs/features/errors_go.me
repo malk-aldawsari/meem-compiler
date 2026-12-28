@@ -27,7 +27,7 @@ func closure_order(fail_now bool) error?:
     return nil
 
 func numbers(n i64) (list[i64], error?):
-    q list[i64] = []
+    q = dynlist[i64]()
     loop z in range(0, n):
         append(q, z)
     if n > 3:
@@ -94,7 +94,6 @@ func main():
     if err != nil:
         q2 = [9]
     print(q1, " ", q2)
-    free(q1)
     loop z in range(0, 5):
         x, e2 = first([])
         if e2 != nil:
@@ -130,7 +129,6 @@ func main():
     if err5 != nil:
         list_value = [0]
     print(len(list_value))
-    free(list_value)
     t, _ = text_of(-1)
     print("[", t, "] ", len(t), " ", t == "")
     print(read_label(source("seen")), " ", read_label(source("")))

@@ -29,7 +29,7 @@ from llvmlite import ir
 
 from .ast_nodes import VarNode, FuncCallNode, GetFieldNode, IndexNode
 from . import lang_types
-from .lang_types import UNKNOWN, CONTAINER_KINDS, type_to_arabic, is_aggregate_like, is_pointer
+from .lang_types import UNKNOWN, CONTAINER_KINDS, type_to_arabic, is_aggregate_like, is_pointer, dynamic_of, fixed_of
 from .values import get_llvm_type
 from .message_ids import runtime_id
 
@@ -492,7 +492,7 @@ def _eval_dict_and_key(cg, node):
         raise cg.error(
             f"'{node.name}' only works with maps but the type '{type_to_arabic(dict_type)}' was found", node,
         )
-    _, key_t, val_t = dict_type
+    key_t, val_t = dict_type[1:3]
     rt = cg.dict_runtime(key_t, val_t, node)
     return rt, hdr, cg.dict_key(key, key_type, key_t, node.args[1]), key_t
 
@@ -563,19 +563,21 @@ class Copy(Builtin):
             )
 
     def result_type(self, arg_types):
-        return arg_types[0]
+        # نسخة القائمة والقاموس ديناميكية: مستقلة، وتُعدَّل، وتُحرَّر (نموذج الذاكرة 3)
+        return dynamic_of(arg_types[0])
 
     def emit(self, cg, node):
         from .ast_nodes import ListNode, DictNode
         if cg.allocator_arg(node) is not None and isinstance(node.args[0], (ListNode, DictNode)):
             # قيمة حرفية: تُبنى في المخصص مباشرة (نسخها العميق لا يختلف عنها)، بلا نسخة مؤقتة من الافتراضي
-            return cg.with_string_allocator(node, lambda: cg.eval_built(node.args[0]))
+            return (cg.with_string_allocator(node, lambda: cg.eval_built(node.args[0]))[0], dynamic_of(cg.sem(node.args[0])))
         val, t = cg.eval_expr(node.args[0])
         if t == "str":
             # نص مستقل بمخزنه (منذ 0.13.0، قرار المالك 7): يبقى بعد تحرير الأصل أو بنيته، ويُحرَّر بـ حرر
             return cg.with_string_allocator(node, lambda: cg.emit_to_string([(val, t)], node)), "str"
         if not is_aggregate_like(t) and not cg.heap(t):
             return val, t
+        t = dynamic_of(t)
         return cg.with_string_allocator(node, lambda: cg.emit_clone(val, t)), t
 
 
@@ -597,15 +599,16 @@ class ListFrom(Builtin):
                            hint="like: list_of([1, 2, 3], a); and for a map: copy(the_map, a).")
 
     def result_type(self, arg_types):
-        return arg_types[0]
+        return dynamic_of(arg_types[0])
 
     def emit(self, cg, node):
         from .runtime_lib import emit_new_list
         from .ast_nodes import ListNode
         if isinstance(node.args[0], ListNode):
             # قائمة حرفية: تُبنى في المخصص مباشرة، بلا نسخة مؤقتة من الافتراضي
-            return cg.with_string_allocator(node, lambda: cg.eval_built(node.args[0]))
+            return (cg.with_string_allocator(node, lambda: cg.eval_built(node.args[0]))[0], dynamic_of(cg.sem(node.args[0])))
         source, t = cg.eval_expr(node.args[0])
+        t = dynamic_of(t)
         if cg.heap(t[1]):       # القائمة الجديدة تملك عناصرها
             return cg.with_string_allocator(node, lambda: cg.emit_clone(source, t)), t
 
@@ -832,7 +835,7 @@ class Join(Builtin):
 
     def check(self, an, node, arg_types):
         t = arg_types[0]
-        if t != ("list", "str"):
+        if fixed_of(t) != ("list", "str"):
             hint = None
             if isinstance(t, tuple) and t[0] == "list":
                 hint = "convert the items into strings first with str() and add them to a list of strings."

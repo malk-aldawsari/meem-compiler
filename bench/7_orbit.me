@@ -4,19 +4,21 @@ func atwl(a str, b str) str:
         return a
     return b
 
-func put(row &list[str], t str, at i64):
+func put(row &dynlist[str], t str, at i64):
     if len(row) < 50:
         append(row, t)
     else:
         row[at] = t
 
 func main():
-    names list[str] = []
+    names = dynlist[str]()
+    closure free(names)
     loop z in range(0, 1000):
         append(names, "name" + str(z))
-    index map[str, list[str]] = {}
+    index = dynmap[str, dynlist[str]]()
+    closure free(index)
     loop z in range(0, 100):
-        index["set" + str(z)] = []
+        index["set" + str(z)] = dynlist[str]()
     mj = 0
     loop round in range(0, 300):
         loop z in range(0, 1000):

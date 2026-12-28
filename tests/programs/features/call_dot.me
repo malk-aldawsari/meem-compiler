@@ -13,7 +13,8 @@ struct box:
 
 func main():
     print(a.bad2(point(3.0, 4.0)))
-    q = [3, 1, 2]
+    q = dynlist(3, 1, 2)
+    closure free(q)
     q.sort()
     q.append(9)
     print(q, " ", q.len(), " [", "  hi  ".trim().upper(), "]")

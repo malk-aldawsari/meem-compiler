@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0612] line 5:5 - 'n' is freed by itself. remove this line
+   5 |     free(n)
+     |     ^~~~
+--- exit: 2 ---

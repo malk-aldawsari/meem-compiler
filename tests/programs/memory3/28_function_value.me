@@ -1,0 +1,11 @@
+// التحرير عبر مؤشر دالة
+func finish(q &dynlist[i64]):
+    q = dynlist(0)
+
+func main():
+    q = dynlist(1, 2, 3)
+    f func(&dynlist[i64]) = finish
+    row = q
+    f(&q)
+    free(row)
+    print(row[0], q[0])

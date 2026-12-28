@@ -1,4 +1,0 @@
-found box { all: [1, 0, 1] }
-box { all: [0] }box { all: [1, 0, 1] }box { all: [5, 0, 1, 2, 9] }box { all: [3, 1, 2, 3] }
-8
---- exit: 0 ---

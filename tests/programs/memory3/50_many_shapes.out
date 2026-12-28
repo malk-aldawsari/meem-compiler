@@ -1,0 +1,15 @@
+[1, 5]
+true
+TooLarge
+[2, 3][1]2
+3node { name: root, kids: [node { name: k1, kids: [node { name: leaf, kids: [] }] }] }
+deep { a: {x: [node { name: n, kids: [] }, node { name: m, kids: [] }], y: []} }
+[node { name: n, kids: [] }, node { name: m, kids: [] }]1
+[[1], [2, 3]][[1], [2, 3]][[1], [2, 3], [9]]2
+[early, late]
+4
+collections.Stack[list[i64]] { items: [[1]] }
+x012
+long1er
+{a: [1, 2], b: [3]}[1, 2]
+--- exit: 0 ---

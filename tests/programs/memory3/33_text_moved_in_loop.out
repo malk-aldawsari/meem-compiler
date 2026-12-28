@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0622] line 6:5 - 's' is moved to 'parts' on line 8, so the next round of this loop finds it empty. write copy(s) there
+   6 |     loop z in range(3):
+     |     ^
+--- exit: 2 ---

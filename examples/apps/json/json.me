@@ -38,7 +38,7 @@ struct scanner:
 const max_depth = 512
 
 func scan(document str) scanner:
-    letters list[char] = []
+    letters = dynlist[char]()
     loop letter in document:
         append(letters, letter)
     return scanner(letters)
@@ -119,6 +119,7 @@ func read_value(s &scanner, depth i64) (value, error?):
 func read_word(s &scanner) (value, error?):
     start = place(s)
     word = ""
+    closure free(word)
     loop here(s) >= 'a' and here(s) <= 'z':
         word += str(here(s))
         advance(&s)
@@ -142,9 +143,10 @@ func read_digits(s &scanner, digits &str) i64:
 func read_number(s &scanner) (value, error?):
     start = place(s)
     digits = ""
+    closure free(digits)
     fraction = false
     if here(s) == '-':
-        digits = "-"
+        digits += "-"
         advance(&s)
     leading_zero = here(s) == '0'
     length = read_digits(&s, &digits)
@@ -247,13 +249,16 @@ func read_text(s &scanner) (str, error?):
     content = ""
     loop here(s) != '"':
         if done(s) or here(s) == '\n':
+            free(content)
             return error.BadJson with start + "this text is not closed"
         if here(s) < ' ':
+            free(content)
             return error.BadJson with place(s) + "a control character is written as an escape inside a text"
         if here(s) == '\\':
             advance(&s)
             letter, err = read_escape(&s)
             if err != nil:
+                free(content)
                 return err
             content += str(letter)
         else:
@@ -263,7 +268,7 @@ func read_text(s &scanner) (str, error?):
     return content, nil
 
 func read_items(s &scanner, depth i64) (value, error?):
-    all list[value] = []
+    all = dynlist[value]()
     advance(&s)
     skip_spaces(&s)
     if here(s) == ']':
@@ -272,6 +277,7 @@ func read_items(s &scanner, depth i64) (value, error?):
     loop:
         item, err = read_value(&s, depth + 1)
         if err != nil:
+            free(all)
             return err
         append(all, item)
         skip_spaces(&s)
@@ -280,11 +286,12 @@ func read_items(s &scanner, depth i64) (value, error?):
         advance(&s)
     err = expect(&s, ']', "or ',' after an item")
     if err != nil:
+        free(all)
         return err
     return value.items(all), nil
 
 func read_table(s &scanner, depth i64) (value, error?):
-    fields map[str, value] = {}
+    fields = dynmap[str, value]()
     advance(&s)
     skip_spaces(&s)
     if here(s) == '}':
@@ -294,18 +301,23 @@ func read_table(s &scanner, depth i64) (value, error?):
         skip_spaces(&s)
         start = place(s)
         if here(s) != '"':
+            free(fields)
             return error.BadJson with start + "expected a key in quotes, found " + seen(s)
         key, err = read_text(&s)
         if err != nil:
+            free(fields)
             return err
         if contains(fields, key):
+            free(fields)
             return error.BadJson with start + "the key \"" + key + "\" is written twice"
         skip_spaces(&s)
         err = expect(&s, ':', "after the key")
         if err != nil:
+            free(fields)
             return err
         item, bad = read_value(&s, depth + 1)
         if bad != nil:
+            free(fields)
             return bad
         fields[key] = item
         skip_spaces(&s)
@@ -314,6 +326,7 @@ func read_table(s &scanner, depth i64) (value, error?):
         advance(&s)
     err = expect(&s, '}', "or ',' after a value")
     if err != nil:
+        free(fields)
         return err
     return value.table(fields), nil
 
@@ -338,6 +351,7 @@ const hex_letters = "0123456789abcdef"
 
 func quoted(content str) str:
     out = "\""
+    closure free(out)
     loop letter in content:
         match letter:
             case '"':
@@ -381,20 +395,23 @@ func show(v value, how style, depth i64) str:
         case value.items(all):
             if len(all) == 0:
                 return "[]"
-            parts list[str] = []
+            parts = dynlist[str]()
+            closure free(parts)
             loop item in all:
                 append(parts, new_line(how, depth + 1) + show(item, how, depth + 1))
             return "[" + join(parts, ",") + new_line(how, depth) + "]"
         case value.table(fields):
             if len(fields) == 0:
                 return "{}"
-            names = keys(fields)
+            names = copy(keys(fields))
+            closure free(names)
             if how.sorted:
                 sort(names)
             colon = ": "
             if how.indent < 0:
                 colon = ":"
-            parts list[str] = []
+            parts = dynlist[str]()
+            closure free(parts)
             loop name in names:
                 append(parts, new_line(how, depth + 1) + quoted(name) + colon + show(fields[name], how, depth + 1))
             return "{" + join(parts, ",") + new_line(how, depth) + "}"
@@ -424,7 +441,7 @@ func steps_of(route str) list[str]:
 
 func find_part(v value, steps list[str], from_step i64) (value, error?):
     if from_step == len(steps):
-        return copy(v), nil
+        return v, nil
     step = steps[from_step]
     if step == "":
         found, err = find_part(v, steps, from_step + 1)
@@ -454,7 +471,7 @@ func find_part(v value, steps list[str], from_step i64) (value, error?):
 
 // ------------------------------------------------------------------ counting
 
-func count(v value, totals &map[str, i64], depth i64) i64:
+func count(v value, totals &dynmap[str, i64], depth i64) i64:
     name = kind(v)
     if contains(totals, name):
         totals[name] += 1
@@ -477,9 +494,11 @@ func count(v value, totals &map[str, i64], depth i64) i64:
     return deepest
 
 func print_stats(v value):
-    totals map[str, i64] = {}
+    totals = dynmap[str, i64]()
+    closure free(totals)
     depth = count(v, &totals, 1)
-    names = keys(totals)
+    names = copy(keys(totals))
+    closure free(names)
     sort(names)
     loop name in names:
         print(name, ": ", totals[name])
@@ -526,7 +545,8 @@ func read_options(words list[str]) (options, error?):
     return out, nil
 
 func read_input() str:
-    lines list[str] = []
+    lines = dynlist[str]()
+    closure free(lines)
     loop:
         line = read_line()
         if line == nil:

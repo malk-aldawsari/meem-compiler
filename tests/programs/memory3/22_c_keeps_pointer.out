@@ -1,0 +1,13 @@
+--- stderr ---
+
+[semantic error E0604] line 7:9 - 'putenv' is a C function that takes a text or a pointer, and is called only inside 'danger'
+   7 |     _ = putenv(n)
+     |         ^~~~~~
+  hint: there are 1 more places like it in this function. the compiler cannot prove when such memory ends. put the lines in a  danger:  block, or use a list with indexes in place of pointers. scripts/migrate_0_21.py wraps a function for you.
+
+[semantic error E0612] line 8:5 - 'n' is freed by itself. remove this line
+   8 |     free(n)
+     |     ^~~~
+
+could not finish: 2 errors found.
+--- exit: 2 ---

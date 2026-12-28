@@ -1,0 +1,52 @@
+struct person:
+    name str
+    marks dynlist[i64]
+func fill(q &dynlist[i64], n i64):
+    loop z in range(n):
+        append(q, z)
+func total(q list[i64]) i64:
+    s = 0
+    loop z in q:
+        s += z
+    return s
+func squares(n i64) list[i64]:
+    q = dynlist[i64]()
+    loop z in range(n):
+        append(q, z * z)
+    return q
+func line(words list[str]) str:
+    out = ""
+    loop w in words:
+        out += w + " "
+    return out
+func main():
+    q = dynlist(1, 2)
+    closure free(q)
+    fill(&q, 3)
+    print(q, total(q), total([5, 6]))
+    s = squares(4)
+    t = s
+    print(s, t)
+    p = person("a" + str(1), copy(q))
+    closure free(p)
+    append(p.marks, 9)
+    print(p)
+    d = dynmap("x": 1)
+    d["y"] = 2
+    print(d, len(d))
+    free(d)
+    words = split("a b c", " ")
+    print(line(words))
+    msg = "hi"
+    msg += " there"
+    print(msg)
+    free(msg)
+    grid = dynlist[dynlist[i64]]()
+    append(grid, dynlist(1))
+    append(grid, q2())
+    append(grid[0], 5)
+    print(grid)
+    free(grid)
+func q2() dynlist[i64]:
+    r = dynlist(7)
+    return r

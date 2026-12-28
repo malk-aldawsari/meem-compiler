@@ -1,7 +1,0 @@
---- stderr ---
-
-[semantic error E0597] line 8:9 - 'items' is part of 'b', which changes while 'items' is in use
-   8 |         case box.full(items):
-     |         ^~~~~
-  hint: take a copy first:  kept = copy(items)
---- exit: 2 ---

@@ -14,9 +14,12 @@
 
 وما بُني بمخصص صريح (داخل danger) يديره كاتبه: لا يُسجَّل للتحرير، ولا يُشارَك، وخروجه إلى مالك نسخةٌ من الافتراضي (detach).
 """
+import os
+
 import llvmlite.ir as ir
 
 from . import dict_impl, lang_types
+from .lang_types import is_dynamic
 from .ast_nodes import (
     VarNode, BinaryOpNode, ListNode, DictNode, ArrayNode, TupleNode, StructInitNode, CallExprNode, FuncCallNode, StringNode, NoneNode,
     ValuePartNode, GetFieldNode, IndexNode, AssignNode, ConstAssignNode, IndexAssignNode, SetFieldNode, DerefAssignNode, AugAssignNode,
@@ -25,7 +28,7 @@ from .ast_nodes import (
 from .builtin_funcs import resolve_builtin
 from .ownership import HEAP, holds
 from .runtime_lib import (
-    FnBuilder, STR_BUF_HEAD, STR_SHARE, ALLOC_CTX, NO_CTX, alloc_ctx, current_allocator, box_allocator, emit_new_list, fresh_str,
+    FnBuilder, STR_BUF_HEAD, STR_SHARE, ALLOC_CTX, NO_CTX, alloc_ctx, current_allocator, box_allocator, box_owners, emit_new_list, fresh_str,
     str_cap_slot, str_used_slot, _c, _copy_bytes,
 )
 from .values import get_llvm_type
@@ -89,7 +92,15 @@ class OwnershipCodegen:
         elif t[0] in ("list", "dict"):
             box = b.load(slot)
 
+            def one_less():
+                """الثابتة قد يملكها غير هذا الاسم: ينقص العدّاد وحده."""
+                b.store(b.sub(b.load(box_owners(b, box)), I64(1)), box_owners(b, box))
+                b.store(ir.Constant(ty, None), slot)
+                b.ret_void()
+
             def free_box():
+                if not is_dynamic(t):
+                    f.if_(b.icmp_signed(">", b.load(box_owners(b, box)), I64(0)), one_less)
                 if t[0] == "list" and self.heap(t[1]):
                     data = b.load(b.gep(box, [I32(0), I32(0)]))
                     f.count_loop(b.zext(b.load(b.gep(box, [I32(0), I32(1)])), I64), lambda i: drop(t[1], b.gep(data, [i])))
@@ -164,6 +175,19 @@ class OwnershipCodegen:
             # حرفيّ إلى الافتراضي يبقى كما هو (بايتات البرنامج)، وإلا نسخة
             f.if_(b.and_(to_default, b.icmp_unsigned("==", owner, ir.Constant(I8P, None))), b.ret_void)
             b.store(fresh_str(b, _copy_bytes(self, b, b.extract_value(value, 0), b.extract_value(value, 1))), dst)
+        elif t[0] in ("list", "dict") and not is_dynamic(t):
+            # ثابتة: مالك آخر لها بعدّادها. وإلى مخصص صريح (danger)، أو منه: نسخة
+            box = b.load(src)
+            f.if_(b.icmp_unsigned("==", box, ir.Constant(box.type, None)), b.ret_void)
+            ctx = alloc_ctx(self, b)
+            default = self.allocators().default_value()
+            to_default = b.icmp_unsigned("==", ctx, NO_CTX) if ctx is not NO_CTX else ir.Constant(ir.IntType(1), 1)
+
+            def one_more():
+                b.store(b.add(b.load(box_owners(b, box)), I64(1)), box_owners(b, box))
+                b.ret_void()
+            f.if_(b.and_(to_default, b.icmp_unsigned("==", box_allocator(b, box), default)), one_more)
+            self.alloc_call(b, self.clone_fn(lang_types.dynamic_of(t)), [src, dst])
         elif t[0] == "list":
             box = b.load(src)
 
@@ -296,6 +320,13 @@ class OwnershipCodegen:
             slot = self.symbol_table.get(node.name)["ptr"]
             self.builder.store(ir.Constant(slot.type.pointee, None), slot)
             return val
+        if isinstance(node, GetFieldNode) and isinstance(node.obj_expr, VarNode) and node.obj_expr.name.startswith("·") and self.in_function:
+            # «a, b = t»: كل جزء ينتقل من المتغير المخفي إلى اسمه
+            if self.is_aggregate(t):
+                val = self.materialize(val, t)
+            part, _t = self.eval_slot(node)
+            self.builder.store(ir.Constant(part.type.pointee, None), part)
+            return val
         if isinstance(node, ValuePartNode) and isinstance(node.value_expr, VarNode) and self.in_function:
             # «value, err = f()»: القيمة تُنقل من المتغير المخفي إن نجح النداء؛ وإن فشل بقيت فيه ليحرّرها
             holder = self.symbol_table.get(node.value_expr.name)["ptr"]
@@ -337,9 +368,12 @@ class OwnershipCodegen:
         for slot, t in reversed(temps):
             self.drop_slot(self.builder, slot, t)
 
-    def own_variable(self, slot, t):
-        """متغير يملك قيمته: تُحرَّر عند خروج الدالة (أو نهاية البرنامج لثابت الملف)."""
-        if self.heap(t):
+    def own_variable(self, slot, t, dynamic=False):
+        """
+        متغير يملك قيمته: تُحرَّر عند خروج الدالة (أو نهاية البرنامج لثابت الملف). والديناميكي يفرّغه free أو النقل قبل ذلك على كل
+        طريق، فتحريره هنا لا يجد شيئاً: شبكة أمان لما قد يفوت الفحص. MEEM_NO_SAFETY_NET=1 (للاختبارات) ترفعها فيظهر ما فات.
+        """
+        if self.heap(t) and not (dynamic and os.environ.get("MEEM_NO_SAFETY_NET") == "1"):
             (self.frame.owned if self.in_function else self.own_globals).append((slot, t))
 
     def drop_frame(self, frame):

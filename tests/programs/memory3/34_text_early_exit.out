@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0615] line 6:9 - 's' is not freed when the function ends here. add before this line: free(s)
+   6 |         return "big"
+     |         ^
+--- exit: 2 ---

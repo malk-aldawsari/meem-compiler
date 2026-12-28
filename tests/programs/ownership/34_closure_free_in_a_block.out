@@ -1,7 +1,0 @@
---- stderr ---
-
-[semantic error E0588] line 4:5 - 'other' and 'q' would be two names for one list, and 'q' changes while the other is in use
-   4 |     other = q
-     |     ^~~~~
-  hint: take a copy:  other = copy(q)   or change it in its place, or lend it to a function with '&'. a name that is only read needs nothing, as long as its owner does not change.
---- exit: 2 ---

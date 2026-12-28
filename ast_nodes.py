@@ -162,13 +162,18 @@ class ArrayNode(ASTNode):
         self.capacity = capacity
 
 class ListNode(ASTNode):
-    def __init__(self, elements, line=0, column=0):
+    """[1, 2] ثابتة، وdynlist(1, 2) وdynlist[str]() ديناميكية (types ما كُتب بين القوسين المربعين)."""
+    def __init__(self, elements, line=0, column=0, dynamic=False, types=None):
         super().__init__(line, column)
         self.elements = elements
+        self.dynamic = dynamic
+        self.types = types or []
 
 class DictNode(ASTNode):
-    def __init__(self, keys, values, line=0, column=0):
+    def __init__(self, keys, values, line=0, column=0, dynamic=False, types=None):
         super().__init__(line, column)
+        self.dynamic = dynamic
+        self.types = types or []
         self.keys = keys
         self.values = values
 

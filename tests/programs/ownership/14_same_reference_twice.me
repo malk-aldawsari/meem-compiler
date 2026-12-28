@@ -1,9 +1,0 @@
-// المكان نفسه بمرجعين
-func move_all(a &list[str], b &list[str]):
-    loop z in b:
-        append(a, z)
-
-func main():
-    q = ["a", "b"]
-    move_all(&q, &q)
-    print(len(q))

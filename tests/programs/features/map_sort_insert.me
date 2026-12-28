@@ -1,7 +1,8 @@
 func main():
     // ضمان اللغة: المرور على القاموس وطباعته بترتيب الإدراج. تعديل قيمة مفتاح لا يغيّر موضعه؛
     // حذف مفتاح ثم إدراجه ثانيةً ينقله إلى الآخر. (docs/semantics.md)
-    q = {"c": 1, "a": 2, "b": 3}
+    q = dynmap("c": 1, "a": 2, "b": 3)
+    closure free(q)
     q["d"] = 4
     q["a"] = 20
     print(q)
@@ -13,10 +14,12 @@ func main():
         print(m, "=", q[m])
     print(copy(q))
     // مفاتيح عددية بلا ترتيب قيمها، وعدد يتجاوز السعة الابتدائية مرات (التوسعة تحفظ الترتيب)
-    numbers map[i64, i64] = {}
+    numbers = dynmap[i64, i64]()
+    closure free(numbers)
     loop z in range(0, 200):
         numbers[(z * 37 + 11) % 1009] = z
-    first list[i64] = []
+    first = dynlist[i64]()
+    closure free(first)
     loop r in numbers:
         if len(first) < 8:
             append(first, r)
@@ -27,7 +30,8 @@ func main():
     numbers[11] = -1
     numbers[48] = -48
     numbers[85] = -2
-    keys list[i64] = []
+    keys = dynlist[i64]()
+    closure free(keys)
     loop r in numbers:
         append(keys, r)
     print(len(keys), " ", keys[0], " ", keys[1], " ", keys[98], " ", keys[99], " ", keys[100], " ", keys[101])
@@ -41,7 +45,8 @@ func main():
     q["a"] = 2
     print(q, " ", len(q))
     // مفاتيح رموز ومنطقية
-    chars = {'b': 1, 'a': 2}
+    chars = dynmap('b': 1, 'a': 2)
+    closure free(chars)
     chars['c'] = 3
     chars['b'] = 9
     print(chars)

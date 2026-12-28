@@ -1,7 +1,0 @@
---- stderr ---
-
-[semantic error E0599] line 5:11 - 'q' is used after it was freed (on some path)
-   5 |     print(q[0])
-     |           ^
-  hint: remove the 'free': the value is freed by itself when its owner ends. or give the name a new value first.
---- exit: 2 ---

@@ -1,0 +1,7 @@
+// إضافة أثناء المرور (المخزن ينتقل)
+func main():
+    q = dynlist("a", "b")
+    loop z in q:
+        if len(q) < 100:
+            append(q, z + "!")
+    print(len(q))

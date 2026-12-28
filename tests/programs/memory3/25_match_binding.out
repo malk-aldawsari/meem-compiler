@@ -1,0 +1,12 @@
+--- stderr ---
+
+[semantic error E0607] line 10:13 - 'b' changes while a match reads it (line 8). change it after that
+  10 |             b = box.empty
+     |             ^
+
+[semantic error E0605] line 11:13 - 'items' belongs to another value, which frees it. remove this line
+  11 |             free(items)
+     |             ^~~~
+
+could not finish: 2 errors found.
+--- exit: 2 ---

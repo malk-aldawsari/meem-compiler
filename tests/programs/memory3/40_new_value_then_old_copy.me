@@ -1,0 +1,10 @@
+// ثغرة 0.21.0: q = copy(q) في أول حلقة تعطي q في جسمها
+func main():
+    q = dynlist(1)
+    bags = dynlist[dynlist[i64]]()
+    closure free(bags)
+    loop z in range(3):
+        q = copy(q)
+        if z == 0:
+            append(bags, q)
+    print(bags)

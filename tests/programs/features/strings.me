@@ -37,7 +37,8 @@ func main():
     print(copy(sub("hello world", 6)))
     print(copy(sub("ab€cd😀ef", 2, 6)))
     // تقسيم
-    ajzaa = split("تفاح,موز,عنب", ",")
+    ajzaa = copy(split("تفاح,موز,عنب", ","))
+    closure free(ajzaa)
     print(ajzaa)
     print(len(ajzaa), " ", ajzaa[1])
     print(split("ا--ب--ج", "--"))
@@ -69,8 +70,10 @@ func main():
     print(lower("ÉCOLE Zz"))
     parent = "MiXeD"
     print(upper(parent), " ", lower(parent), " ", parent)
-    words = split("hELLO wORLD fROM tests", " ")
+    words = copy(split("hELLO wORLD fROM tests", " "))
+    closure free(words)
     spare = copy(words)
+    closure free(spare)
     loop f in range(len(words)):
         words[f] = address(words[f])
     print(join(words, " "))

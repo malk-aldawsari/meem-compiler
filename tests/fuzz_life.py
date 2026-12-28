@@ -1,0 +1,552 @@
+# my_compiler/tests/fuzz_life.py
+"""
+مولّد برامج نموذج الذاكرة 3 (lifetime.py)، ومعه مرجع بايثون يحاكي النقل والتحرير: الاسم الذي نُقل أو حُرّر يصير DEAD، فاستعماله يرفع
+خطأً. لكل بذرة:
+  * برنامج يراه المولّد صحيحاً: يجب أن يُقبل (وإلا فرفض خاطئ)، ويطابق المرجع، ولا يترك كتلة.
+  * نسخ مفسَدة منه (جملة تُحذف، أو تتكرر، أو تتبادل مع جارتها، أو free ونقل واستعمال في موضع عشوائي): ما يُقبل منها يخضع للشرط نفسه.
+الأبواب الأولى فيه: النقل داخل حلقة ثم الدورة التالية، والحلقات المتداخلة، وstop وskip بعد النقل وقبل free، وclosure free داخل حلقة،
+وإسناد قيمة جديدة بعد النقل، و+= للنص، وtuple، والفروع، والخروج المبكر.
+
+    python -m my_compiler.tests.fuzz_life 7 [--python] [--spoil 3]
+"""
+import random
+import re
+import sys
+
+TYPES = {"S": "str", "LS": "list[str]", "DI": "dynlist[i64]", "DS": "dynlist[str]", "DL": "dynlist[dynlist[i64]]",
+         "DM": "dynmap[str, dynlist[i64]]", "DB": "dynlist[bag]", "B": "bag", "T": "(i64, str)", "TD": "(dynlist[i64], str)", "U": "cargo"}
+DYNAMIC = ("DI", "DS", "DL", "DM", "DB", "B", "TD", "U")
+HEADER = '''struct bag:
+    name str
+    items dynlist[i64]
+
+enum cargo:
+    full(items dynlist[i64])
+    label(text str)
+    none
+
+func total(q list[i64]) i64:
+    sum = 0
+    loop z in q:
+        sum += z
+    return sum
+
+func fill(q &dynlist[i64], n i64) i64:
+    loop z in range(n):
+        append(q, z)
+    return len(q)
+
+func stretch(text &str) i64:
+    text += "~"
+    return len(text)
+
+func made(n i64) dynlist[i64]:
+    q = dynlist(n)
+    append(q, n + 1)
+    return q
+
+func fixed(n i64) list[str]:
+    q = dynlist("f" + str(n))
+    append(q, "g")
+    return q
+
+func maybe(n i64) (dynlist[i64], error?):
+    if n % 3 == 0:
+        return error.NotFound
+    return dynlist(n, n), nil
+
+func both(n i64) (dynlist[i64], str):
+    return (dynlist(n), "b" + str(n))
+
+'''
+PRELUDE = '''import copy
+class Dead(Exception): pass
+class DeadValue:
+    def __getattr__(s, k): raise Dead(k)
+    def __iter__(s): raise Dead("iter")
+    def __len__(s): raise Dead("len")
+    def __getitem__(s, k): raise Dead("item")
+    def __deepcopy__(s, m): raise Dead("copy")
+DEAD = DeadValue()
+class bag:
+    def __init__(s, name, items): s.name, s.items = name, live(items)
+class cargo:
+    def __init__(s, kind, value=None): s.kind, s.value = kind, live(value)
+class Leave(Exception): pass
+OUT = []
+def live(x):
+    if x is DEAD: raise Dead("use")
+    return x
+def D(x): return copy.deepcopy(live(x))
+def fmt(x):
+    live(x)
+    if x is None: raise TypeError("no value: the call failed")
+    if isinstance(x, bool): return "true" if x else "false"
+    if isinstance(x, list): return "[" + ", ".join(map(fmt, x)) + "]"
+    if isinstance(x, tuple): return "(" + ", ".join(map(fmt, x)) + ")"
+    if isinstance(x, dict): return "{" + ", ".join(f"{k}: {fmt(v)}" for k, v in x.items()) + "}"
+    if isinstance(x, bag): return f"bag {{ name: {x.name}, items: {fmt(x.items)} }}"
+    if isinstance(x, cargo): return "none" if x.kind == "none" else f"{x.kind}({'items' if x.kind == 'full' else 'text'}: {fmt(x.value)})"
+    return str(x)
+def out(*a): OUT.append("".join(map(fmt, a)))
+def total(q): return sum(q)
+def fill(q, n): q.extend(range(n)); return len(q)
+def made(n): return [n, n + 1]
+def fixed(n): return ["f" + str(n), "g"]
+def maybe(n): return (None, "NotFound") if n % 3 == 0 else ([n, n], None)
+def both(n): return ([n], "b" + str(n))
+'''
+
+
+class Node:
+    """جملة: سطرها في اللغتين، وكتلها. وclosure تحمل ما بعدها في كتلتها (في بايثون: try/finally)."""
+    __slots__ = ("meem", "python", "blocks", "after", "rest")
+
+    def __init__(self, meem, python=None, blocks=(), after=None, rest=None):
+        self.meem, self.python, self.blocks = meem, meem if python is None else python, [list(b) for b in blocks]
+        self.after = after              # سطر بايثون بعد الكتل
+        self.rest = rest                # closure free(الاسم): بقية الكتلة
+
+
+class Life:
+    def __init__(self, seed, size=9):
+        self.r = random.Random(seed)
+        self.count, self.names = 0, {}
+        self.functions = [self.function() for _ in range(self.r.randint(1, 3))]
+        self.result = None
+        self.main = self.block({}, size, 0)
+
+    def name(self, kind):
+        self.count += 1
+        n = f"{kind.lower()}_{self.count}"
+        self.names[n] = kind
+        return n
+
+    # ------------------------------------------------------------- قيم
+
+    def number(self, env):
+        r = self.r
+        pool = [v for v, k in env.items() if k[0] in ("DI", "DS", "DL", "LS", "S", "G")]
+        if pool and r.random() < 0.3:
+            v = r.choice(pool)
+            return f"len({v})", f"len(live({v}))"
+        n = str(r.randint(0, 9))
+        return n, n
+
+    def text(self, env):
+        r = self.r
+        n = r.randint(0, 99)
+        pool = [v for v, k in env.items() if k[0] in ("S", "G")]
+        if pool and r.random() < 0.3:
+            v = r.choice(pool)
+            return f"{v} + \"{n}\"", f"live({v}) + \"{n}\""
+        return r.choice([(f'"t{n}"', f'"t{n}"'), (f'"u" + str({n})', f'"u{n}"')])
+
+    def value(self, kind, env, depth=0):
+        """قيمة جديدة لا اسم لها."""
+        r = self.r
+        if kind == "S":
+            return self.text(env)
+        if kind == "T":
+            a, b = self.number(env), self.text(env)
+            return f"({a[0]}, {b[0]})", f"({a[1]}, {b[1]})"
+        if kind == "LS":
+            if r.random() < 0.4:
+                n = self.number(env)
+                return f"fixed({n[0]})", f"fixed({n[1]})"
+            parts = [self.text(env) for _ in range(r.randint(1, 3))]
+            return "[" + ", ".join(p[0] for p in parts) + "]", "[" + ", ".join(p[1] for p in parts) + "]"
+        same = [v for v, k in env.items() if k[0] == kind]
+        if same and kind != "U" and r.random() < 0.25:
+            v = r.choice(same)
+            return f"copy({v})", f"D({v})"
+        if kind == "DI":
+            if r.random() < 0.35:
+                n = self.number(env)
+                return f"made({n[0]})", f"made({n[1]})"
+            if r.random() < 0.15:
+                return "dynlist[i64]()", "[]"
+            parts = [self.number(env) for _ in range(r.randint(1, 3))]
+        elif kind == "DS":
+            parts = [self.text(env) for _ in range(r.randint(1, 3))]
+        elif kind in ("DL", "DB"):
+            parts = [self.given("DI" if kind == "DL" else "B", env, depth + 1) for _ in range(r.randint(1, 2))]
+        elif kind == "DM":
+            a, b = self.given("DI", env, depth + 1), self.given("DI", env, depth + 1)
+            return f'dynmap("a": {a[0]}, "b": {b[0]})', f'{{"a": {a[1]}, "b": {b[1]}}}'
+        elif kind == "B":
+            a, b = self.text(env), self.given("DI", env, depth + 1)
+            return f"bag({a[0]}, {b[0]})", f"bag({a[1]}, {b[1]})"
+        elif kind == "TD":
+            if r.random() < 0.4:
+                n = self.number(env)
+                return f"both({n[0]})", f"both({n[1]})"
+            a, b = self.given("DI", env, depth + 1), self.text(env)
+            return f"({a[0]}, {b[0]})", f"({a[1]}, {b[1]})"
+        else:                               # U
+            c = r.random()
+            if c < 0.5:
+                a = self.given("DI", env, depth + 1)
+                return f"cargo.full({a[0]})", f'cargo("full", {a[1]})'
+            if c < 0.85:
+                a = self.text(env)
+                return f"cargo.label({a[0]})", f'cargo("label", {a[1]})'
+            return "cargo.none", 'cargo("none")'
+        return "dynlist(" + ", ".join(p[0] for p in parts) + ")", "[" + ", ".join(p[1] for p in parts) + "]"
+
+    def given(self, kind, env, depth=0):
+        """عنصر يوضع في غيره: قيمة جديدة (النقل من اسم جملته وحدها، ليُكتب DEAD بعدها)."""
+        return self.value(kind, env, depth)
+
+    # ------------------------------------------------------------- كتل
+
+    def settle(self, name, env):
+        """اسم يملكه صاحبه: يُنقل أو يُحرَّر الآن. [جمل]"""
+        r, kind = self.r, env[name][0]
+        homes = {"DI": [("DL", "append({0}, {1})", "live({0}).append(live({1})); {1} = DEAD"),
+                        ("DM", '{0}["c"] = {1}', 'live({0})["c"] = live({1}); {1} = DEAD'),
+                        ("B", "{0}.items = {1}", "live({0}).items = live({1}); {1} = DEAD")],
+                 "B": [("DB", "append({0}, {1})", "live({0}).append(live({1})); {1} = DEAD")],
+                 "G": [("DS", "append({0}, {1})", "live({0}).append(live({1})); {1} = DEAD")]}.get(kind, [])
+        found = [(h, m, p) for k, m, p in homes for h, v in env.items() if v[0] == k and v[1] not in ("frozen", "held") and h != name]
+        if found and r.random() < 0.6:
+            home, m, p = r.choice(found)
+            env.pop(name)
+            return [Node(m.format(home, name), p.format(home, name))]
+        if kind == "TD" and r.random() < 0.5:
+            env.pop(name)
+            a, b = self.name("DI"), self.name("S")
+            return [Node(f"{a}, {b} = {name}", f"{a}, {b} = live({name}); {name} = DEAD"), Node(f"print({a}, {b})", f"out({a}, {b})"),
+                    Node(f"free({a})", f"live({a}); {a} = DEAD")]
+        if kind == "DS" and r.random() < 0.4:   # تثبيت بلا نسخ
+            env.pop(name)
+            a = self.name("LS")
+            return [Node(f"{a} list[str] = {name}", f"{a} = live({name}); {name} = DEAD"), Node(f"print({a})", f"out({a})")]
+        if r.random() < 0.3:                    # اسم آخر يأخذها
+            env.pop(name)
+            a = self.name(kind if kind != "G" else "S")
+            self.names[a] = "S" if kind == "G" else kind
+            more = [Node(f"{a} = {name}", f"{a} = live({name}); {name} = DEAD"), Node(f"print({a})", f"out({a})")]
+            return more + ([] if kind == "G" else [Node(f"free({a})", f"live({a}); {a} = DEAD")])
+        env.pop(name)
+        return [Node(f"free({name})", f"live({name}); {name} = DEAD")]
+
+    def fresh(self, env, kind=None):
+        """متغير جديد، ومن يحرّره: closure (يُغلَّف بها باقي الكتلة) أو اليد."""
+        r = self.r
+        kind = kind or r.choice(["DI", "DI", "DS", "DL", "DM", "DB", "B", "TD", "U", "G", "G", "S", "LS", "T"])
+        v = self.name(kind)
+        m, p = self.text(env) if kind == "G" else self.value(kind, env)
+        nodes = [Node(f"{v} = {m}", f"{v} = {p}")]
+        if kind == "G":                         # ما ينمو يُضاف إليه مرة على الأقل
+            nodes.append(self.grow(v, env))
+        nodes.append(Node(f"print({v})", f"out({v})"))
+        how = "plain" if kind in ("S", "LS", "T") else r.choice(["closure", "hand"])
+        env[v] = (kind, how)
+        return v, how, nodes
+
+    def grow(self, v, env):
+        m, p = self.text({k: x for k, x in env.items() if k != v})
+        if self.r.random() < 0.2:
+            return Node(f"print(stretch(&{v}))", f'{v} = live({v}) + "~"; out(len({v}))')
+        return Node(f"{v} += {m}", f"{v} = live({v}) + ({p})")
+
+    def use(self, env):
+        """جملة تقرأ أو تعدّل ما في اليد."""
+        r = self.r
+        if not env:
+            return Node('print("-")', 'out("-")')
+        v = r.choice(list(env))
+        kind, how = env[v]
+        show = Node(f"print({v})", f"out({v})")
+        if how in ("frozen", "held") or r.random() < 0.3:
+            return show
+        n, t = self.number(env), self.text(env)
+        if kind == "G":
+            return self.grow(v, env)
+        if kind == "DI":
+            return r.choice([Node(f"append({v}, {n[0]})", f"live({v}).append({n[1]})"), Node(f"print(fill(&{v}, 2))", f"out(fill(live({v}), 2))"),
+                             Node(f"print(total({v}))", f"out(total(live({v})))"),
+                             Node(f"if len({v}) > 0:", f"if len({v}) > 0:", [[Node(f"{v}[0] = {n[0]}", f"live({v})[0] = {n[1]}")]])])
+        if kind == "DS":
+            return r.choice([Node(f"append({v}, {t[0]})", f"live({v}).append({t[1]})"),
+                             Node(f"if len({v}) > 0:", f"if len({v}) > 0:", [[Node(f"{v}[0] += {t[0]}", f"{v}[0] += {t[1]}")]])])
+        if kind == "DL":
+            i = self.value("DI", env)
+            return r.choice([Node(f"append({v}, {i[0]})", f"live({v}).append({i[1]})"),
+                             Node(f"if len({v}) > 0:", f"if len({v}) > 0:", [[Node(f"append({v}[0], {n[0]})", f"{v}[0].append({n[1]})"),
+                                                                              Node(f"{v}[0] = {i[0]}", f"{v}[0] = {i[1]}"),
+                                                                              Node(f"print(fill(&{v}[0], 1), {v}[0])", f"out(fill({v}[0], 1), {v}[0])")
+                                                                              if False else Node(f"print({v}[0])", f"out({v}[0])")]])])
+        if kind == "DM":
+            i = self.value("DI", env)
+            return r.choice([Node(f'{v}["a"] = {i[0]}', f'live({v})["a"] = {i[1]}'), Node(f'print(remove({v}, "b"))', f'out(live({v}).pop("b"))')
+                             if False else Node(f'append({v}["a"], {n[0]})', f'live({v})["a"].append({n[1]})')])
+        if kind == "DB":
+            b = self.value("B", env)
+            return r.choice([Node(f"append({v}, {b[0]})", f"live({v}).append({b[1]})"),
+                             Node(f"if len({v}) > 0:", f"if len({v}) > 0:", [[Node(f"{v}[0].name += {t[0]}", f"{v}[0].name += {t[1]}"),
+                                                                              Node(f"append({v}[0].items, 7)", f"{v}[0].items.append(7)")]])])
+        if kind == "B":
+            i = self.value("DI", env)
+            return r.choice([Node(f"{v}.name += {t[0]}", f"live({v}).name += {t[1]}"), Node(f"{v}.items = {i[0]}", f"live({v}).items = {i[1]}"),
+                             Node(f"append({v}.items, {n[0]})", f"live({v}).items.append({n[1]})")])
+        if kind == "TD":
+            return Node(f"print({v}[1], len({v}[0]))", f"out(live({v})[1], len(live({v})[0]))")
+        if kind == "T":
+            return Node(f"print({v}[0], {v}[1], {v} == {v})", f"out({v}[0], {v}[1], True)")
+        if kind == "U":
+            a, b = self.name("bx"), self.name("bt")
+            return Node(f"match {v}:", f"if live({v}).kind == 'full': {a} = {v}.value; out({a}, len({a}))\n"
+                                       f"elif {v}.kind == 'label': out({v}.value)\nelse: out('none')",
+                        rest=None, blocks=()).__class__(f"match {v}:\n    case cargo.full({a}):\n        print({a}, len({a}))\n"
+                                                        f"    case cargo.label({b}):\n        print({b})\n    case cargo.none:\n        print(\"none\")",
+                                                        f"if live({v}).kind == 'full': out({v}.value, len({v}.value))\n"
+                                                        f"elif {v}.kind == 'label': out({v}.value)\nelse: out('none')")
+        return show
+
+    @staticmethod
+    def inner(env):
+        """ما عند الكتلة الخارجية يُقرأ ويُعدَّل في الداخلية، ولا يُنقل منها (إلا في الأشكال المكتوبة قصداً في branch وloops)."""
+        return {k: (kind, "outer" if how == "hand" else how) for k, (kind, how) in env.items()}
+
+    def branch(self, env, depth):
+        r = self.r
+        n = self.number(env)
+        mine = [v for v, k in env.items() if k[1] == "hand"]
+        cond, pcond = f"{n[0]} % 2 == {r.randint(0, 1)}", None
+        pcond = cond.replace(n[0], n[1], 1)
+        yes, no = self.inner(env), self.inner(env)
+        body, other = self.block(yes, r.randint(1, 3), depth + 1), self.block(no, r.randint(0, 2), depth + 1)
+        if mine and r.random() < 0.7:           # يُترك في الفرعين، كلٌّ بطريقته
+            v = r.choice(mine)
+            body += self.settle(v, {k: x for k, x in env.items()} | {})
+            other += self.settle(v, dict(env))
+            env.pop(v)
+        elif not other:
+            return [Node(f"if {cond}:", f"if {pcond}:", [body])]
+        return [Node(f"if {cond}:", f"if {pcond}:", [body]), Node("else:", "else:", [other or [Node('print("else")', 'out("else")')]])]
+
+    def loops(self, env, depth):
+        """الباب الأول: النقل والتحرير مع الحلقات."""
+        r = self.r
+        i = self.name("i")
+        mine = [v for v, k in env.items() if k[1] == "hand" and k[0] != "G"]
+        head, phead = f"loop {i} in range({r.randint(1, 3)}):", None
+        phead = "for" + head[4:]
+        how = r.random()
+        if mine and how < 0.3:                  # يُنقل، ثم يأخذ قيمة جديدة في الدورة نفسها
+            v = r.choice(mine)
+            kind = env[v][0]
+            body = [self.use(env)] if r.random() < 0.5 else []
+            again = self.value(kind, {k: x for k, x in env.items() if k != v})
+            body += self.settle(v, dict(env)) + [Node(f"{v} = {again[0]}", f"{v} = {again[1]}")]
+            if r.random() < 0.4:
+                body.append(Node(f"if {i} == 1:", f"if {i} == 1:", [[Node("skip", "continue")]]))
+            body.append(self.use(env))
+            return [Node(head, phead, [body])]
+        if mine and how < 0.5:                  # حلقة لا تنتهي إلا بـ stop بعد نقله
+            v, c = r.choice(mine), self.name("c")
+            body = [Node(f"{c} += 1", f"{c} += 1"), self.use(env)]
+            if r.random() < 0.4:
+                body.append(Node(f"if {c} == 1:", f"if {c} == 1:", [[Node("skip", "continue")]]))
+            body.append(Node(f"if {c} > 2:", f"if {c} > 2:", [self.settle(v, dict(env)) + [Node("stop", "break")]]))
+            env.pop(v)
+            return [Node(f"{c} = 0", f"{c} = 0"), Node("loop:", "while True:", [body])]
+        over = [v for v, k in env.items() if k[0] in ("DI", "DS", "DL", "DB", "LS")]
+        inside = self.inner(env)
+        if over and how < 0.7:                  # حلقة على حاوية: هي للقراءة، والعنصر كذلك
+            v, w = r.choice(over), self.name("w")
+            # held: عند الخارج، وهذه الحلقة تمرّ عليه، فلا return من داخلها (لا يُحرَّر وهي عليه)
+            inside[v] = (env[v][0], "held" if inside[v][1] in ("outer", "held") else "frozen")
+            body = [Node(f"print({w})", f"out({w})")] + self.block(inside, r.randint(1, 3), depth + 1)
+            return [Node(f"loop {w} in {v}:", f"for {w} in list(live({v})):", [body])]
+        return [Node(head, phead, [self.block(inside, r.randint(1, 4), depth + 1, loop=i)])]
+
+    def block(self, env, size, depth, loop=None):
+        """جمل كتلة: ما صُنع فيها باليد يُترك قبل آخرها، وقبل كل stop وskip وreturn."""
+        r = self.r
+        made, nodes = [], []
+        where = nodes
+        for _ in range(size):
+            c = r.random()
+            if c < 0.4:
+                v, how, new = self.fresh(env)
+                where += new
+                if how == "closure":
+                    inner = []
+                    where.append(Node(f"closure free({v})", f"live({v}); {v} = DEAD", rest=inner))
+                    where = inner
+                elif how == "hand":
+                    made.append(v)
+            elif c < 0.62 or depth > 2:
+                where.append(self.use(env))
+            elif c < 0.75:
+                where += self.branch(env, depth)
+            elif c < 0.9:
+                where += self.loops(env, depth)
+            elif c < 0.95:
+                where += self.fallible(env)
+            elif loop or self.result and not any(x[1] == "held" for x in env.values()):           # خروج مبكر: ما في اليد من هذه الكتلة يُترك أولاً
+                here = dict(env)
+                out = []
+                for v in [k for k, x in here.items() if x[1] == "hand" or x[1] == "outer" and not loop]:
+                    out += self.settle(v, here)
+                if loop:
+                    out.append(r.choice([Node("stop", "break"), Node("skip", "continue")]))
+                else:
+                    out += self.give_back(here)
+                k = f"{self.number(env)[0]}"
+                k = str(r.randint(0, 3)) if "len" in k else k
+                where.append(Node(f"if {loop or k} == {r.randint(0, 2)}:", f"if {loop or k} == {r.randint(0, 2)}:", [out]))
+                where[-1].python = where[-1].meem
+            for v in [m for m in made if m not in env]:
+                made.remove(v)
+            if made and r.random() < 0.25:
+                v = r.choice(made)
+                where += self.settle(v, env)
+                made.remove(v)
+                if r.random() < 0.4 and self.names[v] != "G":       # وقيمة جديدة للاسم نفسه
+                    kind = self.names[v]
+                    m, p = self.value(kind, env)
+                    where.append(Node(f"{v} = {m}", f"{v} = {p}"))
+                    env[v] = (kind, "hand")
+                    made.append(v)
+        for v in made:
+            if v in env:
+                where += self.settle(v, env)
+        return nodes
+
+    def fallible(self, env):
+        n = self.number(env)
+        q, e = self.name("DI"), self.name("e")
+        body = [Node(f"print({q})", f"out({q})"), Node(f"free({q})", f"live({q}); {q} = DEAD")]
+        if self.r.random() < 0.5:
+            return [Node(f"{q}, {e} = maybe({n[0]})", f"{q}, {e} = maybe({n[1]})"),
+                    Node(f"if {e} == nil:", f"if {e} is None:", [body]), Node("else:", "else:", [[Node(f"print({e})", f"out({e})")]])]
+        bad = [Node(f"print({e})", f"out({e})"), Node(f"{q} = dynlist(0)", f"{q} = [0]")]
+        return [Node(f"{q}, {e} = maybe({n[0]})", f"{q}, {e} = maybe({n[1]})"), Node(f"if {e} != nil:", f"if {e} is not None:", [bad])] + body
+
+    def give_back(self, env):
+        """return قيمة من نوع الدالة الجارية: اسماً يُنقل، أو قيمة جديدة."""
+        kind = self.result
+        mine = [v for v, k in env.items() if k[0] == kind and k[1] == "hand"]
+        if mine and self.r.random() < 0.7:
+            v = self.r.choice(mine)
+            env.pop(v)
+            return [Node(f"return {v}", f"return live({v})")]
+        m, p = self.value(kind, env)
+        return [Node(f"return {m}", f"return {p}")]
+
+    def function(self):
+        r = self.r
+        kind = r.choice(["DI", "DS", "DL", "B", "TD", "U", "S"])
+        self.result = kind
+        name = f"f{len(self.names)}_{self.count}"
+        self.count += 1
+        p, t = self.name("DI"), self.name("S")
+        env = {p: ("DI", "frozen"), t: ("S", "plain")}
+        body = self.block(env, r.randint(2, 6), 0)
+        tail = self.last(body)
+        tail += self.give_back({k: v for k, v in env.items() if v[1] in ("frozen", "plain") and k in (p, t)})
+        self.result = None
+        return name, kind, (f"func {name}({p} list[i64], {t} str) {TYPES[kind]}:", f"def {name}({p}, {t}):"), body
+
+    @staticmethod
+    def last(nodes):
+        while nodes and nodes[-1].rest is not None:
+            nodes = nodes[-1].rest
+        return nodes
+
+    # ------------------------------------------------------------- الكتابة
+
+    def write(self):
+        meem, py = [], []
+
+        def put(nodes, depth, pdepth):
+            pad, ppad = "    " * depth, "    " * pdepth
+            if not nodes:
+                meem.append(pad + 'print("")')
+                py.append(ppad + 'out("")')
+            for n in nodes:
+                if n.rest is not None:
+                    meem.append(pad + n.meem)
+                    py.append(ppad + "try:")
+                    put(n.rest or [Node('print("end")', 'out("end")')], depth, pdepth + 1)
+                    py.append(ppad + "finally:")
+                    py.append(ppad + "    " + n.python)
+                    continue
+                meem.extend(pad + line for line in n.meem.split("\n"))
+                py.extend(ppad + line for line in n.python.split("\n"))
+                for b in n.blocks:
+                    put(b, depth + 1, pdepth + 1)
+        for _name, _kind, (head, phead), body in self.functions:
+            meem.append(head)
+            py.append(phead)
+            put(body, 1, 1)
+            meem.append("")
+        meem.append("func main():")
+        py.append("def main():")
+        put(self.main, 1, 1)
+        for name, _kind, _h, _b in self.functions:
+            meem += [f"    print({name}([1, 2], \"p\" + str(1)))", f"    print({name}(dynlist(4), \"q\"))"]
+            py += [f"    out({name}([1, 2], \"p1\"))", f"    out({name}([4], \"q\"))"]
+        return HEADER + "\n".join(meem) + "\n", PRELUDE + "\n".join(py) + "\nmain()\n"
+
+    def expected(self):
+        """ناتج المرجع، أو رفع Dead: البرنامج يستعمل ما نُقل أو حُرّر."""
+        space = {}
+        exec(compile(self.write()[1], "<reference>", "exec"), space)
+        return "".join(line + "\n" for line in space["OUT"])
+
+    # ------------------------------------------------------------- الإفساد
+
+    def lists(self):
+        """كل قوائم الجمل في البرنامج."""
+        stack = [self.main] + [body for _n, _k, _h, body in self.functions]
+        while stack:
+            nodes = stack.pop()
+            yield nodes
+            for n in nodes:
+                stack += n.blocks
+                if n.rest is not None:
+                    stack.append(n.rest)
+
+    def spoil(self, r):
+        """تعديل عشوائي واحد بلا مراعاة للقاعدة."""
+        places = [x for x in self.lists() if x]
+        nodes = r.choice(places)
+        at = r.randrange(len(nodes))
+        n = nodes[at]
+        how = r.random()
+        if how < 0.3 and n.rest is None and not n.meem.startswith(("else", "return")) and not (
+                at + 1 < len(nodes) and nodes[at + 1].meem == "else:"):
+            del nodes[at]
+        elif how < 0.3 and n.rest is not None:
+            nodes[at:at + 1] = n.rest
+        elif how < 0.45 and at + 1 < len(nodes) and n.rest is None and nodes[at + 1].rest is None \
+                and "else:" not in (nodes[at + 1].meem, nodes[min(at + 2, len(nodes) - 1)].meem, n.meem):
+            nodes[at], nodes[at + 1] = nodes[at + 1], n
+        elif how < 0.55 and n.meem != "else:" and n.rest is None and not re.match(r"(stop|skip|return)", n.meem):
+            nodes.insert(at, Node(n.meem, n.python, n.blocks))
+        else:
+            known = [v for v, k in self.names.items() if k in DYNAMIC or k == "G"]
+            if known and n.meem != "else:":
+                v = r.choice(known)
+                kind = self.names[v]
+                extra = [Node(f"free({v})", f"live({v}); {v} = DEAD"), Node(f"print({v})", f"out({v})")]
+                if kind != "G":
+                    a = self.name(kind)
+                    extra += [Node(f"{a} = {v}", f"{a} = live({v}); {v} = DEAD"), Node(f"{v} = {v}", f"{v} = live({v})")]
+                    m, p = self.value(kind, {})
+                    extra.append(Node(f"{v} = {m}", f"{v} = {p}"))
+                nodes.insert(at, r.choice(extra))
+
+
+if __name__ == "__main__":
+    program = Life(int(sys.argv[1]))
+    if "--spoil" in sys.argv:
+        r = random.Random(int(sys.argv[sys.argv.index("--spoil") + 1]))
+        for _ in range(r.randint(1, 3)):
+            program.spoil(r)
+    print(program.write()["--python" in sys.argv], end="")

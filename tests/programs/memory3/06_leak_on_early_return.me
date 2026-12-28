@@ -1,0 +1,12 @@
+// تسريب عند خروج مبكر
+func work(n i64) i64:
+    q = dynlist(n)
+    append(q, n)
+    if n > 2:
+        return 0
+    total = len(q)
+    free(q)
+    return total
+
+func main():
+    print(work(5) + work(1))

@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0634] line 6:5 - 's' grows and is never freed. add: closure free(s)
+   6 |     s = "a"
+     |     ^
+--- exit: 2 ---

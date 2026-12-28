@@ -1,0 +1,8 @@
+// الدالة تحرّر ما أُعير لها
+func finish(q &dynlist[i64]):
+    free(q)
+
+func main():
+    q = dynlist(1, 2, 3)
+    finish(&q)
+    print(q[0])

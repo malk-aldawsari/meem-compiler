@@ -1,0 +1,10 @@
+// خُزّن ثم حُرّر الأصل
+struct person:
+    name str
+    marks dynlist[i64]
+
+func main():
+    marks = dynlist(1, 2)
+    p = person("ali", marks)
+    free(marks)
+    print(p.marks[0])

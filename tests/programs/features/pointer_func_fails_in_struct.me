@@ -16,7 +16,7 @@ func start(stages list[stage], input str) (str, error?):
     return n, nil
 
 func main():
-    q list[stage] = [stage("A", grow), stage("b", grow)]
+    q dynlist[stage] = dynlist(stage("A", grow), stage("b", grow))
     value, err = start(q, "s")
     if err != nil:
         value = "?"
