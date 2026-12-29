@@ -16,11 +16,9 @@ func clear(q &dynlist[i64]) i64:
 
 func main():
     q = dynlist(1)
-    closure free(q)
     print(len(q), grow(&q, len(q)), len(q))
     print(grow(&q, q[0] + len(q)))
     print(q[0], clear(&q), len(q))
     b = book(5, dynlist("a" + str(1)))
-    closure free(b)
     rename(&b.tasks[0], b.today)
     print(b)

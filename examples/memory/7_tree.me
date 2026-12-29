@@ -11,7 +11,6 @@ func count(n node) i64:
 
 func main():
     root = node("root")
-    closure free(root)
     append(root.children, node("left"))
     append(root.children, node("right"))
     append(root.children[0].children, node("leaf"))

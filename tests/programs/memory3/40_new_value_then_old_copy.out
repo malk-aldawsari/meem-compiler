@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0616] line 7:9 - 'q' is read here and written over without a free. put the new value in a name of its own: next = ...  then  free(q)  then  q = next
-   7 |         q = copy(q)
-     |         ^
+[semantic error E0636] line 6:18 - 'q' is moved to 'bags' on line 8, so the next round of this loop may find it empty. write copy(q) there
+   6 |         q = copy(q)
+     |                  ^
 --- exit: 2 ---

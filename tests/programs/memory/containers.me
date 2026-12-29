@@ -45,9 +45,7 @@ func first_even(q list[i64]) list[i64]:
 func main():
     danger:
         shared_name_list = dynlist(1, 2, 3)
-        closure free(shared_name_list)
         shared_name_shelf = shelf("global" + str(1), dynlist("k" + str(1)))
-        closure free(shared_name_shelf)
         // 1) مؤقتات وإعادة إسناد
         q = [1, 2]
         loop round in range(0, 4):
@@ -56,10 +54,8 @@ func main():
         print(q, len([9, 8, 7]), sum_of(make(5)))
         // 2) دوال: إرجاع، تمرير، تعديل عبر المرجع
         b = copy(pass(q))
-        closure free(b)
         adf_wahda(&b)
         temp_list = copy(pass(make(2)))
-        closure free(temp_list)
         adf_wahda(&temp_list)
         print(q, b, first_even([3, 5, 8, 9]), first_even([1]))
         // 3) عام يُعاد إسناده أثناء تمريره وأثناء المرور عليه
@@ -73,13 +69,11 @@ func main():
         print(shared_name_list)
         // 4) قوائم قوائم وقواميس قوائم
         grid dynlist[dynlist[i64]] = dynlist(copy(make(2)), dynlist(5), dynlist[i64]())
-        closure free(grid)
         append(grid, copy(grid[0]))
         grid[1] = copy(grid[3])
         append(grid[2], 4)
         print(grid, len(grid))
         c = table(3)
-        closure free(c)
         c["m0"] = copy(c["m2"])
         c["new"] = dynlist[i64]()
         remove(c, "m1")
@@ -87,17 +81,14 @@ func main():
         // 5) هياكل فيها حاويات
         r = shelf_jdyd("arts")
         r2 = copy(r)
-        closure free(r2)
         append(r2.wrote, "shared")
         r3 = copy(r)
-        closure free(r3)
         append(r3.wrote, "in the copy")
         r.wrote = dynlist("replaced")
         print(r, r2.wrote, r3.wrote, shelf_jdyd("temporary").index)
         free(shared_name_shelf)
         shared_name_shelf = shelf_jdyd("fallback")
         shelves = dynlist(r, copy(r2), shelf_jdyd("third"))
-        closure free(shelves)
         shelves[0] = copy(shelves[2])
         print(len(shelves), shelves[0].wrote, shared_name_shelf.name)
         // 6) خانات فيها حاويات

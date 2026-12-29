@@ -11,22 +11,17 @@ func by_length(a str, b str) bool:
 
 func main():
     n dynlist[person] = dynlist(person("Alice", 30), person("Mona", 25), person("Sarah", 30), person("Zack", 18))
-    closure free(n)
     sort_by(n, min)
     print(n)
     z = dynlist(5, 1, 9, 3, 7)
-    closure free(z)
     sort_by(z, tnazly)
     print(z)
     k = dynlist("bbb", "a", "dd", "ccc", "h")
-    closure free(k)
     sort_by(k, by_length)
     print(k)
     f = dynlist[i64]()
-    closure free(f)
     sort_by(f, tnazly)
     big = dynlist[i64]()
-    closure free(big)
     loop i in range(0, 1000):
         append(big, (i * 7919) % 1000)
     sort_by(big, tnazly)

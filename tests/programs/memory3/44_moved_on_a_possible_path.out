@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0627] line 7:11 - 'q' is used after it moved to 'all' on line 6. write copy(q) on that line
+   7 |     print(q, all)
+     |           ^
+--- exit: 2 ---

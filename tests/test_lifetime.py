@@ -1,7 +1,7 @@
 # my_compiler/tests/test_lifetime.py
 """
 بذور نموذج الذاكرة 3 (tests/fuzz_life.py):
-  * كل برنامج صحيح يُقبل، وناتجه ناتج المرجع في run وbuild، ولا تبقى كتلة بلا شبكة الأمان (MEEM_NO_SAFETY_NET).
+  * كل برنامج صحيح يُقبل، وناتجه ناتج المرجع في run وbuild، ولا تبقى كتلة: ما لم يُكتب له free يحرّره المجمّع على كل طريق.
   * وكل نسخة مفسَدة منه يقبلها المجمّع لا تستعمل ما نُقل أو حُرّر (المرجع يرفع Dead)، ولا تترك كتلة، وناتجها ناتج المرجع.
 
     LIFE_SEEDS=0-499 LIFE_SPOILS=6 python -m unittest my_compiler.tests.test_lifetime
@@ -44,7 +44,7 @@ def errors_of(text):
 
 
 def run(command, cwd, timeout=120):
-    env = dict(os.environ, PYTHONPATH=PROJECT_ROOT, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1", MEEM_NO_SAFETY_NET="1")
+    env = dict(os.environ, PYTHONPATH=PROJECT_ROOT, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
     p = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, cwd=cwd, env=env, timeout=timeout)
     return p.returncode, p.stdout.decode("utf-8", "replace"), p.stderr.decode("utf-8", "replace")
 

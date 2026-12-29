@@ -99,7 +99,6 @@ func main():
         print(deref(a), deref(b), make(4).y, aw_lashya(true).x, aw_lashya(false) == nil)
         // ---- في الحقول والقوائم والقواميس
         hh = holder("first")
-        closure free(hh)
         print(hh, hh.target == nil)
         hh.target = h
         hh.target.y = 0
@@ -109,7 +108,6 @@ func main():
         deref(hh.counters[0]) += 100
         print(hh, h.y, deref(a), deref(hh.counters[1]), hh.counters[2] == nil)
         record dynmap[str, pointer[point]] = dynmap("h": h, "empty": nil)
-        closure free(record)
         record["new"] = make(3)
         record["h"].x = 5
         print(record, h.x, record["new"].y, record["empty"] == nil)
@@ -121,7 +119,6 @@ func main():
         print(total, ptrs)
         // نسخ(): يقف عند المؤشر (العنوان يُنسخ والخانة مشتركة)
         copy = copy(hh)
-        closure free(copy)
         append(copy.counters, new(1))
         copy.target.x = 77
         print(len(hh.counters), len(copy.counters), h.x, copy.target == hh.target)

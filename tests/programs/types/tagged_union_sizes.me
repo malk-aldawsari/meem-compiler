@@ -11,7 +11,6 @@ enum wide:
     small(a bool, b u8, c str, d bool, e (x str, y i64))
 func main():
     q = dynlist[box]()
-    closure free(q)
     loop z in range(5):
         append(q, box.one(person("p" + str(z), [z], z, z * 2), z * 3))
     print(q)

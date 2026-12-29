@@ -1,7 +1,6 @@
 func main():
     // القوائم والمصفوفات
     numbers = dynlist(1, 2, 3)
-    closure free(numbers)
     print(numbers)
     print(numbers[0])
     print(len(numbers))
@@ -16,7 +15,6 @@ func main():
         total = total + r
     print(total)
     names = dynlist("Alice", "Sarah")
-    closure free(names)
     append(names, "Karl")
     loop a in names:
         print("name:", a)
@@ -37,7 +35,6 @@ func main():
     print(grid)
     print(grid[1][0])
     copy = copy(numbers)
-    closure free(copy)
     append(copy, 99)
     print(len(numbers))
     print(len(copy))

@@ -47,9 +47,7 @@ func main():
     print(total(t), t)
     print(ret())
     a = dynlist("x" + str(1))
-    closure free(a)
     b = dynlist("y" + str(1), "z")
-    closure free(b)
     swap(&a, &b)
     print(a, b)
     p = pair(["q" + str(1)], {"k" + str(1): [1]})
@@ -58,12 +56,10 @@ func main():
     print(p)
     print(nested())
     m = dynmap[str, dynlist[person]]()
-    closure free(m)
     m["one"] = dynlist[person]()
     append(m["one"], person("i" + str(1), ["j" + str(2)]))
     loop k in m:
         m2 = copy(m[k])
-        closure free(m2)
         print(k, m2)
     loop w in split("c b a", " "):
         a[0] += w
@@ -101,7 +97,6 @@ func main():
         big = list_of(["in arena" + str(1)], ar)
         append(big, "more" + str(2))
         out = copy(big)
-        closure free(out)
         put_in = person("moved", big)
         print(put_in)
         reset(ar)

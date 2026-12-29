@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0613] line 6:5 - 'q' is freed twice: also on line 5. remove one of them
+   6 |     free(q)
+     |     ^~~~
+--- exit: 2 ---

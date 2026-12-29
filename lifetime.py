@@ -1,17 +1,17 @@
 # my_compiler/lifetime.py
 """
-نموذج الذاكرة 3 (docs/design-memory-3.md): القيمة الديناميكية (dynlist، dynmap، وما يحويهما) لها اسم واحد
-يملكها في كل لحظة، ويجب أن تُنقل أو تُحرَّر على كل طريق.
+نموذج الذاكرة في 0.22 (docs/design-memory-3.md): القيمة الديناميكية (dynlist، dynmap، وما يحويهما) لها اسم واحد يملكها في كل لحظة.
+المجمّع يحرّرها عند نهاية صاحبها على كل طريق، أو حين يُكتب فوقها؛ وfree(x) تبكير لمن يريده. فالنسيان ليس خطأ، ولا التحرير أو
+النقل على طريق دون آخر: الخانة المنقولة أو المحرَّرة فارغة، فتحريرها في الآخر لا يفعل شيئاً.
 
-الفحص تدفّق على جسم الدالة بترتيب تنفيذه، ولكل اسم في كل موضع حالة **واحدة مؤكدة**:
-    own    يملك قيمة (وسطر أخذها)
-    gone   نُقلت أو حُرّرت (كيف، وأين)
-    maybe  نُقلت على طريق دون آخر، وclosure free تنتظرها: لا يُستعمل الاسم بعدها، والتحرير يقرره التشغيل (الخانة المنقولة فارغة)
-    void   لا قيمة له بعد، أو فشل النداء الذي يعطيها: تحريره وعدمه سواء
-والقاعدتان اللتان تُبقيانها مؤكدة: طريقان يلتقيان بـ own و gone خطأ (ما لم تكن له closure free)، ودورة حلقة تنتهي بغير ما بدأت به خطأ. فلا يلزم المرور على الحلقة
-مرتين، ولا يوجد «ربما». (في 0.21.0 كان النقل في الحلقة يُستنتج من مواضع الأسماء، وفاتته q = copy(q) في أولها.)
+والخطأ أن يُستعمل ما قد لا يكون في اليد. الفحص تدفّق على جسم الدالة بترتيب تنفيذه، ولكل اسم في كل موضع حالة:
+    own    يملك قيمة
+    gone   نُقلت أو حُرّرت (كيف، وأين) على كل طريق إلى هنا، أو على بعضها
+    void   لا قيمة له بعد، أو فشل النداء الذي يعطيها
+والحلقة تُمرّ حتى تثبت حالة أولها: ما قد يضيع في دورة ضائع في أول التالية. (في 0.21.0 كان ذلك يُستنتج من مواضع الأسماء، وفاتته
+q = copy(q) في أولها.)
 
-ما لا اسم له (ناتج نداء لم يُحفظ) يحرّره المجمّع عند نهاية جملته، وكذلك ما يُستبدل في حقل أو عنصر، أو عبر معامل &.
+ما لا اسم له (ناتج نداء لم يُحفظ) يُحرَّر عند نهاية جملته، وكذلك ما يُستبدل في حقل أو عنصر، أو عبر معامل &.
 """
 import re
 
@@ -26,9 +26,6 @@ from .builtin_funcs import BUILTINS
 from .ownership import HIDDEN, MUTATORS, is_place, is_raw, root
 
 
-LOST = ("gone", "maybe")
-
-
 def mentions(node, name):
     """هل يقرأ التعبير هذا الاسم؟"""
     if isinstance(node, (list, tuple)):
@@ -39,6 +36,9 @@ def mentions(node, name):
         mentions(v, name) for k, v in vars(node).items() if not k.startswith("sem_") and isinstance(v, (ASTNode, list, tuple)))
 
 
+NOTHING = ("void", None, 0)
+
+
 class Lifetime:
     def __init__(self, check, body):
         self.check, self.body, self.an = check, body, check.an
@@ -46,24 +46,26 @@ class Lifetime:
         self.blocks = []            # لكل كتلة جارية: ما أُجِّل فيها بـ closure
         self.loops = []             # (عمق الكتل عند دخولها، حالات stop، حالات skip، كم حلقة وmatch حولها وهي معها)
         self.read_only = []         # (الاسم، لماذا، السطر): ما تمرّ عليه حلقة أو فكّه match، لا يتغير حتى تنتهي
+        self.borrowed_types = {}
         self.borrowed = {}          # متغير حلقة أو رابط: الاسم الذي هو جزء منه
         self.pairs = {}             # اسم الخطأ في «value, err = f()» -> أسماء القيم
+        self.rounds = []            # أول سطر من كل حلقة تُمرّ مرة ثانية: ما ضاع فيها يُروى بأنه من دورة سابقة
         self.muted = set()          # بُلِّغ عنه مرة، فلا يُكرَّر أثره
-        self.given = {s.var for s in body.stores if s.whole}     # ما يُنقل في موضع ما: closure free لا تصلح له
         self.closing = False        # تُنفَّذ الآن closure أُجِّلت
-        self.settled = {}           # آخر موضع نُقل فيه الاسم أو حُرّر، لرسالة «على طريق دون آخر»
 
     def run(self):
-        state = self.block(self.body.body, {})
-        if state is not None:
-            self.leave(state, None)
+        self.block(self.body.body, {})
 
     # ------------------------------------------------------------- أي الأسماء تُتبَّع
+
+    def type_of(self, name):
+        """نوع الاسم هنا: لمتغير الحلقة والرابط نوعه في حالته، فالاسم الواحد قد يحمل نوعين في حالتين."""
+        return self.borrowed_types.get(name) or self.body.types.get(name)
 
     def tracked(self, name):
         if name is None or name == "_" or name.startswith(HIDDEN) or name in self.params or name in self.body.manual:
             return False
-        return self.check.dynamic(self.body.types.get(name))
+        return self.check.dynamic(self.type_of(name))
 
     def say(self, kind, node, name, **parts):
         if name in self.muted:
@@ -71,18 +73,15 @@ class Lifetime:
         self.muted.add(name)
         self.check.refuse(kind, node, name, **parts)
 
-    def what(self, name):
-        """الحقل الذي فيه الديناميكي، لرسالة النسيان؛ أو None."""
-        return self.check.dynamic_part(self.body.types.get(name))
-
     # ------------------------------------------------------------- الحالة
 
     def use(self, state, name, node):
         """قراءة اسم: يجب أن تكون قيمته فيه."""
         if self.tracked(name):
             at = state.get(name)
-            if at is not None and at[0] in LOST:
-                self.say("used", node, name, how=at[1], line=at[2])
+            if at is not None and at[0] == "gone":
+                again = any(at[2] >= max(first, getattr(node, "line", 0)) for first in self.rounds)
+                self.say("used", node, name, how=at[1], line=at[2], again=again)
 
     def change(self, state, name, node, free=False):
         """تعديل أو نقل أو تحرير: ممنوع أثناء حلقة عليه أو match."""
@@ -117,7 +116,6 @@ class Lifetime:
         self.change(state, name, node)
         node.sem_own = "move"           # وclosure free(name) تجد خانته فارغة على هذا الطريق، فلا تفعل شيئاً
         state[name] = ("gone", where, node.line)
-        self.settled[name] = (where, node.line)
 
     @staticmethod
     def container(t):
@@ -130,32 +128,13 @@ class Lifetime:
         return any(isinstance(d.stmt, FuncCallNode) and d.stmt.name == "free" and d.stmt.args and root(d.stmt.args[0]) == (name, True)
                    for block in self.blocks for d in block)
 
-    def join(self, a, b, node, what="branch"):
-        """
-        حالتان تلتقيان بعد فرعين. واحدة فقط إن خرج الآخر. ونقل في فرع دون الآخر خطأ، إلا أن تنتظره closure free: هي تحرّر ما لم
-        يُنقل (maybe)، والاسم لا يُستعمل بعدها.
-        """
+    @staticmethod
+    def join(a, b):
+        """حالتان تلتقيان بعد فرعين، وواحدة فقط إن خرج الآخر. ما ضاع على أحدهما ضائع بعدهما."""
         if a is None or b is None:
             return a if b is None else b
-        out = {}
-        for name in {*a, *b}:
-            x, y = a.get(name, ("void", None, 0)), b.get(name, ("void", None, 0))
-            if x[0] == y[0] or y[0] == "void":
-                out[name] = x
-            elif x[0] == "void":
-                out[name] = y
-            else:
-                gone = x if x[0] in LOST else y
-                if "maybe" in (x[0], y[0]) or self.pending(name):
-                    out[name] = ("maybe", gone[1], gone[2])
-                    continue
-                self.say(what, node, name, how=gone[1], line=gone[2])
-                out[name] = gone
-        return self.appear(a, b, out, node)
-
-    def appear(self, a, b, out, node):
-        """اسم أخذ قيمة في فرع وحده، والآخر لم يعطه شيئاً: يبقى own، وتحريره على الطريقين صحيح (تحرير الفارغ لا شيء)."""
-        return out
+        rank = {"void": 0, "own": 1, "gone": 2}
+        return {n: max(a.get(n, NOTHING), b.get(n, NOTHING), key=lambda at: rank[at[0]]) for n in {**a, **b}}
 
     # ------------------------------------------------------------- الخروج
 
@@ -176,29 +155,6 @@ class Lifetime:
                 self.closing = False
                 self.blocks[depth] = rest
         self.read_only = saved
-
-    def leave(self, state, node):
-        """return أو نهاية الدالة: كل ما يُملك نُقل أو حُرّر."""
-        for name in sorted(state, key=lambda n: state[n][2]):
-            kind, _how, line = state[name]
-            if kind != "own":
-                continue
-            at = self.birth(name) or node
-            if node is not None and (name in self.settled or name in self.given or self.freed_somewhere(name)):
-                self.say("path", node, name, line=self.settled.get(name, (None, None))[1])
-            else:
-                self.say("forgotten", at, name, what=self.what(name))
-
-    def birth(self, name, loop=None):
-        """الجملة التي تعطي الاسم قيمته (داخل الحلقة إن ذُكرت)."""
-        found = self.body.of(name, "assign")
-        if loop is not None:
-            low, high = self.body.spans[id(loop)]
-            found = [e for e in found if low < e.pos <= high] or found
-        return found[0].node if found else None
-
-    def freed_somewhere(self, name):
-        return bool(self.body.of(name, "free", "defer_free"))
 
     # ------------------------------------------------------------- التعابير بترتيب التقييم
 
@@ -262,7 +218,7 @@ class Lifetime:
     def writes(self, state, name, node):
         """كتابة في الاسم أو في جزء منه."""
         if name in self.borrowed:
-            if self.check.dynamic(self.body.types.get(name)):
+            if self.check.dynamic(self.type_of(name)):
                 self.say("item", node, name, owner=self.borrowed[name])
             return
         self.change(state, name, node)
@@ -312,7 +268,7 @@ class Lifetime:
         if not self.tracked(name):
             return self.say("free_plain", node, name)
         at = state.get(name)
-        if at is not None and at[0] in LOST:
+        if at is not None and at[0] == "gone":
             if self.closing and at[1] != "free":
                 state[name] = ("gone", at[1], at[2])        # نُقل على هذا الطريق: لا شيء تحرّره
                 return None
@@ -320,7 +276,6 @@ class Lifetime:
             return self.say("twice" if at[1] == "free" else "free_moved", node, name, how=at[1], line=at[2])
         self.change(state, name, node, free=True)
         state[name] = ("gone", "free", node.line)
-        self.settled[name] = ("free", node.line)
 
     # ------------------------------------------------------------- الجمل
 
@@ -369,24 +324,16 @@ class Lifetime:
     def assign(self, s, state):
         name = s.var_name
         told = len(self.muted)
-        at = state.get(name)
-        reads_itself = at is not None and at[0] == "own" and mentions(s.value_expr, name)
         self.give(state, s.value_expr, "the names beside it" if name.startswith(HIDDEN) else f"'{name}'")
         if len(self.muted) > told:
             self.muted.add(name)                # أثر الخطأ السابق لا يُبلَّغ
         if name in self.borrowed:               # متغير حلقة أو رابط: ما فيه ديناميكي للقراءة، وغيره نسخته لدورته (0.21.2)
-            if self.check.dynamic(self.body.types.get(name)):
+            if self.check.dynamic(self.type_of(name)):
                 self.say("item", s, name, owner=self.borrowed[name])
             return
         self.change(state, name, s)
-        if self.tracked(name):
-            at = state.get(name)
-            if at is not None and at[0] == "own":
-                self.say("overwrite", s, name, itself=reads_itself)
-            elif at is not None and at[0] == "maybe":
-                self.say("branch", s, name, how=at[1], line=at[2])
+        if self.tracked(name):              # وما كان فيه يُحرَّر عند الكتابة فوقه
             state[name] = ("own", None, s.line)
-            s.sem_dynamic = True
 
     def simple(self, s, state):
         """جملة بلا فروع."""
@@ -435,7 +382,7 @@ class Lifetime:
             if target is not None:
                 name, whole = root(target)
                 at = state.get(name)
-                if whole and self.tracked(name) and at is not None and at[0] in LOST:
+                if whole and self.tracked(name) and at is not None and at[0] == "gone":
                     self.say("twice" if at[1] == "free" else "free_moved", s, name, how=at[1], line=at[2])
             return state
         if isinstance(s, ReturnNode):
@@ -445,20 +392,19 @@ class Lifetime:
                 self.read_only = saved
             self.expr(s.error_expr, state)
             self.undo(state, 0, 0)
-            self.leave(state, s)
             return None
         if isinstance(s, (BreakNode, ContinueNode)):
             if self.loops:
                 depth, stops, skips, held = self.loops[-1]
                 self.undo(state, depth, held)
-                (stops if isinstance(s, BreakNode) else skips).append((s, state))
+                (stops if isinstance(s, BreakNode) else skips).append(state)
             return None
         if isinstance(s, IfNode):
             self.expr(s.condition, state)
             yes, no = dict(state), dict(state)
             self.learn(s.condition, yes, no)
             other = s.else_body if isinstance(s.else_body, list) else [s.else_body] if s.else_body else []
-            return self.join(self.block(s.body, yes), self.block(other, no), s)
+            return self.join(self.block(s.body, yes), self.block(other, no))
         if isinstance(s, SwitchNode):
             return self.switch(s, state)
         if isinstance(s, (WhileNode, ForInNode)):
@@ -496,15 +442,16 @@ class Lifetime:
     def hold(self, node, why, line, names, body):
         """يشغّل الجسم والقيمة التي يمرّ عليها ثابتة، والأسماء المأخوذة منها للقراءة."""
         owner, _whole = root(node)
-        saved = dict(self.borrowed)
+        saved = dict(self.borrowed), dict(self.borrowed_types)
         self.read_only.append((owner, why, line))
-        for n in names:
+        for n, t in names:
+            self.borrowed_types[n] = t
             self.borrowed[n] = self.check.text(node) if is_place(node) else None
         try:
             return body()
         finally:
             self.read_only.pop()
-            self.borrowed = saved
+            self.borrowed, self.borrowed_types = saved
 
     def switch(self, s, state):
         self.expr(s.expr, state)
@@ -513,60 +460,41 @@ class Lifetime:
         for case in s.cases:
             inside = dict(state)
             self.expr([p for p in case.patterns if not isinstance(p, TaggedUnionPatternNode)], inside)
-            names = [n for n, _t in getattr(case, "sem_tu_bindings", None) or []]
+            names = list(getattr(case, "sem_tu_bindings", None) or [])
             run = lambda c=case, i=inside: self.block(c.body, i)        # noqa: E731
             after = self.hold(s.expr, "match", s.line, names, run) if names else run()
-            out = self.join(out, after, s)
+            out = self.join(out, after)
         return out
 
     def loop(self, s, state):
         endless = isinstance(s, WhileNode) and isinstance(s.condition, BoolNode) and s.condition.value
-        self.expr(s.iterable_expr if isinstance(s, ForInNode) else s.condition, state)
-        start, stops, skips = dict(state), [], []
-        self.loops.append((len(self.blocks), stops, skips, len(self.read_only) + isinstance(s, ForInNode)))
-        inside = dict(start)
-        try:
-            if isinstance(s, ForInNode):
-                end = self.hold(s.iterable_expr, "loop", s.line, [s.item_name], lambda: self.block(s.body, inside))
-            else:
-                end = self.block(s.body, inside)
-        finally:
-            self.loops.pop()
-        after = dict(start)
-        for node, back in [(s, end)] + skips:
-            if back is not None:
-                self.same_round(s, start, back, node, after)
-        out = None if endless else after
-        for node, left in stops:
-            for name in [n for n in left if n not in start and left[n][0] == "own"]:
-                # أُخذت في هذه الدورة، والحلقة تُترك: تبقى لما بعدها إن لم يكن للحلقة طريق آخر
-                if not endless:
-                    self.say("path", node, name) if name in self.settled or name in self.given else self.say(
-                        "forgotten", self.birth(name) or node, name, what=self.what(name))
-                    left[name] = ("gone", "free", node.line)
-            out = self.join(out, left, node, "stop")
+        if isinstance(s, ForInNode):
+            self.expr(s.iterable_expr, state)
+        start, again = dict(state), False
+        while True:                             # حالة أول الدورة لا تزيد إلا ضياعاً، فتثبت بعد دورات قليلة
+            here, stops, skips = dict(start), [], []
+            if again:
+                self.rounds.append(s.line)
+            if isinstance(s, WhileNode):
+                self.expr(s.condition, here)
+            self.loops.append((len(self.blocks), stops, skips, len(self.read_only) + isinstance(s, ForInNode)))
+            inside = dict(here)
+            try:
+                if isinstance(s, ForInNode):
+                    end = self.hold(s.iterable_expr, "loop", s.line, [(s.item_name, getattr(s, "sem_item_type", None))], lambda: self.block(s.body, inside))
+                else:
+                    end = self.block(s.body, inside)
+            finally:
+                self.loops.pop()
+                if again:
+                    self.rounds.pop()
+            merged = start
+            for back in [end] + skips:
+                merged = self.join(merged, back)
+            if {n for n, at in merged.items() if at[0] == "gone"} == {n for n, at in start.items() if at[0] == "gone"}:
+                break
+            start, again = merged, True
+        out = None if endless else merged
+        for left in stops:
+            out = self.join(out, left)
         return out
-
-    def first_in(self, s, name):
-        """أول ذكر للاسم داخل الحلقة."""
-        low, high = self.body.spans[id(s)]
-        return next((e for e in self.body.of(name) if low < e.pos <= high), None)
-
-    def same_round(self, s, start, back, node, after):
-        for name, at in back.items():
-            was = start.get(name)
-            if was is None or was[0] != "own":
-                if at[0] == "own":              # أُخذت في هذه الدورة ولم تُترك: الدورة التالية تكتب فوقها
-                    if node is not s and (name in self.settled or name in self.given):
-                        self.say("path", node, name, line=self.settled.get(name, (None, None))[1], where="this round")
-                    else:
-                        self.say("forgotten", self.birth(name, s) or s, name, what=self.what(name), loop=True)
-                elif at[0] in LOST and (was is None or was[0] == "void"):
-                    # تُصنع في الدورة وتُترك فيها: فارغة في أول الدورة التالية وبعد الحلقة
-                    first = self.first_in(s, name)
-                    if first is not None and first.kind != "assign":
-                        self.say("used", first.node, name, how=at[1], line=at[2])
-                    after[name] = at
-                continue
-            if was[0] == "own" and at[0] in LOST:
-                self.say("round", s, name, how=at[1], line=at[2])

@@ -12,11 +12,9 @@ func put(row &dynlist[str], t str, at i64):
 
 func main():
     names = dynlist[str]()
-    closure free(names)
     loop z in range(0, 1000):
         append(names, "name" + str(z))
     index = dynmap[str, dynlist[str]]()
-    closure free(index)
     loop z in range(0, 100):
         index["set" + str(z)] = dynlist[str]()
     mj = 0

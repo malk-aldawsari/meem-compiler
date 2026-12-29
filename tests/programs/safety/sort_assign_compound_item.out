@@ -1,87 +1,87 @@
 --- stderr ---
 
-[semantic error E0598] line 63:19 - 'q' is lent with '&' and used again in the same statement
-  63 |     q[0] += clear(&q, &d, &h, &row_now)
+[semantic error E0598] line 57:19 - 'q' is lent with '&' and used again in the same statement
+  57 |     q[0] += clear(&q, &d, &h, &row_now)
+     |                   ^
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 59:19 - 'q' is lent with '&' and used again in the same statement
+  59 |     q[0] -= clear(&q, &d, &h, &row_now)
+     |                   ^
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 62:19 - 'q' is lent with '&' and used again in the same statement
+  62 |     q[0] *= clear(&q, &d, &h, &row_now)
      |                   ^
   hint: the function may change it before or after it is read. split the statement in two.
 
 [semantic error E0598] line 65:19 - 'q' is lent with '&' and used again in the same statement
-  65 |     q[0] -= clear(&q, &d, &h, &row_now)
+  65 |     q[0] /= clear(&q, &d, &h, &row_now)
      |                   ^
   hint: the function may change it before or after it is read. split the statement in two.
 
 [semantic error E0598] line 68:19 - 'q' is lent with '&' and used again in the same statement
-  68 |     q[0] *= clear(&q, &d, &h, &row_now)
+  68 |     q[0] %= clear(&q, &d, &h, &row_now)
      |                   ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 71:19 - 'q' is lent with '&' and used again in the same statement
-  71 |     q[0] /= clear(&q, &d, &h, &row_now)
-     |                   ^
-  hint: the function may change it before or after it is read. split the statement in two.
-
-[semantic error E0598] line 74:19 - 'q' is lent with '&' and used again in the same statement
-  74 |     q[0] %= clear(&q, &d, &h, &row_now)
-     |                   ^
-  hint: the function may change it before or after it is read. split the statement in two.
-
-[semantic error E0598] line 78:25 - 'd' is lent with '&' and used again in the same statement
-  78 |     d["A"] += clear(&q, &d, &h, &row_now)
+[semantic error E0598] line 72:25 - 'd' is lent with '&' and used again in the same statement
+  72 |     d["A"] += clear(&q, &d, &h, &row_now)
      |                         ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 81:26 - 'h' is lent with '&' and used again in the same statement
-  81 |     h.x += clear(&q, &d, &h, &row_now)
+[semantic error E0598] line 75:26 - 'h' is lent with '&' and used again in the same statement
+  75 |     h.x += clear(&q, &d, &h, &row_now)
      |                          ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 87:33 - 'h' is lent with '&' and used again in the same statement
-  87 |     h.slots[1] *= clear(&q, &d, &h, &row_now)
+[semantic error E0598] line 81:33 - 'h' is lent with '&' and used again in the same statement
+  81 |     h.slots[1] *= clear(&q, &d, &h, &row_now)
      |                                 ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 91:18 - 'q' is lent with '&' and used again in the same statement
-  91 |     q[1] += grow(&q, &d, &points, &table)
+[semantic error E0598] line 85:18 - 'q' is lent with '&' and used again in the same statement
+  85 |     q[1] += grow(&q, &d, &points, &table)
      |                  ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 94:33 - 'points' is lent with '&' and used again in the same statement
-  94 |     points[0].x += grow(&q, &d, &points, &table)
+[semantic error E0598] line 88:33 - 'points' is lent with '&' and used again in the same statement
+  88 |     points[0].x += grow(&q, &d, &points, &table)
      |                                 ^~~~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 97:50 - 'table' is lent with '&' and used again in the same statement
-  97 |     table["n"].slots[0] += grow(&q, &d, &points, &table)
+[semantic error E0598] line 91:50 - 'table' is lent with '&' and used again in the same statement
+  91 |     table["n"].slots[0] += grow(&q, &d, &points, &table)
      |                                                  ^~~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 100:24 - 'd' is lent with '&' and used again in the same statement
- 100 |     d["A"] += grow(&q, &d, &points, &table)
+[semantic error E0598] line 94:24 - 'd' is lent with '&' and used again in the same statement
+  94 |     d["A"] += grow(&q, &d, &points, &table)
      |                        ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 103:29 - 'd' is lent with '&' and used again in the same statement
- 103 |     d["A"] += ahdhf_almftah(&d)
+[semantic error E0598] line 97:29 - 'd' is lent with '&' and used again in the same statement
+  97 |     d["A"] += ahdhf_almftah(&d)
      |                             ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 114:29 - 'rows' is lent with '&' and used again in the same statement
- 114 |     rows[0].m[1] += scatter(&rows, &record)
+[semantic error E0598] line 106:29 - 'rows' is lent with '&' and used again in the same statement
+ 106 |     rows[0].m[1] += scatter(&rows, &record)
      |                             ^~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 117:26 - 'rows' is lent with '&' and used again in the same statement
- 117 |     rows[0].z -= scatter(&rows, &record)
+[semantic error E0598] line 109:26 - 'rows' is lent with '&' and used again in the same statement
+ 109 |     rows[0].z -= scatter(&rows, &record)
      |                          ^~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 120:40 - 'record' is lent with '&' and used again in the same statement
- 120 |     record["a"].m[0] *= scatter(&rows, &record)
+[semantic error E0598] line 112:40 - 'record' is lent with '&' and used again in the same statement
+ 112 |     record["a"].m[0] *= scatter(&rows, &record)
      |                                        ^~~~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 123:53 - 'rows' is lent with '&' and used again in the same statement
- 123 |     rows[0].m[len(rows) - len(rows) + 1] += scatter(&rows, &record) + rows[0].m[1]
+[semantic error E0598] line 115:53 - 'rows' is lent with '&' and used again in the same statement
+ 115 |     rows[0].m[len(rows) - len(rows) + 1] += scatter(&rows, &record) + rows[0].m[1]
      |                                                     ^~~~
   hint: the function may change it before or after it is read. split the statement in two.
 

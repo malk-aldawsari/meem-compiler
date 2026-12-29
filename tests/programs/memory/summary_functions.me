@@ -12,7 +12,6 @@ func save(buffer &dynlist[str], x str):
 
 func main():
     buffer = dynlist[str]()
-    closure free(buffer)
     total = 0
     loop z in range(1000):
         total += len(greeting(z))

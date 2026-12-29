@@ -23,7 +23,7 @@ class CliTests(unittest.TestCase):
         self.root = os.path.join(self.tmp.name, "folder fyh void")
         os.makedirs(os.path.join(self.root, "project", "sub"))
         os.makedirs(os.path.join(self.root, "elsewhere"))
-        self.write("project/main.me", 'import "sub/unit"\nprint(double(21))\n')
+        self.write("project/main.me", 'import "sub/unit"\nprint(unit.double(21))\n')
         self.write("project/sub/unit.me", 'func double(x i64) i64:\n    return x * 2\n')
 
     def tearDown(self):
@@ -153,7 +153,7 @@ class CliTests(unittest.TestCase):
             attr = " __attribute__((packed))" if packed else ""
             c_src.append(f"struct{attr} {latin[name]} {{ {c_fields} }};")
             names.append(name)
-        meem_src.append("print(" + ', " ", '.join(f"size_of({n})" for n in names) + ")")
+        meem_src.append("print(" + ', '.join(f"size_of({n})" for n in names) + ")")
         c_src.append("int main(void) { printf(\"" + " ".join(["%zu"] * len(names)) + "\\n\", "
                      + ", ".join(f"sizeof(struct {latin[n]})" for n in names) + "); return 0; }")
         source = self.write("widths.me", "\n".join(meem_src) + "\n")
@@ -177,10 +177,11 @@ class CliTests(unittest.TestCase):
         if kind is None:
             self.skipTest("لا رابط على هذا الجهاز (لا build/toolchain ولا cc)")
         source = self.write("project/built.me", (
-            'import "sub/unit"\n'
-            'name = read_line("")\n'
-            'print("hi ", name, " ", double(21))\n'
-            'x = 0\nprint(1 / x)\n'))
+            "import \"sub/unit\"\n"
+            "name = read_line(\"\")\n"
+            "print(\"hi\", name, unit.double(21))\n"
+            "x = 0\n"
+            "print(1 / x)\n"))
         direct = self.meem("run", source, stdin="Zack\n")
         self.assertEqual(direct[0], 3)
         output = self.path("elsewhere/program_built")
@@ -246,9 +247,16 @@ class CliTests(unittest.TestCase):
         if self.linker_available() is None:
             self.skipTest("لا رابط على هذا الجهاز")
         source = self.write("project/calc.me", (
-            'func fyb(n i64) i64:\n    if n < 2:\n        return n\n    return fyb(n - 1) + fyb(n - 2)\n'
-            'q map[str, i64] = {}\nloop z in range(0, 50):\n    q["m" + str(z)] = fyb(z % 15)\n'
-            'print(q["m49"], " ", len(q), " ", 7 / 2, " ", 1.0 / 3.0)\nx = [1, 2]\nprint(x[5])\n'))
+            "func fyb(n i64) i64:\n"
+            "    if n < 2:\n"
+            "        return n\n"
+            "    return fyb(n - 1) + fyb(n - 2)\n"
+            "q = dynmap[str, i64]()\nclosure free(q)\n"
+            "loop z in range(0, 50):\n"
+            "    q[\"m\" + str(z)] = fyb(z % 15)\n"
+            "print(q[\"m49\"], len(q), 7 / 2, 1.0 / 3.0)\n"
+            "x = [1, 2]\n"
+            "print(x[5])\n"))
         direct = self.meem("run", source)
         self.assertEqual(direct[0], 3)                      # خطأ الحدود يبقى خطأ تشغيل برسالته
         results = []
@@ -344,14 +352,13 @@ class CliTests(unittest.TestCase):
 
     # program يستعمل كل صيغة أُزيلت في 0.8.0 مرة: سطر كل خطأ
     OLD_FORMS = (
-        'struct point:\n'
-        "    x\n"                        # 2  حقل بلا نوع
-        '    y = 2.5\n'                  # 3  حقل بلا نوع (بقيمة افتراضية)
-        'm[3] = [1, 2, 3]\n'             # 4  تعريف المصفوفة القديم
-        'q = []\n'                       # 5  قائمة فارغة بلا نوع
-        'append(q, 7)\n'
-        'n = point(1)\n'
-        'print(m, " ", n.y, " ", q)\n'
+        "struct point:\n"
+        "    x\n"
+        "    y = 2.5\n"
+        "m[3] = [1, 2, 3]\n"
+        "q = []\n"
+        "n = point(1)\n"
+        "print(m, n.y, q)\n"
     )
 
     def test_removed_forms_are_errors_that_fix_rewrites(self):
@@ -372,7 +379,7 @@ class CliTests(unittest.TestCase):
             fixed = f.read()
         for line in ("    x i64", "    y f64 = 2.5", "m array[i64, 3] = [1, 2, 3]", "q list[i64] = []"):
             self.assertIn(line + "\n", fixed)
-        self.assertEqual(self.meem("run", self.path("project/old_fixed.me"))[:2], (0, "[1, 2, 3] 2.5 [7]\n"))
+        self.assertEqual(self.meem("run", self.path("project/old_fixed.me"))[:2], (0, "[1, 2, 3] 2.5 []\n"))
 
     def test_removed_deprecation_options_are_usage_errors(self):
         clean = self.write("project/modern.me", 'print("A" + "b")\n')
@@ -433,7 +440,7 @@ class CliTests(unittest.TestCase):
     # --------------------------------------------------------- عقد الأدوات
 
     def test_check_json_lists_imports_files_and_related_positions(self):
-        main = self.write("project/checker.me", 'import "sub/unit" as wh\nimport "sub/shared_unit"\nprint(first(["text"]))\n')
+        main = self.write("project/checker.me", 'import "sub/unit" as wh\nimport "sub/shared_unit"\nprint(shared_unit.first(["text"]))\n')
         self.write("project/sub/shared_unit.me", 'func first(q list) i64:\n    return q[0] + 1\n')
         code, out, _ = self.meem("--check", "--json", "project/checker.me")
         result = json.loads(out)
@@ -450,20 +457,15 @@ class CliTests(unittest.TestCase):
             "kind": "origin", "file": "sub/shared_unit.me", "path": self.path("project/sub/shared_unit.me"), "line": 2, "column": 17,
         }])
 
-    def test_use_before_shadowing_definition_names_the_definition(self):
-        """اسم مستورَد استُعمل قبل تعريف محلي يحجبه: الرسالة تشرح الحجب، وrelated يشير إلى التعريف المحلي."""
-        # 0.20.0 (البند 1): الجمل في main تُحلَّل بعد التعريفات، فيبقى الموضع الوحيد قبل التعريف ثابتاً في الأعلى
-        main = self.write("project/shadowing.me", 'import "sub/shared_unit"\nconst v = first([1])\nfunc first(q list) i64:\n'
-                          '    return 0\nfunc main():\n    print(v)\n')
+    def test_a_name_without_its_module_says_what_to_write(self):
+        """ما يُستورد يُكتب مؤهَّلاً (0.22.0): الرسالة تقول ما يُكتب، وrelated يشير إلى تعريفه."""
+        self.write("project/bare.me", 'import "sub/shared_unit"\nprint(first([1]))\n')
         self.write("project/sub/shared_unit.me", 'func first(q list) i64:\n    return q[0] + 1\n')
-        code, out, _ = self.meem("--check", "--json", "project/shadowing.me")
-        diagnostic = next(d for d in json.loads(out)["diagnostics"] if not d["advisory"])
-        self.assertEqual((code, diagnostic["line"]), (2, 2))
-        for text in ("shadows", "on line 3", "shared_unit"):
-            self.assertIn(text, diagnostic["message"])
-        self.assertIn("shared_unit.first", diagnostic["hint"])
+        code, out, _ = self.meem("--check", "--json", "project/bare.me")
+        diagnostic = json.loads(out)["diagnostics"][0]
+        self.assertEqual((code, diagnostic["message"]), (2, "'first' belongs to the module 'shared_unit'. write shared_unit.first"))
         self.assertEqual(diagnostic["related"], [{
-            "kind": "shadowing_definition", "file": "shadowing.me", "path": main, "line": 3, "column": 1,
+            "kind": "candidate", "file": "sub/shared_unit.me", "path": self.path("project/sub/shared_unit.me"), "line": 1, "column": 1,
         }])
 
     def test_overlay_replaces_unsaved_imported_file(self):
@@ -479,13 +481,13 @@ class CliTests(unittest.TestCase):
         self.assertIn("double", result["diagnostics"][0]["message"])
         # الصيغة الأخرى للخيار، والملف الرئيسي نفسه من الإدخال القياسي
         code, out, _ = self.meem("--check", "--json", "--stdin", main, f"--overlay={overlay}",
-                                 stdin=as_program('import "sub/unit"\nprint(double("a"))\n'))
+                                 stdin=as_program('import "sub/unit"\nprint(unit.double("a"))\n'))
         self.assertEqual((code, json.loads(out)["ok"]), (0, True))
         # ملف مستورَد لم يُنشأ على القرص بعد
         new_file = self.write("elsewhere/new.txt", 'func fresh() i64:\n    return 7\n')
         code, out, _ = self.meem("--check", "--json", "--stdin", main,
                                  "--overlay", f"{self.path('project/new.me')}={new_file}",
-                                 stdin=as_program('import new\nprint(fresh())\n'))
+                                 stdin=as_program('import new\nprint(new.fresh())\n'))
         self.assertEqual((code, json.loads(out)["ok"]), (0, True))
         code, out, _ = self.meem("--check", main, "--overlay", "no_equals_sign")
         self.assertEqual(code, 1)
@@ -532,7 +534,7 @@ class CliTests(unittest.TestCase):
         self.assertTrue(all(kw["role"] for kw in info["keywords"] + info["compound_keywords"]))
         contextual = {kw["word"] for kw in info["keywords"] if kw["contextual"]}
         # عام وخاص وتعداد واخطاء محجوزة منذ 0.11.0
-        self.assertEqual(contextual, {"as", "unchecked", "no_default", "cstruct", "packed"})
+        self.assertEqual(contextual, {"as", "unchecked", "no_default", "cstruct", "packed", "dynlist", "dynmap"})
         self.assertIn("extern", roles)                                       # كلمة محجوزة
         self.assertIn("raw_pointer", [t["word"] for t in info["types"]])
         self.assertIn("i32", [t["word"] for t in info["extern_types"]])

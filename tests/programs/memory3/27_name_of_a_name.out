@@ -1,12 +1,6 @@
 --- stderr ---
 
-[semantic error E0622] line 4:11 - 'grid[0]' stays in 'grid'. take a copy: copy(grid[0])
+[semantic error E0618] line 4:11 - 'grid[0]' stays in 'grid'. take a copy: copy(grid[0])
    4 |     row = grid[0]
      |           ^~~~
-
-[semantic error E0631] line 5:5 - 'again' is never freed. add: closure free(again)
-   5 |     again = row
-     |     ^~~~~
-
-could not finish: 2 errors found.
 --- exit: 2 ---

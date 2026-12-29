@@ -55,9 +55,7 @@ func release_branch(f pointer[branch]) i64:
 func main():
     danger:
         sqrt = tree("root")
-        closure free(sqrt)
         born = tree("child")
-        closure free(born)
         append(sqrt.children, copy(born))
         born.name = "changed after the append"
         append(sqrt.children[0].children, tree("grandson"))

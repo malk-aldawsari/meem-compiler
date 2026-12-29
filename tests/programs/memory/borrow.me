@@ -43,12 +43,9 @@ func length_const_name(x str) i64:
 func main():
     shared_name_text = "original" + str(1)
     shared_name_list = dynlist("a" + str(1), "b" + str(2))
-    closure free(shared_name_list)
     shared_name_record = record("log" + str(1), dynlist("w" + str(1)))
-    closure free(shared_name_record)
     const_name_text = "never assigned to" + str(0)
     buffer = dynlist(record("in the list" + str(1), dynlist("e" + str(1))))
-    closure free(buffer)
     print(ybdl_alns(&shared_name_text, shared_name_text))
     print(ybdl_alqayma(&shared_name_list, shared_name_list))
     print(ybdl_alsjl(&shared_name_record, shared_name_record))

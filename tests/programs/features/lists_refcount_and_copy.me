@@ -17,7 +17,6 @@ func main():
     // القوائم بدلالة مرجعية (مثل القواميس) + نسخ() للنسخة المستقلة
     a = [1, 2, 3]
     b = copy(a)
-    closure free(b)
     b[0] = 99
     append(b, 4)
     append(b, 5)
@@ -26,66 +25,53 @@ func main():
     print(b)
     print(len(a), len(b))
     numbers = dynlist(0)
-    closure free(numbers)
     fill(&numbers, 6)
     print(numbers)
     // نسخ(): نسخة مستقلة
     c = copy(a)
-    closure free(c)
     c[1] = 0
     append(c, 7)
     print(a)
     print(c)
     // النسخ عميق للقوائم والقواميس المتداخلة
     grid = dynlist(dynlist(1, 2), dynlist(3))
-    closure free(grid)
     grid2 = copy(grid)
-    closure free(grid2)
     grid2[0][0] = 100
     append(grid2[1], 4)
     append(grid2, dynlist(5))
     print(grid)
     print(grid2)
     row = copy(grid[0])
-    closure free(row)
     row[1] = 22
     print(grid)
     // نسخ القواميس
     d = dynmap("a": dynlist(1), "b": dynlist(2))
-    closure free(d)
     d2 = copy(d)
-    closure free(d2)
     fresh = dynlist(3)
     d2["c"] = fresh
     append(d2["a"], 11)
     print(d)
     print(d2)
     names = copy(["Alice", "Sarah"])
-    closure free(names)
     append(names, "Karl")
     print(names)
     hh1 = bag("first", dynlist(1))
-    closure free(hh1)
     hh2 = copy(hh1)
-    closure free(hh2)
     hh2.name = "second"
     append(hh2.things, 2)
     print(hh1)
     print(hh2)
     hh3 = bag("third", copy(hh1.things))
-    closure free(hh3)
     append(hh3.things, 3)
     print(hh1.things, hh3.things)
     // قائمة محلية تُعدَّل من دالة بـ«&»، ثم تُعدَّل في مكانها
     record = dynlist("start")
-    closure free(record)
     log_line(&record, "first")
     append(record, "second")
     print(record)
     // نسخة فارغة ونمو كبير
     empty list[i64] = []
     n = copy(empty)
-    closure free(n)
     loop z in range(50):
         append(n, z)
     print(len(empty), len(n), n[49])

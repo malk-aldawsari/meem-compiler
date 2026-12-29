@@ -17,7 +17,6 @@ func pair(cells &dynlist[cell], c cell) i64:
 
 func main():
     cells = dynlist(cell([0, 0], 1))
-    closure free(cells)
     cells[0].m[grow(&cells)] = 9
     cells[grow(&cells)].x = 9
     cells[0].x += grow(&cells)

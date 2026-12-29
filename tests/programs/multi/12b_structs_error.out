@@ -1,10 +1,10 @@
 --- stderr ---
 
-[semantic error E0644] 12b_structs_error.me:5:9 - 'point' belongs to the modules 'shape1' and 'shape2'. write shape1.point or shape2.point
+[semantic error E0634] 12b_structs_error.me:5:9 - 'point' belongs to the modules 'shape1' and 'shape2'. write shape1.point or shape2.point
    5 |     a = point(1, 2)
      |         ^~~~~
 
-[semantic error E0644] 12b_structs_error.me:6:7 - 'point' belongs to the modules 'shape1' and 'shape2'. write shape1.point or shape2.point
+[semantic error E0634] 12b_structs_error.me:6:7 - 'point' belongs to the modules 'shape1' and 'shape2'. write shape1.point or shape2.point
    6 |     b point = shape1.parent()
      |       ^~~~~
 

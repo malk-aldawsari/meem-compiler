@@ -57,7 +57,7 @@ class ModuleTests(unittest.TestCase):
 
     def test_unquoted_name_search_order(self):
         """stdlike أولاً، ثم مجلد الملف، ثم libraries/ في جذر المشروع، ثم MEEM_PATH."""
-        main = self.write("project/main.me", 'import unit\nprint(from_ayn())\n')
+        main = self.write("project/main.me", 'import unit\nprint(unit.from_ayn())\n')
         self.write("shared/unit.me", self.source("MEEM_PATH"))
 
         code, _, err = self.run_compiler("run", main)
@@ -77,7 +77,7 @@ class ModuleTests(unittest.TestCase):
         self.assertEqual((code, out), (0, "مجلد الملف\n"))
 
     def test_standard_library_wins_and_warns_about_local_file(self):
-        main = self.write("project/main.me", 'import unit\nprint(from_ayn())\n')
+        main = self.write("project/main.me", 'import unit\nprint(unit.from_ayn())\n')
         self.write("stdlike/unit.me", self.source("stdlike"))
         self.write("project/unit.me", self.source("مجلد الملف"))
         code, out, err = self.run_compiler("run", main)
@@ -86,12 +86,12 @@ class ModuleTests(unittest.TestCase):
         self.assertIn('import "unit"', err)                 # التحذير يقترح الاستيراد المقتبس
 
         # المقتبس يصل إلى ملف المستخدم
-        quoted = self.write("project/quoted.me", 'import "unit"\nprint(from_ayn())\n')
+        quoted = self.write("project/quoted.me", 'import "unit"\nprint(unit.from_ayn())\n')
         code, out, err = self.run_compiler("run", quoted)
         self.assertEqual((code, out, err), (0, "مجلد الملف\n", ""))
 
     def test_standard_name_duplicated_in_project_or_path_is_an_error(self):
-        main = self.write("project/main.me", 'import unit\nprint(from_ayn())\n')
+        main = self.write("project/main.me", 'import unit\nprint(unit.from_ayn())\n')
         self.write("stdlike/unit.me", self.source("stdlike"))
         self.write("shared/unit.me", self.source("MEEM_PATH"))
         code, _, err = self.run_compiler("run", main, meem_path=self.shared)
@@ -106,16 +106,16 @@ class ModuleTests(unittest.TestCase):
 
     def test_library_search_is_relative_to_each_file(self):
         """ملف في مجلد sub يستورد جاره باسمه، ومكتبات/ تُحسب من جذر المشروع لا من مجلده."""
-        main = self.write("project/main.me", 'import "sub/middle"\nprint(describe())\n')
+        main = self.write("project/main.me", 'import "sub/middle"\nprint(middle.describe())\n')
         self.write("project/sub/middle.me",
-                   'import neighbor\nimport shared_unit\nfunc describe() str:\n    return from_neighbor() + "+" + from_shared_unit()\n')
+                   'import neighbor\nimport shared_unit\nfunc describe() str:\n    return neighbor.from_neighbor() + "+" + shared_unit.from_shared_unit()\n')
         self.write("project/sub/neighbor.me", 'func from_neighbor() str:\n    return "neighbor"\n')
         self.write("project/libraries/shared_unit.me", 'func from_shared_unit() str:\n    return "shared_unit"\n')
         code, out, _ = self.run_compiler("run", main)
         self.assertEqual((code, out), (0, "neighbor+shared_unit\n"))
 
     def test_check_json_names_the_file_of_each_diagnostic(self):
-        main = self.write("project/main.me", 'import unit\nprint(double(not_defined))\n')
+        main = self.write("project/main.me", 'import unit\nprint(unit.double(not_defined))\n')
         self.write("project/unit.me", 'func double(x i64) i64:\n    return x * 2\nodd = [1, 2\n')
         code, out, _ = self.run_compiler(main, "--check", "--json")
         result = json.loads(out)
@@ -130,7 +130,7 @@ class ModuleTests(unittest.TestCase):
 
         # الفحص من الإدخال القياسي: الاستيراد يُحل نسبةً إلى مسار الاسم الممرَّر
         code, out, _ = self.run_compiler("--check", "--json", "--stdin", main,
-                                         stdin=as_program('import unit\nprint(double(4))\n'))
+                                         stdin=as_program('import unit\nprint(unit.double(4))\n'))
         result = json.loads(out)
         self.assertEqual((code, result["ok"], result["diagnostics"]), (0, True, []))
 
@@ -172,7 +172,7 @@ class ModuleTests(unittest.TestCase):
         self.assertIn("does not exist", out)
 
     def test_emit_ir_and_debug_mem_with_several_files(self):
-        main = self.write("project/main.me", 'import unit\ndanger:\n    m = slot(4)\n    print(deref(m) + double(1))\n')
+        main = self.write("project/main.me", 'import unit\ndanger:\n    m = unit.slot(4)\n    print(deref(m) + unit.double(1))\n')
         self.write("project/unit.me",
                    'func double(x i64) i64:\n    return x * 2\nfunc slot(x i64) pointer[i64]:\n    danger:\n        return new(x)\n')
         code, out, _ = self.run_compiler("run", main, "--emit-ir")
@@ -188,19 +188,19 @@ class ModuleTests(unittest.TestCase):
         self.assertIn("unit.me, line 5: pointer[i64] × 1", err)    # موضع الإنشاء بملفه
 
     def test_backslash_in_quoted_path(self):
-        main = self.write("project/main.me", 'import "sub\\\\unit"\nprint(from_ayn())\n')
+        main = self.write("project/main.me", 'import "sub\\\\unit"\nprint(unit.from_ayn())\n')
         self.write("project/sub/unit.me", self.source("a sub folder"))
         code, out, _ = self.run_compiler("run", main)
         self.assertEqual((code, out), (0, "a sub folder\n"))
 
     def test_fix_rewrites_only_the_main_file(self):
-        main = self.write("project/main.me", 'import unit\nq = []\nappend(q, value())\nprint(q)\n')
+        main = self.write("project/main.me", 'import unit\nq = []\nprint(q, unit.value())\n')
         # 0.20.0 (البند 1): ملف المكتبة تعريفاتٌ وحدها (ثابت ودالة)
         library = self.write("project/unit.me", 'const base = 7\nfunc value() i64:\n    return base\n')
         code, out, _ = self.run_compiler(main, "--fix")
         self.assertEqual(code, 0, out)
         with open(self.path("project", "main_fixed.me"), encoding="utf-8") as f:
-            self.assertEqual(f.read(), as_program('import unit\nq list[i64] = []\nappend(q, value())\nprint(q)\n'))
+            self.assertEqual(f.read(), as_program('import unit\nq list[i64] = []\nprint(q, unit.value())\n'))
         with open(library, encoding="utf-8") as f:
             self.assertIn("const base = 7", f.read())         # الملف المستورد لم يُمسّ
 

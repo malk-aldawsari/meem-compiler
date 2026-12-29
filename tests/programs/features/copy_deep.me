@@ -23,11 +23,9 @@ struct pair:
 func main():
     // قائمة داخل هيكل داخل قائمة
     team dynlist[player] = dynlist(player("Alice", bag("leather")), player("Mona", bag("cloth")))
-    closure free(team)
     append(team[0].hqybth.goods, "Sven")
     team[0].hqybth.prices["Sven"] = 10
     copy = copy(team)
-    closure free(copy)
     append(copy[0].hqybth.goods, "shield")
     copy[0].hqybth.prices["shield"] = 20
     append(copy[0].hqybth.pockets[1], 99)
@@ -38,50 +36,38 @@ func main():
     print("copy:", copy)
     // الإسناد: الهيكل يُنسخ بالقيمة وقوائمه الداخلية مشتركة
     a = player("Sam", bag("linen"))
-    closure free(a)
     b = copy(a)
-    closure free(b)
     b.name = "Nora"
     append(b.hqybth.goods, "shared")
     print("assign:", a.name, a.hqybth.goods, "|", b.name, b.hqybth.goods)
     // نسخ() على هيكل: مستقل تماماً
     c = copy(a)
-    closure free(c)
     append(c.hqybth.goods, "private")
     c.hqybth.prices["private"] = 1
     append(c.points[1], 4)
     print("struct copy:", a.hqybth.goods, a.hqybth.prices, a.points, "|", c.hqybth.goods, c.hqybth.prices, c.points)
     // قاموس قيمه هياكل فيها حاويات، وقاموس قيمه قوائم
     record dynmap[str, bag] = dynmap("a": bag("first"))
-    closure free(record)
     record2 = copy(record)
-    closure free(record2)
     append(record2["a"].goods, "new")
     record2["b"] = bag("second")
     print("map of structs:", record["a"].goods, len(record), "|", record2["a"].goods, len(record2))
     index dynmap[str, dynlist[i64]] = dynmap("s": dynlist(1, 2))
-    closure free(index)
     index2 = copy(index)
-    closure free(index2)
     append(index2["s"], 3)
     print("map of lists:", index, "|", index2)
     // مصفوفة قوائم، ومصفوفة هياكل، ونسخ() على مصفوفة
     grid array[dynlist[i64], 2] = [dynlist(1), dynlist(2)]
-    closure free(grid)
     grid2 = copy(grid)
-    closure free(grid2)
     append(grid2[0], 5)
     print("array of lists:", grid, "|", grid2)
     bags array[bag, 2] = [bag("a"), bag("b")]
-    closure free(bags)
     bags2 = copy(bags)
-    closure free(bags2)
     append(bags2[1].goods, "purpose")
     print("array of structs:", bags[1].goods, "|", bags2[1].goods)
     // النصوص لا تُنسخ (ثابتة)، والقيم البسيطة كما كانت
     words = ["a", "b"]
     words2 = copy(words)
-    closure free(words2)
     words2[0] = "c"
     print("strings:", words, "|", words2)
     n = copy(point(1, 2))
@@ -89,38 +75,28 @@ func main():
     print("struct with no containers:", n)
     shared = [1]
     zz = pair(copy(shared), copy(shared))
-    closure free(zz)
     append(zz.first, 2)
     print("the original is shared:", zz.first, zz.second)
     zz2 = copy(zz)
-    closure free(zz2)
     append(zz2.first, 3)
     print("the copy is independent in both fields:", zz2.first, zz2.second, "| original:", zz.first)
     pairs = dynlist(copy(shared), copy(shared))
-    closure free(pairs)
     pairs2 = copy(pairs)
-    closure free(pairs2)
     append(pairs2[0], 9)
     print("list of two references:", pairs, "|", pairs2)
     // قاموس قيمه مصفوفات فيها قوائم
     cabinets dynmap[str, array[dynlist[i64], 2]] = dynmap("a": [dynlist(1), dynlist(2)])
-    closure free(cabinets)
     cabinets2 = copy(cabinets)
-    closure free(cabinets2)
     append(cabinets2["a"][1], 5)
     cabinets2["b"] = [dynlist(7), dynlist(8)]
     print("map of arrays of lists:", cabinets, "|", cabinets2)
     // مصفوفة داخل مصفوفة فيها قوائم، وقاموس داخلها
     grids array[array[dynlist[i64], 2], 2] = [[dynlist(1), dynlist(2)], [dynlist(3), dynlist(4)]]
-    closure free(grids)
     grids2 = copy(grids)
-    closure free(grids2)
     append(grids2[1][0], 6)
     print("array of arrays:", grids, "|", grids2)
     tables array[dynmap[str, dynlist[str]], 2] = [dynmap("a": dynlist("s")), dynmap[str, dynlist[str]]()]
-    closure free(tables)
     tables2 = copy(tables)
-    closure free(tables2)
     append(tables2[0]["a"], "f")
     tables2[1]["b"] = dynlist("e")
     print("array of maps:", tables, "|", tables2)

@@ -4,14 +4,10 @@
    3 |     old = grid[0]
      |           ^~~~
 
-[semantic error E0631] line 9:5 - 'grid' is never freed. add: closure free(grid)
-   9 |     grid = dynlist(dynlist(1, 2), dynlist(3, 4))
-     |     ^~~~
-
 [semantic error E0598] line 10:33 - 'grid' is lent with '&' and used again in the same statement
   10 |     print(grid[0][replace_first(&grid)])
      |                                 ^~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-could not finish: 3 errors found.
+could not finish: 2 errors found.
 --- exit: 2 ---

@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0617] line 5:11 - 'q' is used after it was freed on line 4. move the free below this line
+[semantic error E0616] line 5:11 - 'q' is used after it was freed on line 4. move the free below this line
    5 |     print(q[0])
      |           ^
 --- exit: 2 ---

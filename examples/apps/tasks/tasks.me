@@ -194,7 +194,6 @@ func read_tasks(path str) (dynlist[task], error?):
     if len(lines) == 0 or lines[0] != file_header:
         return error.BadFile with path + " is not a task file (its first line is not '" + file_header + "')"
     tasks = dynlist[task]()
-    closure free(tasks)
     loop index in range(1, len(lines)):
         if lines[index] == "":
             skip
@@ -217,7 +216,6 @@ func load(path str, today i64) (book, error?):
 
 func save(b book) error?:
     lines = dynlist(file_header)
-    closure free(lines)
     loop t in b.tasks:
         append(lines, write_line_of(t))
     return fs.write_file(b.path, join(lines, "\n") + "\n")
@@ -236,7 +234,6 @@ func place_of(b book, word str) (i64, error?):
 // --high, --low, --normal, --due DATE and --tag NAME go into the task; the other words are its text
 func read_details(t &task, words list[str], today i64) error?:
     text = dynlist[str]()
-    closure free(text)
     at = 0
     loop at < len(words):
         word = words[at]
@@ -329,14 +326,12 @@ func print_task(t task, today i64):
 func list_tasks(b book, words list[str]):
     all = false
     wanted = dynlist[str]()
-    closure free(wanted)
     loop word in words:
         if word == "--all":
             all = true
         else:
             append(wanted, word)
     shown = dynlist[task]()
-    closure free(shown)
     hidden = 0
     loop t in b.tasks:
         if matches(t, wanted):
@@ -356,7 +351,6 @@ func print_summary(b book):
     open = 0
     late = 0
     by_tag = dynmap[str, i64]()
-    closure free(by_tag)
     loop t in b.tasks:
         if t.done:
             skip
@@ -426,7 +420,6 @@ func carry_out(b &book, command str, words list[str]) (bool, error?):
             if err != nil:
                 return err
             rest = copy(words)
-            closure free(rest)
             remove(rest, 0)
             err = read_details(&b.tasks[place], rest, b.today)
             if err != nil:
@@ -449,7 +442,6 @@ func carry_out(b &book, command str, words list[str]) (bool, error?):
 // Splits a line into words; quotes keep spaces inside a word
 func words_of(line str) (list[str], error?):
     words = dynlist[str]()
-    closure free(words)
     word = ""
     started = false
     quoted = false
@@ -473,7 +465,6 @@ func words_of(line str) (list[str], error?):
 
 func run_command(b &book, words list[str]) error?:
     rest = copy(words)
-    closure free(rest)
     remove(rest, 0)
     changed, err = carry_out(&b, words[0], rest)
     if err != nil:
@@ -513,7 +504,6 @@ func start() error?:
     b, err = load(path, today)
     if err != nil:
         return err
-    closure free(b)
     words = os.args()
     if len(words) == 0:
         prompt(&b)

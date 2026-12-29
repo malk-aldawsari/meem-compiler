@@ -22,9 +22,9 @@ private func _last_separator(p str) i64:
 /// The two paths joined by one separator: a "/" between them unless the first already ends in one.
 /// A second path that is absolute (starts with "/") is returned on its own, and an empty first path
 /// returns the second. The text comes from the allocator `a` if passed, otherwise from the default.
-/// example: join("data", "log.txt")  ←  data/log.txt
-/// example: join("data/", "log.txt")  ←  data/log.txt
-/// example: join("data", "/tmp/x")  ←  /tmp/x
+/// example: path.join("data", "log.txt")  ←  data/log.txt
+/// example: path.join("data/", "log.txt")  ←  data/log.txt
+/// example: path.join("data", "/tmp/x")  ←  /tmp/x
 func join(first str, second str, a allocator) str:
     danger:
         if first == "" or starts_with(second, "/"):
@@ -35,9 +35,9 @@ func join(first str, second str, a allocator) str:
 
 /// The last part of the path, after the last "/": the whole path when it holds no separator, and nil
 /// when it ends in one (since 0.12.0; it used to be the empty string).
-/// example: file_name("data/2026/log.txt")  ←  log.txt
-/// example: file_name("log.txt")  ←  log.txt
-/// example: file_name("data/") == nil  ←  true
+/// example: path.file_name("data/2026/log.txt")  ←  log.txt
+/// example: path.file_name("log.txt")  ←  log.txt
+/// example: path.file_name("data/") == nil  ←  true
 func file_name(p str) str?:
     after = _last_separator(p) + 1
     if after == len(p):
@@ -46,9 +46,9 @@ func file_name(p str) str?:
 
 /// The directory: what comes before the last "/", nil when the path holds no separator (since
 /// 0.12.0; it used to be the empty string), and "/" for a path at the root.
-/// example: dir_name("data/2026/log.txt")  ←  data/2026
-/// example: dir_name("/log.txt")  ←  /
-/// example: dir_name("log.txt") == nil  ←  true
+/// example: path.dir_name("data/2026/log.txt")  ←  data/2026
+/// example: path.dir_name("/log.txt")  ←  /
+/// example: path.dir_name("log.txt") == nil  ←  true
 func dir_name(p str) str?:
     at = _last_separator(p)
     if at == 0:
@@ -60,9 +60,9 @@ func dir_name(p str) str?:
 /// The file name's extension with its dot: from the last "." in the last part; nil when that part
 /// holds no dot, or the dot is its first character (a hidden file such as .bashrc), or the path ends
 /// in a separator (since 0.12.0; it used to be the empty string).
-/// example: extension("images/trip.png")  ←  .png
-/// example: extension("backup.tar.gz")  ←  .gz
-/// example: extension(".bashrc") == nil  ←  true
+/// example: path.extension("images/trip.png")  ←  .png
+/// example: path.extension("backup.tar.gz")  ←  .gz
+/// example: path.extension(".bashrc") == nil  ←  true
 func extension(p str) str?:
     name = file_name(p)
     if name == nil:

@@ -1,0 +1,36 @@
+// كل طريق خروج بلا free واحدة: return، وخطأ، وstop وskip، وما يُكتب فوقه، وحقل، وصف، وقاموس
+struct bag:
+    name str
+    q dynlist[i64] = dynlist[i64]()
+
+func fails(n i64) (dynlist[str], error?):
+    q = dynlist("a" + str(n))
+    m = dynmap("k": dynlist(n))
+    append(m["k"], len(q))
+    if n == 1:
+        return error.NotFound with "n is " + str(n)
+    if n == 2:
+        return dynlist("two" + str(m["k"][0])), nil
+    return q, nil
+
+func rounds(n i64) i64:
+    b = bag("b" + str(n))
+    loop z in range(n):
+        row = dynlist(z, z)
+        b.q = row
+        t = (dynlist(z), "t" + str(z))
+        if z == 1:
+            skip
+        if z == 3:
+            return len(b.q) + len(t[0])
+        b = bag("again" + str(z), dynlist(z))
+    return 0
+
+func main():
+    loop n in range(4):
+        q, err = fails(n)
+        if err != nil:
+            print(err)
+        else:
+            print(q)
+    print(rounds(2), rounds(6))

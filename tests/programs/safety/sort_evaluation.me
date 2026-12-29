@@ -26,9 +26,7 @@ func grow_boxes(boxes &dynlist[hh]) i64:
 
 func main():
     q = dynlist(n())
-    closure free(q)
     d = dynmap(0: n())
-    closure free(d)
     q[0].x = grow(&q)
     print("field assign:", q[0].x)
     q[0].x = 7

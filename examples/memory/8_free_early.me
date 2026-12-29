@@ -1,0 +1,17 @@
+// free is never needed: a list is freed when its owner ends. Write it to give a large one back sooner.
+// Run it:  meem run 8_free_early.me --debug-mem
+func summary(n i64) i64:
+    numbers = dynlist[i64]()
+    loop z in range(n):
+        append(numbers, z * z)
+    total = 0
+    loop number in numbers:
+        total += number
+    free(numbers)                   // 8 MB go back here, and not after the long work below
+    return total + long_work(n)
+
+func long_work(n i64) i64:
+    return n % 7
+
+func main():
+    print(summary(1000000))

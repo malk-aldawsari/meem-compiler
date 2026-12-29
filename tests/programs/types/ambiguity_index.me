@@ -5,15 +5,12 @@ func update(grid &dynlist[dynlist[i64]]):
 func main():
     // اسم[ف] = [..] صار إسناداً إلى عنصر حين يكون الاسم قائمة أو قاموساً معرّفاً
     d = dynmap("a": dynlist(1))
-    closure free(d)
     d["b"] = dynlist(2, 3)
     print(d)
     grid = dynlist(dynlist(1), dynlist(2))
-    closure free(grid)
     grid[0] = dynlist(9, 9)
     print(grid)
     farghat = dynmap[str, dynlist[i64]]()
-    closure free(farghat)
     farghat["s"] = dynlist[i64]()
     print(farghat)
     update(&grid)

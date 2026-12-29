@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0644] 13c_const_conflicting.me:7:11 - 'max' belongs to the modules 'consts1' and 'consts2'. write consts1.max or consts2.max
+[semantic error E0634] 13c_const_conflicting.me:7:11 - 'max' belongs to the modules 'consts1' and 'consts2'. write consts1.max or consts2.max
    7 |     print(max)
      |           ^~~
 --- exit: 2 ---

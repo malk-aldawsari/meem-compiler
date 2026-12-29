@@ -1,7 +1,6 @@
 func main():
     // القواميس
     ages = dynmap("Adam": 25, "Michael": 30, "Sarah": 22)
-    closure free(ages)
     print(ages)
     print(ages["Michael"])
     ages["Adam"] = 26
@@ -11,7 +10,6 @@ func main():
     loop name in ages:
         print(name + ":", ages[name])
     squares = dynmap(1: 1, 2: 4, 3: 9)
-    closure free(squares)
     print(squares[3])
     squares[4] = 16
     print(len(squares))
@@ -22,7 +20,6 @@ func main():
     print(len(empty))
     // القاموس مرجعي: النسخة تشارك نفس البيانات
     copy = copy(ages)
-    closure free(copy)
     copy["new"] = 1
     print(len(ages))
     total = 0

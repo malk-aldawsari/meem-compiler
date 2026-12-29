@@ -47,18 +47,12 @@ func prints() i64:
 
 func main():
     q dynlist[i64] = dynlist(10, 20)
-    closure free(q)
     d dynmap[str, i64] = dynmap("A": 10)
-    closure free(d)
     h = point()
-    closure free(h)
     row_now array[i64, 2] = [10, 20]
     points = dynlist(point())
-    closure free(points)
     table = dynmap("n": point())
-    closure free(table)
     fracs dynlist[f64] = dynlist(1.5)
-    closure free(fracs)
     // المعاملات الخمسة على عنصر قائمة تعدّله الدالة
     q[0] += clear(&q, &d, &h, &row_now)
     print("list +=:", q[0])
@@ -108,9 +102,7 @@ func main():
     q[0] += q[0] + 1
     print("with no call:", q[0])
     rows dynlist[row] = dynlist(row())
-    closure free(rows)
     record dynmap[str, row] = dynmap("a": row())
-    closure free(record)
     rows[0].m[1] += scatter(&rows, &record)
     print("array in a function's result:", rows[0].m, len(rows))
     rows[0].z = 10

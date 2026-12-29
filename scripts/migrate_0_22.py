@@ -8,8 +8,8 @@
 يعمل على ملفات ‎.me‎ وعلى كتل ```ميم و```meem داخل ملفات ‎.md‎. **يُشغَّل مرة واحدة على كل ملف**: print المحوَّلة لا تُميَّز من غيرها.
 
   * ‎!x‎ تصير ‎not x‎، والاسم المستورد يُكتب مؤهَّلاً (path.join).
-  * قائمة أو قاموس يتغير: بناؤه dynlist(...) أو dynmap(...)، ونوعه حيث كُتب كذلك، وclosure free بعد إنشائه مباشرة. وfree على ما يحرّره
-    المجمّع تُحذف.
+  * قائمة أو قاموس يتغير: بناؤه dynlist(...) أو dynmap(...)، ونوعه حيث كُتب كذلك. ولا يُكتب free: المجمّع يحرّر. وfree
+    على نص أو ثابت تُحذف.
   * print(a, " ", b) تصير print(a, b)، وprint("n=", n) تصير print("n=" + str(n)): الخرج نفسه حرفاً بحرف. وما لا يأخذه str (قائمة، هيكل،
     اختياري) يبقى وسيطاً وحده، فتزيد مسافة في الخرج، ويُطبع موضعه.
 
@@ -198,32 +198,6 @@ def make_dynamic(lines, number, place):
     return changed
 
 
-def end_of_statement(lines, i):
-    """آخر سطر من الجملة التي أولها السطر i (من 0): أقواسها مغلقة."""
-    depth = 0
-    while i < len(lines):
-        code = re.sub(r'"(\\.|[^"\\])*"|\'(\\.|[^\'\\])\'|//.*', "", lines[i])
-        depth += sum(code.count(c) for c in "([{") - sum(code.count(c) for c in ")]}")
-        if depth <= 0:
-            return i
-        i += 1
-    return i - 1
-
-
-def closure_after(lines, number, name):
-    """closure free(name) بعد أول جملة تعطيه قيمته في دالته."""
-    head, end = function_at(lines, number)
-    for i in range(head + 1, end):
-        if re.match(rf"\s*(?:{NAME}, )*{name}(?:, {NAME})*(?: [\w\[\], ]+)?\s*=[^=]", lines[i]):
-            pad = re.match(r"\s*", lines[i]).group()
-            at = end_of_statement(lines, i) + 1
-            if any(f"closure free({name})" in x for x in lines[head:end]):
-                return False
-            lines.insert(at, f"{pad}closure free({name})")
-            return True
-    return False
-
-
 def delete_statement(lines, i):
     """يحذف سطراً، والكتلة التي لم يبق فيها غيره: else وloop وif بلا else تُحذف كلها."""
     del lines[i]
@@ -285,19 +259,8 @@ def repair(lines, e):
     if re.search(r"does not hold 'free_(stack|queue|set)'", text):      # collections: تحرّرها free كغيرها
         lines[e.line - 1] = re.sub(rf"\b{NAME}\.free_(stack|queue|set)\(&?", "free(", lines[e.line - 1])
         return True
-    m = re.search(rf"add(?: after it is made)?: closure free\(({NAME})\)$", text)
-    if m:
-        if closure_after(lines, e.line, m.group(1)):
-            lines[:] = [x for i, x in enumerate(lines) if x.strip() != f"free({m.group(1)})" or not
-                        function_at(lines, e.line)[0] <= i < function_at(lines, e.line)[1]]
-            return True
-        return False
     if re.search(r"is freed by itself\. remove this line$", text) and re.match(r"\s*(closure )?free\(", lines[e.line - 1]):
         delete_statement(lines, e.line - 1)
-        return True
-    m = re.search(rf"still holds its old value here\. add before this line: (free\({NAME}\))$", text)
-    if m:
-        lines.insert(e.line - 1, re.match(r"\s*", lines[e.line - 1]).group() + m.group(1))
         return True
     m = re.search(r"write (copy\(.+\)) on that line$", text) or re.search(r"take a copy: (copy\(.+\))$", text) \
         or re.search(r"write (copy\(.+\)) there$", text)
@@ -445,7 +408,7 @@ def spaced(args):
     return [joined(g) for g in groups], lossy
 
 
-def prints(text, types):
+def prints(text, types, sure=True):
     """(النص، [أسطر زادت فيها مسافة])."""
     try:
         toks = tokens_of(text)
@@ -478,6 +441,8 @@ def prints(text, types):
             continue
         known = types.get((t.line, t.column)) or [None] * len(sources)
         known = known if len(known) == len(sources) else [None] * len(sources)
+        if not sure:                            # بقيت أخطاء: ما لا يُعرف نوعه يبقى وسيطاً وحده
+            known = ["unknown" if t is None and not text_literal(s) else t for s, t in zip(sources, known)]
         new, lossy = spaced(list(zip(sources, known)))
         if lossy:
             notes.append(t.line)
@@ -498,7 +463,7 @@ def convert(path, text, broken=False):
         new, notes = prints(text, print_types(program))
         return new, [], notes
     text, left, program = memory_and_names(path, text)
-    text, notes = prints(text, print_types(program))
+    text, notes = prints(text, print_types(program), sure=not left)
     return text, left, notes
 
 

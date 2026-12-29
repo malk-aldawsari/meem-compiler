@@ -1358,7 +1358,7 @@ class CodeGenerator(OwnershipCodegen):
     def declare_var(self, name, val, vtype, is_const=False):
         slot = self.new_var_slot(get_llvm_type(vtype), name)
         if self.own_storing:
-            self.own_variable(slot, vtype, dynamic=getattr(self.current_node, "sem_dynamic", False))
+            self.own_variable(slot, vtype)
         if self.loop_stack:
             self.assign(val, vtype, slot)   # الجملة قد تتكرر (حلقة): في الموضع قيمة الدورة السابقة
         else:

@@ -54,7 +54,7 @@ private func _write_with_mode(path str, content str, mode str) error?:
 /// directory), TooLarge (bigger than 1 GB), NotText (bytes that are not UTF-8, or a zero byte),
 /// OutOfMemory, SystemFailure. Line endings stay as they are in the file.
 /// The text comes from the allocator `a` if passed, otherwise from the default.
-/// usage: text, err = read_file("data.txt")   then   if err != nil:  (or  text, _ = read_file(...))
+/// usage: text, err = fs.read_file("data.txt")   then   if err != nil:  (or  text, _ = fs.read_file(...))
 func read_file(path str, a allocator) (str, error?):
     danger:
         file = fopen_c(path, "rb")
@@ -89,7 +89,7 @@ func read_file(path str, a allocator) (str, error?):
 /// Writes the text into the file: it creates it when it does not exist, and replaces all of its
 /// content when it does. It fails with: NotFound (a missing directory in the path),
 /// PermissionDenied, NotAFile, SystemFailure. It adds no newline at the end.
-/// usage: err = write_file("out.txt", "the first line\n")
+/// usage: err = fs.write_file("out.txt", "the first line\n")
 func write_file(path str, content str) error?:
     err = _write_with_mode(path, content, "wb")
     if err != nil:
@@ -97,7 +97,7 @@ func write_file(path str, content str) error?:
 
 /// Appends the text to the end of the file, and creates it when it does not exist. Its errors are
 /// those of write_file.
-/// usage: err = append_file("log.txt", "a new event\n")
+/// usage: err = fs.append_file("log.txt", "a new event\n")
 func append_file(path str, content str) error?:
     err = _write_with_mode(path, content, "ab")
     if err != nil:
@@ -105,7 +105,7 @@ func append_file(path str, content str) error?:
 
 /// Is there a file at the path that opens for reading? false when there is nothing there, for a
 /// directory, and when there is no permission to read it. It does not fail.
-/// example: file_exists("/no/such/path/at/all")  ←  false
+/// example: fs.file_exists("/no/such/path/at/all")  ←  false
 func file_exists(path str) bool:
     danger:
         file = fopen_c(path, "rb")
@@ -121,7 +121,7 @@ func file_exists(path str) bool:
 /// removed whole: no \r is left at the end of a line (since 0.8.0).
 /// Its errors are those of read_file. The list and its strings come from the allocator `a` if
 /// passed, otherwise from the default.
-/// usage: items, err = read_lines("data.txt")   then   for line in items:
+/// usage: items, err = fs.read_lines("data.txt")   then   loop line in items:
 func read_lines(path str, a allocator) (list[str], error?):
     danger:
         content, err = read_file(path, a)
@@ -146,7 +146,7 @@ func read_lines(path str, a allocator) (list[str], error?):
 /// The names of what is in the directory (files and directories) sorted by code point, without "."
 /// and "..". It fails with: NotFound, PermissionDenied, NotADirectory, SystemFailure. The list and
 /// its strings come from the allocator `a` if passed, otherwise from the default.
-/// usage: items, err = list_dir(".")   then   for name in items:
+/// usage: items, err = fs.list_dir(".")   then   loop name in items:
 func list_dir(path str, a allocator) (list[str], error?):
     danger:
         dir = opendir_c(path)
@@ -166,7 +166,7 @@ func list_dir(path str, a allocator) (list[str], error?):
 
 /// Creates a directory (it does not create the ones above it). It fails with: AlreadyExists,
 /// NotFound (the one above it), PermissionDenied, NotADirectory, SystemFailure.
-/// usage: err = create_dir("out")
+/// usage: err = fs.create_dir("out")
 func create_dir(path str) error?:
     danger:
         if mkdir_c(path, 511) != 0:
@@ -174,7 +174,7 @@ func create_dir(path str) error?:
 
 /// Removes a file (not a directory). It fails with: NotFound, PermissionDenied, NotAFile (a
 /// directory), SystemFailure.
-/// usage: err = remove_file("temp.txt")
+/// usage: err = fs.remove_file("temp.txt")
 func remove_file(path str) error?:
     danger:
         if unlink_c(path) != 0:

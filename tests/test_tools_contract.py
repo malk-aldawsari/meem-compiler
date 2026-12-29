@@ -90,7 +90,8 @@ USES = {
     "wrapping_add": ["n i64 = wrapping_add(1, 2)"], "wrapping_sub": ["n i64 = wrapping_sub(1, 2)"],
     "wrapping_mul": ["n i64 = wrapping_mul(1, 2)"], "wrapping": ["n u8 = wrapping(300, u8)"],
     "str": ["n str = str(1)"], "remove": ['n i64 = remove(d, "a")', "remove(q, 0)"],
-    "copy": ["n list[i64] = copy(q)"], "list_of": ["n list[i64] = list_of(q, system)"],
+    "copy": ["n dynlist[i64] = copy([1])", 'n dynmap[str, i64] = copy({"a": 1})', 'n str = copy("a")'], "list_of": ["n dynlist[i64] = list_of([1], system)"],
+    "char": ["n char? = char(65)"], "sorted": ["n list[i64] = sorted(q)"], "swap": ["swap(&q, 0, 0)"],
     "new": ["n pointer[i64] = new(1, system)"], "deref": ["n i64 = deref(p)"],
     "split": ['n list[str] = split("a b", " ")'], "join": ['n str = join(["a"], "-")'],
     "replace": ['n str = replace("a", "b", "c")'], "upper": ['n str = upper("a")'], "lower": ['n str = lower("a")'],
@@ -111,8 +112,8 @@ USES = {
     "byte_len": ['n i64 = byte_len("a")'], "byte_at": ['n i64 = byte_at("a", 0)'], "byte_slice": ['n str = byte_slice("a", 0)'],
     "find_byte": ['n i64? = find_byte("a", "b", 0)'], "bytes": ['n slice[byte] = bytes("a")'],
     "str_from_bytes": ['n, e = str_from_bytes(bytes("a"))'],
-    "print": ['print("a", 1)'], "append": ["append(q, 1)"], "panic": ['panic("a")'],
-    "free": ["free(new(1, system), system)", "free([1])", 'free({"a": 1})', 'free(copy("a"))', "free(alloc(i64, 1))",
+    "print": ['print("a" + str(1))'], "append": ["append(q, 1)"], "panic": ['panic("a")'],
+    "free": ["free(new(1, system), system)", "free(dynlist(1))", 'free(dynmap("a": 1))', 'free(copy("a"))', "free(alloc(i64, 1))",
              'free(c_str("a"))'],
     "range": ["loop z in range(3):\n            print(z)", "loop z in range(0, 3, 2):\n            print(z)"],
     "reset": ["reset(arena(system))"], "insert": ["insert(q, 0, 1)"], "sort": ["sort(q)"], "sort_by": ["sort_by(q, before)"],
@@ -221,7 +222,7 @@ class ToolsContractTests(unittest.TestCase):
             for use, form in zip(uses, forms):
                 number += 1
                 returned = form["returns"]
-                body = [f"func use_{number}(q &list[i64], d &map[str, i64], sh slice[i64], p pointer[i64], raw raw_pointer,",
+                body = [f"func use_{number}(q &dynlist[i64], d &dynmap[str, i64], sh slice[i64], p pointer[i64], raw raw_pointer,",
                         "        table array[i64, 2], e0 error?, k i8):", "    if e0 == nil:", "        return", "    danger:", f"        {use}"]
                 if use.startswith("n, e = "):
                     self.assertTrue(returned.endswith(", error?)"), name)
@@ -303,13 +304,24 @@ class ToolsContractTests(unittest.TestCase):
         self.assertNotIn(("function", "quiet"), found)          # في الملف الآخر ولم يستعملها هذا
 
     def test_a_call_is_not_a_use_of_a_variable_with_the_same_name(self):
-        self.write("own.me", "func twice(n i64) i64:\n    return n * 2\n\nfunc main():\n    x = [1]\n    copy = copy(x)\n    y = copy(copy)\n"
-                   "    f = main_name\n    print(f(twice(len(y))))\n\nfunc main_name(n i64) i64:\n    return n\n")
+        self.write("own.me", "func twice(n i64) i64:\n"
+                             "    return n * 2\n"
+                             "\n"
+                             "func main():\n"
+                             "    x = [1]\n"
+                             "    copy = x\n"
+                             "    y = copy(copy)\n"
+                             "    closure free(y)\n"
+                             "    f = main_name\n"
+                             "    print(f(twice(len(y))))\n"
+                             "\n"
+                             "func main_name(n i64) i64:\n"
+                             "    return n\n")
         _info, found = self.symbols("own.me")
         self.assertEqual(self.uses(found["variable", "copy"]), [("own.me", 7, 14, "read")])
-        self.assertEqual(self.uses(found["builtin", "copy"]), [("own.me", 6, 12, "call"), ("own.me", 7, 9, "call")])
-        self.assertEqual(self.uses(found["function", "twice"]), [("own.me", 9, 13, "call")])
-        self.assertEqual(self.uses(found["variable", "f"]), [("own.me", 9, 11, "call")])
+        self.assertEqual(self.uses(found["builtin", "copy"]), [("own.me", 7, 9, "call")])
+        self.assertEqual(self.uses(found["function", "twice"]), [("own.me", 10, 13, "call")])
+        self.assertEqual(self.uses(found["variable", "f"]), [("own.me", 10, 11, "call")])
 
     def test_explicit_types_on_a_qualified_name(self):
         self.write("lib.me", "enum Result[T]:\n    done(value T)\n    failed\n\nenum Pair[A, B]:\n    both(a A, b B)\n\nstruct Box[T]:\n    item T\n")

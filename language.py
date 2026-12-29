@@ -87,7 +87,7 @@ KEYWORD_ROLES = {
     "stop": "break", "skip": "continue", "return": "return", "closure": "defer",
     "func": "function_definition", "struct": "struct_definition", "cstruct": "c_struct_definition", "packed": "packed_modifier", "const": "constant_declaration",
     "import": "import", "as": "alias", "private": "private_modifier",
-    "extern": "extern_declaration", "and": "and", "or": "or", "not": "not",
+    "extern": "extern_declaration", "and": "and", "or": "or", "not": "not", "dynlist": "dynamic_list", "dynmap": "dynamic_map",
     "error": "error_value", "errors": "error_set",
     "enum": "enum_definition",
     "from": "error_cause", "with": "error_message",
@@ -169,6 +169,12 @@ KEYWORDS = [
     Keyword("private", "declaration",
             "before a function, a struct or a const: whoever imports the file does not see it:  "
             "private func helper(...)"),
+    Keyword("dynlist", "value",
+            "a list that changes:  q = dynlist(1, 2)   and an empty one names its type:  dynlist[str]()  . its one owner frees it:  "
+            "closure free(q)   (since 0.22.0)", contextual=True),
+    Keyword("dynmap", "value",
+            "a map that changes:  m = dynmap(\"a\": 1)   and an empty one names its types:  dynmap[str, i64]()   (since 0.22.0)",
+            contextual=True),
     Keyword("and", "logic", "true when both sides hold (the right side is not evaluated if the left is false)"),
     Keyword("not", "logic", "the opposite of a boolean:  not ready  . it applies after a comparison: not a == b is not (a == b)"),
     Keyword("or", "logic", "true when either side holds (the right side is not evaluated if the left is true)"),
@@ -204,8 +210,8 @@ TYPE_DESCRIPTIONS = {
     "f64": "a 64-bit fraction (double; the type of a fraction literal)", "f32": "a 32-bit fraction (float)",
     "bool": "true or false",
     "nil": "the type of the value nil",
-    "map": "a map {key: value}",
-    "list": "a list [items] that can grow",
+    "map": "a map {\"a\": 1}, which never changes; dynmap is the one that does",
+    "list": "a list [1, 2], which never changes; dynlist is the one that grows",
     "array": "a fixed-size array, copied on assignment:  name array[item_type, size] = [items]",
     "pointer": "a pointer to a slot on the heap, made with new(value) and freed with free(p) by hand; what "
             "is in it is read with deref(p), and its value is nil when it points at nothing:  "
@@ -233,7 +239,7 @@ OPERATOR_INFO = {
 
 def _operators():
     symbols = list(lexer.ASSIGN_OPERATORS) + list(lexer.COMPARE_OPERATORS) + \
-              [s for s in lexer.SINGLE_OPERATORS if s not in ("(", ")")] + ["="] + \
+              [s for s in lexer.SINGLE_OPERATORS if s not in ("(", ")", "!")] + ["="] + \
               list(lexer.BIT_OPERATORS) + list(lexer.SHIFT_OPERATORS)
     out = []
     for symbol in symbols:

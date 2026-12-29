@@ -69,16 +69,13 @@ func total_x(n list[point]) i64:
 func main():
     // المرحلة 1: أنواع الحاويات بعناصرها في المتغيرات والمعاملات ونوع الإرجاع، و [] و {} من السياق
     names = dynlist[str]()
-    closure free(names)
     append(names, "Alice")
     append(names, "Sarah")
     print(names, len(names))
     ages = dynmap[str, i64]()
-    closure free(ages)
     ages["Alice"] = 30
     print(ages)
     grades = dynmap[i64, f64]()
-    closure free(grades)
     grades[1] = 9.5
     grades[2] = 7
     print(grades)
@@ -97,19 +94,16 @@ func main():
     print(consts)
     // أنواع متداخلة
     grid = dynlist[dynlist[i64]]()
-    closure free(grid)
     append(grid, dynlist[i64]())
     append(grid, dynlist(1, 2))
     append(grid[0], 5)
     print(grid)
     index = dynmap[str, dynlist[str]]()
-    closure free(index)
     index["fruit"] = dynlist[str]()
     append(index["fruit"], "apple")
     index["vegetables"] = dynlist("lettuce")
     print(index)
     arrays = dynlist[array[i64, 2]]()
-    closure free(arrays)
     append(arrays, [1, 2])
     print(arrays)
     // إسناد [] و {} إلى متغير معرّف: يأخذ نوعه
@@ -125,12 +119,10 @@ func main():
     print(total([1, 2, 3]), total([]), average([1, 2, 4]), average([]))
     print(filter([5, 1, 9, 3], 2), filter([], 0), count(["a", "b", "a"]), count([]))
     f = copy(empty())
-    closure free(f)
     append(f, "text")
     print(f, first_thlatha([4, 5, 6, 7]), total_array([1, 2, 3]), total_array(table))
     print(count_tnazly(4))
     print(length_ay(names), length_ay([1.5]), length_ay(grid))
     points dynlist[point] = dynlist(point(1, 2))
-    closure free(points)
     append(points, point(3, 4))
     print(total_x(points))

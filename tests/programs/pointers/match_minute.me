@@ -20,9 +20,7 @@ func main():
     danger:
         // حالات دقيقة: حرر على عنصر حاوية يكبّرها فهرسه، مؤشر إلى هيكل ذاتي الإشارة مع نسخ()، ومؤشرات في حقول
         q dynlist[pointer[i64]] = dynlist(new(1), new(2), new(3))
-        closure free(q)
         d dynmap[str, pointer[i64]] = dynmap("a": new(10))
-        closure free(d)
         // الفهرس يكبّر القائمة فيتحرك مخزنها: التحرير والتفريغ في الموضع الجديد
         rest = q[2]
         free(q[grow(&q, &d, 1)])
@@ -44,7 +42,6 @@ func main():
         append(sh.children[0].neighbors, sh)
         print(deref(sh))
         n = copy(deref(sh))
-        closure free(n)
         append(n.children[0].children, tree(4))
         n.children[0].value = 20
         append(n.neighbors, nil)
@@ -55,7 +52,6 @@ func main():
         append(near.neighbors, near)
         print(deref(near))
         copy_near = copy(deref(near))
-        closure free(copy_near)
         print(copy_near.neighbors[0] == near, len(copy_near.neighbors))
         // مؤشر يُنشأ من نسخة مستقلة
         standalone = new(copy(deref(sh)))

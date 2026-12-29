@@ -368,12 +368,9 @@ class OwnershipCodegen:
         for slot, t in reversed(temps):
             self.drop_slot(self.builder, slot, t)
 
-    def own_variable(self, slot, t, dynamic=False):
-        """
-        متغير يملك قيمته: تُحرَّر عند خروج الدالة (أو نهاية البرنامج لثابت الملف). والديناميكي يفرّغه free أو النقل قبل ذلك على كل
-        طريق، فتحريره هنا لا يجد شيئاً: شبكة أمان لما قد يفوت الفحص. MEEM_NO_SAFETY_NET=1 (للاختبارات) ترفعها فيظهر ما فات.
-        """
-        if self.heap(t) and not (dynamic and os.environ.get("MEEM_NO_SAFETY_NET") == "1"):
+    def own_variable(self, slot, t):
+        """متغير يملك قيمته: تُحرَّر عند خروج الدالة على كل طريق (أو نهاية البرنامج لثابت الملف). والمنقول والمحرَّر خانته فارغة."""
+        if self.heap(t):
             (self.frame.owned if self.in_function else self.own_globals).append((slot, t))
 
     def set_part(self, node, name, val, t, slot):

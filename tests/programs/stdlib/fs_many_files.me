@@ -10,7 +10,6 @@ func main():
         _ = fs.write(w, "last")
         _ = fs.close(w)
     readers = dynlist[fs.Reader]()
-    closure free(readers)
     loop z in range(9):
         r, e = fs.open_read("/tmp/meem_many_" + str(z % 3))
         if e == nil:

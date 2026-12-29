@@ -1,7 +1,2 @@
---- stderr ---
-
-[semantic error E0635] line 6:9 - 'q' is not freed when the function ends here. add after it is made: closure free(q)
-   6 |         return 0
-     |         ^
-  hint: closure free covers every path, and does nothing where 'q' was returned or moved.
---- exit: 2 ---
+2
+--- exit: 0 ---

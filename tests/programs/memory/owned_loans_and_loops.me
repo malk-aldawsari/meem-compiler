@@ -22,7 +22,6 @@ func early(q list[str], stop_at str) str?:
     return nil
 func choose(n i64) list[str]:
     q = dynlist[str]()
-    closure free(q)
     match n:
         case 0:
             free(q)
@@ -42,7 +41,6 @@ func fold(q list[list[str]]) list[str]:
     return best
 func main():
     b = bag(dynlist[str](), dynmap[str, dynlist[str]]())
-    closure free(b)
     loop z in range(4):
         print(add(&b, "n" + str(z % 2)))
     print(b)
@@ -55,19 +53,15 @@ func main():
         print(choose(z))
     print(fold([["a" + str(1)], ["b", "c" + str(2)], []]))
     grid = dynlist(dynlist("g" + str(1)), dynlist("h"))
-    closure free(grid)
     loop z in range(2):
         cell = copy(grid[z])
-        closure free(cell)
         print(cell)
         grid[z] = dynlist(grid[z][0] + "?")
     x = grid
-    closure free(x)
     grid = dynlist(dynlist("new"))
     print(x, grid)
     a = "s" + str(1)
     parts = dynlist[str]()
-    closure free(parts)
     loop z in range(3):
         a += str(z)
         append(parts, a)
@@ -76,7 +70,6 @@ func main():
         append(parts, c)
     print(parts, a)
     m = dynmap("k": "v" + str(1))
-    closure free(m)
     v = m["k"]
     m["k"] = "w" + str(2)
     print(v, m)

@@ -61,23 +61,23 @@ class StressTests(unittest.TestCase):
     def test_millions_of_list_elements(self):
         n = 3000000 * SCALE
         code, out, err, _ = self.run_source(
-            f"q list[i64] = []\nloop z in range(0, {n}):\n    append(q, z % 1000)\n"
+            f"q = dynlist[i64]()\nclosure free(q)\nloop z in range(0, {n}):\n    append(q, z % 1000)\n"
             'total = 0\nloop z in q:\n    total += z\nsort(q)\n'
-            f"print(len(q), \" \", total, \" \", q[0], \" \", q[{n} - 1])\n")
+            f"print(len(q), total, q[0], q[{n} - 1])\n")
         self.assertEqual((code, out), (0, f"{n} {(n // 1000) * 499500} 0 999\n"), err)
 
     def test_a_text_of_millions_of_characters_built_by_appending(self):
         n = 2000000 * SCALE
         code, out, err, seconds = self.run_source(
-            f'n = ""\nloop z in range(0, {n}):\n    n = n + "ب"\nprint(len(n), " ", ends_with(n, "بب"))\n')
+            f'n = ""\nloop z in range(0, {n}):\n    n = n + "ب"\nprint(len(n), ends_with(n, "بب"))\n')
         self.assertEqual((code, out), (0, f"{n} true\n"), err)
         self.assertLess(seconds, 60 * SCALE, "الإلحاق في المكان خطّي لا تربيعي")
 
     def test_a_dictionary_of_a_million_keys(self):
         n = 1000000 * SCALE
         code, out, err, _ = self.run_source(
-            f"q map[i64, i64] = {{}}\nloop z in range(0, {n}):\n    q[z] = z * 2\n"
-            f"print(len(q), \" \", q[{n} - 1], \" \", contains(q, {n}))\n")
+            f"q = dynmap[i64, i64]()\nclosure free(q)\nloop z in range(0, {n}):\n    q[z] = z * 2\n"
+            f"print(len(q), q[{n} - 1], contains(q, {n}))\n")
         self.assertEqual((code, out), (0, f"{n} {(n - 1) * 2} false\n"), err)
 
     # ------------------------------------------------------------ مصدر ضخم
@@ -94,7 +94,7 @@ class StressTests(unittest.TestCase):
         body = 'func long_one() i64:\n    total = 0\n' + "".join(f"    total += {i % 7}\n" for i in range(statements))
         # تعبير طويل تحت حد 500 عملية متتالية؛ وما فوقه خطأ ترجمة منظّم (الحد مقصود، المحلل النحوي)
         body += '    return total\n' + "j = " + " + ".join(str(i % 10) for i in range(450)) + "\n"
-        body += 'print(long_one(), " ", j)\n'
+        body += 'print(long_one(), j)\n'
         expected = sum(i % 7 for i in range(statements)), sum(i % 10 for i in range(450))
         code, out, err, _ = self.run_source(body)
         self.assertEqual((code, out), (0, f"{expected[0]} {expected[1]}\n"), err)
@@ -113,7 +113,7 @@ class StressTests(unittest.TestCase):
                                                         *options, memory_cap=cap)
                     self.assertEqual((code, out), (3, ""), err)
                     self.assertIn("out of memory: could not allocate a str's memory", err)
-        code, _, err, _ = self.run_source('q list[i64] = []\nloop z in range(0, 1000000000):\n    append(q, z)\n', memory_cap=cap)
+        code, _, err, _ = self.run_source('q = dynlist[i64]()\nclosure free(q)\nloop z in range(0, 1000000000):\n    append(q, z)\n', memory_cap=cap)
         self.assertEqual(code, 3, err)
         self.assertIn("out of memory", err)
 

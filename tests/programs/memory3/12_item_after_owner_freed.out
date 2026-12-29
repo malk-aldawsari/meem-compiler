@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0622] line 4:11 - 'grid[0]' stays in 'grid'. take a copy: copy(grid[0])
+[semantic error E0618] line 4:11 - 'grid[0]' stays in 'grid'. take a copy: copy(grid[0])
    4 |     row = grid[0]
      |           ^~~~
 --- exit: 2 ---

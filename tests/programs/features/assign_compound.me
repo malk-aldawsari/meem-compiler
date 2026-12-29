@@ -29,7 +29,6 @@ func main():
     k -= 0.25
     print(k)
     q = dynlist(1, 2, 3)
-    closure free(q)
     q[0] += 10
     q[2] -= 1
     print(q)
@@ -37,7 +36,6 @@ func main():
     m[1] += 4
     print(m)
     points = dynmap("Alice": 10)
-    closure free(points)
     points["Alice"] += 5
     print(points["Alice"])
     l = player("Alice")
@@ -45,7 +43,6 @@ func main():
     l.health += 5
     print(l.health)
     team = dynlist(player("a"), player("b"))
-    closure free(team)
     team[1].health -= 60
     print(team[1].health)
     print(team[0].health)

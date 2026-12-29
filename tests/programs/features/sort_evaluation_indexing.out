@@ -1,17 +1,17 @@
 --- stderr ---
 
-[semantic error E0598] line 41:31 - 'rows' is lent with '&' and used again in the same statement
-  41 |     print(rows[0].slots[grows(&rows)], len(rows))
+[semantic error E0598] line 38:31 - 'rows' is lent with '&' and used again in the same statement
+  38 |     print(rows[0].slots[grows(&rows)], len(rows))
      |                               ^~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 42:29 - 'table' is lent with '&' and used again in the same statement
-  42 |     print(table[0][replaces(&table)], table[0][1])
+[semantic error E0598] line 39:29 - 'table' is lent with '&' and used again in the same statement
+  39 |     print(table[0][replaces(&table)], table[0][1])
      |                             ^~~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 43:29 - 'dict' is lent with '&' and used again in the same statement
-  43 |     print(dict["a"][removes(&dict)], len(dict))
+[semantic error E0598] line 40:29 - 'dict' is lent with '&' and used again in the same statement
+  40 |     print(dict["a"][removes(&dict)], len(dict))
      |                             ^~~~
   hint: the function may change it before or after it is read. split the statement in two.
 

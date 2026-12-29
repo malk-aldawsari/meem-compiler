@@ -1,12 +1,6 @@
 --- stderr ---
 
-[semantic error E0631] line 4:5 - 'b' is never freed. add: closure free(b)
-   4 |     b = q
-     |     ^
-
-[semantic error E0636] line 5:12 - 'q' is used after it moved to 'b' on line 4. write copy(q) on that line
+[semantic error E0627] line 5:12 - 'q' is used after it moved to 'b' on line 4. write copy(q) on that line
    5 |     append(q, 4)
      |            ^
-
-could not finish: 2 errors found.
 --- exit: 2 ---

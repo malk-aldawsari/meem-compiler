@@ -16,7 +16,6 @@ m[3] = [4, 5, 6]
 q = []
 names list = []
 const d = {}
-append(q, 1)
 print(m, q, names, d)
 struct player:
     name
@@ -33,7 +32,6 @@ m = [4, 5, 6]
 q list[i64] = []
 names list[i64] = []
 const d map[str, i64] = {}
-append(q, 1)
 print(m, q, names, d)
 struct player:
     name str
@@ -79,7 +77,7 @@ class ToolTests(unittest.TestCase):
         code, out, err = run("run", fixed)
         self.assertEqual(code, 0)
         self.assertNotIn("[semantic warning", err)
-        self.assertIn("[4, 5, 6][1][]{}", out)
+        self.assertIn("[4, 5, 6] [] [] {}", out)
 
         # بالخيار: تحذير ولا يمنع التنفيذ
         code, out, err = run("run", fixed, "--warn-unproven")
@@ -112,7 +110,7 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(run("run", self.path)[:2], (2, ""))
         code_fixed, out_fixed, _ = run("run", fixed_path, "--strict")
         self.assertEqual((code_fixed, out_fixed),
-                         (0, "[4, 5, 6][1][]{}\nplayer { name: علي, health: 100, goods: [], site: [0.5, 1.5] }\n"))
+                         (0, "[4, 5, 6] [] [] {}\nplayer { name: علي, health: 100, goods: [], site: [0.5, 1.5] }\n"))
 
         # لا شيء يُصلح فيه بعدها، ولا يُكتب ملف جديد
         code, out, _ = run(fixed_path, "--fix")
@@ -140,9 +138,12 @@ class ToolTests(unittest.TestCase):
 
     def test_fix_renames_names_that_became_keywords_in_0_7(self):
         """برنامج من 0.6.0 يسمّي متغيراً «خاتمه» ودالة «خطر»: لا يُحلَّل في 0.7.0، و--fix يعيد تسميتهما ويعمل."""
-        old = as_program('func danger(n i64) bool:\n    return n > 10\nclosure = "تمت"\n'
-                         'if danger(20):\n    print(closure, " خاتمه")\n')
-        modern = as_program('q = [1]\nclosure free(q)\ndanger:\n    print(1)\n')
+        old = as_program("func danger(n i64) bool:\n"
+                         "    return n > 10\n"
+                         "closure = \"تمت\"\n"
+                         "if danger(20):\n"
+                         "    print(closure, \"خاتمه\")\n")
+        modern = as_program('q = dynlist(1)\nclosure free(q)\ndanger:\n    print(1)\n')
         with tempfile.TemporaryDirectory() as tmp:
             source = os.path.join(tmp, "old.me")
             with open(source, "w", encoding="utf-8") as f:

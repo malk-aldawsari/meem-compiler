@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0644] 21c_two_names_two_types.me:6:11 - 'describe' belongs to the modules 'shape' and 'shape'. write a.describe or m.describe
+[semantic error E0634] 21c_two_names_two_types.me:6:11 - 'describe' belongs to the modules 'shape' and 'shape'. write a.describe or m.describe
    6 |     print(describe())
      |           ^~~~~~~~
 --- exit: 2 ---

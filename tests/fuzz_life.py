@@ -203,6 +203,13 @@ class Life:
 
     # ------------------------------------------------------------- كتل
 
+    def maybe_settle(self, name, env):
+        """free اختيارية (0.22.0): كثيراً ما يُنسى، ويحرّره المجمّع."""
+        if self.r.random() < 0.5:
+            env.pop(name)
+            return []
+        return self.settle(name, env)
+
     def settle(self, name, env, moved=False):
         """اسم يملكه صاحبه: يُنقل أو يُحرَّر الآن (أو يُنقل حتماً: عليه closure free). [جمل]"""
         r, kind = self.r, env[name][0]
@@ -263,6 +270,9 @@ class Life:
         if how in ("frozen", "held") or r.random() < 0.3:
             return show
         n, t = self.number(env), self.text(env)
+        if kind in DYNAMIC and r.random() < 0.15:       # يُكتب فوقه وهو يملك: القديم يُحرَّر
+            m, p = self.value(kind, env)
+            return Node(f"{v} = {m}\nprint({v})", f"{v} = {p}; out({v})")
         if kind == "G":
             return self.grow(v, env)
         if kind == "DI":
@@ -272,6 +282,7 @@ class Life:
                              Node(f"if len({v}) > 0:", f"if len({v}) > 0:", [[Node(f"{v}[0] = {n[0]}", f"live({v})[0] = {n[1]}")]])])
         if kind == "DS":
             return r.choice([Node(f"append({v}, {t[0]})", f"live({v}).append({t[1]})"),
+                             Node(f"if len({v}) > 0:", f"if len({v}) > 0:", [[Node(f"print(stretch(&{v}[0]))", f"{v}[0] += '~'; out(len({v}[0]))")]]),
                              Node(f"if len({v}) > 0:", f"if len({v}) > 0:", [[Node(f"{v}[0] += {t[0]}", f"{v}[0] += {t[1]}")]])])
         if kind == "DL":
             i = self.value("DI", env)
@@ -299,6 +310,7 @@ class Life:
             return Node(f"print({v}[0], {v}[1], {v} == {v})", f"out({v}[0], {v}[1], True)")
         if kind == "U":
             a, b = self.name("bx"), self.name("bt")
+            b = a if r.random() < 0.5 else b                # اسم رابط واحد بنوعين (0.21.2)
             return Node(f"match {v}:", f"if live({v}).kind == 'full': {a} = {v}.value; out({a}, len({a}))\n"
                                        f"elif {v}.kind == 'label': out({v}.value)\nelse: out('none')",
                         rest=None, blocks=()).__class__(f"match {v}:\n    case cargo.full({a}):\n        print({a}, len({a}))\n"
@@ -322,8 +334,9 @@ class Life:
         body, other = self.block(yes, r.randint(1, 3), depth + 1), self.block(no, r.randint(0, 2), depth + 1)
         if mine and r.random() < 0.7:           # يُترك في الفرعين، كلٌّ بطريقته
             v = r.choice(mine)
-            body += self.settle(v, {k: x for k, x in env.items()} | {})
-            other += self.settle(v, dict(env))
+            body += self.settle(v, dict(env))
+            if r.random() < 0.6:                # أو على طريق دون آخر
+                other += self.settle(v, dict(env))
             env.pop(v)
         elif not other:
             return [Node(f"if {cond}:", f"if {pcond}:", [body])]
@@ -366,7 +379,11 @@ class Life:
                 t = self.text(inside)
                 body.append(Node(f"{w} += {t[0]}\nprint({w})", f"{w} = {w} + {t[1]}; out({w})"))
             body += self.block(inside, r.randint(1, 3), depth + 1)
-            return [Node(f"loop {w} in {v}:", f"for {w} in list(live({v})):", [body])]
+            after = []
+            if env[v][0] in ("LS", "DS") and r.random() < 0.4:      # والاسم بعد حلقته متغير جديد (0.21.2)
+                t = self.text(env)
+                after = [Node(f"{w} = {t[0]}\n{w} += \"!\"\nprint({w})", f"{w} = {t[1]} + '!'; out({w})")]
+            return [Node(f"loop {w} in {v}:", f"for {w} in list(live({v})):", [body])] + after
         return [Node(head, phead, [self.block(inside, r.randint(1, 4), depth + 1, loop=i)])]
 
     def block(self, env, size, depth, loop=None):
@@ -398,7 +415,7 @@ class Life:
                 here = dict(env)
                 out = []
                 for v in [k for k, x in here.items() if x[1] == "hand" or x[1] == "outer" and not loop]:
-                    out += self.settle(v, here)
+                    out += self.maybe_settle(v, here)
                 if loop:
                     out.append(r.choice([Node("stop", "break"), Node("skip", "continue")]))
                 else:
@@ -434,13 +451,13 @@ class Life:
                     made.append(v)
         for v in made:
             if v in env:
-                where += self.settle(v, env)
+                where += self.maybe_settle(v, env)
         return nodes
 
     def fallible(self, env):
         n = self.number(env)
         q, e = self.name("DI"), self.name("e")
-        body = [Node(f"print({q})", f"out({q})"), Node(f"free({q})", f"live({q}); {q} = DEAD")]
+        body = [Node(f"print({q})", f"out({q})")] + ([Node(f"free({q})", f"live({q}); {q} = DEAD")] if self.r.random() < 0.5 else [])
         if self.r.random() < 0.5:
             return [Node(f"{q}, {e} = maybe({n[0]})", f"{q}, {e} = maybe({n[1]})"),
                     Node(f"if {e} == nil:", f"if {e} is None:", [body]), Node("else:", "else:", [[Node(f"print({e})", f"out({e})")]])]

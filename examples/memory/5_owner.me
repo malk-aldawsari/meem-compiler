@@ -10,7 +10,6 @@ func main():
     append(marks, 20)
     second = person("Mona", marks)          // the list moves into 'second', and nothing is copied
     people = dynlist(first, second)         // and both move into 'people'
-    closure free(people)
     append(people[0].marks, 5)              // change an item in its place
     loop p in people:
         print(p.name, p.marks)

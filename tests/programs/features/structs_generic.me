@@ -45,7 +45,6 @@ func main():
         print(k.first, k.second)
         // معاملات النوع صريحة: القائمة الفارغة لا تحدد ن
         y = box[i64](dynlist[i64]())
-        closure free(y)
         append(y.items, 7)
         print(len(y.items), y.items[0])
         // صريحة بأكثر من معامل (الفاصلة داخل '[' ليست فهرسة)
@@ -53,7 +52,6 @@ func main():
         print(m.first, m.second)
         // الاستنتاج مع حاوية
         n = box(dynlist("a", "b", "c"))
-        closure free(n)
         print(len(n.items), n.items[2])
         // القيم المسمّاة تستنتج أيضاً
         x = pair(first = 3, second = "three")

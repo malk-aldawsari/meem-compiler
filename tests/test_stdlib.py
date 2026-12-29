@@ -130,10 +130,10 @@ class StandardLibraryTests(unittest.TestCase):
             lines.append(f"print(math.atan2({lit(y)}, {lit(x)}))")
             expected.append((f"atan2({y}, {x})", ffmt(math.atan2(y, x))))
         for a, b in [(12, 18), (-12, 18), (0, 5), (5, 0), (0, 0), (17, 13), (1000000007, 998244353), (-4, -6)]:
-            lines.append(f"print(math.gcd({lit(a)}, {lit(b)}), \" \", math.lcm({lit(a)}, {lit(b)}))")
+            lines.append(f"print(math.gcd({lit(a)}, {lit(b)}), math.lcm({lit(a)}, {lit(b)}))")
             expected.append((f"gcd/lcm({a}, {b})", f"{math.gcd(a, b)} {math.lcm(a, b)}"))
         for a, b in [(2.5, 1.5), (-1.0, 1.0), (3.0, 3.0)]:
-            lines.append(f"print(math.min({lit(a)}, {lit(b)}), \" \", math.max({lit(a)}, {lit(b)}))")
+            lines.append(f"print(math.min({lit(a)}, {lit(b)}), math.max({lit(a)}, {lit(b)}))")
             expected.append((f"min/max({a}, {b})", f"{ffmt(min(a, b))} {ffmt(max(a, b))}"))
         for x, places in [(3.14159, 2), (2.5, 0), (-2.675, 2), (1234.5678, 1), (0.000123456, 6)]:
             factor = math.pow(10, places)

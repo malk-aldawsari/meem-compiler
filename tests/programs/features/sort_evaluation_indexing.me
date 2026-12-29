@@ -31,11 +31,8 @@ func removes(dict &dynmap[str, dynlist[i64]]) i64:
 
 func main():
     table = dynlist(dynlist(1, 2, 3), dynlist(4, 5, 6))
-    closure free(table)
     rows = dynlist(row([10, 20, 30]))
-    closure free(rows)
     dict dynmap[str, dynlist[i64]] = dynmap("a": dynlist(7, 8, 9))
-    closure free(dict)
     print(box()[index(1)])
     print(text_box()[index(2)])
     print(rows[0].slots[grows(&rows)], len(rows))

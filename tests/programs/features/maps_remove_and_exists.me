@@ -1,7 +1,6 @@
 func main():
     // احذف / يوجد
     ages = dynmap("Adam": 25, "Michael": 30, "Sarah": 22)
-    closure free(ages)
     print(contains(ages, "Michael"))
     print(contains(ages, "Karl"))
     remove(ages, "Michael")
@@ -18,14 +17,12 @@ func main():
     ages["new"] = 1
     print(ages)
     squares = dynmap(1: 1, 2: 4, 3: 9, 4: 16)
-    closure free(squares)
     if contains(squares, 3):
         remove(squares, 3)
     print(squares)
     print(not contains(squares, 3))
     // عدّ التكرارات بـ يوجد
     counter = dynmap("a": 0)
-    closure free(counter)
     remove(counter, "a")
     loop word in ["apple", "banana", "apple", "apple"]:
         if contains(counter, word):
@@ -35,7 +32,6 @@ func main():
     print(counter)
     // الحذف أثناء المرور لا يقرأ خارج العناصر الحالية
     numbers = dynmap(1: "a", 2: "b", 3: "c")
-    closure free(numbers)
     loop m in copy(numbers):
         print(m)
         if m == 1:

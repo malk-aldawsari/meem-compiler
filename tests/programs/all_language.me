@@ -131,9 +131,7 @@ func main():
         index map[str, list[i64]] = {}
         _ = len(spaces) + len(index)
         ages dynmap[str, i64] = dynmap("Alice": 30, "Sarah": 25)
-        closure free(ages)
         copy = copy(numbers)
-        closure free(copy)
         append(copy, 4)
         remove(ages, "Alice")
         // ---- المعاملات
@@ -261,10 +259,11 @@ func main():
         free(text_c)
         // الدوال الرئيسية (بعد 0.7.0)
         ranked = dynlist(3, 1, 2)
-        closure free(ranked)
         insert(ranked, 0, 9)
         remove(ranked, 0)
         sort(ranked)
+        swap(&ranked, 0, 1)
+        print(sorted(ranked), char(65))
         reverse(ranked)
         sort_by(ranked, akbr_awla)
         map_main = {"a": 1}

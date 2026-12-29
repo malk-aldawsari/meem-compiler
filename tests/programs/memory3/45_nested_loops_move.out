@@ -1,0 +1,6 @@
+--- stderr ---
+
+[semantic error E0636] line 6:19 - 'q' is moved to 'all' on line 9, so the next round of this loop may find it empty. write copy(q) there
+   6 |         print(len(q))
+     |                   ^
+--- exit: 2 ---

@@ -24,9 +24,7 @@ func show_box(value box, message str):
 func main():
     danger:
         q = dynmap("a": "value" + str(1), "b": "second" + str(2))
-        closure free(q)
         l = dynlist("first" + str(1), "second" + str(2))
-        closure free(l)
         e = new(box("in the slot" + str(3)))
         z = box("global" + str(4))
         show(q["a"], ahdhf_warja(&q, "a"))
