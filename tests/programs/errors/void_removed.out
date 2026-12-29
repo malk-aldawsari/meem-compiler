@@ -30,9 +30,9 @@
      |               ^~~~
   hint: write  func f():  and  func(str)  for a function type. scripts/migrate_0_20.py --only=void removes it from a file or a whole tree.
 
-[syntax error E0587] line 18:29 - remove 'void': a function with no return type returns nothing
-  18 |     print(p == nil, size_of(void))
-     |                             ^~~~
+[syntax error E0587] line 18:39 - remove 'void': a function with no return type returns nothing
+  18 |     print(str(p == nil) + str(size_of(void)))
+     |                                       ^~~~
   hint: write  func f():  and  func(str)  for a function type. scripts/migrate_0_20.py --only=void removes it from a file or a whole tree.
 
 could not finish: 7 errors found.

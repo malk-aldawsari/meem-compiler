@@ -1,12 +1,12 @@
 --- stderr ---
 
-[semantic error E0179] semantic_math2.me:5:16 - the argument for the parameter 'x' in the function 'sqrt' must be of type 'f64' but 'str' was passed
-   5 |     print(sqrt("16"))
-     |                ^
+[semantic error E0179] semantic_math2.me:5:21 - the argument for the parameter 'x' in the function 'sqrt' must be of type 'f64' but 'str' was passed
+   5 |     print(math.sqrt("16"))
+     |                     ^
 
-[semantic error E0463] semantic_math2.me:6:15 - the fraction literal 1.5 where an integer 'i64' is expected
-   6 |     print(gcd(1.5, 2))
-     |               ^
+[semantic error E0463] semantic_math2.me:6:20 - the fraction literal 1.5 where an integer 'i64' is expected
+   6 |     print(math.gcd(1.5, 2))
+     |                    ^
   hint: write an integer, or convert with a rounding: math.round(...)
 
 [semantic error E0125] semantic_math2.me:7:11 - the function or struct 'root_of' is not defined
@@ -19,9 +19,9 @@
      |           ^~~~~~
   hint: define the function with 'func' before calling it (its definition must appear in the file before the first call).
 
-[semantic error E0252] semantic_math2.me:9:13 - the type of the assigned value 'f64' does not match the declared type 'i64'
-   9 |     x i64 = sqrt(4)
-     |             ^
+[semantic error E0252] semantic_math2.me:9:18 - the type of the assigned value 'f64' does not match the declared type 'i64'
+   9 |     x i64 = math.sqrt(4)
+     |                  ^
   hint: there is no automatic conversion from a fraction to an integer.
 
 [semantic error E0125] semantic_math2.me:10:11 - the function or struct 'akbr' is not defined
@@ -29,9 +29,9 @@
      |           ^~~~
   hint: define the function with 'func' before calling it (its definition must appear in the file before the first call).
 
-[semantic error E0124] semantic_math2.me:11:11 - the function 'sqrt' needs 1 argument, got none
-  11 |     print(sqrt())
-     |           ^~~~
+[semantic error E0124] semantic_math2.me:11:16 - the function 'sqrt' needs 1 argument, got none
+  11 |     print(math.sqrt())
+     |                ^~~~
   hint: the definition: func sqrt(x f64) f64
 
 could not finish: 7 errors found.

@@ -15,18 +15,18 @@ func fails(n i64) (i64, str, error?):
     return n, "ok", nil
 func main():
     t = (1, "a" + str(2))
-    print(t, t[0], t[1], show(t))
+    print(t, str(t[0]) + t[1] + show(t))
     a, b = t
-    print(a, b)
-    print(pair(3), named(4).count, named(4)[1])
+    print(str(a) + b)
+    print(pair(3), str(named(4).count) + named(4)[1])
     c, _ = pair(5)
     print(c)
-    print((1, "a") == (1, "a"), (1, "b") < (1, "c"), (2, "a") < (1, "z"))
+    print(str((1, "a") == (1, "a")) + str((1, "b") < (1, "c")) + str((2, "a") < (1, "z")))
     q = [(1, "a"), (2, "b" + str(3))]
     loop z in q:
         print(z[1])
     m = {(1, 2): "x", (3, 4): "y"}
-    print(m[(3, 4)], contains(m, (1, 2)), contains(m, (2, 1)))
+    print(m[(3, 4)] + str(contains(m, (1, 2))) + str(contains(m, (2, 1))))
     s = shelf((9, "z"), dynlist((1, "one")))
     closure free(s)
     append(s.all, (2, "two"))
@@ -40,9 +40,9 @@ func main():
     free(items)
     v = dyn(7)
     closure free(v)
-    print(v[0], (5), ((6)))
+    print(v[0], str((5)) + str(((6))))
     x, y, err = fails(1)
     if err == nil:
-        print(x, y)
+        print(str(x) + y)
     n (i64, str?) = (1, nil)
     print(n)

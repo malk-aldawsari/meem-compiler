@@ -1,6 +1,6 @@
 // خاتمه: نهاية الكتلة، ارجع، توقف وتجاوز، الحلقات، الفروع، الترتيب العكسي، المستوى الأعلى، والقيم المُدارة
 func f(n i64) i64:
-    closure print("first closure of f ", n)
+    closure print("first closure of f", n)
     closure print("second closure of f")
     if n > 1:
         closure print("closure of the if branch")
@@ -12,7 +12,7 @@ func f(n i64) i64:
 
 func find(q list[i64], target i64) i64:
     loop z in q:
-        closure print("  checked ", z)
+        closure print("  checked", z)
         if z == target:
             return z
     return -1
@@ -29,16 +29,16 @@ func main():
     print(find([4, 5, 6], 5))
     print(cell(21))
     loop z in range(0, 4):
-        closure print("  end of the round ", z)
+        closure print("  end of the round", z)
         if z == 1:
             skip
         if z == 3:
             stop
-        print("body ", z)
+        print("body", z)
     n = 0
     loop n < 2:
         closure n += 1
-        print("while ", n)
+        print("while", n)
     match n:
         case 2:
             closure print("closure of match")

@@ -2,7 +2,7 @@
 func numbers(n i64) (list[i64], error?):
     if n < 0:
         return error.OutOfRange
-    q list[i64] = []
+    q = dynlist[i64]()
     append(q, n)
     return q, nil
 

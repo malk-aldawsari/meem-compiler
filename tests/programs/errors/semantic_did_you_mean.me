@@ -22,18 +22,18 @@ func main():
     x i64 = total_grades
     print(max_of(1, 2).field)
     h = task_list()
-    print(h.task_count, h.taskcount)
+    print(str(h.task_count) + str(h.taskcount))
     q1 = old()
     q1.target = new(1)
-    farghat = [nil]
+    farghat = dynlist(nil)
     append(farghat, new(1))
     farghat[0] = new(2.5)
-    map_empty = {1: nil}
+    map_empty = dynmap(1: nil)
     map_empty[2] = new("text")
     mtghyr_empty = nil
     mtghyr_empty = new(1)
     Numeric = nil
     Numeric = 5
-    print("a" < 1, 'a' < "a")
+    print(str("a" < 1) + str('a' < "a"))
     loop z in 5:
         print(z)

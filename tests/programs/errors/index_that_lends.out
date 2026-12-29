@@ -1,32 +1,32 @@
 --- stderr ---
 
-[semantic error E0598] line 20:21 - 'cells' is lent with '&' and used again in the same statement
-  20 |     cells[0].m[grow(&cells)] = 9
+[semantic error E0598] line 21:21 - 'cells' is lent with '&' and used again in the same statement
+  21 |     cells[0].m[grow(&cells)] = 9
      |                     ^~~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 21:16 - 'cells' is lent with '&' and used again in the same statement
-  21 |     cells[grow(&cells)].x = 9
+[semantic error E0598] line 22:16 - 'cells' is lent with '&' and used again in the same statement
+  22 |     cells[grow(&cells)].x = 9
      |                ^~~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 22:24 - 'cells' is lent with '&' and used again in the same statement
-  22 |     cells[0].x += grow(&cells)
+[semantic error E0598] line 23:24 - 'cells' is lent with '&' and used again in the same statement
+  23 |     cells[0].x += grow(&cells)
      |                        ^~~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 23:16 - 'cells' is lent with '&' and used again in the same statement
-  23 |     print(pair(&cells, cells[0]))
+[semantic error E0598] line 24:16 - 'cells' is lent with '&' and used again in the same statement
+  24 |     print(pair(&cells, cells[0]))
      |                ^~~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 24:28 - 'cells' is lent with '&' and used again in the same statement
-  24 |     print(cells[0].m, grow(&cells))
+[semantic error E0598] line 25:28 - 'cells' is lent with '&' and used again in the same statement
+  25 |     print(cells[0].m, grow(&cells))
      |                            ^~~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 26:19 - 'q' is lent with '&' and used again in the same statement
-  26 |     print(q[clear(&q)])
+[semantic error E0598] line 27:19 - 'q' is lent with '&' and used again in the same statement
+  27 |     print(q[clear(&q)])
      |                   ^
   hint: the function may change it before or after it is read. split the statement in two.
 

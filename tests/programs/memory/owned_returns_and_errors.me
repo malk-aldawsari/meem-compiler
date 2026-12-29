@@ -3,9 +3,9 @@ errors:
     Partial
 struct item:
     name str
-    tags list[str]
+    tags dynlist[str]
 const names = ["k" + str(1), "z"]
-const defaults = item("d", ["x" + str(2)])
+const defaults = {"d": "x" + str(2)}
 func two(n i64) (first str, rest list[str]):
     return ("t" + str(n), ["l" + str(n)])
 func maybe(n i64) list[str]?:
@@ -21,8 +21,9 @@ func partial(n i64) (str, error?):
 func pick(q list[item], n i64) item:
     return copy(q[n])
 func deferred() list[i64]:
-    q = [1, 2]
-    closure print("closing ", len(q))
+    q = dynlist(1, 2)
+    closure free(q)
+    closure print("closing", len(q))
     append(q, 3)
     return copy(q)
 func apply(f func(str) str, x str) str:
@@ -38,8 +39,10 @@ func main():
         a, b = two(z)
         c, _ = two(z + 10)
         print(a, b, c)
-    m = maybe(1)
-    if m != nil:
+    found = maybe(1)
+    if found != nil:
+        m = copy(found)
+        closure free(m)
         append(m, "more" + str(1))
         print(m)
     print(maybe(0) == nil)
@@ -48,37 +51,45 @@ func main():
         if err != nil:
             print(err)
             skip
-        append(r, "ok")
-        print(r)
+        more = copy(r)
+        closure free(more)
+        append(more, "ok")
+        print(more)
     p, e2 = partial(3)
     if e2 != nil:
         print(e2)
         p = "none" + str(0)
     print(p)
-    arr array[list[str], 2] = [["a" + str(1)], ["b"]]
-    arr[0] = ["c" + str(2)]
+    arr array[dynlist[str], 2] = [dynlist("a" + str(1)), dynlist("b")]
+    closure free(arr)
+    arr[0] = dynlist("c" + str(2))
     append(arr[1], "d" + str(3))
     brr = copy(arr)
-    arr[1] = []
+    closure free(brr)
+    arr[1] = dynlist[str]()
     print(arr, brr)
-    items = [item("one" + str(1), ["p"]), item("two", copy(names))]
+    items = dynlist(item("one" + str(1), dynlist("p")), item("two", copy(names)))
+    closure free(items)
     print(names, defaults)
     x = pick(items, 0)
+    closure free(x)
     items[0].name += "+" + str(5)
     items[0].tags[0] += "y" + str(1)
-    x.tags = split("a,b", ",")
+    x.tags = copy(split("a,b", ","))
     print(items, x)
     print(deferred())
-    print(apply(shout, "hey" + str(1)), apply(echo, "e"))
+    print(apply(shout, "hey" + str(1)) + apply(echo, "e"))
     fs = [shout, echo]
-    print(fs[0]("q"), fs[1]("w" + str(1)))
+    print(fs[0]("q") + fs[1]("w" + str(1)))
     t = two(9)
     print(t.first, t.rest)
-    d map[str, item] = {}
-    d["a"] = item("in" + str(1), ["q" + str(1)])
-    d["a"].tags = ["w" + str(2)]
+    d = dynmap[str, item]()
+    closure free(d)
+    d["a"] = item("in" + str(1), dynlist("q" + str(1)))
+    d["a"].tags = dynlist("w" + str(2))
     d["a"].name += "!"
     got = remove(d, "a")
+    closure free(got)
     print(got, len(d))
     _ = maybe(4)
     maybe(5)

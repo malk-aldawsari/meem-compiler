@@ -3,19 +3,19 @@
 // الحالات الخطرة: الدالة تزيل الوسيط من موضعه الأصلي وهي ما زالت تستعمل معاملها.
 struct record:
     name str
-    tags list[str] = []
+    tags dynlist[str] = dynlist[str]()
 
 // 0.20.0 (البند 1): «الموضع الأصلي» صار معاملاً مُعاراً بـ«&»، لا متغيّراً خارج الدوال
 func ybdl_alns(shared_name_text &str, x str) str:
     shared_name_text = "new" + str(2)
     return x + "|" + shared_name_text
-func ybdl_alqayma(shared_name_list &list[str], q list[str]) str:
-    shared_name_list = ["fallback" + str(3)]
+func ybdl_alqayma(shared_name_list &dynlist[str], q list[str]) str:
+    shared_name_list = dynlist("fallback" + str(3))
     return join(q, ",") + "|" + join(shared_name_list, ",")
 func ybdl_alsjl(shared_name_record &record, x record) str:
     shared_name_record = record("last" + str(4))
     return x.name + "/" + join(x.tags, ",") + "|" + shared_name_record.name
-func yfrgh_almkhzn(buffer &list[record], x record) str:
+func yfrgh_almkhzn(buffer &dynlist[record], x record) str:
     buffer[0] = record("took its place" + str(5))
     return x.name + "/" + join(x.tags, ",") + "|" + buffer[0].name
 func abr_mstwyyn(shared_name_text &str, x str) str:
@@ -23,7 +23,6 @@ func abr_mstwyyn(shared_name_text &str, x str) str:
 func tsnd_lmaamlha(x str, q list[str]) str:
     // 0.20.0: المعامل للقراءة، فالقيمة الجديدة في نسخة محلية (وq مستعارة تُقرأ وحدها)
     y = x + "+"
-    closure free(y)
     return y + y + "|" + join(q, ",")
 func tadl_hql_maamlha(x &record) str:
     x.name = x.name + "*"
@@ -31,7 +30,7 @@ func tadl_hql_maamlha(x &record) str:
     return x.name
 func tayd_maamlha(x str) str:
     return x
-func tkhzn_maamlha(x str, q &list[str]) i64:
+func tkhzn_maamlha(x str, q &dynlist[str]) i64:
     append(q, x)
     return len(q)
 func awdy(x str, n i64) str:
@@ -43,18 +42,21 @@ func length_const_name(x str) i64:
 
 func main():
     shared_name_text = "original" + str(1)
-    shared_name_list = ["a" + str(1), "b" + str(2)]
-    shared_name_record = record("log" + str(1), ["w" + str(1)])
+    shared_name_list = dynlist("a" + str(1), "b" + str(2))
+    closure free(shared_name_list)
+    shared_name_record = record("log" + str(1), dynlist("w" + str(1)))
+    closure free(shared_name_record)
     const_name_text = "never assigned to" + str(0)
-    buffer = [record("in the list" + str(1), ["e" + str(1)])]
+    buffer = dynlist(record("in the list" + str(1), dynlist("e" + str(1))))
+    closure free(buffer)
     print(ybdl_alns(&shared_name_text, shared_name_text))
     print(ybdl_alqayma(&shared_name_list, shared_name_list))
     print(ybdl_alsjl(&shared_name_record, shared_name_record))
     print(yfrgh_almkhzn(&buffer, buffer[0]))
-    print(abr_mstwyyn(&shared_name_text, shared_name_text), " ", shared_name_text)
+    print(abr_mstwyyn(&shared_name_text, shared_name_text), shared_name_text)
     local = "local" + str(6)
-    print(tsnd_lmaamlha(local, shared_name_list), " ", local, " ", shared_name_list)
-    print(tadl_hql_maamlha(&shared_name_record), " ", shared_name_record.name, " ", shared_name_record.tags)
-    print(tayd_maamlha(local), " ", tayd_maamlha("literal"), " ", tayd_maamlha(local + "?"))
-    print(tkhzn_maamlha(local, &shared_name_list), " ", tkhzn_maamlha("temporary" + str(7), &shared_name_list), " ", shared_name_list)
-    print(awdy("e", 4), " ", length_const_name(const_name_text), " ", length_const_name(buffer[0].name))
+    print(tsnd_lmaamlha(local, shared_name_list), local, shared_name_list)
+    print(tadl_hql_maamlha(&shared_name_record), shared_name_record.name, shared_name_record.tags)
+    print(tayd_maamlha(local), tayd_maamlha("literal"), tayd_maamlha(local + "?"))
+    print(tkhzn_maamlha(local, &shared_name_list), tkhzn_maamlha("temporary" + str(7), &shared_name_list), shared_name_list)
+    print(awdy("e", 4), length_const_name(const_name_text), length_const_name(buffer[0].name))

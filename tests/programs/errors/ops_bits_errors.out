@@ -8,7 +8,7 @@
 [semantic error E0239] line 3:11 - the bitwise not '~' is only for integers but the type 'bool' was found
    3 |     print(~true)
      |           ^
-  hint: for a logical not use '!'.
+  hint: for a logical not write 'not'.
 
 [semantic error E0198] line 4:15 - the bitwise operation '|' is only for integers but the type 'f64' was found
    4 |     print(1.5 | 2)

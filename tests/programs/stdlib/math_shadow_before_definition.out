@@ -1,15 +1,7 @@
 --- stderr ---
 
-[semantic error E0185] math_shadow_before_definition.me:4:16 - your definition of 'max' on line 5 shadows 'max' imported from 'math' in the whole file, and it is not defined yet at this line
+[semantic error E0125] math_shadow_before_definition.me:4:16 - the function or struct 'max' is not defined
    4 | const before = max(1, 2)
      |                ^~~
-  hint: write it qualified to call the imported one: math.max, or move your definition before this line.
-
-[semantic error E0271] math_shadow_before_definition.me:5:1 - defining the function 'max' here shadows 'max' imported from 'math'
-   5 | func max(a f64, b f64) f64:
-     | ^
-  note: a warning treated as an error because of the option --strict
-  hint: inside this file 'max' is your definition; the imported one stays available under the qualified name math.max
-
-could not finish: 2 errors found.
+  hint: did you mean 'max_int'?
 --- exit: 2 ---

@@ -4,11 +4,11 @@ struct n:
     x i64 = 7
     m list[i64] = [1, 2]
 // 0.20.0 (البند 1): الحاوية تُعار للتكبير بـ«&» بدل متغير خارج الدوال
-func grow(q &list[n]) i64:
+func grow(q &dynlist[n]) i64:
     loop z in range(100000):
         append(q, n(123456))
     return 5
-func grow_map(d &map[i64, n]) i64:
+func grow_map(d &dynmap[i64, n]) i64:
     loop z in range(1, 5000):
         d[z] = n(55)
     return 6
@@ -19,30 +19,32 @@ func total(h n, z i64) i64:
 const table array[i64, 3] = [10, 20, 30]
 struct hh:
     m array[i64, 3] = table
-func grow_boxes(boxes &list[hh]) i64:
+func grow_boxes(boxes &dynlist[hh]) i64:
     loop z in range(50000):
         append(boxes, hh())
     return 1
 
 func main():
-    q = [n()]
-    d = {0: n()}
+    q = dynlist(n())
+    closure free(q)
+    d = dynmap(0: n())
+    closure free(d)
     q[0].x = grow(&q)
-    print("field assign: ", q[0].x)
+    print("field assign:", q[0].x)
     q[0].x = 7
-    print("print arguments: ", q[0], " ", grow(&q))
-    print("function arguments: ", total(q[0], grow(&q)))
+    print("print arguments:", q[0], grow(&q))
+    print("function arguments:", total(q[0], grow(&q)))
     fresh = [q[0], n(grow(&q))]
-    print("list items: ", fresh[0].x, " ", fresh[1].x)
+    print("list items:", fresh[0].x, fresh[1].x)
     d[0].x = grow_map(&d)
-    print("field in a map: ", d[0].x)
+    print("field in a map:", d[0].x)
     d[0].x = 7
-    print("map in print: ", d[0], " ", grow_map(&d))
-    print("map in a function: ", total(d[0], grow_map(&d)))
-    boxes = [hh()]
+    print("map in print:", d[0], grow_map(&d))
+    print("map in a function:", total(d[0], grow_map(&d)))
+    boxes = dynlist(hh())
     boxes[0].m[grow_boxes(&boxes)] = 99
-    print("index that calls a function: ", boxes[0].m, " ", boxes[0].m[grow_boxes(&boxes)])
+    print("index that calls a function:", boxes[0].m, boxes[0].m[grow_boxes(&boxes)])
     total_items = 0
     loop z in boxes[0].m:
         total_items += z + grow_boxes(&boxes)
-    print("walking an array inside a list: ", total_items)
+    print("walking an array inside a list:", total_items)

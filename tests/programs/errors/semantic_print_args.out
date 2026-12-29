@@ -5,9 +5,9 @@
      |                ^~~~~~~~~
   hint: call it on a line of its own before this line, or change its return type if you want to print its result.
 
-[semantic error E0173] line 7:21 - argument number 3 to 'print' cannot be printed: the function 'bla_value' returns nothing
-   7 |     print("a", "b", bla_value(), "d")
-     |                     ^~~~~~~~~
+[semantic error E0173] line 7:17 - argument number 2 to 'print' cannot be printed: the function 'bla_value' returns nothing
+   7 |     print("ab", bla_value(), "d")
+     |                 ^~~~~~~~~
   hint: call it on a line of its own before this line, or change its return type if you want to print its result.
 
 [semantic error E0173] line 8:11 - argument number 1 to 'print' cannot be printed: the function 'bla_value' returns nothing
@@ -15,23 +15,23 @@
      |           ^~~~~~~~~
   hint: call it on a line of its own before this line, or change its return type if you want to print its result.
 
-[semantic error E0138] line 9:16 - the variable 'not_defined' is not defined in this scope
-   9 |     print("a", not_defined)
-     |                ^~~~~~~~~~~
+[semantic error E0138] line 9:21 - the variable 'not_defined' is not defined in this scope
+   9 |     print("a" + str(not_defined))
+     |                     ^~~~~~~~~~~
   hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
 
-[semantic error E0226] line 10:18 - cannot add 'i64' and 'str' with '+': the two types differ and there is no automatic conversion
-  10 |     print("a", 5 + "b", "c")
-     |                  ^
+[semantic error E0226] line 10:23 - cannot add 'i64' and 'str' with '+': the two types differ and there is no automatic conversion
+  10 |     print("a" + str(5 + "b") + "c")
+     |                       ^
   hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
 
-[semantic error E0226] line 11:18 - cannot add 'list[i64]' and 'str' with '+': the two types differ and there is no automatic conversion
-  11 |     print("a", q + "b")
-     |                  ^
+[semantic error E0226] line 11:23 - cannot add 'list[i64]' and 'str' with '+': the two types differ and there is no automatic conversion
+  11 |     print("a" + str(q + "b"))
+     |                       ^
   hint: '+' joins a str with a str only. Inside print separate the values with a comma: print("the value ", x)   or join an item or a field of it after converting it: "..." + str(a[0])
 
 [semantic error E0068] line 12:9 - 'print' is a command, not a function that returns a value
-  12 |     x = print("a", "b")
+  12 |     x = print("ab")
      |         ^~~~~
   hint: use it as a statement of its own only.
 

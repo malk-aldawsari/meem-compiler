@@ -16,6 +16,6 @@ func main():
             print(e)
         if anshy_c("/tmp", 511) != 0:
             e = os.last_error()
-            print(e, " ", errno(e))
+            print(e, errno(e))
         if anshy_c("/proc/not_writable_here", 511) != 0:
             print(os.last_error())

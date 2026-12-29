@@ -12,16 +12,16 @@ enum either[a, b]:
 func show_count(r result[i64]):
     match r:
         case result.done(q):
-            print("number: ", q)
+            print("number:", q)
         case result.fail(x):
-            print("failed on line ", x)
+            print("failed on line", x)
 
 func show_text(r result[str]):
     match r:
         case result.done(q):
-            print("text: ", q)
+            print("text:", q)
         case result.fail(x):
-            print("failed on line ", x)
+            print("failed on line", x)
 
 // بناء بالاستنتاج من الحمولة: ن = كسر64
 const r = result.done(2.5)
@@ -35,26 +35,26 @@ func main():
     show_text(result[str].fail(3))
     match r:
         case result.done(q):
-            print("inferred: ", q)
+            print("inferred:", q)
         case result.fail(x):
-            print("failed ", x)
+            print("failed", x)
     // معاملان: كل عضو يحدد واحداً، فالبناء الصريح يحددهما معاً
     a2 = either[str, i64].left("left")
     match a2:
         case either.left(q):
-            print("left: ", q)
+            print("left:", q)
         case either.right(q):
-            print("right: ", q)
+            print("right:", q)
     b = either[str, i64].right(9)
     match b:
         case either.left(q):
-            print("left: ", q)
+            print("left:", q)
         case either.right(q):
-            print("right: ", q)
+            print("right:", q)
     // حمولة حاوية: ن = قائمة[عدد64]
     c = result.done([1, 2, 3])
     match c:
         case result.done(q):
-            print("length: ", len(q))
+            print("length:", len(q))
         case result.fail(x):
-            print("failed ", x)
+            print("failed", x)

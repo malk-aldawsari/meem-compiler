@@ -12,29 +12,29 @@ func main():
     // '+' على نصين يدمجهما في نص جديد؛ سلسلة ا + ب + ج نص واحد، والإلحاق بمتغير في مكانه
     greeting = "oh " + "hey"
     print(greeting)
-    print("oh ", "hey")
+    print("oh", "hey")
     name = "Zack" + str(1)
     sentence = greeting + " " + name + "!"
-    print(sentence, " ", len(sentence), " ", "a" + "b" == "ab", " ", ("a" + "b") + ("c" + "d"))
+    print(sentence, len(sentence), "a" + "b" == "ab", ("a" + "b") + ("c" + "d"))
     n = ""
     loop z in range(0, 1000):
         n = n + "a" + str(z % 10)
-    print(len(n), " ", copy(sub(n, 0, 6)))
-    print(join("s", "f") + join(name, greeting), " ", 1 + 2, " ", 1.5 + 2)
+    print(len(n), copy(sub(n, 0, 6)))
+    print(join("s", "f") + join(name, greeting), 1 + 2, 1.5 + 2)
     empty str? = nil
     empty = "x"
     _ = empty
     print("length: " + str(len(n)))
     // '+' بين نصين دمج، و'+' بين عددين يبقى جمعاً
-    print("sum: ", 1 + 2, " ", "a" + "b", 3, " ", "s", "f" + "e")
+    print("sum:", 1 + 2, "a" + "b" + str(3), "s" + "f" + "e")
     value = maybe(0)
     if value == nil:
         value = "-"
     value2 = maybe(1)
     if value2 == nil:
         value2 = "-"
-    print((value2) + "/" + (value), " ", maybe(0))
+    print((value2) + "/" + (value), maybe(0))
     b = card("a" + "b")
     b.name = b.name + b.name
     q = ["x" + "y", b.name + "!"]
-    print(b.name, " ", q)
+    print(b.name, q)

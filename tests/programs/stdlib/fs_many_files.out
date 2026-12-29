@@ -2,11 +2,11 @@ line 1
 line 0
 line 2
 line 1
-line 2lastnil
-line 0lastnil
-line 2lastnil
-line 0lastnil
-line 1lastnil
+line 2 last nil
+line 0 last nil
+line 2 last nil
+line 0 last nil
+line 1 last nil
 in a
 in bb
 --- stderr ---

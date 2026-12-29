@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0625] line 4:9 - 't[0]' stays in 't'. take a copy: copy(t[0])
+[semantic error E0622] line 4:9 - 't[0]' stays in 't'. take a copy: copy(t[0])
    4 |     q = t[0]
      |         ^
 --- exit: 2 ---

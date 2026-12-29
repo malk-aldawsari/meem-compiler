@@ -1,7 +1,6 @@
 --- stderr ---
 
-[semantic error E0100] 21c_two_names_two_types.me:6:11 - the name 'describe' is defined in more than one imported file: 'tools/shape.me' and 'items/shape.me'
+[semantic error E0644] 21c_two_names_two_types.me:6:11 - 'describe' belongs to the modules 'shape' and 'shape'. write a.describe or m.describe
    6 |     print(describe())
      |           ^~~~~~~~
-  hint: write the name qualified to say which you mean: a.describe or m.describe
 --- exit: 2 ---

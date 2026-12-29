@@ -4,9 +4,9 @@ import pointers_module
 func main():
     // تسريب مقصود لتجربة التقرير: داخل danger (قرار المالك 3 في 0.20.0)
     danger:
-        a = node_fresh(1)
-        b = node_fresh(2)
+        a = pointers_module.node_fresh(1)
+        b = pointers_module.node_fresh(2)
         c = new(5)
         _ = deref(c)
-        release_node(b)
+        pointers_module.release_node(b)
         print(a.value)

@@ -1,7 +1,0 @@
---- stderr ---
-
-[semantic error E0594] line 6:9 - 'n' changes while a loop goes over it
-   6 |         free(n)
-     |         ^
-  hint: go over a copy:  loop item in copy(n):   or collect the changes and make them after the loop.
---- exit: 2 ---

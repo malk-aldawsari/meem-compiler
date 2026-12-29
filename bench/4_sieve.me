@@ -7,7 +7,7 @@ func main():
         append(compound, false)
     a = 2
     loop a * a <= limit:
-        if !compound[a]:
+        if not compound[a]:
             b = a * a
             loop b <= limit:
                 compound[b] = true
@@ -15,6 +15,6 @@ func main():
         a += 1
     awlyh = 0
     loop z in range(2, limit + 1):
-        if !compound[z]:
+        if not compound[z]:
             awlyh += 1
     print(awlyh)

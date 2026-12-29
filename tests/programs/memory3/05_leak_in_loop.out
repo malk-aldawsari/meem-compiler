@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0636] line 5:9 - 'q' is never freed. add: closure free(q)
+[semantic error E0631] line 5:9 - 'q' is never freed. add: closure free(q)
    5 |         q = dynlist(z)
      |         ^
   hint: it is made again in every round of the loop.

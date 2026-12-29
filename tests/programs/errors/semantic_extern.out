@@ -73,9 +73,9 @@
      |                 ^
   hint: a pointer is made with new(value), and its type is pointer[the value's type].
 
-[semantic error E0130] line 29:14 - the operation '+' is not supported for the types 'raw_pointer' and 'i64'
-  29 |     print(m2 + 1, m2 < m2, "" + m2)
-     |              ^
+[semantic error E0130] line 29:18 - the operation '+' is not supported for the types 'raw_pointer' and 'i64'
+  29 |     print(str(m2 + 1) + str(m2 < m2) + str("" + m2))
+     |                  ^
 
 [semantic error E0074] line 30:10 - 'free' needs a pointer but the argument is of type 'raw_pointer'
   30 |     free(m2)

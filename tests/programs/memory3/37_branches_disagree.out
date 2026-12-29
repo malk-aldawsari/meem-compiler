@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0620] line 9:5 - 'q' is freed on line 10 on one path only. free it on the other path too
+[semantic error E0618] line 9:5 - 'q' is freed on line 10 on one path only. free it on the other path too
    9 |     elif n == 2:
      |     ^
   hint: after this block nobody could tell whether 'q' still has a value.

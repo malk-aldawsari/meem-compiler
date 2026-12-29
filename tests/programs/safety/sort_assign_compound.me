@@ -13,7 +13,7 @@ func change(float &f64) f64:
 func run():
     counter = 7
     counter += clear(&counter)
-    print("inside a function: ", counter)
+    print("inside a function:", counter)
 // دالة لا تمسّ متغير مستدعيها (المعامل للقراءة): لا يتغير شيء
 func five(counter i64) i64:
     return 5
@@ -27,25 +27,25 @@ func main():
     // تُقرأ قيمة المتغير قبل تقييم الطرف الأيمن (كما في بايثون)، فتعديل الدالة يُستبدل بالنتيجة.
     counter = 10
     counter += clear(&counter)
-    print("add: ", counter)
+    print("add:", counter)
     counter -= double(&counter)
-    print("subtract: ", counter)
+    print("subtract:", counter)
     counter = 3
     counter *= double(&counter)
-    print("multiply: ", counter)
+    print("multiply:", counter)
     counter = 100
     counter /= clear(&counter)
-    print("divide: ", counter)
+    print("divide:", counter)
     counter = 17
     counter %= clear(&counter)
-    print("remainder: ", counter)
+    print("remainder:", counter)
     // الطرف الأيمن تعبير فيه الدالة والمتغير معاً: المتغير داخل التعبير يُقرأ بعد الاستدعاء
     counter = 10
     counter += clear(&counter) + counter
-    print("expression: ", counter)
+    print("expression:", counter)
     // كسر
     float = 1.5
     float += change(&float)
-    print("fraction: ", float)
+    print("fraction:", float)
     run()
-    print("local: ", local())
+    print("local:", local())

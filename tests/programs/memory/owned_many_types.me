@@ -25,9 +25,9 @@ func total(t tree) i64:
             return 0
 func ret() list[str]:
     q = ["a" + str(1)]
-    closure print("end ", q)
+    closure print("end", q)
     return copy(q)
-func swap[T](a &list[T], b &list[T]):
+func swap[T](a &dynlist[T], b &dynlist[T]):
     c = copy(a)
     a = copy(b)
     b = c
@@ -46,8 +46,10 @@ func main():
         t = grow(t, z)
     print(total(t), t)
     print(ret())
-    a = ["x" + str(1)]
-    b = ["y" + str(1), "z"]
+    a = dynlist("x" + str(1))
+    closure free(a)
+    b = dynlist("y" + str(1), "z")
+    closure free(b)
     swap(&a, &b)
     print(a, b)
     p = pair(["q" + str(1)], {"k" + str(1): [1]})
@@ -55,11 +57,13 @@ func main():
     p.first = ["new" + str(2)]
     print(p)
     print(nested())
-    m map[str, list[person]] = {}
-    m["one"] = []
+    m = dynmap[str, dynlist[person]]()
+    closure free(m)
+    m["one"] = dynlist[person]()
     append(m["one"], person("i" + str(1), ["j" + str(2)]))
     loop k in m:
         m2 = copy(m[k])
+        closure free(m2)
         print(k, m2)
     loop w in split("c b a", " "):
         a[0] += w
@@ -78,7 +82,7 @@ func main():
     u += u + str(2)
     v = u
     v += "v"
-    print(u, v, replace(u, "u", "w" + str(3)))
+    print(u + v + replace(u, "u", "w" + str(3)))
     danger:
         cell = new(person("c" + str(1), ["d" + str(1)]))
         cell.name += "x"
@@ -91,12 +95,13 @@ func main():
         block[0] = "s" + str(1)
         block[1] = block[0]
         block[0] = "r" + str(2)
-        print(block[0], block[1])
+        print(block[0] + block[1])
         free(block)
         ar = arena(default)
         big = list_of(["in arena" + str(1)], ar)
         append(big, "more" + str(2))
         out = copy(big)
+        closure free(out)
         put_in = person("moved", big)
         print(put_in)
         reset(ar)

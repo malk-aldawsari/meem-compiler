@@ -4,6 +4,6 @@
 [1] [1, 5]
 999000
 --- stderr ---
-[memory] alert: blocks not freed from the tracker made on line 16: 6 (168 bytes)
-  line 19: 6 blocks, 168 bytes
+[memory] alert: blocks not freed from the tracker made on line 16: 6 (192 bytes)
+  line 19: 6 blocks, 192 bytes
 --- exit: 0 ---

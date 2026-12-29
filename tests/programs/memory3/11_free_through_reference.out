@@ -4,7 +4,7 @@
    3 |     free(q)
      |     ^~~~
 
-[semantic error E0636] line 6:5 - 'q' is never freed. add: closure free(q)
+[semantic error E0631] line 6:5 - 'q' is never freed. add: closure free(q)
    6 |     q = dynlist(1, 2, 3)
      |     ^
 

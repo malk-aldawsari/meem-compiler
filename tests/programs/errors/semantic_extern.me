@@ -26,5 +26,5 @@ func main():
     m raw_pointer = 5
     m2 raw_pointer = nil
     print(deref(m2))
-    print(m2 + 1, m2 < m2, "" + m2)
+    print(str(m2 + 1) + str(m2 < m2) + str("" + m2))
     free(m2)

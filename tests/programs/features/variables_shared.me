@@ -17,7 +17,7 @@ func local_yhjb(counter i64) i64:
     local_counter = 100
     return local_counter + counter - counter
 
-func update_boxes(record &list[i64], ages &map[str, i64]):
+func update_boxes(record &dynlist[i64], ages &dynmap[str, i64]):
     append(record, 2)
     record[0] = 10
     ages["Sarah"] = 22
@@ -47,8 +47,10 @@ func factorial(ndaaat &i64, n i64) i64:
 func main():
     counter = 0
     name = "Alice"
-    record = [1]
-    ages = {"Alice": 30}
+    record = dynlist(1)
+    closure free(record)
+    ages = dynmap("Alice": 30)
+    closure free(ages)
     float = 1.5
     print(read_shared(counter))
     inc(&counter)

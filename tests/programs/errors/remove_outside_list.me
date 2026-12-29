@@ -1,6 +1,7 @@
 func main():
     // حذف عنصر خارج القائمة: خطأ تشغيل
-    q = [1]
+    q = dynlist(1)
+    closure free(q)
     insert(q, 1, 2)
     print(q)
     remove(q, 2)

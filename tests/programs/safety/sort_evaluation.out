@@ -1,54 +1,53 @@
 --- stderr ---
 
-[semantic error E0598] line 30:19 - 'q' is lent with '&' and used again in the same statement
-  30 |     q[0].x = grow(&q)
+[semantic error E0598] line 32:19 - 'q' is lent with '&' and used again in the same statement
+  32 |     q[0].x = grow(&q)
      |                   ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 33:48 - 'q' is lent with '&' and used again in the same statement
-  33 |     print("print arguments: ", q[0], " ", grow(&q))
-     |                                                ^
+[semantic error E0598] line 35:42 - 'q' is lent with '&' and used again in the same statement
+  35 |     print("print arguments:", q[0], grow(&q))
+     |                                          ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 34:52 - 'q' is lent with '&' and used again in the same statement
-  34 |     print("function arguments: ", total(q[0], grow(&q)))
-     |                                                    ^
+[semantic error E0598] line 36:51 - 'q' is lent with '&' and used again in the same statement
+  36 |     print("function arguments:", total(q[0], grow(&q)))
+     |                                                   ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0591] line 35:14 - 'q[0]' stays in 'q', so it cannot be stored in an item as well
-  35 |     fresh = [q[0], n(grow(&q))]
-     |              ^
-  hint: a list or a map has one owner. give a copy:  copy(q[0])
-
-[semantic error E0598] line 35:27 - 'q' is lent with '&' and used again in the same statement
-  35 |     fresh = [q[0], n(grow(&q))]
+[semantic error E0598] line 37:27 - 'q' is lent with '&' and used again in the same statement
+  37 |     fresh = [q[0], n(grow(&q))]
      |                           ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 37:23 - 'd' is lent with '&' and used again in the same statement
-  37 |     d[0].x = grow_map(&d)
+[semantic error E0598] line 39:23 - 'd' is lent with '&' and used again in the same statement
+  39 |     d[0].x = grow_map(&d)
      |                       ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 40:49 - 'd' is lent with '&' and used again in the same statement
-  40 |     print("map in print: ", d[0], " ", grow_map(&d))
-     |                                                 ^
+[semantic error E0598] line 42:43 - 'd' is lent with '&' and used again in the same statement
+  42 |     print("map in print:", d[0], grow_map(&d))
+     |                                           ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 41:55 - 'd' is lent with '&' and used again in the same statement
-  41 |     print("map in a function: ", total(d[0], grow_map(&d)))
-     |                                                       ^
+[semantic error E0598] line 43:54 - 'd' is lent with '&' and used again in the same statement
+  43 |     print("map in a function:", total(d[0], grow_map(&d)))
+     |                                                      ^
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 43:27 - 'boxes' is lent with '&' and used again in the same statement
-  43 |     boxes[0].m[grow_boxes(&boxes)] = 99
+[semantic error E0598] line 45:27 - 'boxes' is lent with '&' and used again in the same statement
+  45 |     boxes[0].m[grow_boxes(&boxes)] = 99
      |                           ^~~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0598] line 44:83 - 'boxes' is lent with '&' and used again in the same statement
-  44 |     print("index that calls a function: ", boxes[0].m, " ", boxes[0].m[grow_boxes(&boxes)])
-     |                                                                                   ^~~~~
+[semantic error E0598] line 46:77 - 'boxes' is lent with '&' and used again in the same statement
+  46 |     print("index that calls a function:", boxes[0].m, boxes[0].m[grow_boxes(&boxes)])
+     |                                                                             ^~~~~
   hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0608] line 49:39 - 'boxes' changes while a loop goes over it (line 48). change it after that, or go over copy(boxes)
+  49 |         total_items += z + grow_boxes(&boxes)
+     |                                       ^~~~~
 
 could not finish: 10 errors found.
 --- exit: 2 ---

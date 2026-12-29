@@ -6,29 +6,24 @@ func main():
         // نسخ(ن[, م]) للنص (قرار المالك 7) واحذف من القاموس ترجع القيمة (قرار المالك 8)، منذ 0.13.0
         words = split("a b c", " ")
         first = copy(words[0])
-        loop i in range(len(words)):
-            c = words[i]
-            free(c)
-        free(words)
         print(first)
-        free(first)
         x = arena(default)
         fy_arena = copy("const", x)
         print(fy_arena)
         reset(x)
-        d = {"a": "value" + str(1), "b": "second" + str(2)}
+        d = dynmap("a": "value" + str(1), "b": "second" + str(2))
         q = remove(d, "a")
-        print(q, " ", d)
-        free(q)
+        print(q, d)
         remove(d, "b")
-        z = {1: [1, 2]}
+        z = dynmap(1: dynlist(1, 2))
         l = remove(z, 1)
-        print(l, " ", len(z))
+        print(l, len(z))
         free(l)
-        list_ = [1, 2, 3]
+        list_ = dynlist(1, 2, 3)
+        closure free(list_)
         remove(list_, 0)
         print(list_)
-        dn = {"n": point(5)}
+        dn = dynmap("n": point(5))
         n = remove(dn, "n")
         print(n.x)
         free(d)

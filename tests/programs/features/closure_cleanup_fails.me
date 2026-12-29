@@ -8,7 +8,7 @@ errors:
 func remove_quietly(path str):
     err = fs.remove_file(path)
     if err != nil:
-        print("could not remove: ", error_name(err))
+        print("could not remove:", error_name(err))
 
 func work(path str) error?:
     err = fs.write_file(path, "s")
@@ -19,14 +19,14 @@ func work(path str) error?:
     return nil
 
 func close_resource(succeeds bool) error?:
-    if !succeeds:
+    if not succeeds:
         return error.fail_close
     return nil
 
 func export(close_succeeds bool, work_succeeds bool) (i64, error?):
     closure print("  first closure")
     closure _ = close_resource(close_succeeds)
-    if !work_succeeds:
+    if not work_succeeds:
         print("  the failure path")
         return error.fail_work
     return 7, nil
@@ -42,23 +42,23 @@ func export_strict(close_succeeds bool) (i64, error?):
 func main():
     e = work("closure_cleanup_temp.txt")
     if e != nil:
-        print("failed: ", e)
+        print("failed:", e)
     value, err = export(true, true)
     if err != nil:
         value = -1
     print(value)
     b, err = export(false, true)
     if err != nil:
-        print("  the error: ", error_name(err))
+        print("  the error:", error_name(err))
         b = -1
     print(b)
     c, err = export(false, false)
     if err != nil:
-        print("  the error: ", error_name(err))
+        print("  the error:", error_name(err))
         c = -2
     print(c)
     d, err = export_strict(false)
     if err != nil:
-        print("  closing failed: ", error_name(err))
+        print("  closing failed:", error_name(err))
         d = -3
     print(d)

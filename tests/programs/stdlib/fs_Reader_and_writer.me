@@ -30,7 +30,7 @@ func read_sample(path str) (i64, error?):
             return err
         if line == nil:
             stop
-        print("[", line, "] ", len(line))
+        print("[" + line + "]", len(line))
         count_ += 1
     return count_, nil
 const path = "reader_writer_test.txt"
@@ -42,7 +42,7 @@ func main():
     value, err = read_sample(path)
     if err != nil:
         value = -1
-    print(value, " lines")
+    print(value, "lines")
     e = fs.write_line(fs.stdout(), "to standard output")
     if e != nil:
         print(e)

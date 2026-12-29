@@ -3,7 +3,7 @@ import pointers_module
 
 func main():
     danger:
-        a = node_fresh(1)
+        a = pointers_module.node_fresh(1)
         copy = a
-        release_node(a)
+        pointers_module.release_node(a)
         free(copy)

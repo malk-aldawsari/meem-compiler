@@ -91,7 +91,7 @@ def fmt(x):
     if isinstance(x, bag): return f"bag {{ name: {x.name}, items: {fmt(x.items)} }}"
     if isinstance(x, cargo): return "none" if x.kind == "none" else f"{x.kind}({'items' if x.kind == 'full' else 'text'}: {fmt(x.value)})"
     return str(x)
-def out(*a): OUT.append("".join(map(fmt, a)))
+def out(*a): OUT.append(" ".join(map(fmt, a)))
 def total(q): return sum(q)
 def fill(q, n): q.extend(range(n)); return len(q)
 def made(n): return [n, n + 1]
@@ -558,8 +558,11 @@ class Life:
                 a = self.name(kind)
                 extra += [Node(f"{a} = {v}", f"{a} = live({v}); {v} = MOVED"), Node(f"{v} = {v}", f"{v} = live({v})")]
                 m, p = self.value(kind, {})
-                extra += [Node(f"{v} = {m}", f"{v} = {p}"), Node(f"closure free({v})", f"{v} = close({v})", rest=[Node("print(0)", "out(0)")])]
-                nodes.insert(at, r.choice(extra))
+                extra += [Node(f"{v} = {m}", f"{v} = {p}"), Node(f"closure free({v})", f"{v} = close({v})", rest=nodes[at:])]
+                chosen = r.choice(extra)
+                if chosen.rest is not None:
+                    del nodes[at:]              # ما بعد closure في كتلتها يجري قبلها
+                nodes.insert(at, chosen)
 
 
 if __name__ == "__main__":

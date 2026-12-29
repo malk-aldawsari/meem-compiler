@@ -28,7 +28,7 @@ func sub(a i64, b i64) i64:
     return a - b
 
 func greet(n str):
-    print("hi ", n)
+    print("hi", n)
 
 // الهياكل والمصفوفات معاملاتٍ وإرجاعاً، والعودية عبر المؤشر
 struct point:
@@ -50,12 +50,12 @@ func main():
     ops = [op("add", sum), op("subtract", sub)]
     loop z in ops:
         f = z.run
-        print(z.name, " ", f(7, 3))
+        print(z.name, f(7, 3))
     print(ops[0])
     tt func(str) = greet
     tt("meem")
     // المساواة: الدالة نفسها
     f1 = double
-    print(f1 == double, " ", f1 == square_of, " ", f1 != square_of)
+    print(f1 == double, f1 == square_of, f1 != square_of)
     hh = move
-    print(hh(point(1, 2), [10, 20]), " ", count_tnazlya(5))
+    print(hh(point(1, 2), [10, 20]), count_tnazlya(5))

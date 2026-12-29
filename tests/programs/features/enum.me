@@ -18,8 +18,8 @@ func describe(l color) str:
 const l color = color.green
 
 func main():
-    print(l, " ", str(l), " ", i64(l), " ", l == color.green, " ", l != color.red)
-    print(describe(color.red), " ", describe(l))
+    print(l, str(l), i64(l), l == color.green, l != color.red)
+    print(describe(color.red), describe(l))
     q = pen("ink", color.blue)
     print(q)
     colors list[color] = [color.red, color.blue]
@@ -30,9 +30,9 @@ func main():
     value2, err = color(7)
     if err != nil:
         value2 = color.red
-    print(value, " ", value2)
+    print(value, value2)
     x, e = color(-1)
     if e != nil:
-        print("error: ", e)
+        print("error:", e)
         x = color.green
     print(x)

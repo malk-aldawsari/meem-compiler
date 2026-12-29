@@ -12,21 +12,21 @@ func bounds(q list[i64]) (min i64, max i64):
 
 func main():
     e, b = section(7, 2)
-    print(e, " ", b)
+    print(e, b)
     n = section(9, 4)
-    print(n, " ", n.outside, " ", n.rest)
+    print(n, n.outside, n.rest)
     _, b2 = section(17, 5)
     print(b2)
-    places list[(x f32, y f32)] = [(1.0, 2.0), (3.5, 0.0)]
+    places dynlist[(x f32, y f32)] = dynlist((1.0, 2.0), (3.5, 0.0))
     append(places, (5.0, 6.0))
+    closure free(places)
     loop (x_axis, y_axis) in places:
         print(x_axis + y_axis)
     print(places)
-    free(places)
     hh = bounds([3, 9, 1])
-    print(hh.min, " ", hh.max)
+    print(hh.min, hh.max)
     m (name str, age i64)? = nil
     print(m)
     m = ("Stella", 30)
     if m != nil:
-        print(m.name, " ", m.age)
+        print(m.name, m.age)

@@ -3,17 +3,17 @@
 // ولو كبّرت الدالة الحاوية فتحرّك مخزنها.
 struct point:
     x i64 = 10
-    slots list[i64] = [10, 20]
+    slots dynlist[i64] = dynlist(10, 20)
 
 // 0.20.0 (البند 1): ما كان عاماً صار معاملاً مُعاراً بـ«&»
-func clear(q &list[i64], d &map[str, i64], h &point, row_now &array[i64, 2]) i64:
+func clear(q &dynlist[i64], d &dynmap[str, i64], h &point, row_now &array[i64, 2]) i64:
     q[0] = 0
     d["A"] = 0
     h.x = 0
     h.slots[1] = 0
     row_now[0] = 0
     return 5
-func grow(q &list[i64], d &map[str, i64], points &list[point], table &map[str, point]) i64:
+func grow(q &dynlist[i64], d &dynmap[str, i64], points &dynlist[point], table &dynmap[str, point]) i64:
     loop z in range(100000):
         append(q, 7)
         append(points, point())
@@ -23,7 +23,7 @@ func grow(q &list[i64], d &map[str, i64], points &list[point], table &map[str, p
     points[0].x = 0
     table["n"].x = 0
     return 3
-func ahdhf_almftah(d &map[str, i64]) i64:
+func ahdhf_almftah(d &dynmap[str, i64]) i64:
     remove(d, "A")
     return 4
 
@@ -31,11 +31,7 @@ func ahdhf_almftah(d &map[str, i64]) i64:
 struct row:
     m array[i64, 2] = [10, 20]
     z i64 = 10
-func rows2(rows list[row]) list[row]:
-    return rows
-func record2(record map[str, row]) map[str, row]:
-    return record
-func scatter(rows &list[row], record &map[str, row]) i64:
+func scatter(rows &dynlist[row], record &dynmap[str, row]) i64:
     loop k in range(100000):
         append(rows, row())
     loop k in range(3000):
@@ -50,72 +46,80 @@ func prints() i64:
     return 1
 
 func main():
-    q list[i64] = [10, 20]
-    d map[str, i64] = {"A": 10}
+    q dynlist[i64] = dynlist(10, 20)
+    closure free(q)
+    d dynmap[str, i64] = dynmap("A": 10)
+    closure free(d)
     h = point()
+    closure free(h)
     row_now array[i64, 2] = [10, 20]
-    points = [point()]
-    table = {"n": point()}
-    fracs list[f64] = [1.5]
+    points = dynlist(point())
+    closure free(points)
+    table = dynmap("n": point())
+    closure free(table)
+    fracs dynlist[f64] = dynlist(1.5)
+    closure free(fracs)
     // المعاملات الخمسة على عنصر قائمة تعدّله الدالة
     q[0] += clear(&q, &d, &h, &row_now)
-    print("list +=: ", q[0])
+    print("list +=:", q[0])
     q[0] -= clear(&q, &d, &h, &row_now)
-    print("list -=: ", q[0])
+    print("list -=:", q[0])
     q[0] = 6
     q[0] *= clear(&q, &d, &h, &row_now)
-    print("list *=: ", q[0])
+    print("list *=:", q[0])
     q[0] = 100
     q[0] /= clear(&q, &d, &h, &row_now)
-    print("list /=: ", q[0])
+    print("list /=:", q[0])
     q[0] = 17
     q[0] %= clear(&q, &d, &h, &row_now)
-    print("list %=: ", q[0])
+    print("list %=:", q[0])
     // قاموس، حقل، مصفوفة، مصفوفة داخل هيكل
     d["A"] = 10
     d["A"] += clear(&q, &d, &h, &row_now)
-    print("map: ", d["A"])
+    print("map:", d["A"])
     h.x = 10
     h.x += clear(&q, &d, &h, &row_now)
-    print("field: ", h.x)
+    print("field:", h.x)
     row_now[0] = 10
     row_now[0] -= clear(&q, &d, &h, &row_now)
-    print("array: ", row_now[0])
+    print("array:", row_now[0])
     h.slots[1] = 20
     h.slots[1] *= clear(&q, &d, &h, &row_now)
-    print("array in a struct: ", h.slots[1])
+    print("array in a struct:", h.slots[1])
     // الدالة تكبّر الحاوية (يتحرك مخزنها) وتعدّل العنصر: النتيجة في موضعه الجديد
     q[0] = 10
     q[1] += grow(&q, &d, &points, &table)
-    print("list that grew: ", q[1], " ", len(q))
+    print("list that grew:", q[1], len(q))
     points[0].x = 10
     points[0].x += grow(&q, &d, &points, &table)
-    print("field in a list that grew: ", points[0].x)
+    print("field in a list that grew:", points[0].x)
     table["n"].x = 10
     table["n"].slots[0] += grow(&q, &d, &points, &table)
-    print("array in a map that grew: ", table["n"].slots[0], " ", table["n"].x)
+    print("array in a map that grew:", table["n"].slots[0], table["n"].x)
     d["A"] = 10
     d["A"] += grow(&q, &d, &points, &table)
-    print("map that grew: ", d["A"])
+    print("map that grew:", d["A"])
     // الدالة تحذف المفتاح: النتيجة تُعاد إدراجها بالمفتاح
     d["A"] += ahdhf_almftah(&d)
-    print("key removed: ", d["A"], " ", contains(d, "A"))
+    print("key removed:", d["A"], contains(d, "A"))
     // كسر، وطرف أيمن بلا استدعاء
     fracs[0] += 2
-    print("fraction: ", fracs[0])
+    print("fraction:", fracs[0])
     q[0] += q[0] + 1
-    print("with no call: ", q[0])
-    rows list[row] = [row()]
-    record map[str, row] = {"a": row()}
-    rows2(rows)[0].m[1] += scatter(&rows, &record)
-    print("array in a function's result: ", rows[0].m, " ", len(rows))
+    print("with no call:", q[0])
+    rows dynlist[row] = dynlist(row())
+    closure free(rows)
+    record dynmap[str, row] = dynmap("a": row())
+    closure free(record)
+    rows[0].m[1] += scatter(&rows, &record)
+    print("array in a function's result:", rows[0].m, len(rows))
     rows[0].z = 10
-    rows2(rows)[0].z -= scatter(&rows, &record)
-    print("field in a function's result: ", rows[0].z)
+    rows[0].z -= scatter(&rows, &record)
+    print("field in a function's result:", rows[0].z)
     record["a"].m[0] = 10
-    record2(record)["a"].m[0] *= scatter(&rows, &record)
-    print("array in a map from a function: ", record["a"].m)
+    record["a"].m[0] *= scatter(&rows, &record)
+    print("array in a map from a function:", record["a"].m)
     rows[0].m[1] = 20
-    rows2(rows)[0].m[len(rows) - len(rows) + 1] += scatter(&rows, &record) + rows2(rows)[0].m[1]
-    print("compound index and right-hand side: ", rows[0].m)
+    rows[0].m[len(rows) - len(rows) + 1] += scatter(&rows, &record) + rows[0].m[1]
+    print("compound index and right-hand side:", rows[0].m)
     q[len(q)] += prints()

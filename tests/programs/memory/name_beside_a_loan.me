@@ -3,8 +3,8 @@ func change(target &str) str:
     target = "changed" + str(1)
     return "+tail"
 
-func size(grid &list[list[i64]], n i64) i64:
-    append(grid, [n])
+func size(grid &dynlist[dynlist[i64]], n i64) i64:
+    append(grid, dynlist(n))
     return len(grid)
 
 func main():
@@ -12,6 +12,8 @@ func main():
     before = name
     name = before + change(&name)
     print(name)
-    grid = [[1, 2]]
-    row = grid[0]
+    grid = dynlist(dynlist(1, 2))
+    closure free(grid)
+    row = copy(grid[0])
+    closure free(row)
     print(size(&grid, len(row)))

@@ -8,7 +8,7 @@
 [semantic error E0565] line 11:12 - the parameter 'q' is read-only and 'append' changes it
   11 |     append(q, 1)
      |            ^
-  hint: if the change is meant for the caller write it a reference: q &list[i64] in the signature and &value at the call site. And if it is a working variable take a local copy: m = copy(q).
+  hint: if the change is meant for the caller write it a reference: q &dynlist[i64] in the signature and &value at the call site. And if it is a working variable take a local copy: m = copy(q).
 
 [semantic error E0565] line 15:6 - the parameter 'p' is read-only and writing into its field 'x' changes it
   15 |     p.x = 9

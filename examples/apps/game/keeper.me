@@ -86,7 +86,7 @@ func make_night(number i64) night:
     loop placed < 6 + number * 3:
         row = random.randint(0, height - 1)
         column = random.randint(3, width - 5)
-        if !rocks[row][column]:
+        if not rocks[row][column]:
             rocks[row][column] = true
             placed += 1
     n.rocks = rocks
@@ -122,7 +122,7 @@ func look(n &night):
                 n.seen[row][column] = n.turn
     fresh = dynlist[sighting]()
     loop old in n.sightings:
-        if n.turn - old.turn < memory and !is_lit(n.light, old.row):
+        if n.turn - old.turn < memory and not is_lit(n.light, old.row):
             append(fresh, old)
     loop s in n.ships:
         if s.state == fate.sailing and is_lit(n.light, s.row):
@@ -146,7 +146,7 @@ func steer(n night, s ship) i64:
     wish = toward_harbour(s.row)
     loop turn_by in [wish, 0, -1, 1]:
         row = s.row + turn_by
-        if row >= 0 and row < height and !has_rock(n, row, s.column - 1):
+        if row >= 0 and row < height and not has_rock(n, row, s.column - 1):
             return row
     return s.row
 
@@ -220,7 +220,7 @@ struct screen:
     colours bool = true
 
 func paint(s screen, code str, text str) str:
-    if !s.colours:
+    if not s.colours:
         return text
     return "\x1b[" + code + "m" + text + "\x1b[0m"
 
@@ -250,7 +250,7 @@ func draw_place(s screen, n night, row i64, column i64) str:
 func draw(s screen, n night):
     print("")
     left = count_ships(n, fate.sailing) + len(n.waiting)
-    print("Night ", n.number, "   oil ", n.oil, "   ships still out ", left)
+    print("Night", n.number, "  oil", n.oil, "  ships still out", left)
     flow = "      "
     loop column in range(width):
         match n.current[column]:
@@ -260,7 +260,7 @@ func draw(s screen, n night):
                 flow += ","
             case _:
                 flow += "-"
-    print(paint(s, "34", flow), "  the current: ' up  , down  - still")
+    print(paint(s, "34", flow), " the current: ' up  , down  - still")
     loop row in range(height):
         edge = "#"
         if row >= harbour_top and row <= harbour_bottom:
@@ -310,15 +310,13 @@ const rules = [
 // Plays one night. false when the player left.
 func play_night(s screen, n &night, total &score) bool:
     draw(s, n)
-    loop !over(n):
+    loop not over(n):
         line = read_line("lamp> ")
-        if line == nil:
-            return false
-        if trim(line) == "q":
+        if line == nil or trim(line) == "q":
             return false
         light, err = read_order(line, n.oil)
         if err != nil:
-            print("? ", err)
+            print("?", err)
             skip
         pass_turn(&n, light)
         draw(s, n)
@@ -327,7 +325,7 @@ func play_night(s screen, n &night, total &score) bool:
     total.lost += len(n.ships) - saved
     total.oil += n.oil
     print("")
-    print("Dawn after night ", n.number, ": ", saved, " of ", len(n.ships), " ships came home, with ", n.oil, " oil left.")
+    print("Dawn after night", str(n.number) + ":", saved, "of", len(n.ships), "ships came home, with", n.oil, "oil left.")
     return true
 
 func judge(total score) str:
@@ -364,10 +362,10 @@ func main():
         n = make_night(number)
         closure free(n)
         arrive(&n)
-        if !play_night(s, &n, &total):
+        if not play_night(s, &n, &total):
             print("")
             print("The lamp goes out.")
             return
     print("")
-    print("Three nights: ", total.saved, " ships home, ", total.lost, " lost, ", total.oil, " oil saved.")
+    print("Three nights:", total.saved, "ships home,", total.lost, "lost,", total.oil, "oil saved.")
     print(judge(total))

@@ -2,16 +2,16 @@
 struct cell:
     value str
     next i64
-
 struct chain:
-    cells list[cell]
+    cells dynlist[cell]
     head i64
 func push(c &chain, value str):
     append(c.cells, cell(value, c.head))
     c.head = len(c.cells) - 1
 
 func main():
-    c = chain([], -1)
+    c = chain(dynlist[cell](), -1)
+    closure free(c)
     push(&c, "one")
     push(&c, "two")
     at = c.head

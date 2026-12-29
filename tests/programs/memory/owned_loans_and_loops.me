@@ -1,16 +1,16 @@
 struct bag:
-    names list[str]
-    by map[str, list[str]]
-func take(q &list[str]) list[str]:
+    names dynlist[str]
+    by dynmap[str, dynlist[str]]
+func take(q &dynlist[str]) list[str]:
     out = copy(q)
-    q = []
+    q = dynlist[str]()
     return out
 func add(b &bag, name str) i64:
     append(b.names, name)
     if contains(b.by, name):
         append(b.by[name], name + "2")
     else:
-        b.by[name] = [name]
+        b.by[name] = dynlist(name)
     return len(b.names)
 func early(q list[str], stop_at str) str?:
     loop n in q:
@@ -21,24 +21,28 @@ func early(q list[str], stop_at str) str?:
             stop
     return nil
 func choose(n i64) list[str]:
-    q list[str] = []
+    q = dynlist[str]()
+    closure free(q)
     match n:
         case 0:
-            q = ["zero" + str(n)]
+            free(q)
+            q = dynlist("zero" + str(n))
         case 1:
             return ["one" + str(n)]
         case _:
-            q = split("a,b", ",")
+            free(q)
+            q = copy(split("a,b", ","))
             append(q, str(n))
     return q
 func fold(q list[list[str]]) list[str]:
     best list[str] = []
     loop row in q:
         if len(row) > len(best):
-            best = copy(row)
+            best = row
     return best
 func main():
-    b = bag([], {})
+    b = bag(dynlist[str](), dynmap[str, dynlist[str]]())
+    closure free(b)
     loop z in range(4):
         print(add(&b, "n" + str(z % 2)))
     print(b)
@@ -50,16 +54,20 @@ func main():
     loop z in range(3):
         print(choose(z))
     print(fold([["a" + str(1)], ["b", "c" + str(2)], []]))
-    grid = [["g" + str(1)], ["h"]]
+    grid = dynlist(dynlist("g" + str(1)), dynlist("h"))
+    closure free(grid)
     loop z in range(2):
-        cell = grid[z]
+        cell = copy(grid[z])
+        closure free(cell)
         print(cell)
-        grid[z] = [grid[z][0] + "?"]
+        grid[z] = dynlist(grid[z][0] + "?")
     x = grid
-    grid = [["new"]]
+    closure free(x)
+    grid = dynlist(dynlist("new"))
     print(x, grid)
     a = "s" + str(1)
-    parts list[str] = []
+    parts = dynlist[str]()
+    closure free(parts)
     loop z in range(3):
         a += str(z)
         append(parts, a)
@@ -67,7 +75,8 @@ func main():
         c += "-"
         append(parts, c)
     print(parts, a)
-    m = {"k": "v" + str(1)}
+    m = dynmap("k": "v" + str(1))
+    closure free(m)
     v = m["k"]
     m["k"] = "w" + str(2)
     print(v, m)

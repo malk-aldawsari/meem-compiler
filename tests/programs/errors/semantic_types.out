@@ -68,8 +68,8 @@
   22 |     n list[list[i64]] = [[1], ["a"]]
      |                         ^
 
-[semantic error E0408] line 24:5 - cannot assign a value of type 'list[str]' to the variable 'x' of type 'list[i64]'
-  24 |     x = ["text"]
+[semantic error E0408] line 24:5 - cannot assign a value of type 'dynlist[str]' to the variable 'x' of type 'dynlist[i64]'
+  24 |     x = dynlist("text")
      |     ^
 
 [semantic error E0398] line 25:15 - an empty list with no item type

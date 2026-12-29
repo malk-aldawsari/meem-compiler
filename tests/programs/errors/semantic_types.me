@@ -20,8 +20,8 @@ func main():
     // (void is refused by the parser since 0.20.2: void_removed.me)
     l array[i64, 0] = []
     n list[list[i64]] = [[1], ["a"]]
-    x list[i64] = []
-    x = ["text"]
+    x = dynlist[i64]()
+    x = dynlist("text")
     append(x, [])
     print(f([1, 2]))
     print(f(["a"]))

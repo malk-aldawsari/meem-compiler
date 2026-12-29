@@ -10,12 +10,12 @@ struct button:
 func greet(name str,
            times i64):          // no type here
     loop z in range(times):
-        print("hi ", name)
+        print("hi", name)
 
 func early(n i64):
     if n < 0:
         return
-    print("early ", n)
+    print("early", n)
 
 func each(q list[i64], action func(i64)):           // before ')'
     loop item in q:
@@ -26,10 +26,10 @@ func twice(action func(i64), n i64):                // before ','
     action(n)
 
 func show(n i64):
-    print("item ", n)
+    print("item", n)
 
 func pressed(label str):
-    print("pressed ", label)
+    print("pressed", label)
 
 func pick() func(i64):                              // before ':'
     return show
@@ -59,5 +59,5 @@ func main():
         b.action(b.label)
         err = may_fail(check, 9)
         if err != nil:
-            print("failed: ", err)
+            print("failed:", err)
         release(duplicate("x"))

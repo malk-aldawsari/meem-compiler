@@ -3,9 +3,9 @@ import collections
 
 func main():
     k = collections.stack_of([1, 2])
-    collections.free_stack(&k)
+    free(k)
     t = collections.queue_of([3])
-    collections.free_queue(&t)
+    free(t)
     c = collections.set_of([4, 4, 5])
     print(collections.set_len(c))
-    collections.free_set(&c)
+    free(c)

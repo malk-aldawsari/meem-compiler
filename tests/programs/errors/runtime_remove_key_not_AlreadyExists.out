@@ -1,4 +1,4 @@
 --- stderr ---
-[runtime error E0337] line 4:5 - the key 'Alice' is not in the map
+[runtime error E0337] line 5:5 - the key 'Alice' is not in the map
       remove(ages, "Alice")
 --- exit: 3 ---

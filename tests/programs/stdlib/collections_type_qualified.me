@@ -22,19 +22,19 @@ func main():
     value = collections.top(k)
     if value == nil:
         value = -1
-    print(length_mwhl(k), " ", value)
-    collections.free_stack(&k)
+    print(length_mwhl(k), value)
+    free(k)
     hh = holder(collections.stack_of(["Alef"]))
     value2 = collections.top(hh.k)
     if value2 == nil:
         value2 = ""
-    print(length_ay(hh.k), " ", value2)
-    collections.free_stack(&hh.k)
+    print(length_ay(hh.k), value2)
+    free(hh)
     empty list[i64] = []
     m = collections.stack_of(empty)
     push_two(&m)
     value3 = collections.pop(&m)
     if value3 == nil:
         value3 = -1
-    print(value3, " ", length_ay(m))
-    collections.free_stack(&m)
+    print(value3, length_ay(m))
+    free(m)

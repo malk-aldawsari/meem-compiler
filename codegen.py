@@ -935,6 +935,13 @@ class CodeGenerator(OwnershipCodegen):
             return slot
         return inner
 
+    def unwrap_slot(self, slot, t):
+        """موضع القيمة الداخلية لاختياري فُحص أنه ليس nil: (الموضع، نوعها). النص والحاوية والخطأ بلا غلاف."""
+        if not lang_types.is_optional(t):
+            return slot, t
+        bare = t[1] == "error" or lang_types.is_pointer_like(t[1])
+        return (slot if bare else self.builder.gep(slot, [I32(0), I32(1)])), t[1]
+
     def opt_none(self, t):
         return self.STR_NULL if t[1] == "str" else ir.Constant(get_llvm_type(t), None)
 
@@ -2827,7 +2834,8 @@ class CodeGenerator(OwnershipCodegen):
                     hint=did_you_mean(node.field_name, field_names),
                 )
             field_idx = field_names.index(node.field_name)
-            return b.gep(obj_ptr, [I32(0), I32(field_idx)]), field_types[field_idx]
+            slot, slot_t = b.gep(obj_ptr, [I32(0), I32(field_idx)]), field_types[field_idx]
+            return self.unwrap_slot(slot, slot_t) if getattr(node, "sem_unwrap", False) else (slot, slot_t)
 
         if isinstance(node, IndexNode):
             return self.index_slot(*self.eval_container_and_index(node), node)
@@ -3434,6 +3442,8 @@ class CodeGenerator(OwnershipCodegen):
             return self.deref_slot(place)
         if isinstance(place, VarNode):
             symbol = self.lookup_var(place.name, place)
+            if getattr(place, "sem_unwrap", False):
+                return self.unwrap_slot(symbol["ptr"], symbol["type"])
             return symbol["ptr"], symbol["type"]
         if isinstance(place, GetFieldNode):
             obj_ptr, obj_type = self.eval_expr(place.obj_expr)
@@ -3447,7 +3457,8 @@ class CodeGenerator(OwnershipCodegen):
                     hint=did_you_mean(place.field_name, field_names),
                 )
             idx = field_names.index(place.field_name)
-            return self.builder.gep(obj_ptr, [I32(0), I32(idx)]), field_types[idx]
+            slot, slot_t = self.builder.gep(obj_ptr, [I32(0), I32(idx)]), field_types[idx]
+            return self.unwrap_slot(slot, slot_t) if getattr(place, "sem_unwrap", False) else (slot, slot_t)
         if isinstance(place, IndexNode):
             return self.index_slot(*self.eval_container_and_index(place), place)
         raise self.error("'&' is written before a variable or a field of one", node, kind=PHASE_INTERNAL)
@@ -3560,6 +3571,8 @@ class CodeGenerator(OwnershipCodegen):
             info = self.lookup_var(node.name, node)
             if self.is_aggregate(info["type"]):
                 return info["ptr"], info["type"]
+            if getattr(node, "sem_unwrap", False) and lang_types.is_optional(info["type"]) and self.is_aggregate(info["type"][1]):
+                return self.unwrap_slot(info["ptr"], info["type"])      # الهيكل في مكانه: x.name = ... تكتب فيه
             val = b.load(info["ptr"], name=f"load_{node.name}")
             vtype = info["type"]
             if getattr(node, "sem_unwrap", False) and lang_types.is_optional(vtype):
@@ -3667,7 +3680,7 @@ class CodeGenerator(OwnershipCodegen):
                 self._unchecked = saved
 
         elif isinstance(node, GetFieldNode):
-            slot, slot_type = self.eval_slot(node)
+            slot, slot_type = self.eval_slot(node)              # والحقل المضيَّق (t.due != nil): موضع قيمته الداخلية
             if is_sized(slot_type):
                 return self.load_element(slot, slot_type)       # حقل بحجم ثابت: يُمدَّد إلى عدد أو كسر
             val = self.check_freed_container(self.value_from_slot(slot, slot_type), slot_type,
@@ -3676,7 +3689,7 @@ class CodeGenerator(OwnershipCodegen):
 
         elif isinstance(node, UnaryOpNode):
             val, vtype = self.eval_expr(node.expr)
-            if node.op == "!" and vtype == "bool":
+            if node.op == "not" and vtype == "bool":
                 return b.not_(val, name="not_tmp"), "bool"
             elif node.op == "~" and lang_types.is_integer(vtype):
                 return b.not_(val, name="bitnot_tmp"), vtype
@@ -4223,7 +4236,11 @@ class CodeGenerator(OwnershipCodegen):
             result_ty = get_llvm_type(ret)
             result = ir.Constant(result_ty, None)
             failing = getattr(node, "sem_error_return", False)
-            if failing:
+            if getattr(node, "sem_passes", False):         # return f(x) (0.22.0): القيمة والخطأ كما جاءا
+                result, _ = self.eval_expr(node.value_expr)
+                code = self.error_site(self.builder.extract_value(result, 0), node)
+                result = self.builder.insert_value(result, code, 0)
+            elif failing:
                 code, _ = self.eval_expr(node.error_expr)
                 code = self.error_site(code, node)     # منشأ الخطأ، أو خطوة في مساره (0.11.0)
                 result = self.builder.insert_value(result, code, 0)

@@ -64,9 +64,9 @@
      |                       ^
   hint: dot access (value.field) is only for structs.
 
-[semantic error E0162] line 25:27 - the struct 'task_list' has no field named 'taskcount'
-  25 |     print(h.task_count, h.taskcount)
-     |                           ^~~~~~~~~
+[semantic error E0162] line 25:37 - the struct 'task_list' has no field named 'taskcount'
+  25 |     print(str(h.task_count) + str(h.taskcount))
+     |                                     ^~~~~~~~~
   hint: did you mean 'task_count'?
 
 [semantic error E0409] line 27:17 - the value's type 'pointer[i64]' does not match the type of the field 'target', which is 'nil'
@@ -99,9 +99,9 @@
      |     ^~~~~~~
   hint: write its optional type: Numeric str? = nil (or i64?, list[str]?...)
 
-[semantic error E0229] line 37:15 - cannot compare the different types 'str' and 'i64'
-  37 |     print("a" < 1, 'a' < "a")
-     |               ^
+[semantic error E0229] line 37:19 - cannot compare the different types 'str' and 'i64'
+  37 |     print(str("a" < 1) + str('a' < "a"))
+     |                   ^
 
 [semantic error E0220] line 38:15 - cannot iterate over the type 'i64'
   38 |     loop z in 5:

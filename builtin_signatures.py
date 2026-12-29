@@ -16,6 +16,7 @@ import re
 
 SIGNATURES = {
     "print": ["print[T](...values T)"],
+    "char": ["char(code i64) char?"],
     "len": ["len(text str) i64", "len[T](items list[T]) i64", "len[K, V](table map[K, V]) i64",
             "len[T](items slice[T]) i64", "len[T, N](items array[T, N]) i64"],
     "append": ["append[T](items dynlist[T], value T)"],

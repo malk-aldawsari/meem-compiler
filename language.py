@@ -87,7 +87,7 @@ KEYWORD_ROLES = {
     "stop": "break", "skip": "continue", "return": "return", "closure": "defer",
     "func": "function_definition", "struct": "struct_definition", "cstruct": "c_struct_definition", "packed": "packed_modifier", "const": "constant_declaration",
     "import": "import", "as": "alias", "private": "private_modifier",
-    "extern": "extern_declaration", "and": "and", "or": "or",
+    "extern": "extern_declaration", "and": "and", "or": "or", "not": "not",
     "error": "error_value", "errors": "error_set",
     "enum": "enum_definition",
     "from": "error_cause", "with": "error_message",
@@ -170,6 +170,7 @@ KEYWORDS = [
             "before a function, a struct or a const: whoever imports the file does not see it:  "
             "private func helper(...)"),
     Keyword("and", "logic", "true when both sides hold (the right side is not evaluated if the left is false)"),
+    Keyword("not", "logic", "the opposite of a boolean:  not ready  . it applies after a comparison: not a == b is not (a == b)"),
     Keyword("or", "logic", "true when either side holds (the right side is not evaluated if the left is true)"),
 ]
 
@@ -220,7 +221,6 @@ OPERATOR_INFO = {
     "==": ("comparison", "equal to"), "!=": ("comparison", "not equal to"), "<": ("comparison", "less than"),
     ">": ("comparison", "greater than"), "<=": ("comparison", "less than or equal to"),
     ">=": ("comparison", "greater than or equal to"),
-    "!": ("logical", "logical not"),
     "=": ("assignment", "assignment"), "+=": ("assignment", "add to a number, or append a str to a str"), "-=": ("assignment", "subtract and assign"),
     "*=": ("assignment", "multiply and assign"), "/=": ("assignment", "divide and assign"),
     "%=": ("assignment", "take the remainder and assign"),

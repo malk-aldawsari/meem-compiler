@@ -16,8 +16,8 @@ hi Alice
 3 [0, 2, 4, 6] 1 2024 1 10
 0 true true age: 25 years 49 0.5 103.14
 line
-tab	"quote" \ end[a, 
-, '][10, 20, 30][1, 2, 3, 4]{Sarah: 25}nil1.75
+tab	"quote" \ end [a, 
+, '] [10, 20, 30] [1, 2, 3, 4] {Sarah: 25} nil 1.75
 pointer: 42
 allocators: 6
 welcome meem welcome Alice welcome
@@ -35,7 +35,7 @@ c_str: C
 main: [3, 2, 1] nil true m true true [a] [1]
 the root failed
 error: negative: x = -1 ← OutOfRange true
-negative [x = -1] OutOfRange 0
+negative [ x = -1 ] OutOfRange 0
 errors: 7 -1
 enum: winter 1 summer
 4 109 em 3 meem

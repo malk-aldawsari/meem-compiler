@@ -1,5 +1,5 @@
 [one(p: person { name: p0, marks: [0], a: 0, b: 0 }, k: 0), one(p: person { name: p1, marks: [1], a: 1, b: 2 }, k: 3), one(p: person { name: p2, marks: [2], a: 2, b: 4 }, k: 6), one(p: person { name: p3, marks: [3], a: 3, b: 6 }, k: 9), one(p: person { name: p4, marks: [4], a: 4, b: 8 }, k: 12)]
-person { name: p2, marks: [2], a: 2, b: 4 }6
+person { name: p2, marks: [2], a: 2, b: 4 } 6
 mix(a: a1, b: true, c: c2, d: 7, e: [true], f: 1.5, g: last3)
 small(a: true, b: 3, c: s4, d: false, e: (x: t1, y: 5))
 --- exit: 0 ---

@@ -11,9 +11,8 @@
   * يحمّل كل ملف مرة واحدة ويرتب الوحدات بحيث يسبق المستورَد مستورِده (الاستيراد الدائري خطأ).
   * يعطي كل دالة وهيكل في وحدة مستوردة اسماً داخلياً مؤهَّلاً (وحدة.اسم)؛ أسماء الملف الرئيسي تبقى كما هي.
     النقطة لا تدخل في اسم يكتبه المستخدم، فلا تتصادم الأسماء الداخلية مع أسمائه.
-  * يحلّ كل اسم دالة أو هيكل أو نوع في كل ملف بقاعدة ملفه: تعريفاته، ثم ما استورده، ثم المدمجات.
-    فلا يغيّر ملف مستورِد سلوك مكتبة من الداخل، والاسم المعرَّف في ملفين مستورَدين خطأ عند استعماله
-    غير مؤهَّل فقط.
+  * يحلّ كل اسم دالة أو هيكل أو نوع في كل ملف بقاعدة ملفه: تعريفاته، ثم المدمجات. وما يُستورد يُكتب مؤهَّلاً دائماً
+    (0.22.0): path.join.
 المتغيرات والثوابت لا تُعاد تسميتها: لكل وحدة نطاقها الأعلى في المحلل الدلالي والمولّد.
 """
 
@@ -61,6 +60,12 @@ def stdlib_names():
     if not os.path.isdir(folder):
         return []
     return sorted(name[:-len(EXTENSION)] for name in os.listdir(folder) if name.endswith(EXTENSION))
+
+
+def owners_and_ways(name, found):
+    """name مذكور بلا مؤهِّل، وهو في وحدة مستوردة أو أكثر [(الوحدة، اسمها هنا)]: (أصحابه، ما يُكتب)."""
+    return (f"module{'s' if len(found) > 1 else ''} " + " and ".join(f"'{m.name}'" for m, _a in found),
+            " or ".join(f"{alias}.{name}" for _m, alias in found))
 
 
 class Module:
@@ -490,32 +495,7 @@ class Resolver:
 
     def run(self):
         module = self.module
-        self.warn_shadowed_imports()
         module.nodes = [self.visit(node) for node in module.nodes]
-
-    def warn_shadowed_imports(self):
-        """تعريف في الملف الحالي يحجب اسماً مستورداً (كما تُحجب المدمجات): تحذير، والمؤهَّل يبقى يصل إليه."""
-        module = self.module
-        own = dict(module.functions)
-        own.update(module.structs)
-        own.update(module.constants)
-        own.update(module.variables)
-        for name, node in own.items():
-            providers = [m for m, _a in self.distinct_imports() if m.exports(name) or m.exports_constant(name)]
-            if name in module.variables and name not in module.functions and name not in module.structs \
-                    and not any(m.exports_constant(name) for m in providers):
-                # متغير باسم دالة مستوردة (جذر = 5 مع استورد رياضيات): لا يتعارضان، فالمتغير لا يُستدعى والمؤهَّل
-                # رياضيات.جذر(...) يصل إلى الدالة (6.9 في docs/design-0.11.md)
-                continue
-            if providers:
-                what = "the function" if name in module.functions else "the struct" if name in module.structs else "the name"
-                source = providers[0]
-                alias = next(a for _n, m, a in module.imports if m is source)
-                self.loader.warn(
-                    f"defining {what} '{name}' here shadows '{name}' imported from '{source.name}'", module, node,
-                    hint=f"inside this file '{name}' is your definition; the imported one stays available under the qualified name {alias}.{name}",
-                    related=[self.loader.at("shadowed", source, self.definition(source, name))],
-                )
 
     # -------------------------------------------------------------- حلّ الأسماء
 
@@ -536,18 +516,16 @@ class Resolver:
             return name
         if name in self.module.local_defs:
             return self.module.internal(name)
-        found = self.providers(name)
-        if len(found) == 1:
-            return found[0][0].internal(name)
-        if len(found) > 1:
-            qualified = " or ".join(f"{alias}.{name}" for _m, alias in found)
-            files = " and ".join(f"'{m.display}'" for m, _a in found)
-            self.error(
-                f"the name '{name}' is defined in more than one imported file: {files}", node,
-                hint=f"write the name qualified to say which you mean: {qualified}", length=length or len(name),
-                related=[self.loader.at("candidate", m, self.definition(m, name)) for m, _a in found],
-            )
+        if builtin is None:
+            self.unqualified(name, node, self.providers(name))
         return name
+
+    def unqualified(self, name, node, found, column=None):
+        """ما يُستورد يُكتب مؤهَّلاً (0.22.0): path.join لا join. فاسم يُضاف إلى مكتبة لا يغيّر برنامجاً مكتوباً."""
+        if found:
+            owners, ways = owners_and_ways(name, found)
+            self.error(f"'{name}' belongs to the {owners}. write {ways}", node, length=len(name), column=column,
+                       related=[self.loader.at("candidate", m, self.definition(m, name)) for m, _a in found])
 
     def ufcs_candidates(self, name):
         """
@@ -639,41 +617,22 @@ class Resolver:
             return self.module.internal(name)
         if name in self.module.local_defs:
             return name
-        found = [(m, a) for m, a in self.distinct_imports() if m.exports_enum(name)]
-        if len(found) == 1:
-            return found[0][0].internal(name)
-        if len(found) > 1:
-            qualified = " or ".join(f"{alias}.{name}" for _m, alias in found)
-            files = " and ".join(f"'{m.display}'" for m, _a in found)
-            self.error(
-                f"the enum '{name}' is defined in more than one imported file: {files}", node,
-                hint=f"write the name qualified: {qualified}", length=len(name),
-                related=[self.loader.at("candidate", m, self.definition(m, name)) for m, _a in found],
-            )
-        return name
+        return name                 # ومن وحدة أخرى: مؤهَّل، والمحلل يقول ذلك إن لم يكن متغيراً
 
     def type_name(self, name, node, column):
         """اسم هيكل في موضع نوع: بقاعدة الدوال نفسها، مقصوراً على الهياكل."""
         if name in self.module.local_defs:
             return self.module.internal(name)
-        found = [(m, a) for m, a in self.distinct_imports()
-                 if (name in m.structs or name in m.enums) and name not in m.private]
-        if len(found) == 1:
-            return found[0][0].internal(name)
-        if len(found) > 1:
-            qualified = " or ".join(f"{alias}.{name}" for _m, alias in found)
-            files = " and ".join(f"'{m.display}'" for m, _a in found)
-            self.error(
-                f"the struct '{name}' is defined in more than one imported file: {files}", node,
-                hint=f"write the type qualified: {qualified}", length=len(name), column=column,
-                related=[self.loader.at("candidate", m, self.definition(m, name)) for m, _a in found],
-            )
+        self.unqualified(name, node, [(m, a) for m, a in self.distinct_imports()
+                                      if (name in m.structs or name in m.enums) and name not in m.private], column)
         return name
 
     def tagged_pattern(self, node):
         """اسم التعداد في نمط «case شكل.دائرة(نق)» أو «case وحدة.شكل.دائرة(نق)» (0.20.3): اسمه الداخلي."""
         alias, node.qualifier = node.qualifier, None
         if alias is None:
+            if node.enum_name not in self.module.local_defs:
+                self.unqualified(node.enum_name, node, [(m, a) for m, a in self.distinct_imports() if m.exports_enum(node.enum_name)])
             node.enum_name = self.enum_name(node.enum_name, node)
         elif alias not in self.aliases:
             self.error(
@@ -716,11 +675,8 @@ class Resolver:
             if definition is None or not definition.type_params:
                 return None
             return imported.internal(name) if self.qualified(qualifier, name, node, "callable") is not None else None
-        for module in [self.module] + ([] if name in self.module.local_defs else [m for m, _a in self.distinct_imports()]):
-            definition = module.structs.get(name) or module.enums.get(name)
-            if definition is not None and definition.type_params and (module is self.module or name not in module.private):
-                return self.type_name(name, node, node.column)
-        return None
+        definition = self.module.structs.get(name) or self.module.enums.get(name)
+        return self.module.internal(name) if definition is not None and definition.type_params else None
 
     def generic_callee(self, node):
         """

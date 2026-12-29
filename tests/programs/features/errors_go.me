@@ -79,28 +79,28 @@ func main():
         print("never reached")
     e = closure_order(true)
     if e != nil:
-        print("caught: ", e, " ", e == error.empty, " ", str(e) + "!")
+        print("caught:", e, e == error.empty, str(e) + "!")
     value, err = point_from([4])
     if err != nil:
         value = point(0, 0)
     value2, err = point_from([])
     if err != nil:
         value2 = point(-1, -1)
-    print(value, " ", value2)
+    print(value, value2)
     q1, err = numbers(2)
     if err != nil:
         q1 = [9]
     q2, err = numbers(5)
     if err != nil:
         q2 = [9]
-    print(q1, " ", q2)
+    print(q1, q2)
     loop z in range(0, 5):
         x, e2 = first([])
         if e2 != nil:
             if z == 2:
                 stop
             skip
-        print("never reached", x)
+        print("never reached" + str(x))
     print("after the loop")
     loop text in ["12", "s", "99999999999999999999"]:
         number, err3 = to_number(text)
@@ -114,15 +114,15 @@ func main():
                 kind = -2
             case _:
                 kind = -3
-        print(text, " ← ", number, " ", kind)
+        print(text, "←", number, kind)
     err4 = wrapper()
     if err4 != nil:
-        print(error_name(err4), " | ", message(err4))
+        print(error_name(err4), "|", message(err4))
         reason = cause(err4)
         if reason != nil:
-            print("its cause: ", error_name(reason), " | ", message(reason))
+            print("its cause:", error_name(reason), "|", message(reason))
     zero, _ = first([])
-    print("zeroed: ", zero)
+    print("zeroed:", zero)
     _ = closure_order(false)
     // الحاوية من نداء قد يفشل: قراءتها قبل فحص الخطأ خطأ تشغيل لا انهيار (E0559) — هنا تُفحص فتسلم
     list_value, err5 = numbers(2)
@@ -130,9 +130,9 @@ func main():
         list_value = [0]
     print(len(list_value))
     t, _ = text_of(-1)
-    print("[", t, "] ", len(t), " ", t == "")
-    print(read_label(source("seen")), " ", read_label(source("")))
+    print("[" + t + "]", len(t), t == "")
+    print(read_label(source("seen")), read_label(source("")))
     // الخطأ يخرج من يد الدالة (القرار 2و): يُخزَّن عند المستدعي ليُقرأ لاحقاً
     last = remember(1)
     if last != nil:
-        print("stored: ", error_name(last))
+        print("stored:", error_name(last))

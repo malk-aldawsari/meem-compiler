@@ -4,7 +4,7 @@ func twice(x i64) i64:
 func square(x i64) i64:
     return x * x
 func say(n str):
-    print("say: ", n)
+    print("say:", n)
 struct op:
     name str
     f func(i64) i64
@@ -15,9 +15,9 @@ func pick(i i64) func(i64) i64:
 
 func main():
     q list[func(i64) i64] = [twice, square]
-    print(q[0](5), " ", q[1](5))
+    print(q[0](5), q[1](5))
     z = op("double", twice)
-    print(z.name, " ", z.f(7))
+    print(z.name, z.f(7))
     loop d in q:
         print(d(3))
     print(pick(1)(9))

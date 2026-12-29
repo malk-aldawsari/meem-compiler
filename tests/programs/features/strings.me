@@ -19,7 +19,7 @@ func main():
     print(x[0] == 'م')
     hh char = "abc"[1]
     print(hh)
-    print("طول: ", len(x))
+    print("طول:", len(x))
     letters = 0
     loop f in range(len(x)):
         if x[f] == 'ا':
@@ -29,30 +29,30 @@ func main():
     print(copy(sub(x, 0, 5)))
     print(copy(sub(x, 6)))
     print(copy(sub(x, 6, 9)))
-    print("[", copy(sub(x, 3, 3)), "]")
-    print("[", copy(sub(x, 5, 2)), "]")
+    print("[" + copy(sub(x, 3, 3)) + "]")
+    print("[" + copy(sub(x, 5, 2)) + "]")
     print(copy(sub(x, -5, 3)))
     print(copy(sub(x, 10, 100)))
-    print("[", copy(sub(x, 50)), "]")
+    print("[" + copy(sub(x, 50)) + "]")
     print(copy(sub("hello world", 6)))
     print(copy(sub("ab€cd😀ef", 2, 6)))
     // تقسيم
     ajzaa = copy(split("تفاح,موز,عنب", ","))
     closure free(ajzaa)
     print(ajzaa)
-    print(len(ajzaa), " ", ajzaa[1])
+    print(len(ajzaa), ajzaa[1])
     print(split("ا--ب--ج", "--"))
     print(split("بلا فاصل", ","))
     print(split(",ا,,ب,", ","))
     print(len(split("", ",")))
     loop word in split("واحد اثنان ثلاثة", " "):
-        print("- ", word)
+        print("-", word)
     append(ajzaa, "كرز")
     print(ajzaa)
     // دمج
     print(join(ajzaa, " + "))
     print(join(["وحيد"], ", "))
-    print("[", join(split("ا ب ج", " "), ""), "]")
+    print("[" + join(split("ا ب ج", " "), "") + "]")
     empty = split("س", "س")
     print(join(empty, "|"))
     print(join(split("2024-01-15", "-"), "/"))
@@ -61,7 +61,7 @@ func main():
     print(replace("aaa", "a", "bb"))
     print(replace("aaa", "aa", "b"))
     print(replace("بلا تغيير", "س", "ص"))
-    print("[", replace("احذف المسافات كلها", " ", ""), "]")
+    print("[" + replace("احذف المسافات كلها", " ", "") + "]")
     print(replace(replace("ا.ب.ج", ".", "-"), "-", " "))
     // حروف كبيرة / صغيرة (للحروف اللاتينية؛ العربية لا تتغير)
     print(upper("Hello World 123"))
@@ -69,7 +69,7 @@ func main():
     print(upper("مرحبا abc"))
     print(lower("ÉCOLE Zz"))
     parent = "MiXeD"
-    print(upper(parent), " ", lower(parent), " ", parent)
+    print(upper(parent), lower(parent), parent)
     words = copy(split("hELLO wORLD fROM tests", " "))
     closure free(words)
     spare = copy(words)

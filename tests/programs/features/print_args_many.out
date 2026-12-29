@@ -2,13 +2,13 @@ oh hey
 oh hey
 name: Alice, age: 25
 name: Alice, age: 25
-12.5textxtruenil
-12.5textxtruenil
+12.5textxtrue nil
+12.5textxtrue nil
 12
 26 50
 the list: [1, 2, 3] | the map: {a: 1}
 point { x: 3, y: 4 } then [7, 8] then [[1], [2]]
-[1, 2, 3][1, 2, 3]
+[1, 2, 3] [1, 2, 3]
 Abc
 x = 5, y = 6!
 length: 3 | 25 years

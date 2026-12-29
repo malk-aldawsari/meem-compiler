@@ -37,7 +37,7 @@ func main():
         b, e = fs.read_file_bytes("تجربة_ثنائي.bin")
         if e != nil:
             panic("؟")
-        print(b, " ", len(b))
+        print(b, len(b))
         free(b)
         value, err = copy_file("تجربة_ثنائي.bin", "تجربة_نسخة.bin")
         if err != nil:
@@ -57,7 +57,7 @@ func main():
         value3, err = fs.read_bytes(q, k2)
         if err != nil:
             value3 = -1
-        print(value3, " ", k2)
+        print(value3, k2)
         free(k2)
         fs.close(q)
         missing, e = fs.open_read("/لا/يوجد")

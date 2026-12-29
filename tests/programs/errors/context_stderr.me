@@ -19,14 +19,14 @@ func main():
     k, e = load_numbers()
     if e != nil:
         print(e)
-        print(error_name(e), " [", message(e), "] ", errno(e), " ", e == error.SettingsUnavailable)
+        print(error_name(e), "[", message(e), "]", errno(e), e == error.SettingsUnavailable)
         x = cause(e)
         if x != nil:
-            print("cause: ", x, " | its message: ", message(x), " | its cause: ", cause(x))
+            print("cause:", x, "| its message:", message(x), "| its cause:", cause(x))
         match e:
             case error.SettingsUnavailable:
                 print("match by name")
             case _:
                 print("no")
         k = -1
-    print(k, " ", str(error.BadNumbers with "text"), " ", error.PermissionDenied)
+    print(k, str(error.BadNumbers with "text"), error.PermissionDenied)

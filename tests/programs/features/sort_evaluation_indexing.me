@@ -15,29 +15,32 @@ func text_box() str:
     return "peace"
 
 // الفهرس يكبّر القائمة التي قُرئت منها الحاوية (يتحرك مخزنها). ومنذ 0.20.0 تُعار بـ«&»
-func grows(rows &list[row]) i64:
+func grows(rows &dynlist[row]) i64:
     loop z in range(0, 200):
         append(rows, row([z, z, z]))
     return 2
 
 // الفهرس يستبدل القائمة الداخلية التي قُرئت قبله: القيمة المقروءة تبقى حية
-func replaces(table &list[list[i64]]) i64:
-    table[0] = [100, 200, 300]
+func replaces(table &dynlist[dynlist[i64]]) i64:
+    table[0] = dynlist(100, 200, 300)
     return 1
 
-func removes(dict &map[str, list[i64]]) i64:
+func removes(dict &dynmap[str, dynlist[i64]]) i64:
     remove(dict, "a")
     return 0
 
 func main():
-    table = [[1, 2, 3], [4, 5, 6]]
-    rows = [row([10, 20, 30])]
-    dict map[str, list[i64]] = {"a": [7, 8, 9]}
+    table = dynlist(dynlist(1, 2, 3), dynlist(4, 5, 6))
+    closure free(table)
+    rows = dynlist(row([10, 20, 30]))
+    closure free(rows)
+    dict dynmap[str, dynlist[i64]] = dynmap("a": dynlist(7, 8, 9))
+    closure free(dict)
     print(box()[index(1)])
     print(text_box()[index(2)])
-    print(rows[0].slots[grows(&rows)], " ", len(rows))
-    print(table[0][replaces(&table)], " ", table[0][1])
-    print(dict["a"][removes(&dict)], " ", len(dict))
+    print(rows[0].slots[grows(&rows)], len(rows))
+    print(table[0][replaces(&table)], table[0][1])
+    print(dict["a"][removes(&dict)], len(dict))
     table[1][index(0)] = 40
     table[1][index(2)] += 1
     print(table[1])

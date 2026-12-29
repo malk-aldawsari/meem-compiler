@@ -1,20 +1,16 @@
 func child(x str) (name str, length_ i64):
     n = x + "!"
     return (n, len(n))
-func fy_list(q &list[(name str, count_ i64)], x str):
+func fy_list(q &dynlist[(name str, count_ i64)], x str):
     n = x + "?"
     append(q, (n, 1))
 
 func main():
     a, l = child("meem")
-    print(a, " ", l)
-    free(a)
-    q list[(name str, count_ i64)] = []
+    print(a, l)
+    q = dynlist[(name str, count_ i64)]()
+    closure free(q)
     fy_list(&q, "s")
     print(q)
-    loop (name, _) in q:
-        free(name)
-    free(q)
     d map[str, (x i64, y i64)] = {"a": (1, 2)}
-    print(d["a"].y, " ", d)
-    free(d)
+    print(d["a"].y, d)

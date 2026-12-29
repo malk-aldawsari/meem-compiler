@@ -6,19 +6,19 @@ func main():
     // قيم خاصة: لا نهاية و«ليس عدداً»
     zero = 0.0
     lanhayh = 1.0 / zero
-    not = zero / zero
-    print(is_inf(lanhayh), " ", is_inf(-lanhayh), " ", is_inf(not), " ", is_inf(pow(10, 300) * pow(10, 300)))
-    print(is_nan(not), " ", is_nan(lanhayh), " ", is_nan(0.0), " ", not != not, " ", not == not)
-    print(sqrt(0), " ", sqrt(lanhayh), " ", exp(1000), " ", exp(-1000), " ", log(lanhayh), " ", atan(lanhayh))
-    print(abs(-0.0), " ", abs(-lanhayh), " ", min(lanhayh, 1), " ", max(-lanhayh, 1))
+    nan = zero / zero
+    print(math.is_inf(lanhayh), math.is_inf(-lanhayh), math.is_inf(nan), math.is_inf(math.pow(10, 300) * math.pow(10, 300)))
+    print(math.is_nan(nan), math.is_nan(lanhayh), math.is_nan(0.0), nan != nan, nan == nan)
+    print(math.sqrt(0), math.sqrt(lanhayh), math.exp(1000), math.exp(-1000), math.log(lanhayh), math.atan(lanhayh))
+    print(math.abs(-0.0), math.abs(-lanhayh), math.min(lanhayh, 1), math.max(-lanhayh, 1))
     // التقريب عند النصف وعند القيم الكبيرة
-    print(round(0.5), " ", round(-0.5), " ", round(1.5), " ", round(0.49999999999999994), " ", floor(-0.5), " ", ceil(-0.5))
-    print(floor(9007199254740992.0), " ", ceil(-9007199254740992.0), " ", round(4611686018427387904.0))
-    print(round_to(2.675, 2), " ", round_to(-0.5, 0), " ", round_to(123.456, 15), " ", round_to(1.0, 0))
+    print(math.round(0.5), math.round(-0.5), math.round(1.5), math.round(0.49999999999999994), math.floor(-0.5), math.ceil(-0.5))
+    print(math.floor(9007199254740992.0), math.ceil(-9007199254740992.0), math.round(4611686018427387904.0))
+    print(math.round_to(2.675, 2), math.round_to(-0.5, 0), math.round_to(123.456, 15), math.round_to(1.0, 0))
     // الأعداد الصحيحة
-    print(abs_int(-9223372036854775807), " ", min_int(-5, 5), " ", max_int(-5, 5))
-    print(gcd(0, 0), " ", gcd(9223372036854775807, 7), " ", lcm(0, 9), " ", lcm(-4, 6))
+    print(math.abs_int(-9223372036854775807), math.min_int(-5, 5), math.max_int(-5, 5))
+    print(math.gcd(0, 0), math.gcd(9223372036854775807, 7), math.lcm(0, 9), math.lcm(-4, 6))
     // عدد صحيح حيث يُنتظر كسر يتسع تلقائياً
-    print(sqrt(9), " ", pow(2, 3), " ", cos(0), " ", to_degrees(pi / 2), " ", to_radians(90) == pi / 2)
+    print(math.sqrt(9), math.pow(2, 3), math.cos(0), math.to_degrees(r.pi / 2), math.to_radians(90) == r.pi / 2)
     // الاسم المؤهَّل والبديل والثابت
-    print(math.sqrt(4), " ", r.sqrt(4), " ", r.pi == pi, " ", math.e)
+    print(math.sqrt(4), r.sqrt(4), r.pi == r.pi, math.e)

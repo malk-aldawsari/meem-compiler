@@ -10,7 +10,7 @@ func main():
         n, err = parse("s", i64)
         if err != nil:
             n = 0
-    print(first, " | ", copied, " | ", first == error.old, " | [", message(first), "] ", cause(first))
+    print(first, "|", copied, "|", first == error.old, "| [", message(first), "]", cause(first))
     ten = "meem meem meem meem meem meem meem meem meem meem "
     second = error.old with "a message over 256 bytes is cut at a character boundary: ", ten, ten, ten, ten, ten
     print(second)

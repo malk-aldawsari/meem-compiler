@@ -1,7 +1,7 @@
 // A tree with no pointers: a node holds the list of its children, so the whole tree goes with its root.
 struct node:
     name str
-    children list[node] = []
+    children dynlist[node] = dynlist[node]()
 
 func count(n node) i64:
     total = 1
@@ -11,6 +11,7 @@ func count(n node) i64:
 
 func main():
     root = node("root")
+    closure free(root)
     append(root.children, node("left"))
     append(root.children, node("right"))
     append(root.children[0].children, node("leaf"))

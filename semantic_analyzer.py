@@ -385,26 +385,6 @@ class SemanticAnalyzer:
         self.assigned_stack[0] = context["assigned"]
         return previous
 
-    def imported_constant(self, name, node):
-        """ثابت علني من وحدة مستوردة في الملف الحالي (يُذكر باسمه مباشرة)، أو None."""
-        if self.module is None:
-            return None
-        found = {}
-        for _n, imported, alias in self.module.imports:
-            if imported.exports_constant(name):
-                found.setdefault(imported.key, (imported, alias))     # الوحدة مرة ولو استُوردت باسمين
-        found = list(found.values())
-        if len(found) > 1:
-            qualified = " or ".join(f"{alias}.{name}" for _m, alias in found)
-            files = " and ".join(f"'{m.display}'" for m, _a in found)
-            self.raise_error(
-                f"the name '{name}' is defined in more than one imported file: {files}", node,
-                hint=f"write the name qualified to say which you mean: {qualified}", length=len(name),
-            )
-        if not found:
-            return None
-        return self.module_constant(found[0][0].key, name, node)
-
     def module_constant(self, key, name, node):
         symbol = self.contexts[key]["scope"].symbols.get(name)
         if symbol is None:
@@ -757,20 +737,52 @@ class SemanticAnalyzer:
         if cond.op in ("!=", "=="):
             var = cond.left if isinstance(cond.right, NoneNode) else cond.right if isinstance(cond.left, NoneNode) \
                 else None
-            if not isinstance(var, VarNode) or getattr(var, "module_key", None) is not None:
-                return {}
             if (cond.op == "!=") != positive:
                 return {}
-            symbol = self.current_scope.lookup(var.name)
-            key = self.symbol_key(var.name)
-            if symbol is None or key is None or not is_optional(symbol.type):
+            key, declared = self.place_key(var)
+            if key is None or not is_optional(declared):
                 return {}
-            return {key: symbol.type[1]}
+            return {key: declared[1]}
         if cond.op == "and" and positive or cond.op == "or" and not positive:
             facts = dict(self.narrowing_facts(cond.left, positive))
             facts.update(self.narrowing_facts(cond.right, positive))
             return facts
         return {}
+
+    def place_key(self, node):
+        """(مفتاح الموضع، نوعه المعلن): متغير، أو حقل في هيكل يملكه متغير (t.due، t.owner.name). أو (None, None)."""
+        fields = []
+        declared = getattr(node, "sem_declared", None)
+        while isinstance(node, GetFieldNode):
+            held = getattr(node.obj_expr, "sem_type", None)
+            if not (isinstance(held, tuple) and held and held[0] == "struct") or getattr(node, "sem_enum_value", None) is not None:
+                return None, None           # ما وراء مؤشر قد يغيّره غيره
+            fields.append(node.field_name)
+            node = node.obj_expr
+        if not isinstance(node, VarNode) or getattr(node, "module_key", None) is not None:
+            return None, None
+        key, symbol = self.symbol_key(node.name), self.current_scope.lookup(node.name)
+        if key is None or symbol is None:
+            return None, None
+        return key + tuple(reversed(fields)), declared if fields else symbol.type
+
+    def forget_place(self, name, fields=()):
+        """كُتب في الموضع أو أُعير بـ&: لا يبقى مضيَّقاً، ولا ما تحته."""
+        key = self.symbol_key(name) if name else None
+        if key is not None:
+            at = key + tuple(fields)
+            for level in self.narrowing:
+                for known in [k for k in level if k[:len(at)] == at]:
+                    del level[known]
+
+    @staticmethod
+    def field_path(node):
+        """(اسم المتغير، حقوله) لموضع حقل، أو (None, ())."""
+        fields = []
+        while isinstance(node, GetFieldNode):
+            fields.append(node.field_name)
+            node = node.obj_expr
+        return (node.name, tuple(reversed(fields))) if isinstance(node, VarNode) else (None, ())
 
     def push_narrowing(self, facts):
         level = dict(self.narrowing[-1])
@@ -783,10 +795,12 @@ class SemanticAnalyzer:
     def after_assignment(self, name, var_type, val_type):
         """إسناد قيمة قد تكون لاشيء يلغي التضييق في كل المستويات؛ وقيمة غير اختيارية تضيّقه في الكتلة الجارية."""
         key = self.symbol_key(name)
-        if key is None or not is_optional(var_type):
+        if key is None:
             return
-        for level in self.narrowing:
-            level.pop(key, None)
+        if not is_optional(var_type):
+            self.forget_place(name)
+            return
+        self.forget_place(name)
         if val_type not in ("none", UNKNOWN) and not is_optional(val_type):
             self.narrowing[-1][key] = var_type[1]
 
@@ -795,21 +809,24 @@ class SemanticAnalyzer:
         names = set()
 
         def walk(node):
+            if isinstance(node, SetFieldNode):
+                name, fields = self.field_path(node.obj_expr)
+                names.add((name, fields + (node.field_name,)))
+            if isinstance(node, RefNode):
+                names.add(self.field_path(node.place_expr))
             if isinstance(node, list):
                 for n in node:
                     walk(n)
                 return
             if isinstance(node, (AssignNode, AugAssignNode)):
-                names.add(node.var_name if isinstance(node, AssignNode) else getattr(node.target, "name", None))
+                names.add((node.var_name if isinstance(node, AssignNode) else getattr(node.target, "name", None), ()))
             for value in getattr(node, "__dict__", {}).values():
                 if isinstance(value, (list, ASTNode)):
                     walk(value)
         walk(stmts)
-        for name in names:
-            key = self.symbol_key(name) if name else None
-            if key is not None:
-                for level in self.narrowing:
-                    level.pop(key, None)
+        for name, fields in names:
+            if isinstance(name, str):
+                self.forget_place(name, fields)
 
     def analyze_branches(self, branches, may_skip, narrowings=None, error_restrictions=None):
         """
@@ -1031,6 +1048,12 @@ class SemanticAnalyzer:
                 hint=f"write what you want from it after the dot: {name}.name or {name}.function(...)",
                 length=length, column=column,
             )
+        if self.module is not None:
+            found = {m.key: (m, alias) for _n, m, alias in self.module.imports if m.exports(name) or m.exports_constant(name)}
+            if found:
+                from .modules import owners_and_ways
+                owners, ways = owners_and_ways(name, list(found.values()))
+                return self.make_error(f"'{name}' belongs to the {owners}. write {ways}", node, length=length, column=column)
         # مع المتغيرات: دالة أو هيكل أو مدمجة تطابق الاسم بعد التطبيع (إطبع ← اطبع)
         wanted = normalize_name(name)
         same_callables = [c for c in self.callable_names() if normalize_name(c) == wanted]
@@ -1047,9 +1070,6 @@ class SemanticAnalyzer:
         self.mark_read(name)            # 0.20.0 (البند 3): قراءة الاسم (والكتابة لا تمرّ من هنا)
         symbol = self.current_scope.lookup(name)
         if not symbol:
-            symbol = self.imported_constant(name, node)
-            if symbol is not None:
-                return symbol
             raise self.undefined_name_error(name, node, column)
         if self.current_func is not None and not self.current_scope.contains_locally(name):
             self.current_func["global_reads"].add(name)
@@ -1078,7 +1098,7 @@ class SemanticAnalyzer:
     def analyze_value(self, node):
         """يحلل تعبيراً يجب أن ينتج قيمة (أي ليس استدعاء دالة من نوع فراغ)."""
         t = self.analyze(node)
-        if is_fallible(t) and not self.fallible_allowed():
+        if is_fallible(t) and not self.fallible_allowed() and node is not getattr(self, "passed_call", None):
             self.fallible_misuse(node, t)
         if t == "void":
             name = node.name if isinstance(node, FuncCallNode) else "the function"
@@ -1742,7 +1762,12 @@ class SemanticAnalyzer:
         """نوع dynlist(...) أو dynmap(...): من عناصرها، أو مما كُتب بين القوسين المربعين، أو من مكانها إن كانت فارغة."""
         name = "dyn" + base
         if node.types:
-            written = self.resolve_declared(TypeExpr(name, args=node.types, line=node.line, column=node.column), node, node.column)
+            try:
+                written = self.resolve_declared(TypeExpr(name, args=node.types, line=node.line, column=node.column), node, node.column)
+            except CompilerError:
+                if expected is None or not is_concrete(expected):
+                    raise
+                written = expected      # dynlist[pointer[branch]]() في حقل من branch: نوعه يكتمل بعد حقوله
             # حقل من نوع هيكله نفسه: kids dynlist[node] = dynlist[node]()؛ نوع الحقل يكمل ما لم يكتمل بعد
             if is_concrete(written) or expected is None or not is_concrete(expected):
                 expected = written
@@ -1965,16 +1990,14 @@ class SemanticAnalyzer:
             if symbol is None:
                 self.raise_error(f"the constant '{node.name}' is not defined in its module", node, length=len(node.name))
             return symbol.type
-        if node.name in ALLOCATOR_CONSTANTS and self.current_scope.lookup(node.name) is None \
-                and self.imported_constant(node.name, node) is None:
+        if node.name in ALLOCATOR_CONSTANTS and self.current_scope.lookup(node.name) is None:
             # النظام والافتراضي: مخصصان مدمجان (اسم يعرّفه البرنامج يحجبهما)
             node.sem_allocator_const = node.name
             if node.name == "default":
                 self.no_default_error("'default' is named", node, hint="pass an explicit allocator (a parameter, or system, or an arena).",
                                       length=len(node.name))
             return "allocator"
-        if (self.current_scope.lookup(node.name) is None and self.current_scope.contains_function(node.name)
-                and self.imported_constant(node.name, node) is None):
+        if (self.current_scope.lookup(node.name) is None and self.current_scope.contains_function(node.name)):
             return self.function_value(node)
         symbol = self.lookup_variable(node.name, node)
         if symbol.type == ("opt", "error"):
@@ -2083,8 +2106,15 @@ class SemanticAnalyzer:
 
     def visit_BinaryOpNode(self, node):
         left_type = self.analyze_value(node.left)
-        right_type = self.analyze_value(node.right)
         op = node.op
+        if op in ("and", "or"):         # الأيمن لا يُحسب إلا بعد الأيسر: x != nil and len(x) > 1 (0.22.0)
+            self.push_narrowing(self.narrowing_facts(node.left, op == "and"))
+            try:
+                right_type = self.analyze_value(node.right)
+            finally:
+                self.pop_narrowing()
+        else:
+            right_type = self.analyze_value(node.right)
         oplen = len(op)
         if op not in ("and", "or") and is_numeric(left_type) and is_numeric(right_type):
             left_type, right_type, common = self.numeric_peer(node, left_type, right_type, op)
@@ -2144,7 +2174,7 @@ class SemanticAnalyzer:
                     if getattr(side, "sem_unwrap", False):
                         # متغير مضيَّق يُقارن بلاشيء: المقارنة على قيمته الاختيارية نفسها
                         side.sem_unwrap = False
-                        other = self.current_scope.lookup(side.name).type
+                        other = side.sem_declared if isinstance(side, GetFieldNode) else self.current_scope.lookup(side.name).type
                         side.sem_type = other           # المولّد يقرأ القيمة الاختيارية نفسها
                     if other not in ("none", "rawptr") and not is_optional(other) and not nullable_pointer(other) \
                             and not is_slice(other):        # شريحة بلا بيانات (حُرّرت) تساوي لاشيء، كالمؤشرات
@@ -2258,14 +2288,14 @@ class SemanticAnalyzer:
             if not is_integer(expr_type):
                 self.raise_error(
                     f"the bitwise not '~' is only for integers but the type '{type_to_arabic(expr_type)}' was found", node,
-                    hint="for a logical not use '!'." if expr_type == "bool" else None,
+                    hint="for a logical not write 'not'." if expr_type == "bool" else None,
                 )
             return expr_type
-        if node.op == "!":
+        if node.op == "not":
             if expr_type != "bool":
                 self.raise_error(
-                    f"the not operator '!' needs a boolean value but the type '{type_to_arabic(expr_type)}' was found",
-                    node, hint="for example: !(x > 5)",
+                    f"'not' needs a boolean value but the type '{type_to_arabic(expr_type)}' was found",
+                    node, hint="for example: not (x > 5)",
                 )
             return "bool"
         elif node.op == "-":
@@ -2905,6 +2935,7 @@ class SemanticAnalyzer:
         return None
 
     def visit_ForInNode(self, node):
+        self.forget_assigned_in(node.body)          # كما في loop بشرط: الدورة التالية ترى ما أُسنِد
         is_range = is_range_call(node.iterable_expr, self.current_scope)
         enum = self.enum_type_name(node.iterable_expr)
         node.sem_enum_iter = enum               # لكل ل في لون: أعضاء التعداد بترتيبها
@@ -4390,8 +4421,16 @@ class SemanticAnalyzer:
         obj_type = self.analyze_value(node.obj_expr)
         if obj_type == UNKNOWN:
             return UNKNOWN
-        t = self._struct_field(node, obj_type)
-        return value_type(t)                 # حقل بحجم ثابت يُقرأ عدداً أو كسراً
+        t = value_type(self._struct_field(node, obj_type))      # حقل بحجم ثابت يُقرأ عدداً أو كسراً
+        node.sem_declared, node.sem_unwrap = t, False
+        if is_optional(t):
+            node.obj_expr.sem_type = obj_type
+            key, _declared = self.place_key(node)
+            narrowed = self.narrowing[-1].get(key) if key is not None else None
+            if narrowed is not None:
+                node.sem_unwrap = True      # بعد t.due != nil (0.22.0)
+                return narrowed
+        return t
 
     def visit_SetFieldNode(self, node):
         # 0.20.0 (البند 5): الكتابة في حقل معامل للقراءة خطأ
@@ -4414,6 +4453,13 @@ class SemanticAnalyzer:
             f"the value's type '{type_to_arabic(val_type)}' does not match the type of the field '{node.field_name}', which is '{type_to_arabic(field_type)}'",
             holder=("field", node.field_name),
         )
+        name, fields = self.field_path(node.obj_expr)
+        if name is not None:
+            self.forget_place(name, fields + (node.field_name,))
+            if is_optional(field_type) and val_type not in ("none", UNKNOWN) and not is_optional(val_type):
+                key, _t = self.place_key(GetFieldNode(node.obj_expr, node.field_name))
+                if key is not None:
+                    self.narrowing[-1][key] = field_type[1]
         return None
 
     # ------------------------------------------------------------- الدوال
@@ -4830,6 +4876,10 @@ class SemanticAnalyzer:
         node.sem_ret_type = ret
         return None
 
+    @staticmethod
+    def fallible_text(t):
+        return "error?" if t[1] == "void" else f"({type_to_arabic(t[1])}, error?)"
+
     def fallible_return(self, func, ret, node):
         """
         ارجع في دالة ترجع (ن, error?) — 0.19.0:
@@ -4885,7 +4935,22 @@ class SemanticAnalyzer:
                     f"the function '{func['name']}' returns a value and an error", node,
                     hint=shape, length=len("return"))
             return None
-        vt = self.analyze_expected(node.value_expr, inner if inner not in ("void", UNKNOWN) else None)
+        saved = getattr(self, "passed_call", None)      # تحليل النداء قد يحلّل جسم دالته، وفيه return أخرى
+        self.passed_call = node.value_expr if isinstance(node.value_expr, (FuncCallNode, CallExprNode)) else None
+        try:
+            vt = self.analyze_expected(node.value_expr, inner if inner not in ("void", UNKNOWN) else None)
+        finally:
+            self.passed_call = saved
+        if is_fallible(vt):
+            # return f(x) (0.22.0): الدالة المنادَاة ترجع ما ترجعه هذه، فتمرّ القيمة والخطأ معاً
+            if UNKNOWN not in (inner, vt[1]) and inner != vt[1] and not lang_types.settles(inner, vt[1]):
+                self.raise_error(
+                    f"{node.value_expr.name + '(...)' if isinstance(node.value_expr, FuncCallNode) else 'this call'} returns "
+                    f"'{self.fallible_text(vt)}' and the function '{func['name']}' returns '{self.fallible_text(ret)}'", node.value_expr,
+                    hint="take them both:  value, err = ...   and return what this function returns.")
+            node.sem_passes = True
+            self.contribute_error(self.error_source(node.value_expr), None, node.value_expr)
+            return None
         if vt in ("error", "none", ("opt", "error")):
             # «return err» وحده: الخطأ يمرّ والقيمة بتات صفرية (0.19.0)
             node.sem_error_return = vt in ("error", ("opt", "error"))
@@ -5120,7 +5185,6 @@ class SemanticAnalyzer:
                 f"'{name}' is a variable, not a function", node,
                 hint="brackets () are only used to call functions.", length=len(name),
             )
-        self.raise_if_shadowing_definition_comes_later(name, node)
         if name in REMOVED_BUILTINS:                       # 0.20.0 (البند 8): تشخيص مهاجر لمدمجة محذوفة
             self.raise_error(
                 f"the builtin '{name}' was removed in 0.20.0: one way for each thing", node,
@@ -5131,35 +5195,6 @@ class SemanticAnalyzer:
             extra="define the function with 'func' before calling it (its definition must appear in the file before the first call).",
         )
         self.raise_error(f"the function or struct '{name}' is not defined", node, hint=hint, length=len(name))
-
-    def raise_if_shadowing_definition_comes_later(self, name, node):
-        """
-        الاسم معرَّف في هذا الملف بعد موضع استعماله، وتعريفه يحجب اسماً مستورداً في الملف كله: «غير معرّف»
-        وحدها تضلّل (الاسم موجود في الوحدة المستوردة)، فتُشرح القاعدة ويُقترح الاسم المؤهَّل.
-        """
-        if self.module is None:
-            return
-        written = name.rsplit(".", 1)[-1] if not self.module.is_main else name
-        if written not in self.module.local_defs:
-            return
-        providers = {}
-        for _n, imported, alias in self.module.imports:
-            if imported.exports(written):
-                providers.setdefault(imported.key, (imported, alias))
-        if not providers:
-            return
-        definition = self.module.functions.get(written) or self.module.structs.get(written)
-        where = f" on line {definition.line}" if definition is not None else " in this file"
-        imported, alias = next(iter(providers.values()))
-        error = self.make_error(
-            f"your definition of '{written}'{where} shadows '{written}' imported from '{imported.name}' in the whole file, and it is not defined yet at this line", node,
-            hint=f"write it qualified to call the imported one: {alias}.{written}, or move your definition before this line.",
-            length=len(written),
-        )
-        if definition is not None:
-            error.related = [related_position("shadowing_definition", definition.line, definition.column,
-                                              file=error.file, path=error.path)]
-        raise error
 
     def warn_type_name(self, name, node, what):
         """
@@ -5423,8 +5458,22 @@ class SemanticAnalyzer:
                 length=len(base),
             )
         t = self.analyze_value(place)
+        name, fields = self.field_path(place)
+        if name is not None:
+            declared = self.place_key(place)[1]
+            if getattr(place, "sem_unwrap", False) and self.wants_optional(written):
+                place.sem_unwrap, place.sem_type = False, declared      # تُعار الخانة كلها: الدالة قد تضع nil
+                t = declared
+            keep = getattr(place, "sem_unwrap", False)
+            facts = {k: v for k, v in self.narrowing[-1].items() if keep and k == self.place_key(place)[0]}
+            self.forget_place(name, fields)
+            self.narrowing[-1].update(facts)
         arg.sem_type = t
         return t
+
+    @staticmethod
+    def wants_optional(written):
+        return bool(getattr(written, "optional", False)) or str(written).endswith("?")
 
     def check_ref_arguments(self, node, fnode, params, fname):
         """

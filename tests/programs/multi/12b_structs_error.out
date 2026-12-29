@@ -1,21 +1,19 @@
 --- stderr ---
 
-[semantic error E0100] 12b_structs_error.me:5:9 - the name 'point' is defined in more than one imported file: 'shape1.me' and 'shape2.me'
+[semantic error E0644] 12b_structs_error.me:5:9 - 'point' belongs to the modules 'shape1' and 'shape2'. write shape1.point or shape2.point
    5 |     a = point(1, 2)
      |         ^~~~~
-  hint: write the name qualified to say which you mean: shape1.point or shape2.point
 
-[semantic error E0164] 12b_structs_error.me:6:7 - the struct 'point' is defined in more than one imported file: 'shape1.me' and 'shape2.me'
+[semantic error E0644] 12b_structs_error.me:6:7 - 'point' belongs to the modules 'shape1' and 'shape2'. write shape1.point or shape2.point
    6 |     b point = shape1.parent()
      |       ^~~~~
-  hint: write the type qualified: shape1.point or shape2.point
 
 [semantic error E0169] 12b_structs_error.me:9:14 - the module 'shape1' holds no struct named 'circle'
-   9 |     d shape1.circle = parent()
+   9 |     d shape1.circle = shape1.parent()
      |              ^~~~~~
 
 [semantic error E0082] 12b_structs_error.me:10:14 - 'shape3' is not a module imported in this file
-  10 |     h shape3.point = parent()
+  10 |     h shape3.point = shape1.parent()
      |              ^~~~~~
   hint: did you mean 'shape2'?
 

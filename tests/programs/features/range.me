@@ -27,7 +27,7 @@ func main():
     print("--")
     loop y in range(1, 3):
         loop k in range(1, 3):
-            print(y, "x", k, "=", y * k)
+            print(str(y) + "x" + str(k) + "=" + str(y * k))
     loop z in range(10):
         if z == 1:
             skip
@@ -40,5 +40,5 @@ func main():
         print(z)
     q = [10, 20, 30]
     loop f in range(len(q)):
-        print(f, ": ", q[f])
+        print(str(f) + ":", q[f])
     print(total_hta(100))

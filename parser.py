@@ -1414,12 +1414,29 @@ class Parser:
         return left
 
     def parse_logical_and(self):
-        left = self.parse_comparison()
+        left = self.parse_not()
         while self.peek() and self.peek().type == TOKEN_IDENT and self.peek().value == "and":
             op_tok = self.consume(TOKEN_IDENT)
-            right = self.parse_comparison()
+            right = self.parse_not()
             left = self.binary(left, op_tok, right)
         return left
+
+    def parse_not(self):
+        """not x (0.22.0): تحت المقارنة وفوق and، فـ not a == b هي not (a == b)."""
+        tok = self.peek()
+        if not (tok and tok.type == TOKEN_IDENT and tok.value == "not"):
+            return self.parse_comparison()
+        self.consume(TOKEN_IDENT)
+        self.expression_depth += 1
+        try:
+            if self.expression_depth > MAX_EXPRESSION_DEPTH:
+                raise self.too_complex(tok)
+            right = self.parse_not()
+        finally:
+            self.expression_depth -= 1
+        node = UnaryOpNode("not", right, line=tok.line, column=tok.column)
+        node.depth = 1 + getattr(right, "depth", 0)
+        return node
 
     def parse_comparison(self):
         left = self.parse_bit_or()
@@ -1492,7 +1509,11 @@ class Parser:
             node = RefNode(place, line=amp.line, column=amp.column)
             node.depth = 1 + getattr(place, "depth", 0)
             return node
-        if tok and tok.type == TOKEN_OP and tok.value in ("!", "-", "~"):
+        if tok and tok.type == TOKEN_IDENT and tok.value == "not":
+            raise self.error("'not' after an operator needs brackets", tok, hint="write  (not x)  as one value.")
+        if tok and tok.type == TOKEN_OP and tok.value == "!":
+            raise self.error("'!' became 'not' in 0.22", tok, hint="write  not x  . (and '!=' stays)")
+        if tok and tok.type == TOKEN_OP and tok.value in ("-", "~"):
             op_tok = self.consume(TOKEN_OP)
             self.expression_depth += 1
             try:
@@ -1524,8 +1545,10 @@ class Parser:
             elif tok.value in (")", "]") and tok.type in (TOKEN_OP, TOKEN_PUNCT):
                 depth -= 1
                 if depth == 0:
-                    after = self.tokens[at + 1] if at + 1 < len(self.tokens) else None
-                    return after is not None and after.type == TOKEN_PUNCT and after.value == "="
+                    rest = self.tokens[at + 1:at + 3]
+                    if rest and rest[0].type == TOKEN_PUNCT and rest[0].value == OPTIONAL_MARK:
+                        rest = rest[1:]         # n (i64, str)? = nil
+                    return bool(rest) and rest[0].type == TOKEN_PUNCT and rest[0].value == "="
             elif at == self.pos + 1:
                 return False
         return False

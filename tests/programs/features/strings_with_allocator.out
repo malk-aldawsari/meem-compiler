@@ -1,4 +1,4 @@
-hello 42 1.5 true|peac|[a, b, c]|a-b-c|a+b+c|ABC|7|world|const folded|b
+hello 42 1.5 true|peac| [a, b, c] |a-b-c|a+b+c|ABC|7|world|const folded|b
 --- stderr ---
 [memory] alert: blocks not freed from the tracker made on line 19: 1 (40 bytes)
   line 20: 1 block, 40 bytes

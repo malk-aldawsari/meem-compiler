@@ -2,6 +2,6 @@ before the error
 --- stderr ---
 [runtime error E0355] <stdlib>/math.me:43:9 - math.sqrt: a negative number has no square root
           panic("math.sqrt: a negative number has no square root")
-  the call's place in your program: math_sqrt_negative.me:6:11
-      print(sqrt(-0.001))
+  the call's place in your program: math_sqrt_negative.me:6:16
+      print(math.sqrt(-0.001))
 --- exit: 3 ---

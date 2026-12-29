@@ -2,14 +2,14 @@
 func numbers(n i64) (list[i64], error?):
     if n < 0:
         return error.OutOfRange
-    q list[i64] = []
+    q = dynlist[i64]()
     append(q, n)
     return q, nil
 
 func pairs(n i64) (map[str, i64], error?):
     if n < 0:
         return error.OutOfRange
-    d map[str, i64] = {}
+    d = dynmap[str, i64]()
     d["n"] = n
     return d, nil
 

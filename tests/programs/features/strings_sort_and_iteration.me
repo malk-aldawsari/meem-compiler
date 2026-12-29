@@ -1,6 +1,6 @@
 func main():
     // ترتيب النصوص بنقاط الترميز، لكل على حروف النص، والأرقام الهندية في عدد() و كسر()
-    print("ا" < "ب", " ", "مرحبا" < "وداعا", " ", "ب" <= "ب", " ", "abc" > "abd", " ", "" < "ا", " ", "أ" < "ا", " ", "كتاب" >= "كتب")
+    print("ا" < "ب", "مرحبا" < "وداعا", "ب" <= "ب", "abc" > "abd", "" < "ا", "أ" < "ا", "كتاب" >= "كتب")
     count_letters = 0
     loop hh in "مَرحبا 👨 ab":
         count_letters += 1
@@ -31,7 +31,7 @@ func main():
     value5, err = parse(" ٧ ", i64)
     if err != nil:
         panic("unhandled error: " + error_name(err))
-    print(value + 1, " ", value2 * 2, " ", value3, " ", value4, " ", value5)
+    print(value + 1, value2 * 2, value3, value4, value5)
     names = ["موز", "تفاح", "عنب", "برتقال"]
     min = names[0]
     loop x in names:

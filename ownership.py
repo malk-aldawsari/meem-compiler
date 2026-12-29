@@ -849,6 +849,9 @@ class OwnershipCheck:
             # متغير حلقة أو رابط match من نوع ثابت يُكتب عليه في جسمه: يأخذ نسخته في كل دورة، فلا يُحرَّر ما في الأصل (0.21.2)
             if f.heap(t) and name not in f.manual and any(start < e.pos <= end and replaces(f, e) for e in f.of(name)):
                 node.sem_own_parts = getattr(node, "sem_own_parts", frozenset()) | {name}
+        for var, node, start, end, t in f.iterations:
+            if t == "str" and any(start < e.pos <= end for e in f.of(var, *CHANGES)):
+                node.sem_hold = True        # الحلقة على نص يُسنَد إلى اسمه في جسمها: تمسك نسختها
         self.mark_manual(f)
 
     def mark_manual(self, f):

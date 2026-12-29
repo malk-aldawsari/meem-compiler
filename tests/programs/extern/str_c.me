@@ -17,7 +17,7 @@ func main():
     danger:
         n = "hello " + str(42)
         e = c_str(n)
-        print(length_c(e), " ", len(n))
+        print(length_c(e), len(n))
         x = arena(default)
         e2 = c_str("meem", x)
         m = entry(e2, 7)
@@ -37,6 +37,6 @@ func main():
         k = copy_sy("meem")
         danger:
             e = convert(raw, c_str)
-            print(from_c_str(e), " ", e[0], " ", k[1])
+            print(from_c_str(e), e[0], k[1])
             ahrr_raw(convert(k, raw_pointer))
         ahrr_raw(raw)

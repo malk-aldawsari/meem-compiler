@@ -1,10 +1,10 @@
 --- stderr ---
 
-[semantic error E0635] line 8:5 - 'p' holds a dynamic value in 'marks' and is never freed. add: closure free(p)
+[semantic error E0630] line 8:5 - 'p' holds a dynamic value in 'marks' and is never freed. add: closure free(p)
    8 |     p = person("ali", marks)
      |     ^
 
-[semantic error E0624] line 9:5 - 'marks' moved to 'person' on line 8, which owns it now. remove this free
+[semantic error E0621] line 9:5 - 'marks' moved to 'person' on line 8, which owns it now. remove this free
    9 |     free(marks)
      |     ^~~~
 

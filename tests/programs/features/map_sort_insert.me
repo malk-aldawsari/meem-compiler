@@ -11,7 +11,7 @@ func main():
     q["c"] = 10
     print(q)
     loop m in q:
-        print(m, "=", q[m])
+        print(m + "=" + str(q[m]))
     print(copy(q))
     // مفاتيح عددية بلا ترتيب قيمها، وعدد يتجاوز السعة الابتدائية مرات (التوسعة تحفظ الترتيب)
     numbers = dynmap[i64, i64]()
@@ -23,7 +23,7 @@ func main():
     loop r in numbers:
         if len(first) < 8:
             append(first, r)
-    print(len(numbers), " ", first)
+    print(len(numbers), first)
     // حذف نصفها ثم إعادة إدراج بعضها وتعديل بعضها
     loop z in range(0, 200, 2):
         remove(numbers, (z * 37 + 11) % 1009)
@@ -34,8 +34,8 @@ func main():
     closure free(keys)
     loop r in numbers:
         append(keys, r)
-    print(len(keys), " ", keys[0], " ", keys[1], " ", keys[98], " ", keys[99], " ", keys[100], " ", keys[101])
-    print(numbers[48], " ", numbers[85], " ", numbers[11])
+    print(len(keys), keys[0], keys[1], keys[98], keys[99], keys[100], keys[101])
+    print(numbers[48], numbers[85], numbers[11])
     // قاموس حُذف كل ما فيه ثم مُلئ: ترتيب الملء الجديد
     remove(q, "a")
     remove(q, "b")
@@ -43,7 +43,7 @@ func main():
     remove(q, "c")
     q["y"] = 1
     q["a"] = 2
-    print(q, " ", len(q))
+    print(q, len(q))
     // مفاتيح رموز ومنطقية
     chars = dynmap('b': 1, 'a': 2)
     closure free(chars)

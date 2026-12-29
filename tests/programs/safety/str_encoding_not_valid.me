@@ -6,10 +6,10 @@ func check(x str):
         count_letters += 1
         if hh == '�':
             fallbacks += 1
-    print("طول=", len(x), " حروف=", count_letters, " بدائل=", fallbacks)
+    print("طول=" + str(len(x)), "حروف=" + str(count_letters), "بدائل=" + str(fallbacks))
     if len(x) > 0:
         last = x[len(x) - 1]
-        print("الأخير بديل؟ ", last == '�', "  الأول بديل؟ ", x[0] == '�', "  قص(1)=", len(copy(sub(x, 1))))
+        print("الأخير بديل؟", last == '�', " الأول بديل؟", x[0] == '�', " قص(1)=" + str(len(copy(sub(x, 1)))))
 
 func main():
     loop line in range(7):
@@ -26,7 +26,7 @@ func main():
     value4, err = parse("٣٫٥", f64)
     if err != nil:
         panic("unhandled error: " + error_name(err))
-    print(value4 + 1, " ", value3, " ", value2)
+    print(value4 + 1, value3, value2)
     value5, err = parse("٣٫٥", i64)
     if err != nil:
         panic("unhandled error: " + error_name(err))

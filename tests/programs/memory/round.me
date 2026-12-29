@@ -2,13 +2,15 @@
 // الباقي المتوقع في ملف دوره.leaks: قائمتان ونصّان (الدورتان أدناه)، وما سواهما يُحرَّر.
 struct node:
     name str
-    children list[node] = []
+    children dynlist[node] = dynlist[node]()
 
 func abn_round(name str) i64:
     n = node(name + "!")
+    closure free(n)
     append(n.children, copy(n))             // القائمة تحوي هيكلاً حقله القائمة نفسها
     return len(n.children)
 
 func main():
-    sound = node("sound" + str(1), [node("son" + str(1))])
-    print(abn_round("a"), " ", abn_round("b"), " ", sound)
+    sound = node("sound" + str(1), dynlist(node("son" + str(1))))
+    closure free(sound)
+    print(abn_round("a"), abn_round("b"), sound)

@@ -144,14 +144,14 @@
      |           ^
   hint: no arithmetic on pointers. Did you mean deref(pointer)?
 
-[semantic error E0074] line 56:22 - 'deref' needs a pointer but the argument is of type 'struct point'
-  56 |     print(n.x, deref(deref(n)))
-     |                      ^
+[semantic error E0074] line 56:32 - 'deref' needs a pointer but the argument is of type 'struct point'
+  56 |     print(str(n.x) + str(deref(deref(n))))
+     |                                ^
   hint: a pointer is made with new(value), and its type is pointer[the value's type].
 
-[semantic error E0437] line 57:23 - 'the value' of type 'struct point' is never nil
-  57 |     print(point(1, 2) == nil, n == nil, n != n)
-     |                       ^~
+[semantic error E0437] line 57:27 - 'the value' of type 'struct point' is never nil
+  57 |     print(str(point(1, 2) == nil) + str(n == nil) + str(n != n))
+     |                           ^~
   hint: nil is only for an optional type (str?, i64?...) and for pointers. And a name freed with free is not used after it.
 
 [semantic error E0074] line 58:10 - 'free' needs a pointer but the argument is of type 'struct point'

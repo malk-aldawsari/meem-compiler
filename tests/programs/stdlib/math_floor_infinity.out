@@ -2,6 +2,6 @@ before the error
 --- stderr ---
 [runtime error E0370] <stdlib>/math.me:68:25 - cannot convert the fraction inf to an integer: outside the integer range, or not a number
       return _trunc_float(floor_c(x))
-  the call's place in your program: math_floor_infinity.me:6:11
-      print(floor(1.0 / 0.0))
+  the call's place in your program: math_floor_infinity.me:6:16
+      print(math.floor(1.0 / 0.0))
 --- exit: 3 ---

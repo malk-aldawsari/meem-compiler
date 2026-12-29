@@ -10,7 +10,7 @@
 {fruit: [apple], vegetables: [lettuce]}
 [[1, 2]]
 0
-[Karl]{new: 1}
+[Karl] {new: 1}
 [sat, sun]
 6 0 2.3333333333333335 0.0
 [5, 9, 3] [] {a: 2, b: 1} {}

@@ -4,7 +4,7 @@
    3 |     old = grid[0]
      |           ^~~~
 
-[semantic error E0636] line 9:5 - 'grid' is never freed. add: closure free(grid)
+[semantic error E0631] line 9:5 - 'grid' is never freed. add: closure free(grid)
    9 |     grid = dynlist(dynlist(1, 2), dynlist(3, 4))
      |     ^~~~
 

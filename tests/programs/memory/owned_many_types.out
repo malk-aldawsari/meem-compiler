@@ -1,18 +1,18 @@
-18node(children: [node(children: [node(children: [node(children: [empty, leaf(value: 1)], label: L1), leaf(value: 2)], label: L2), leaf(value: 3)], label: L3), leaf(value: 4)], label: L4)
+18 node(children: [node(children: [node(children: [node(children: [empty, leaf(value: 1)], label: L1), leaf(value: 2)], label: L2), leaf(value: 3)], label: L3), leaf(value: 4)], label: L4)
 end [a1]
 [a1]
-[y1, z][x1]
-[q1]{k1: [1]}
+[y1, z] [x1]
+[q1] {k1: [1]}
 pair[list[str], map[str, list[i64]]] { first: [new2], second: {k1: [1]} }
 n11u1
-one[person { name: i1, marks: [j2] }]
+one [person { name: i1, marks: [j2] }]
 [y1cba, z]
-[ins9, z, y1cba]ins9-1z-1y1cba
+[ins9, z, y1cba] ins9-1z-1y1cba
 opt0
 opt1
 opt2
 u1u1u1u12u1u1u1u12vw31w31w31w312
-person { name: c1x, marks: [e1] }c1x
+person { name: c1x, marks: [e1] } c1x
 r2s1
 person { name: moved, marks: [in arena1, more2] }
 [in arena1, more2]

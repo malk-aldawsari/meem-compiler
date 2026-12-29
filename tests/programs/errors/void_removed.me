@@ -2,7 +2,7 @@
 extern func release(m raw_pointer) void as "free"
 
 func greet(name str) void:
-    print("hi ", name)
+    print("hi", name)
 
 func each(q list[i64], action func(i64) void):
     loop item in q:
@@ -15,4 +15,4 @@ func main():
     f func(str) void = greet
     p pointer[void] = nil
     f("a")
-    print(p == nil, size_of(void))
+    print(str(p == nil) + str(size_of(void)))

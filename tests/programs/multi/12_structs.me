@@ -8,10 +8,10 @@ func first_x(q list[shape1.point]) i64:
 func main():
     a = shape1.point(1, 2)
     b shape2.point = shape2.point(1, 2)
-    c = parent()
-    d = center()
-    print(a, " ", b)
-    print(c, " ", d, " ", shape1.total(a))
+    c = shape1.parent()
+    d = shape2.center()
+    print(a, b)
+    print(c, d, shape1.total(a))
     points list[shape1.point] = [a, c]
-    print(points, " ", len(points))
+    print(points, len(points))
     print(first_x(points))

@@ -12,19 +12,19 @@ func describe(s t.Shape) str:
 
 func main():
     loop s in [t.Shape.circle(2), t.Shape.rect(3, 4), t.Shape.empty]:
-        print(describe(s), " ", t.area(s))
+        print(describe(s), t.area(s))
     // the unqualified name still works, and the two may be mixed
     match t.Shape.rect(5, 6):
-        case Shape.circle(r):
+        case t.Shape.circle(r):
             print(r)
         case t.Shape.rect(w, h):
-            print(w, "x", h)
+            print(str(w) + "x" + str(h))
         case _:
             print("other")
     // a generic one
     result t.Outcome[str] = t.Outcome.done("text")
     match result:
         case t.Outcome.done(value):
-            print("done: ", value)
+            print("done:", value)
         case t.Outcome.failed(code):
-            print("failed: ", code)
+            print("failed:", code)

@@ -1,17 +1,20 @@
 // 0.20.0 (البند 1): القائمة تُعار للتعديل بـ«&» بدل متغير خارج الدوال
-func update(grid &list[list[i64]]):
-    grid[1] = [7]
+func update(grid &dynlist[dynlist[i64]]):
+    grid[1] = dynlist(7)
 
 func main():
     // اسم[ف] = [..] صار إسناداً إلى عنصر حين يكون الاسم قائمة أو قاموساً معرّفاً
-    d = {"a": [1]}
-    d["b"] = [2, 3]
+    d = dynmap("a": dynlist(1))
+    closure free(d)
+    d["b"] = dynlist(2, 3)
     print(d)
-    grid = [[1], [2]]
-    grid[0] = [9, 9]
+    grid = dynlist(dynlist(1), dynlist(2))
+    closure free(grid)
+    grid[0] = dynlist(9, 9)
     print(grid)
-    farghat map[str, list[i64]] = {}
-    farghat["s"] = []
+    farghat = dynmap[str, dynlist[i64]]()
+    closure free(farghat)
+    farghat["s"] = dynlist[i64]()
     print(farghat)
     update(&grid)
     print(grid)

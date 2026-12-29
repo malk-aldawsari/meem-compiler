@@ -121,23 +121,49 @@ class Print(Builtin):
     names = ("print",)
     accepts_optional = True             # ن؟ تُطبع قيمتها أو لاشيء (0.11.0)
     usage = "print(value, value, ...)"
-    summary = "prints the values one after another with no separator, then a newline"
+    summary = "prints the values with a space between each two, then a newline (since 0.22.0; to join with no space, build one str with +)"
     min_args = 0
     max_args = None
     keyword = True
     joins_args = True
 
     def emit(self, cg, node):
-        # كل الوسائط تُقيَّم أولاً ثم تُطبع متتالية بلا فاصل، وسطر جديد واحد في النهاية
+        # كل الوسائط تُقيَّم أولاً ثم تُطبع وبين كل اثنتين مسافة (0.22.0)، وسطر جديد واحد في النهاية
         values = cg.eval_all(node.args)
         if len(values) == 1:
             cg.emit_print_value(*values[0])
             return None, "void"
-        for val, vtype in values:
+        for i, (val, vtype) in enumerate(values):
+            if i:
+                cg.builder.call(cg.printf, [cg.string_pool.get_global_string_ptr(cg.builder, " ")])
             cg.emit_print_value(val, vtype, newline=False)
         b = cg.builder
         b.call(cg.printf, [cg.string_pool.get_global_string_ptr(b, "\n")])
         return None, "void"
+
+
+@register
+class CharFrom(Builtin):
+    names = ("char",)
+    usage = "char(code)"
+    summary = "the character of a Unicode code point, or nil when the number is not one (negative, above 1114111, or 55296 to 57343). i64(c) is the way back (since 0.22.0)"
+    returns = ("opt", "char")
+    returns_label = "char?"
+    pure = True
+
+    def check(self, an, node, arg_types):
+        if not lang_types.is_integer(arg_types[0]) and arg_types[0] != UNKNOWN:
+            an.raise_error(f"'char' takes the number of a character, not '{type_to_arabic(arg_types[0])}'", node.args[0])
+
+    def emit(self, cg, node):
+        code, t = cg.eval_expr(node.args[0])
+        code = cg.coerce(code, t, "int", node) if t != "u64" else code
+        b = cg.builder
+        inside = b.icmp_unsigned("<=", code, ir.Constant(I64, 0x10FFFF))
+        pair = b.icmp_unsigned("<", b.sub(code, ir.Constant(I64, 0xD800)), ir.Constant(I64, 0x800))
+        ok = b.and_(inside, b.not_(pair))
+        t = ("opt", "char")
+        return b.select(ok, cg.opt_wrap(b.trunc(code, I32), t), cg.opt_none(t)), t
 
 
 @register

@@ -7,15 +7,16 @@ func draw(shift str, z i64) i64:
         return len(shift)
     return draw(shift + "  ", z - 1)
 // 0.20.0 (البند 1): القائمة تُعار للإضافة بـ«&»
-func save(buffer &list[str], x str):
+func save(buffer &dynlist[str], x str):
     append(buffer, x)
 
 func main():
-    buffer list[str] = []
+    buffer = dynlist[str]()
+    closure free(buffer)
     total = 0
     loop z in range(1000):
         total += len(greeting(z))
         total += draw("-" + str(z), 3)
         total += len(math.format_float(2.5, 2))
         save(&buffer, "kept" + str(z))
-    print(total, " ", len(buffer), " ", buffer[999])
+    print(total, len(buffer), buffer[999])

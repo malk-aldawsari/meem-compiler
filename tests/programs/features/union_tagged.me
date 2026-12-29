@@ -25,9 +25,9 @@ enum result:
 func tbaaa_result(n result):
     match n:
         case result.passed(q):
-            print("passed:", q)
+            print("passed:" + str(q))
         case result.fail(_, code):
-            print("failed:", code)
+            print("failed:" + str(code))
 
 func main():
     // إنشاء وطباعة

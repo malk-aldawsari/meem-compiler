@@ -9,18 +9,18 @@
      |                    ^
   hint: searching by equality is for lists of integers, fractions, strings, characters and booleans; for anything else write a loop.
 
-[semantic error E0054] line 5:10 - 'sort' on a list whose items are 'bool' is not supported
-   5 |     sort([true])
+[semantic error E0081] line 5:10 - 'sort' on a list whose items are 'bool' is not supported
+   5 |     sort(dynlist(true))
      |          ^
   hint: sorting is for lists of integers, fractions and strings.
 
-[semantic error E0150] line 6:17 - the position in 'insert' is an integer, not 'str'
-   6 |     insert([1], "a", 2)
-     |                 ^
+[semantic error E0150] line 6:24 - the position in 'insert' is an integer, not 'str'
+   6 |     insert(dynlist(1), "a", 2)
+     |                        ^
 
-[semantic error E0411] line 7:20 - the value's type 'str' does not match the list's item type 'i64'
-   7 |     insert([1], 0, "a")
-     |                    ^
+[semantic error E0411] line 7:27 - the value's type 'str' does not match the list's item type 'i64'
+   7 |     insert(dynlist(1), 0, "a")
+     |                           ^
   hint: strings are not turned into numbers on their own.
 
 [semantic error E0078] line 8:16 - 'keys' works with maps but the type 'list[i64]' was found

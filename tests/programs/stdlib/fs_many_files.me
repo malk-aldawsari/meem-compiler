@@ -33,6 +33,6 @@ func main():
         line, e = fs.next_line(fs.stdin())
         if e != nil or line == nil:
             stop
-        print("in ", line)
+        print("in", line)
     _ = fs.write_line(fs.stderr(), "err")
     _ = fs.close(fs.stdout())

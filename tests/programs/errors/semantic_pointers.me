@@ -53,8 +53,8 @@ func main():
     t = new()
     print(y == 1)
     h = y + y
-    print(n.x, deref(deref(n)))
-    print(point(1, 2) == nil, n == nil, n != n)
+    print(str(n.x) + str(deref(deref(n))))
+    print(str(point(1, 2) == nil) + str(n == nil) + str(n != n))
     free(point(1, 2))
     m2 pointer[node] = new(node(1))
     m2.next.next = 5
@@ -63,9 +63,9 @@ func main():
     q1.target = new(1)
     q2 = old(new(1))
     print(tbda_empty())
-    list_farghat = [nil, nil]
+    list_farghat = dynlist(nil, nil)
     append(list_farghat, new(1))
-    map_empty = {"a": nil}
+    map_empty = dynmap("a": nil)
     map_empty["b"] = new(1)
-    ptrs_shyha = [nil, new(1), nil]
+    ptrs_shyha = dynlist(nil, new(1), nil)
     append(ptrs_shyha, new("text"))

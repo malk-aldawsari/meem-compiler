@@ -1,6 +1,6 @@
 // و / او بتقييم مختصر: الطرف الأيمن لا يُقيَّم إن حسم الأيسر النتيجة
 func check(name str, result bool) bool:
-    print("evaluating ", name)
+    print("evaluating", name)
     return result
 
 func main():
@@ -28,6 +28,6 @@ func main():
     else:
         print("not present")
     z = 0
-    loop z < 10 and !(z == 3):
+    loop z < 10 and not (z == 3):
         z = z + 1
     print(z)

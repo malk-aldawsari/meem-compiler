@@ -18,14 +18,14 @@ func add(a i64, b i64) i64:
     return a + b
 
 func greeting(mn str):
-    print("hi ", mn)
+    print("hi", mn)
 
 // 0.20.0 (البند 1): العدّاد يُعار بـ«&» (كان عاماً)
 func inc(counter &i64):
     counter += 1
 
 func pairs(hta i64) list[i64]:
-    result = [0]
+    result = dynlist(0)
     loop z in range(2, hta, 2):
         append(result, z)
     return result
@@ -130,8 +130,10 @@ func main():
         spaces list[f64] = []
         index map[str, list[i64]] = {}
         _ = len(spaces) + len(index)
-        ages map = {"Alice": 30, "Sarah": 25}
+        ages dynmap[str, i64] = dynmap("Alice": 30, "Sarah": 25)
+        closure free(ages)
         copy = copy(numbers)
+        closure free(copy)
         append(copy, 4)
         remove(ages, "Alice")
         // ---- المعاملات
@@ -142,7 +144,7 @@ func main():
         age /= 2
         age %= 50
         comparison = age == 25 and age != 0 and age < 99 and age > 1 and age <= 25 and age >= 25
-        flag = !stopped or active
+        flag = not stopped or active
         sentence = "age: " + str(age) + " years"
         counter = 0
         // 'Basil' و'packed' سياقيتان: اسمان عاديان خارج صيغتهما (و«عام» و«اخطاء» محجوزتان منذ 0.11.0)
@@ -188,35 +190,35 @@ func main():
         value2, err = parse(entry, i64)
         if err != nil:
             value2 = 0
-        print((value2) + 1, " ", (value) * 2, " ", str(true))
+        print((value2) + 1, (value) * 2, str(true))
         words = split("apple,banana", ",")
-        print(join(words, " + "), " ", copy(sub(name, 0, 2)), " ", replace(name, "e", "w"))
-        print(upper("abc"), lower("XYZ"))
+        print(join(words, " + "), copy(sub(name, 0, 2)), replace(name, "e", "w"))
+        print(upper("abc") + lower("XYZ"))
         inc(&counter)
         greeting(name)
-        print(add(n.x2, n.y), " ", pairs(7), " ", counter, " ", year, " ", as, " ", first(table))
-        print(calc, " ", comparison, " ", flag, " ", sentence, " ", indic, " ", small, " ", t + f64(limit))
+        print(add(n.x2, n.y), pairs(7), counter, year, as, first(table))
+        print(calc, comparison, flag, sentence, indic, small, t + f64(limit))
         print(escape, chars, table, copy, ages, empty, metre_length)
-        print("pointer: ", mthal_ptr())
+        print("pointer:", mthal_ptr())
         x_arena = arena(system)
         k_kashf = tracker(default)
         e_arena = slot_from(1, x_arena)
         e_kashf = slot_from(2, k_kashf)
         e_default = slot_from(3)
-        print("allocators: ", deref(e_arena) + deref(e_kashf) + deref(e_default))
+        print("allocators:", deref(e_arena) + deref(e_kashf) + deref(e_default))
         free(e_kashf, k_kashf)
         free(e_default)
         reset(k_kashf)
         reset(x_arena)
-        print(inner(), " ", welcome("Alice"), " ", tt.greeting_aftradya)
+        print(inner(), tt.welcome("Alice"), tt.greeting_aftradya)
         memory raw_pointer = grab_memory(8)
-        print("extern: ", root_trbyay(81), " ", memory != nil)
+        print("extern:", root_trbyay(81), memory != nil)
         release_memory(memory)
         // خطأ المبرمج الذي لا يُكمَل بعده
         if len(entry) < 0:
             panic("negative length")
         // نهاية الإدخال (بعد أن قُرئ كله)
-        print("end of input: ", eof())
+        print("end of input:", eof())
         block = alloc(i32, 4)
         closure free(block)
         block[3] = 7
@@ -225,7 +227,7 @@ func main():
         attempt, err = try_alloc(i64, 1, buffer)
         if err != nil:
             attempt = alloc(i64, 1)
-        print("low: ", len(chunk(block, 1, 4)), " ", size_of(i32), " ", attempt != nil, " ", color_)
+        print("low:", len(chunk(block, 1, 4)), size_of(i32), attempt != nil, color_)
         danger:
             raw_ = alloc_raw(i32, 4)
             closure free(raw_)
@@ -235,46 +237,47 @@ func main():
             word = convert(raw_, pointer[u32])
             from_c = grab_memory(16)
             raw = raw_slice(from_c, byte, 16)
-            print("low: ", total_block(raw_, 4), " ", word[3], " ", len(baytat), " ", len(raw), " ", unchecked u8(-1))
+            print("low:", total_block(raw_, 4), word[3], len(baytat), len(raw), unchecked u8(-1))
             release_memory(from_c)
-        print("cast: ", i8(1) + i16(2) + i32(3) + u8(4) + u16(5) + i64(u32(6)) + i64(u64(7)) + byte(8), " ", f32(0.5), " ", f64(f32(0.25)))
+        print("cast:", i8(1) + i16(2) + i32(3) + u8(4) + u16(5) + i64(u32(6)) + i64(u64(7)) + byte(8), f32(0.5), f64(f32(0.25)))
         value3, err = parse("7", i16)
         if err != nil:
             value3 = 0
-        print("wrapping: ", wrapping_add(i8(127), i8(1)), " ", wrapping_sub(u8(0), 1), " ", wrapping_mul(u8(16), 16), " ", wrapping(300, byte), " ", value3)
+        print("wrapping:", wrapping_add(i8(127), i8(1)), wrapping_sub(u8(0), 1), wrapping_mul(u8(16), 16), wrapping(300, byte), value3)
         arena_text = arena(system)
-        print("strings: ", concat("a", 1, true, arena_text), " ", sub("hello", 1, 3), " ", copy(sub("hello", 0, 2), arena_text))
+        print("strings:", concat("a", 1, true, arena_text), sub("hello", 1, 3), copy(sub("hello", 0, 2), arena_text))
         reset(arena_text)
         box = list_of([1, 2], arena(system))
-        print("containers: ", box, " ", copy({"m": [1]}, system))
+        print("containers:", box, copy({"m": [1]}, system))
         free(box)
         // عمليات البتات (0.7.0)
         btat = 12
-        print("bits: ", btat & 10, " ", btat | 3, " ", btat ^ 5, " ", ~btat, " ", 1 << 4, " ", -16 >> 2)
-        print("cstruct: ", size_of(file_head), " ", size_of(head_maba))
+        print("bits:", btat & 10, btat | 3, btat ^ 5, ~btat, 1 << 4, -16 >> 2)
+        print("cstruct:", size_of(file_head), size_of(head_maba))
         // نص_سي (بعد 0.7.0): نسخة منتهية بصفر لـ C، ومن_نص_سي يعرضها بلا نسخ داخل خطر
         text_c = c_str("C")
         danger:
-            print("c_str: ", from_c_str(text_c))
+            print("c_str:", from_c_str(text_c))
         free(text_c)
         // الدوال الرئيسية (بعد 0.7.0)
-        ranked = [3, 1, 2]
+        ranked = dynlist(3, 1, 2)
+        closure free(ranked)
         insert(ranked, 0, 9)
         remove(ranked, 0)
         sort(ranked)
         reverse(ranked)
         sort_by(ranked, akbr_awla)
         map_main = {"a": 1}
-        print("main: ", ranked, " ", find("meem", "ym"), " ", contains(ranked, 2), " ", trim(" m "), " ", starts_with("meem", "m"), " ", ends_with("meem", "m"), " ", keys(map_main), " ", values(map_main))
+        print("main:", ranked, find("meem", "ym"), contains(ranked, 2), trim(" m "), starts_with("meem", "m"), ends_with("meem", "m"), keys(map_main), values(map_main))
         e_result, e = two_roots(16, -1)
         if e != nil:
-            print("error: ", e, " ", e == error.negative)
-            print(error_name(e), " [", message(e), "] ", cause(e), " ", errno(e))
+            print("error:", e, e == error.negative)
+            print(error_name(e), "[", message(e), "]", cause(e), errno(e))
             e_result = -1
         value4, err = two_roots(16, 9)
         if err != nil:
             value4 = 0
-        print("errors: ", value4, " ", e_result)
+        print("errors:", value4, e_result)
         f_ = season.winter
         match f_:
             case season.summer:
@@ -283,18 +286,16 @@ func main():
                 value5, err = season(0)
                 if err != nil:
                     value5 = season.winter
-                print("enum: ", f_, " ", i64(f_), " ", value5)
+                print("enum:", f_, i64(f_), value5)
         // النص بالبايت (0.14.0)
         text_bayt = "meem"
         baytat_mym = bytes(text_bayt)
         value6, err = str_from_bytes(baytat_mym)
         if err != nil:
             value6 = "?"
-        print(byte_len(text_bayt), " ", byte_at(text_bayt, 0), " ", byte_slice(text_bayt, 2, 4), " ", find_byte(text_bayt, "m", 1), " ", value6)
+        print(byte_len(text_bayt), byte_at(text_bayt, 0), byte_slice(text_bayt, 2, 4), find_byte(text_bayt, "m", 1), value6)
         free(baytat_mym)
         d_a = grade(3)
         d_b = grade(7)
         // the written 'func <' takes precedence, '==' is derived, and a nested struct is compared field by field
-        print("derived: ", describe_(asghr_(d_a, d_b)), " ", d_a == grade(3), " ", asghr_(9, 4), " ",
-              pair_of_grades(d_a, d_b) == pair_of_grades(grade(3), grade(7)), " ",
-              pair_of_grades(d_a, d_a) < pair_of_grades(d_a, d_b))
+        print("derived:", describe_(asghr_(d_a, d_b)), d_a == grade(3), asghr_(9, 4), pair_of_grades(d_a, d_b) == pair_of_grades(grade(3), grade(7)), pair_of_grades(d_a, d_a) < pair_of_grades(d_a, d_b))

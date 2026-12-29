@@ -55,21 +55,21 @@ func main():
     append(sqrt.children, tree(3, [leaf(4), leaf(5)]))
     append(sqrt.children[1].children[0].children, leaf(6))
     print(sqrt)
-    print("number: ", count(sqrt), "  depth: ", depth(sqrt), "  sum: ", total_values(sqrt))
+    print("number:", count(sqrt), " depth:", depth(sqrt), " sum:", total_values(sqrt))
     // الإدخال في القائمة نسخة بالقيمة للهيكل، وقائمة أبنائه مشتركة؛ نسخ() يفصلهما
     branch = sqrt.children[1]
     branch.value = 30
     append(branch.children, leaf(7))
-    print(sqrt.children[1].value, " ", len(sqrt.children[1].children), " ", len(branch.children))
+    print(sqrt.children[1].value, len(sqrt.children[1].children), len(branch.children))
     standalone = copy(sqrt)
     append(standalone.children[0].children, leaf(8))
     standalone.children[1].children[0].value = 40
-    print(count(sqrt), " ", count(standalone), " ", sqrt.children[1].children[0].value, " ", standalone.children[1].children[0].value)
+    print(count(sqrt), count(standalone), sqrt.children[1].children[0].value, standalone.children[1].children[0].value)
     house = folder("home")
     house.contents["images"] = folder("images")
     house.contents["images"].contents["trip"] = folder("trip")
     print(house)
-    print(contains(house.contents["images"].contents, "trip"), " ", len(house.contents))
+    print(contains(house.contents["images"].contents, "trip"), len(house.contents))
     q = section("geometry")
     append(q.employees, employee("Alice"))
     append(q.employees[0].sections, section("search"))
@@ -79,7 +79,7 @@ func main():
     print(d)
     d2 = copy(d)
     append(d2.cities[0].districts["m"].twins, country("last"))
-    print(len(d.cities[0].districts["m"].twins), " ", len(d2.cities[0].districts["m"].twins))
+    print(len(d.cities[0].districts["m"].twins), len(d2.cities[0].districts["m"].twins))
     // شجرة عميقة غير دائرية (40 مستوى): تُطبع كاملة
     deep = leaf(0)
     loop z in range(1, 40):
@@ -94,7 +94,7 @@ func main():
     // بنية دائرية: القائمة تحوي هيكلاً حقله القائمة نفسها. الطباعة تضع [...] مكان الحاوية الجاري طباعتها
     circle = tree(1)
     append(circle.children, circle)
-    print(len(circle.children), " ", len(circle.children[0].children[0].children))
+    print(len(circle.children), len(circle.children[0].children[0].children))
     print(circle)
     print(circle.children)
     // دائرية متفرعة: عقدتان كلٌّ منهما تشير إلى نفسها وإلى الأخرى، مرتين. تنتهي فوراً

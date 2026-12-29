@@ -1,9 +1,3 @@
 consts1 100 999 50 1 4
 103
---- stderr ---
-
-[semantic warning E0271] 13_consts.me:4:1 - defining the name 'min' here shadows 'min' imported from 'consts2'
-   4 | const min = 50
-     | ^
-  hint: inside this file 'min' is your definition; the imported one stays available under the qualified name consts2.min
 --- exit: 0 ---

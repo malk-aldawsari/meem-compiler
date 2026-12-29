@@ -7,9 +7,9 @@ struct player:
     health i64 = 100
     speed f64 = 1
     site point = point(0, 0)
-    goods list[str] = []
+    goods dynlist[str] = dynlist[str]()
     grades array[i64, 3] = [0, 0, 0]
-    nicknames map[str, i64] = {}
+    nicknames dynmap[str, i64] = dynmap[str, i64]()
 
 // التمرير للدوال: نسخة بالقيمة، والإرجاع قيمة جديدة
 func move(n point, by i64) point:
@@ -25,7 +25,7 @@ func beginner(name str) player:
     return player(name, health = 10)
 
 func grid(size i64) list[point]:
-    result list[point] = []
+    result = dynlist[point]()
     loop z in range(size):
         append(result, point(z, 0))
     return result
@@ -35,7 +35,7 @@ const limit = 9
 
 struct box:
     capacity i64 = limit
-    deref list[f64] = [1, 2]
+    deref dynlist[f64] = dynlist(1, 2)
 func fill(z box) box:
     label = "a local name in the function"
     _ = len(label)
@@ -69,43 +69,43 @@ func main():
     print(h)
     // عدد في حقل كسر يتسع تلقائياً
     a.speed = 4
-    print("speed: ", a.speed)
+    print("speed:", a.speed)
     // القيمة الافتراضية تُنشأ من جديد لكل كائن: القوائم لا تتشارك
     append(a.goods, "Sven")
     append(b.goods, "shield")
     append(b.goods, "bow")
     a.nicknames["hero"] = 1
-    print(a.goods, " ", b.goods, " ", c.goods)
-    print(a.nicknames, " ", b.nicknames)
+    print(a.goods, b.goods, c.goods)
+    print(a.nicknames, b.nicknames)
     a.grades[1] = 9
-    print(a.grades, " ", b.grades)
+    print(a.grades, b.grades)
     // تداخل الهياكل: الهيكل الداخلي جزء من الخارجي (نسخة بالقيمة)
     m = point(7, 8)
     w_ = player("Zack", site = m)
     m.x = 100
     w_.site.y += 1
-    print(w_.site, " ", m)
+    print(w_.site, m)
     // الهياكل في القوائم والقواميس: قائمة فارغة من نوع هيكل صارت ممكنة
-    points list[point] = []
+    points = dynlist[point]()
     loop z in range(3):
         append(points, point(z, z * z))
     points[1].y = 50
-    print(points, " ", len(points))
-    team map[str, player] = {}
+    print(points, len(points))
+    team = dynmap[str, player]()
     team["leader"] = a
     team["leader"].health -= 30
-    print(team["leader"].health, " ", a.health)
+    print(team["leader"].health, a.health)
     total = 0
     loop n in points:
         total += n.x + n.y
-    print("sum: ", total)
+    print("sum:", total)
     parent = point(1, 1)
     moved = move(parent, 5)
-    print(parent, " ", moved)
-    print(strongest(b, d).name, " ", beginner("Nora").health)
+    print(parent, moved)
+    print(strongest(b, d).name, beginner("Nora").health)
     // تصريح متغير بنوع هيكل، وقائمة هياكل معادة من دالة
     zz point = point(3, 4)
-    print(zz, " ", grid(2))
+    print(zz, grid(2))
     print(fill(box(3)))
-    print(maker(1), " ", maker(5))
-    print(count([1]), " ", count(["n", "m"]))
+    print(maker(1), maker(5))
+    print(count([1]), count(["n", "m"]))

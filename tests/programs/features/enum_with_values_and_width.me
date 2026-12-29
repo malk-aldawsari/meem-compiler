@@ -13,11 +13,11 @@ enum dir: i8
 
 func main():
     hh = state.NotFound
-    print(hh, " ", i64(hh), " ", size_of(state), " ", size_of(color), " ", size_of(dir))
+    print(hh, i64(hh), size_of(state), size_of(color), size_of(dir))
     loop l in color:
-        print(l, "=", i64(l))
+        print(str(l) + "=" + str(i64(l)))
     loop a in dir:
-        print(a, "=", i64(a))
+        print(str(a) + "=" + str(i64(a)))
     value, err = state(500)
     if err != nil:
         value = state.done
@@ -30,7 +30,7 @@ func main():
     value4, err = dir(-1)
     if err != nil:
         value4 = dir.right
-    print(value, " ", value2, " ", value3, " ", value4)
+    print(value, value2, value3, value4)
     match hh:
         case state.done:
             print("done")
@@ -38,5 +38,5 @@ func main():
             print("failed")
     d dynmap[state, str] = dynmap(state.done: "OK")
     d[state.server_error] = "ERR"
-    print(d, " ", hh == state.NotFound, " ", str(dir.left))
+    print(d, hh == state.NotFound, str(dir.left))
     free(d)

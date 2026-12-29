@@ -119,7 +119,7 @@ json: BadJson: line 1, column 6: expected four hexadecimal digits after \u, foun
 --- exit: 1 ---
 $ json - --compact
 --- stderr ---
-json: BadJson: line 1, column 3: this program does not know the character of the code point 55357
+json: BadJson: line 1, column 8: expected the second half of a character, like \ude00
 --- exit: 1 ---
 $ json - --compact
 --- stderr ---

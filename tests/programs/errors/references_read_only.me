@@ -7,7 +7,7 @@ func counts_down(n i64) i64:
     n -= 1
     return n
 
-func fills(q list[i64]) i64:
+func fills(q dynlist[i64]) i64:
     append(q, 1)
     return len(q)
 
@@ -21,7 +21,7 @@ func reads(p point) i64:
     return p.x
 
 func main():
-    numbers = [1]
+    numbers = dynlist(1)
     pt = point(1, 2)
     print(counts_down(3))
     print(fills(numbers))

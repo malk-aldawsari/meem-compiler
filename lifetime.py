@@ -86,6 +86,8 @@ class Lifetime:
 
     def change(self, state, name, node, free=False):
         """تعديل أو نقل أو تحرير: ممنوع أثناء حلقة عليه أو match."""
+        if self.body.types.get(name) == "str":
+            return                      # نص لا يتغير في مكانه: الحلقة تمسك ما بدأت به (sem_hold)
         for held, why, line in self.read_only:
             if held == name and name is not None:
                 self.say("changes", node, name, why=why, line=line, free=free)
@@ -314,12 +316,9 @@ class Lifetime:
             if self.closing and at[1] != "free":
                 state[name] = ("gone", at[1], at[2])        # نُقل على هذا الطريق: لا شيء تحرّره
                 return None
+            # closure free(q) ثم free(q): خطأ إلا أن تأخذ q قيمة جديدة بينهما، فتحرّرها closure
             return self.say("twice" if at[1] == "free" else "free_moved", node, name, how=at[1], line=at[2])
         self.change(state, name, node, free=True)
-        if self.pending(name):
-            return self.say("twice", node, name, how="free", line=next(
-                d.line for block in self.blocks for d in block if isinstance(d.stmt, FuncCallNode) and d.stmt.name == "free"
-                and d.stmt.args and root(d.stmt.args[0])[0] == name))
         state[name] = ("gone", "free", node.line)
         self.settled[name] = ("free", node.line)
 
@@ -427,6 +426,10 @@ class Lifetime:
         if isinstance(s, UnsafeBlockNode):
             return self.block(s.body, state)
         if isinstance(s, DeferNode):
+            again = self.freed_name(s.stmt)
+            if again is not None and self.tracked(again) and self.pending(again):
+                self.say("twice", s, again, how="free", line=next(
+                    d.line for block in self.blocks for d in block if self.freed_name(d.stmt) == again))
             self.blocks[-1].append(s)
             target = s.stmt.args[0] if isinstance(s.stmt, FuncCallNode) and s.stmt.name == "free" and s.stmt.args else None
             if target is not None:
@@ -467,7 +470,7 @@ class Lifetime:
 
     def learn(self, condition, yes, no):
         """err != nil: القيمة التي معه لم تأت. وq == nil: لا شيء فيه."""
-        if isinstance(condition, UnaryOpNode) and condition.op == "!":
+        if isinstance(condition, UnaryOpNode) and condition.op == "not":
             return self.learn(condition.expr, no, yes)
         if not isinstance(condition, BinaryOpNode):
             return None

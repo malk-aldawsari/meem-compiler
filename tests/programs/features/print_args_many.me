@@ -7,13 +7,13 @@ const n = point(3, 4)
 
 // الوسائط تُقيَّم كلها قبل الطباعة (كما في الدمج)
 func ma_athr(n i64) i64:
-    print("  [evaluating ", n, "]")
+    print("  [evaluating", str(n) + "]")
     return n
 
 // داخل الدوال والحلقات
 func hy(mn str, times i64):
     loop z in range(times):
-        print(z + 1, ") hi, ", mn)
+        print(str(z + 1) + ") hi,", mn)
 
 // دوال المستخدم لا تتغير: الفاصلة فيها تفصل المعاملات
 func sum(a str, b str) str:
@@ -21,35 +21,35 @@ func sum(a str, b str) str:
 
 func main():
     // وسيطان: نفس ناتج الدمج تماماً
-    print("oh", " hey")
-    print("oh", " hey")
+    print("oh", "hey")
+    print("oh", "hey")
     // ثلاثة وسائط وأكثر بأنواع مختلفة
     name = "Alice"
     age = 25
-    print("name: ", name, ", age: ", age)
-    print("name: ", name, ", age: ", age)
-    print(1, 2.5, "text", 'x', true, nil)
-    print(1, 2.5, "text", 'x', true, nil)
-    print(1, 2)
-    print(age + 1, " ", age * 2)
+    print("name:", name + ", age:", age)
+    print("name:", name + ", age:", age)
+    print(str(1) + str(2.5) + "text" + str('x') + str(true), nil)
+    print(str(1) + str(2.5) + "text" + str('x') + str(true), nil)
+    print(str(1) + str(2))
+    print(age + 1, age * 2)
     // القوائم والقواميس والهياكل والمصفوفات (لا يقبلها '+' مع نص لكن تقبلها اطبع)
     q = [1, 2, 3]
     d = {"a": 1}
     m array[i64, 2] = [7, 8]
-    print("the list: ", q, " | the map: ", d)
-    print(n, " then ", m, " then ", [[1], [2]])
+    print("the list:", q, "| the map:", d)
+    print(n, "then", m, "then", [[1], [2]])
     print(q, q)
     // قيم من أنواع مختلفة بين الوسائط
-    print("A", "b", "c")
-    print("x = ", 5, ", ", "y = ", 6, "!")
-    print("length: ", len(q), " | ", str(age), " years")
+    print("Abc")
+    print("x =", str(5) + ",", "y =", str(6) + "!")
+    print("length:", len(q), "|", str(age), "years")
     // اطبع() الفارغة تطبع سطراً فارغاً
     print("before the empty")
     print()
     print("after the empty")
     print("")
-    print("", "")
-    print("result: ", ma_athr(1), " and ", ma_athr(2))
+    print("")
+    print("result:", ma_athr(1), "and", ma_athr(2))
     hy("Sarah", 2)
     print(sum("1", "2"))
-    print(sum("1" + "0", "2"), "!")
+    print(sum("1" + "0", "2") + "!")

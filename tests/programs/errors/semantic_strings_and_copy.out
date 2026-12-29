@@ -75,7 +75,7 @@
      |               ^
   hint: single values are copied on assignment on their own.
 
-[semantic error E0252] line 22:14 - the type of the assigned value 'list[i64]' does not match the declared type 'map'
+[semantic error E0252] line 22:14 - the type of the assigned value 'dynlist[i64]' does not match the declared type 'map'
   22 |     n3 map = copy(q)
      |              ^
 
