@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0618] line 5:11 - 't' is used after it moved to the names beside it on line 4. write copy(t) on line 4
+[semantic error E0641] line 5:11 - 't' is used after it moved to the names beside it on line 4. write copy(t) on that line
    5 |     print(t, name)
      |           ^
 --- exit: 2 ---

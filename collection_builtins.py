@@ -19,7 +19,7 @@
 from llvmlite import ir
 
 from .builtin_funcs import Builtin, register, BUILTINS, emit_dict_has
-from .lang_types import UNKNOWN, type_to_arabic, is_assignable
+from .lang_types import UNKNOWN, type_to_arabic, is_assignable, fixed_of
 from .values import get_llvm_type, STR_TYPE
 from .runtime_lib import FnBuilder, compile_fast, emit_new_list, emit_list_push, make_str, fresh_str, _out_of_memory
 from . import dict_impl
@@ -499,18 +499,71 @@ class Sort(Builtin):
     def check(self, an, node, arg_types):
         _require_list(an, node, arg_types[0])
         if _is_list(arg_types[0]) and arg_types[0][1] not in SORTABLE:
-            an.raise_error(f"'sort' on a list whose items are '{type_to_arabic(arg_types[0][1])}' is not supported", node.args[0],
+            an.raise_error(f"'{node.name}' on a list whose items are '{type_to_arabic(arg_types[0][1])}' is not supported", node.args[0],
                            hint="sorting is for lists of integers, fractions and strings.")
 
     def emit(self, cg, node):
         header, list_t = cg.eval_expr(node.args[0])
-        elem_t = list_t[1]
+        self.sort_items(cg, header, list_t[1])
+        return None, "void"
+
+    @staticmethod
+    def sort_items(cg, header, elem_t):
         b = cg.builder
         p_data, p_count = _list_parts(cg, header)
         cmp = _compare_fn(cg, elem_t)
         qsort = _c_fn(cg, "qsort", ir.FunctionType(VOID, [I8P, I64, I64, cmp.type]))
         b.call(qsort, [b.bitcast(b.load(p_data), I8P), b.zext(b.load(p_count), I64),
                        cg.sizeof(b, get_llvm_type(elem_t)), cmp])
+
+
+@register
+class Sorted(Sort):
+    names = ("sorted",)
+    usage = "sorted(list)"
+    summary = "a new list with the same items in ascending order (integers, fractions or strings); the list itself does not change (since 0.22.0)"
+    returns_label = "list[the item type]"
+    returns = UNKNOWN
+    pure = True
+
+    def result_type(self, arg_types):
+        return fixed_of(arg_types[0])
+
+    def emit(self, cg, node):
+        from .lang_types import dynamic_of
+        val, t = cg.eval_expr(node.args[0])
+        header = cg.emit_clone(val, dynamic_of(t))
+        self.sort_items(cg, header, t[1])
+        return header, fixed_of(t)
+
+
+@register
+class Swap(Builtin):
+    names = ("swap",)
+    usage = "swap(&list, i, j)"
+    summary = "exchanges two items of a dynlist in place, with no copy; an index out of bounds is a runtime error (since 0.22.0)"
+    min_args = max_args = 3
+
+    def check(self, an, node, arg_types):
+        _require_list(an, node, arg_types[0])
+        for i in (1, 2):
+            if arg_types[i] not in ("int", UNKNOWN):
+                an.raise_error(f"the place of an item in 'swap' is an integer, not '{type_to_arabic(arg_types[i])}'", node.args[i])
+
+    def emit(self, cg, node):
+        header, _list_t = cg.eval_expr(node.args[0])
+        places = [cg.eval_expr(a)[0] for a in node.args[1:]]
+        p_data, p_count = _list_parts(cg, header)
+        count = cg.builder.load(p_count)
+        count = count if count.type == I64 else cg.builder.zext(count, I64)
+        for index, a in zip(places, node.args[1:]):
+            cg.emit_bounds_check(index, count, a)
+        b = cg.builder
+        data = b.load(p_data)
+        first, second = (b.gep(data, [index]) for index in places)
+        held = b.load(first)
+        b.store(b.load(second), first)
+        b.store(held, second)
         return None, "void"
 
 
@@ -739,7 +792,7 @@ class Values(_DictView):
 # مدمجات أُضيفت بعد 0.7.0: تعريف المستخدم باسمها يحذَّر منه تحذيراً استشارياً لا يصير خطأً مع --strict، كي لا ينكسر
 # برنامج كان صحيحاً قبلها (برامج مرجعية تعرّف بحث وادرج ويحوي واعكس)
 for _name in ("find", "contains", "trim", "starts_with", "ends_with", "insert", "sort", "reverse", "keys", "values",
-              "c_str", "from_c_str", "sort_by"):
+              "c_str", "from_c_str", "sort_by", "swap", "sorted"):
     type(BUILTINS[_name]).shadow_advisory = True
 
 

@@ -195,12 +195,12 @@ func read_tasks(path str) (dynlist[task], error?):
     if len(lines) == 0 or lines[0] != file_header:
         return error.BadFile with path + " is not a task file (its first line is not '" + file_header + "')"
     tasks = dynlist[task]()
+    closure free(tasks)
     loop index in range(1, len(lines)):
         if lines[index] == "":
             skip
         t, bad = read_line_of(lines[index])
         if bad != nil:
-            free(tasks)
             return error.BadFile with path + ", line " + str(index + 1) + ": " + reason(bad)
         append(tasks, t)
     return tasks, nil
@@ -315,7 +315,6 @@ func print_task(t task, today i64):
     if t.done:
         mark = "[x]"
     line = math.format_int(t.id, 3, false) + " " + mark + " "
-    closure free(line)
     if t.level == priority.high:
         line += "! "
     line += t.text
@@ -374,10 +373,7 @@ func print_summary(b book):
             else:
                 by_tag[tag] = 1
     print(open, " open, ", late, " late, ", len(b.tasks) - open, " done")
-    names = copy(keys(by_tag))
-    closure free(names)
-    sort(names)
-    loop tag in names:
+    loop tag in sorted(keys(by_tag)):
         print("  #", tag, ": ", by_tag[tag])
 
 const help_text = [
@@ -457,6 +453,7 @@ func carry_out(b &book, command str, words list[str]) (bool, error?):
 // Splits a line into words; quotes keep spaces inside a word
 func words_of(line str) (list[str], error?):
     words = dynlist[str]()
+    closure free(words)
     word = ""
     started = false
     quoted = false
@@ -467,21 +464,15 @@ func words_of(line str) (list[str], error?):
         elif letter == ' ' and !quoted:
             if started:
                 append(words, word)
-            else:
-                free(word)
             word = ""
             started = false
         else:
             word += str(letter)
             started = true
     if quoted:
-        free(word)
-        free(words)
         return error.BadCommand with "a quote is not closed"
     if started:
         append(words, word)
-    else:
-        free(word)
     return words, nil
 
 func run_command(b &book, words list[str]) error?:

@@ -252,7 +252,6 @@ func draw(s screen, n night):
     left = count_ships(n, fate.sailing) + len(n.waiting)
     print("Night ", n.number, "   oil ", n.oil, "   ships still out ", left)
     flow = "      "
-    closure free(flow)
     loop column in range(width):
         match n.current[column]:
             case -1:
@@ -270,7 +269,6 @@ func draw(s screen, n night):
         if is_lit(n.light, row):
             beam = "="
         line = " " + str(row + 1) + " " + edge + paint(s, "93", beam) + " "
-        closure free(line)
         loop column in range(width):
             line += draw_place(s, n, row, column)
         print(line)

@@ -1,6 +1,2 @@
---- stderr ---
-
-[semantic error E0623] line 8:22 - 'q' is moved to 'bags', and 'closure free(q)' frees it too. remove the closure
-   8 |         append(bags, q)
-     |                      ^
---- exit: 2 ---
+[[0], [1], [2]]
+--- exit: 0 ---

@@ -1,12 +1,2 @@
---- stderr ---
-
-[semantic error E0623] line 5:12 - 'q' is returned, and 'closure free(q)' frees it too. remove the closure
-   5 |     return q
-     |            ^
-
-[semantic error E0636] line 8:5 - 'q' is never freed. add: closure free(q)
-   8 |     q = make()
-     |     ^
-
-could not finish: 2 errors found.
---- exit: 2 ---
+1
+--- exit: 0 ---

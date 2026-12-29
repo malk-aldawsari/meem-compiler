@@ -41,7 +41,7 @@ VOID = ir.VoidType()
 
 # مدمجات ناتجها حجز جديد لا مالك له. وما ليس هنا يرجع عدداً، أو عرضاً على وسيطه (sub، trim، byte_slice، from_c_str)
 FRESH = frozenset({"replace", "upper", "lower", "join", "concat", "split", "keys", "values", "copy", "read_line", "list_of", "message",
-                   "remove", "str_from_bytes", "_str_format", "_str_from_memory", "_os_args"})
+                   "remove", "sorted", "str_from_bytes", "_str_format", "_str_from_memory", "_os_args"})
 
 
 class OwnershipCodegen:

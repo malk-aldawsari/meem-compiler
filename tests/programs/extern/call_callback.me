@@ -9,7 +9,6 @@ danger func compare_tnazly(a raw_pointer, b raw_pointer) i32:
 
 danger func atba_block(k pointer[i32], n i64):
     line = ""
-    closure free(line)
     loop f in range(0, n):
         line += str(k[f]) + " "
     print(line)

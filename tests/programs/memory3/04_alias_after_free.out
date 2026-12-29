@@ -4,7 +4,7 @@
    4 |     b = q
      |     ^
 
-[semantic error E0618] line 5:12 - 'q' is used after it moved to 'b' on line 4. write copy(q) on line 4
+[semantic error E0641] line 5:12 - 'q' is used after it moved to 'b' on line 4. write copy(q) on that line
    5 |     append(q, 4)
      |            ^
 

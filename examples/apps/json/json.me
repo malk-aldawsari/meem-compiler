@@ -119,7 +119,6 @@ func read_value(s &scanner, depth i64) (value, error?):
 func read_word(s &scanner) (value, error?):
     start = place(s)
     word = ""
-    closure free(word)
     loop here(s) >= 'a' and here(s) <= 'z':
         word += str(here(s))
         advance(&s)
@@ -143,7 +142,6 @@ func read_digits(s &scanner, digits &str) i64:
 func read_number(s &scanner) (value, error?):
     start = place(s)
     digits = ""
-    closure free(digits)
     fraction = false
     if here(s) == '-':
         digits += "-"
@@ -249,16 +247,13 @@ func read_text(s &scanner) (str, error?):
     content = ""
     loop here(s) != '"':
         if done(s) or here(s) == '\n':
-            free(content)
             return error.BadJson with start + "this text is not closed"
         if here(s) < ' ':
-            free(content)
             return error.BadJson with place(s) + "a control character is written as an escape inside a text"
         if here(s) == '\\':
             advance(&s)
             letter, err = read_escape(&s)
             if err != nil:
-                free(content)
                 return err
             content += str(letter)
         else:
@@ -269,6 +264,7 @@ func read_text(s &scanner) (str, error?):
 
 func read_items(s &scanner, depth i64) (value, error?):
     all = dynlist[value]()
+    closure free(all)
     advance(&s)
     skip_spaces(&s)
     if here(s) == ']':
@@ -277,7 +273,6 @@ func read_items(s &scanner, depth i64) (value, error?):
     loop:
         item, err = read_value(&s, depth + 1)
         if err != nil:
-            free(all)
             return err
         append(all, item)
         skip_spaces(&s)
@@ -286,12 +281,12 @@ func read_items(s &scanner, depth i64) (value, error?):
         advance(&s)
     err = expect(&s, ']', "or ',' after an item")
     if err != nil:
-        free(all)
         return err
     return value.items(all), nil
 
 func read_table(s &scanner, depth i64) (value, error?):
     fields = dynmap[str, value]()
+    closure free(fields)
     advance(&s)
     skip_spaces(&s)
     if here(s) == '}':
@@ -301,23 +296,18 @@ func read_table(s &scanner, depth i64) (value, error?):
         skip_spaces(&s)
         start = place(s)
         if here(s) != '"':
-            free(fields)
             return error.BadJson with start + "expected a key in quotes, found " + seen(s)
         key, err = read_text(&s)
         if err != nil:
-            free(fields)
             return err
         if contains(fields, key):
-            free(fields)
             return error.BadJson with start + "the key \"" + key + "\" is written twice"
         skip_spaces(&s)
         err = expect(&s, ':', "after the key")
         if err != nil:
-            free(fields)
             return err
         item, bad = read_value(&s, depth + 1)
         if bad != nil:
-            free(fields)
             return bad
         fields[key] = item
         skip_spaces(&s)
@@ -326,7 +316,6 @@ func read_table(s &scanner, depth i64) (value, error?):
         advance(&s)
     err = expect(&s, '}', "or ',' after a value")
     if err != nil:
-        free(fields)
         return err
     return value.table(fields), nil
 
@@ -351,7 +340,6 @@ const hex_letters = "0123456789abcdef"
 
 func quoted(content str) str:
     out = "\""
-    closure free(out)
     loop letter in content:
         match letter:
             case '"':
@@ -403,10 +391,9 @@ func show(v value, how style, depth i64) str:
         case value.table(fields):
             if len(fields) == 0:
                 return "{}"
-            names = copy(keys(fields))
-            closure free(names)
+            names = keys(fields)
             if how.sorted:
-                sort(names)
+                names = sorted(names)
             colon = ": "
             if how.indent < 0:
                 colon = ":"
@@ -497,10 +484,7 @@ func print_stats(v value):
     totals = dynmap[str, i64]()
     closure free(totals)
     depth = count(v, &totals, 1)
-    names = copy(keys(totals))
-    closure free(names)
-    sort(names)
-    loop name in names:
+    loop name in sorted(keys(totals)):
         print(name, ": ", totals[name])
     print("depth: ", depth)
 

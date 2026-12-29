@@ -67,7 +67,7 @@ class DeadValue:
     def __len__(s): raise Dead("len")
     def __getitem__(s, k): raise Dead("item")
     def __deepcopy__(s, m): raise Dead("copy")
-DEAD = DeadValue()
+DEAD, MOVED = DeadValue(), DeadValue()
 class bag:
     def __init__(s, name, items): s.name, s.items = name, live(items)
 class cargo:
@@ -75,8 +75,11 @@ class cargo:
 class Leave(Exception): pass
 OUT = []
 def live(x):
-    if x is DEAD: raise Dead("use")
+    if x is DEAD or x is MOVED: raise Dead("use")
     return x
+def close(x):
+    if x is DEAD: raise Dead("twice")
+    return DEAD
 def D(x): return copy.deepcopy(live(x))
 def fmt(x):
     live(x)
@@ -200,14 +203,13 @@ class Life:
 
     # ------------------------------------------------------------- كتل
 
-    def settle(self, name, env):
-        """اسم يملكه صاحبه: يُنقل أو يُحرَّر الآن. [جمل]"""
+    def settle(self, name, env, moved=False):
+        """اسم يملكه صاحبه: يُنقل أو يُحرَّر الآن (أو يُنقل حتماً: عليه closure free). [جمل]"""
         r, kind = self.r, env[name][0]
-        homes = {"DI": [("DL", "append({0}, {1})", "live({0}).append(live({1})); {1} = DEAD"),
-                        ("DM", '{0}["c"] = {1}', 'live({0})["c"] = live({1}); {1} = DEAD'),
-                        ("B", "{0}.items = {1}", "live({0}).items = live({1}); {1} = DEAD")],
-                 "B": [("DB", "append({0}, {1})", "live({0}).append(live({1})); {1} = DEAD")],
-                 "G": [("DS", "append({0}, {1})", "live({0}).append(live({1})); {1} = DEAD")]}.get(kind, [])
+        homes = {"DI": [("DL", "append({0}, {1})", "live({0}).append(live({1})); {1} = MOVED"),
+                        ("DM", '{0}["c"] = {1}', 'live({0})["c"] = live({1}); {1} = MOVED'),
+                        ("B", "{0}.items = {1}", "live({0}).items = live({1}); {1} = MOVED")],
+                 "B": [("DB", "append({0}, {1})", "live({0}).append(live({1})); {1} = MOVED")]}.get(kind, [])
         found = [(h, m, p) for k, m, p in homes for h, v in env.items() if v[0] == k and v[1] not in ("frozen", "held") and h != name]
         if found and r.random() < 0.6:
             home, m, p = r.choice(found)
@@ -216,18 +218,17 @@ class Life:
         if kind == "TD" and r.random() < 0.5:
             env.pop(name)
             a, b = self.name("DI"), self.name("S")
-            return [Node(f"{a}, {b} = {name}", f"{a}, {b} = live({name}); {name} = DEAD"), Node(f"print({a}, {b})", f"out({a}, {b})"),
+            return [Node(f"{a}, {b} = {name}", f"{a}, {b} = live({name}); {name} = MOVED"), Node(f"print({a}, {b})", f"out({a}, {b})"),
                     Node(f"free({a})", f"live({a}); {a} = DEAD")]
         if kind == "DS" and r.random() < 0.4:   # تثبيت بلا نسخ
             env.pop(name)
             a = self.name("LS")
-            return [Node(f"{a} list[str] = {name}", f"{a} = live({name}); {name} = DEAD"), Node(f"print({a})", f"out({a})")]
-        if r.random() < 0.3:                    # اسم آخر يأخذها
+            return [Node(f"{a} list[str] = {name}", f"{a} = live({name}); {name} = MOVED"), Node(f"print({a})", f"out({a})")]
+        if moved or r.random() < 0.3:           # اسم آخر يأخذها
             env.pop(name)
-            a = self.name(kind if kind != "G" else "S")
-            self.names[a] = "S" if kind == "G" else kind
-            more = [Node(f"{a} = {name}", f"{a} = live({name}); {name} = DEAD"), Node(f"print({a})", f"out({a})")]
-            return more + ([] if kind == "G" else [Node(f"free({a})", f"live({a}); {a} = DEAD")])
+            a = self.name(kind)
+            return [Node(f"{a} = {name}", f"{a} = live({name}); {name} = MOVED"), Node(f"print({a})", f"out({a})"),
+                    Node(f"free({a})", f"live({a}); {a} = DEAD")]
         env.pop(name)
         return [Node(f"free({name})", f"live({name}); {name} = DEAD")]
 
@@ -241,7 +242,7 @@ class Life:
         if kind == "G":                         # ما ينمو يُضاف إليه مرة على الأقل
             nodes.append(self.grow(v, env))
         nodes.append(Node(f"print({v})", f"out({v})"))
-        how = "plain" if kind in ("S", "LS", "T") else r.choice(["closure", "hand"])
+        how = "plain" if kind in ("S", "LS", "T", "G") else r.choice(["closure", "hand"])
         env[v] = (kind, how)
         return v, how, nodes
 
@@ -266,7 +267,8 @@ class Life:
             return self.grow(v, env)
         if kind == "DI":
             return r.choice([Node(f"append({v}, {n[0]})", f"live({v}).append({n[1]})"), Node(f"print(fill(&{v}, 2))", f"out(fill(live({v}), 2))"),
-                             Node(f"print(total({v}))", f"out(total(live({v})))"),
+                             Node(f"print(total({v}))", f"out(total(live({v})))"), Node(f"print(sorted({v}))", f"out(sorted(live({v})))"),
+                             Node(f"if len({v}) > 1:", f"if len({v}) > 1:", [[Node(f"swap(&{v}, 0, len({v}) - 1)", f"{v}[0], {v}[-1] = {v}[-1], {v}[0]")]]),
                              Node(f"if len({v}) > 0:", f"if len({v}) > 0:", [[Node(f"{v}[0] = {n[0]}", f"live({v})[0] = {n[1]}")]])])
         if kind == "DS":
             return r.choice([Node(f"append({v}, {t[0]})", f"live({v}).append({t[1]})"),
@@ -300,9 +302,9 @@ class Life:
             return Node(f"match {v}:", f"if live({v}).kind == 'full': {a} = {v}.value; out({a}, len({a}))\n"
                                        f"elif {v}.kind == 'label': out({v}.value)\nelse: out('none')",
                         rest=None, blocks=()).__class__(f"match {v}:\n    case cargo.full({a}):\n        print({a}, len({a}))\n"
-                                                        f"    case cargo.label({b}):\n        print({b})\n    case cargo.none:\n        print(\"none\")",
+                                                        f"    case cargo.label({b}):\n        {b} += str(7)\n        print({b})\n    case cargo.none:\n        print(\"none\")",
                                                         f"if live({v}).kind == 'full': out({v}.value, len({v}.value))\n"
-                                                        f"elif {v}.kind == 'label': out({v}.value)\nelse: out('none')")
+                                                        f"elif {v}.kind == 'label': out({v}.value + '7')\nelse: out('none')")
         return show
 
     @staticmethod
@@ -359,14 +361,18 @@ class Life:
             v, w = r.choice(over), self.name("w")
             # held: عند الخارج، وهذه الحلقة تمرّ عليه، فلا return من داخلها (لا يُحرَّر وهي عليه)
             inside[v] = (env[v][0], "held" if inside[v][1] in ("outer", "held") else "frozen")
-            body = [Node(f"print({w})", f"out({w})")] + self.block(inside, r.randint(1, 3), depth + 1)
+            body = [Node(f"print({w})", f"out({w})")]
+            if env[v][0] in ("LS", "DS") and r.random() < 0.6:      # نص الدورة نسخة لها: الأصل لا يتغير (0.21.2)
+                t = self.text(inside)
+                body.append(Node(f"{w} += {t[0]}\nprint({w})", f"{w} = {w} + {t[1]}; out({w})"))
+            body += self.block(inside, r.randint(1, 3), depth + 1)
             return [Node(f"loop {w} in {v}:", f"for {w} in list(live({v})):", [body])]
         return [Node(head, phead, [self.block(inside, r.randint(1, 4), depth + 1, loop=i)])]
 
     def block(self, env, size, depth, loop=None):
         """جمل كتلة: ما صُنع فيها باليد يُترك قبل آخرها، وقبل كل stop وskip وreturn."""
         r = self.r
-        made, nodes = [], []
+        made, nodes, closed = [], [], []
         where = nodes
         for _ in range(size):
             c = r.random()
@@ -375,8 +381,9 @@ class Life:
                 where += new
                 if how == "closure":
                     inner = []
-                    where.append(Node(f"closure free({v})", f"live({v}); {v} = DEAD", rest=inner))
+                    where.append(Node(f"closure free({v})", f"{v} = close({v})", rest=inner))
                     where = inner
+                    closed.append(v)
                 elif how == "hand":
                     made.append(v)
             elif c < 0.62 or depth > 2:
@@ -402,6 +409,19 @@ class Life:
                 where[-1].python = where[-1].meem
             for v in [m for m in made if m not in env]:
                 made.remove(v)
+            if closed and r.random() < 0.3:         # عليه closure free، ويُنقل: على كل طريق، أو على طريق دون آخر
+                v = closed.pop(r.randrange(len(closed)))
+                kind = env[v][0]
+                if r.random() < 0.5:
+                    n = self.number(env)
+                    where.append(Node(f"if {n[0]} % 2 == 0:", f"if {n[1]} % 2 == 0:", [self.settle(v, dict(env), moved=True)]))
+                    env.pop(v)
+                else:
+                    where += self.settle(v, env, moved=True)
+                    if r.random() < 0.5:
+                        m, p = self.value(kind, env)
+                        where += [Node(f"{v} = {m}", f"{v} = {p}"), Node(f"print({v})", f"out({v})")]
+                        env[v] = (kind, "closure")
             if made and r.random() < 0.25:
                 v = r.choice(made)
                 where += self.settle(v, env)
@@ -430,11 +450,11 @@ class Life:
     def give_back(self, env):
         """return قيمة من نوع الدالة الجارية: اسماً يُنقل، أو قيمة جديدة."""
         kind = self.result
-        mine = [v for v, k in env.items() if k[0] == kind and k[1] == "hand"]
+        mine = [v for v, k in env.items() if k[0] == kind and k[1] in ("hand", "closure")]
         if mine and self.r.random() < 0.7:
             v = self.r.choice(mine)
             env.pop(v)
-            return [Node(f"return {v}", f"return live({v})")]
+            return [Node(f"return {v}", f"GIVEN = live({v}); {v} = MOVED; return GIVEN")]
         m, p = self.value(kind, env)
         return [Node(f"return {m}", f"return {p}")]
 
@@ -530,16 +550,15 @@ class Life:
         elif how < 0.55 and n.meem != "else:" and n.rest is None and not re.match(r"(stop|skip|return)", n.meem):
             nodes.insert(at, Node(n.meem, n.python, n.blocks))
         else:
-            known = [v for v, k in self.names.items() if k in DYNAMIC or k == "G"]
+            known = [v for v, k in self.names.items() if k in DYNAMIC]
             if known and n.meem != "else:":
                 v = r.choice(known)
                 kind = self.names[v]
                 extra = [Node(f"free({v})", f"live({v}); {v} = DEAD"), Node(f"print({v})", f"out({v})")]
-                if kind != "G":
-                    a = self.name(kind)
-                    extra += [Node(f"{a} = {v}", f"{a} = live({v}); {v} = DEAD"), Node(f"{v} = {v}", f"{v} = live({v})")]
-                    m, p = self.value(kind, {})
-                    extra.append(Node(f"{v} = {m}", f"{v} = {p}"))
+                a = self.name(kind)
+                extra += [Node(f"{a} = {v}", f"{a} = live({v}); {v} = MOVED"), Node(f"{v} = {v}", f"{v} = live({v})")]
+                m, p = self.value(kind, {})
+                extra += [Node(f"{v} = {m}", f"{v} = {p}"), Node(f"closure free({v})", f"{v} = close({v})", rest=[Node("print(0)", "out(0)")])]
                 nodes.insert(at, r.choice(extra))
 
 

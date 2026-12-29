@@ -9,7 +9,7 @@ import os
 import tempfile
 import unittest
 
-from .test_ownership import COMMAND, VALGRIND, rejected, run
+from .test_lifetime import COMMAND, VALGRIND, errors_of, run
 
 HEAD = '''struct person:
     name str
@@ -93,72 +93,48 @@ PART_WRITES = {
 }
 
 REFUSED = {
-    "a loop over a second name of a list that is replaced": """
-    v = [mk(1), mk(2)]
-    a = v
-    loop w in a:
+    "a loop over a dynlist that is replaced": """
+    v = dynlist(mk(1), mk(2))
+    closure free(v)
+    loop w in v:
         print(w)
-        v = [mk(5)]
-    print(v)
+        v = dynlist(mk(5))
 """,
-    "a loop over a second name of a map that is replaced": """
-    v = {mk(1): 1, mk(2): 2}
-    a = v
-    loop w in a:
-        print(w)
-        v = {mk(5): 1}
-    print(v)
-""",
-    "a loop over a part whose place takes another": """
-    g = [[mk(1), mk(2)]]
-    a = g[0]
-    loop w in a:
-        print(w)
-        g[0] = [mk(5)]
-    print(g)
-""",
-    "a list that moves while a loop goes over it": """
-    q = [mk(1), mk(2)]
-    g list[list[str]] = []
+    "a dynlist that moves while a loop goes over it": """
+    q = dynlist(mk(1), mk(2))
+    g = dynlist[dynlist[str]]()
+    closure free(g)
     loop w in q:
         append(g, q)
-        g = []
         print(w)
         stop
 """,
-    "a name that is a number in one case and a list in another": """
-    b = mixed.words([mk(2)])
-    match b:
-        case mixed.number(w):
-            print(w)
-        case mixed.words(w):
-            b = mixed.number(3)
-            print(w)
-        case mixed.word(w):
-            print(w)
-    print(b)
+    "a dynamic item of a loop that is written over": """
+    q = dynlist(dynlist(1), dynlist(2))
+    closure free(q)
+    loop w in q:
+        w = dynlist(5)
+        print(w)
+    print(q)
 """,
-    "a list in a match lent with &": """
-    q = box.many([mk(1)])
-    match q:
-        case box.many(w):
-            clear(&w)
-            print(w)
-        case box.label(_):
-            print(0)
-        case box.one(_):
-            print(0)
-        case box.maybe(_):
-            print(0)
-        case box.nothing:
-            print(0)
+    "a dynamic item of a loop lent with &": """
+    q = dynlist(dynlist(1), dynlist(2))
+    closure free(q)
+    loop w in q:
+        clear(&w)
+    print(q)
+""",
+    "a loop's name after its loop": """
+    loop w in [mk(1)]:
+        print(w)
+    print(w)
 """,
 }
 
 
 def function(name, setup, opening, lines):
     """دالة: الأصل يُطبع قبل الكتابة وبعدها. opening اسم حالة في box، أو سطر يفتح كتلة، أو إسناد."""
-    out = [f"func {name}():", "    kept list[str] = [mk(3)]", f"    {setup}", "    print(q)"]
+    out = [f"func {name}():", "    kept = dynlist(mk(3))", "    closure free(kept)", f"    {setup}", "    print(q)"]
     if opening in ("label", "one", "maybe", "many"):
         out.append("    match q:")
         for case in ("label", "one", "maybe", "many"):
@@ -177,7 +153,8 @@ def function(name, setup, opening, lines):
 # والاسم نفسه بعد حلقته، في الدالة وفي حالة match: متغير جديد، لا كتابة في خانة الحلقة
 AFTER = '''func after(b box):
     q = [mk(1), mk(2)]
-    kept list[str] = []
+    kept = dynlist[str]()
+    closure free(kept)
     print(q)
     match b:
         case box.many(m):
@@ -217,7 +194,8 @@ func after_nothing():
     after(box.nothing)
 
 func mixed_types(b mixed):
-    kept list[str] = []
+    kept = dynlist[str]()
+    closure free(kept)
     print(b)
     match b:
         case mixed.number(w):
@@ -233,7 +211,8 @@ func mixed_types(b mixed):
 
 func takes_an_item():
     v = {"b": [mk(1)]}
-    kept list[str] = []
+    kept = dynlist[str]()
+    closure free(kept)
     b = box.many([mk(5)])
     print(v)
     match b:
@@ -306,8 +285,8 @@ class SecondNames(unittest.TestCase):
     def test_a_second_name_of_what_goes_away_is_refused(self):
         for what, body in REFUSED.items():
             with self.subTest(what):
-                found = rejected(HEAD + "func clear(q &list[str]):\n    q = []\n\nfunc main():" + body)
-                self.assertTrue(found and all(rule for _line, rule in found), found)
+                found = errors_of(HEAD + "func clear(q &dynlist[i64]):\n    q = dynlist[i64]()\n\nfunc main():" + body)
+                self.assertTrue(found and all("E0596" <= e.id for e in found), [e.message for e in found])
 
 
 if __name__ == "__main__":

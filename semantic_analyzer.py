@@ -54,7 +54,7 @@ from .ast_nodes import (
 
 
 # 0.20.0 (البند 5): المدمجات التي تعدّل وسيطها الأول في مكانه. تعديل معامل بها يحتاج «&» في التوقيع.
-IN_PLACE_BUILTINS = frozenset({"append", "insert", "sort", "sort_by", "reverse", "remove", "free"})
+IN_PLACE_BUILTINS = frozenset({"append", "insert", "sort", "sort_by", "reverse", "remove", "free", "swap"})
 
 
 def place_text(node):
@@ -4734,6 +4734,10 @@ class SemanticAnalyzer:
             self.analyze_statement(stmt)
         finally:
             self.assigned = before
+        from .ownership import holds_dynamic, layouts
+        if isinstance(stmt, FuncCallNode) and stmt.name == "free" and len(stmt.args) == 1 \
+                and holds_dynamic(layouts(self), getattr(stmt.args[0], "sem_type", None)):
+            return                      # closure free(q): lifetime.py تتبع ما في q حتى الخروج، فإرجاعها أو قيمة جديدة فيها صحيح
         self.defer_frames[-1].append((mentioned_names(stmt), node))
         return None
 
@@ -5202,6 +5206,11 @@ class SemanticAnalyzer:
         """فحص موحّد لاستدعاء دالة مدمجة: عدد الوسائط ثم أنواعها (حسب الجدول)."""
         name = node.name
         builtin = BUILTINS[name]
+        if name == "swap" and node.args and not getattr(node, "sem_lent", False):
+            if not isinstance(node.args[0], RefNode):
+                self.raise_error("'swap' changes the list, so it is lent with '&'", node.args[0],
+                                 hint=f"write  swap(&{place_text(node.args[0]) or 'q'}, i, j)")
+            node.args[0], node.sem_lent = node.args[0].place_expr, True      # بعد هذا كـ reverse(q)
         if builtin.joins_args:
             arg_types = [self.analyze_joined_arg(node, a, i) for i, a in enumerate(node.args, 1)]
         else:

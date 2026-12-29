@@ -84,11 +84,11 @@ seeds() {   # $1 اسم السجلّ، والباقي أمر المجمّع (JSO
     note "  $(grep -E '^Ran|^OK|^FAILED' "$log" | tr '\n' ' ')  الحمل: $(cut -d' ' -f1 /proc/loadavg)"
 }
 
-# المالك الواحد (0.21.0): برامج عشوائية بلا danger، يطابق خرجها دلالة القيمة، بلا كتلة باقية ولا وصول باطل (Valgrind)
-note "== بذور المالك الواحد ${OWN_SEEDS:-0-499} بالحزمة: الخرج، والكاشف، وValgrind"
-(cd "$LANG_ROOT" && OWN_SEEDS="${OWN_SEEDS:-0-499}" OWN_VALGRIND=1 MEEM_COMMAND="[\"$BUNDLE/meem\"]" "$PY" -m unittest \
-    my_compiler.tests.test_ownership > "$LOGS/seeds-own.log" 2>&1)
-note "  $(grep -E '^Ran|^OK|^FAILED' "$LOGS/seeds-own.log" | tr '\n' ' ')  الحمل: $(cut -d' ' -f1 /proc/loadavg)"
+# العمر (0.22.0): برامج عشوائية بلا danger، ونسخ مفسَدة منها. ما يُقبل يطابق مرجعه، بلا كتلة باقية ولا وصول باطل (Valgrind)
+note "== بذور العمر ${LIFE_SEEDS:-0-499} بالحزمة: الخرج، والكاشف، والملف المبني، وValgrind"
+(cd "$LANG_ROOT" && LIFE_SEEDS="${LIFE_SEEDS:-0-499}" LIFE_SPOILS="${LIFE_SPOILS:-4}" LIFE_VALGRIND=1 MEEM_COMMAND="[\"$BUNDLE/meem\"]" "$PY" -m unittest \
+    my_compiler.tests.test_lifetime > "$LOGS/seeds-life.log" 2>&1)
+note "  $(grep -E '^Ran|^OK|^FAILED' "$LOGS/seeds-life.log" | tr '\n' ' ')  الحمل: $(cut -d' ' -f1 /proc/loadavg)"
 
 note "== البذور $SEEDS×4 بالحزمة على الجهاز"
 seeds seeds-host "[\"$BUNDLE/meem\"]"

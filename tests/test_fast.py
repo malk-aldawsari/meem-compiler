@@ -4,18 +4,19 @@ import os
 import tempfile
 import unittest
 
-from .test_ownership import COMMAND, run
+from .test_lifetime import COMMAND, run
 
 CASES = {
     "read a list": ("q = [1, 2, 3]", "print(q[at])"),
-    "write a list": ("q = [1, 2, 3]", "q[at] = 5"),
-    "add to an item": ("q = [1, 2, 3]", "q[at] += 5"),
+    "write a list": ("q = dynlist(1, 2, 3)\n    closure free(q)", "q[at] = 5"),
+    "add to an item": ("q = dynlist(1, 2, 3)\n    closure free(q)", "q[at] += 5"),
     "read an array": ("q array[i64, 3] = [1, 2, 3]", "print(q[at])"),
     "write an array": ("q array[i64, 3] = [1, 2, 3]", "q[at] = 5"),
     "a list of texts": ('q = ["a", "b"]', "print(q[at])"),
     "a list in a list": ("q = [[1], [2]]", "print(q[1][at])"),
-    "lend an item": ("q = [1, 2, 3]", "bump(&q[at])"),
-    "remove an item": ("q = [1, 2, 3]", "remove(q, at)"),
+    "swap two items": ("q = dynlist(1, 2, 3)\n    closure free(q)", "swap(&q, 0, at)"),
+    "lend an item": ("q = dynlist(1, 2, 3)\n    closure free(q)", "bump(&q[at])"),
+    "remove an item": ("q = dynlist(1, 2, 3)\n    closure free(q)", "remove(q, at)"),
 }
 HEAD = "func bump(n &i64):\n    n += 1\n\nfunc far(n i64) i64:\n    return n\n\n"
 

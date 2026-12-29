@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0608] line 5:9 - 'q' changes while a loop goes over it (line 4). change it after that, or go over copy(q)
+[semantic error E0639] line 5:9 - 'q' is freed while a loop reads it (line 4). remove this line, and add after it is made: closure free(q)
    5 |         free(q)
-     |         ^
+     |         ^~~~
 --- exit: 2 ---

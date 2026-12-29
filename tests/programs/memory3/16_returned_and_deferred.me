@@ -1,4 +1,4 @@
-// يُرجَع وعليه closure free
+// يُرجَع وعليه closure free: الإرجاع يلغيها، والمستدعي يملكها
 func make() dynlist[i64]:
     q = dynlist(1, 2, 3)
     closure free(q)
@@ -7,3 +7,4 @@ func make() dynlist[i64]:
 func main():
     q = make()
     print(q[0])
+    free(q)

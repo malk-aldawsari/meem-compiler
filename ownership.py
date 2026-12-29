@@ -28,7 +28,7 @@ HEAP = ("str", "list", "dict")
 CONTAINERS = ("list", "dict")
 # مدمجات ناتجها قد يكون عرضاً على وسيطها، فلا تستهلكه
 VIEWS = frozenset({"sub", "trim", "byte_slice", "from_c_str", "str"})
-MUTATORS = frozenset({"append", "insert", "remove", "sort", "sort_by", "reverse"})
+MUTATORS = frozenset({"append", "insert", "remove", "sort", "sort_by", "reverse", "swap"})
 # ما لا يُضمن خارج danger: المؤشرات والكتل، والمخصصات
 RAW = frozenset({"new", "deref", "alloc", "alloc_raw", "try_alloc", "raw_slice", "slice", "convert", "c_str", "from_c_str", "bytes",
                  "chunk"})
@@ -569,22 +569,19 @@ class OwnershipCheck:
 
     def say_forgotten(self, name, what=None, loop=False):
         hint = "it is made again in every round of the loop." if loop else None
-        if what == "grows":
-            return f"'{name}' grows and is never freed. add: closure free({name})", hint, len(name)
         if what:
             return f"'{name}' holds a dynamic value in '{what}' and is never freed. add: closure free({name})", hint, len(name)
         return f"'{name}' is never freed. add: closure free({name})", hint, len(name)
 
-    def say_path(self, name, line=None, given=False, where="the function"):
+    def say_path(self, name, line=None, where="the function"):
         settled = f"on another path it is settled on line {line}. " if line else ""
-        return (f"'{name}' is not freed when {where} ends here. add before this line: free({name})",
-                (settled or None) if given else f"{settled}one  closure free({name})  after it is made covers every path.", 1)
+        return (f"'{name}' is not freed when {where} ends here. add after it is made: closure free({name})",
+                f"{settled}closure free covers every path, and does nothing where '{name}' was returned or moved.", 1)
 
-    def say_used(self, name, how=None, line=0, text=False):
+    def say_used(self, name, how=None, line=0):
         if how == "free":
             return (f"'{name}' is used after it was freed on line {line}. move the free below this line", None, len(name))
-        fix = f"read it before that line, or keep  copy({name})" if text else f"write copy({name}) on line {line}"
-        return (f"'{name}' is used after it moved to {how} on line {line}. {fix}", None, len(name))
+        return (f"'{name}' is used after it moved to {how} on line {line}. write copy({name}) on that line", None, len(name))
 
     def say_twice(self, name, how=None, line=0):
         return f"'{name}' is freed twice: also on line {line}. remove one of them", None, len("free")
@@ -600,7 +597,8 @@ class OwnershipCheck:
 
     def say_branch(self, name, how=None, line=0):
         done = "freed" if how == "free" else f"moved to {how}"
-        return (f"'{name}' is {done} on line {line} on one path only. free it on the other path too",
+        return (f"'{name}' is {done} on line {line} on one path only. "
+                + (f"free it on the other path too" if how == "free" else f"add after it is made: closure free({name})"),
                 f"after this block nobody could tell whether '{name}' still has a value.", 1)
 
     def say_stop(self, name, how=None, line=0):
@@ -610,10 +608,6 @@ class OwnershipCheck:
     def say_round(self, name, how=None, line=0):
         done, fix = ("freed", f"move the free below the loop") if how == "free" else (f"moved to {how}", f"write copy({name}) there")
         return f"'{name}' is {done} on line {line}, so the next round of this loop finds it empty. {fix}", None, 1
-
-    def say_closure(self, name, where=None):
-        done = "returned" if where == "the caller" else f"moved to {where}"
-        return f"'{name}' is {done}, and 'closure free({name})' frees it too. remove the closure", None, len(name)
 
     def say_part(self, name, shown=None):
         return f"'{shown}' stays in '{name}'. take a copy: copy({shown})", None, len(name)
@@ -626,7 +620,10 @@ class OwnershipCheck:
         where = f"change it in its place, in '{owner}'" if owner else "take a copy first"
         return f"'{name}' is only read here: it is a part of {repr(owner) if owner else 'another value'}. {where}", None, len(name)
 
-    def say_changes(self, name, why=None, line=0):
+    def say_changes(self, name, why=None, line=0, free=False):
+        if free:
+            return (f"'{name}' is freed while a {why} reads it (line {line}). remove this line, and add after it is made: closure free({name})",
+                    None, len("free"))
         user = "a loop goes over it" if why == "loop" else "a match reads it"
         return (f"'{name}' changes while {user} (line {line}). change it after that, or go over copy({name})" if why == "loop" else
                 f"'{name}' changes while {user} (line {line}). change it after that", None, len(name))
