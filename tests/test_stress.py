@@ -119,12 +119,12 @@ class StressTests(unittest.TestCase):
 
     @staticmethod
     def many_functions(n, chain):
-        """n دالة بجسم من تسعة أسطر (والقائمة تُحرَّر: التسريب المؤكد E0472 خطأ منذ 0.14.0)؛ chain: كل دالة تستدعي التي قبلها (سلسلة نسخ بعمق n في المحلل الدلالي)."""
+        """n دالة بجسم من تسعة أسطر (وقائمة ديناميكية يتتبعها lifetime.py)؛ chain: كل دالة تستدعي التي قبلها (سلسلة نسخ بعمق n في المحلل الدلالي)."""
         lines = []
         for i in range(n):
             prev = f"d{i-1}(x - 1) + " if chain and i else ""
             lines += [f"func d{i}(x i64) i64:", f"    n = x * {i % 7 + 1}", "    if n > 1000000:", "        n = n % 1000",
-                      f"    q list[i64] = [n, x, {i}]", "    closure free(q)", "    loop z in q:", "        n += z % 3", f"    return {prev}n % 97", ""]
+                      f"    q = dynlist(n, x, {i})", "    loop z in q:", "        n += z % 3", f"    return {prev}n % 97", ""]
         lines.append("total = 0")
         lines += [f"total += d{n-1}(3)"] if chain else [f"total += d{i}({i})" for i in range(n)]
         return "\n".join(lines + ["print(total)"]) + "\n"

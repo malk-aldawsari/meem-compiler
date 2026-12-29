@@ -27,7 +27,7 @@ INTERNAL = "[internal memory-management error]"
 REPORT_ENV = "MEEM_RC_REPORT"      # مع --debug-mem: يطبع سطر «حُرّرت كلها» أيضاً، لا الباقي وحده
 
 # برنامج يمرّ بكل مصدر لقيمة نص: حرفيّ، دمج، تحويل، قص، تقسيم، دمج قائمة، استبدال، إدخال، قاموس، FFI، نسخ
-ALL_STRING_SOURCES = "extern func env(name str) str? as \"getenv\"\nextern func copy_of_c(n str) owned_str as \"strdup\"\nstruct record:\n    name str\n    tags list[str] = []\na = \"literal\"\nb = a + \" and \" + str(12) + str(1.5) + str(true) + str('ح')\nc = copy(sub(b, 1, 4))\najzaa = split(\"a,b,c\", \",\")\nd = join(ajzaa, \"-\")\nh = upper(lower(replace(d, \"-\", \"+\")))\nline = read_line()\nif line == nil:\n    line = \"\"\nq = {\"key\": a}\nq[c] = h\nx = record(line, copy(ajzaa))\nn = copy(x)\nprint(a + \"|\" + b + \"|\" + c + \"|\" + d + \"|\" + h + \"|\" + line + \"|\" + q[\"key\"] + \"|\" + q[c] + \"|\" + n.name + \"|\" + n.tags[2])\nprint(env(\"NO_SUCH_VARIABLE\"), \"|\" + copy_of_c(\"from C\") + \"|\" + str(len(b)))\nloop sub in ajzaa:\n    print(sub + \"!\")\n"
+ALL_STRING_SOURCES = "extern func env(name str) str? as \"getenv\"\nextern func copy_of_c(n str) owned_str as \"strdup\"\nstruct record:\n    name str\n    tags list[str] = []\na = \"literal\"\nb = a + \" and \" + str(12) + str(1.5) + str(true) + str('ح')\nc = copy(sub(b, 1, 4))\najzaa = split(\"a,b,c\", \",\")\nd = join(ajzaa, \"-\")\nh = upper(lower(replace(d, \"-\", \"+\")))\nline = read_line()\nif line == nil:\n    line = \"\"\nq = dynmap(\"key\": a)\nq[c] = h\nx = record(line, copy(ajzaa))\nn = copy(x)\nprint(a + \"|\" + b + \"|\" + c + \"|\" + d + \"|\" + h + \"|\" + line + \"|\" + q[\"key\"] + \"|\" + q[c] + \"|\" + n.name + \"|\" + n.tags[2])\nprint(env(\"NO_SUCH_VARIABLE\"), \"|\" + copy_of_c(\"from C\") + \"|\" + str(len(b)))\nloop sub in ajzaa:\n    print(sub + \"!\")\n"
 
 
 def run_source(source, *options, stdin=b"", mutate=None, report=False):
@@ -349,9 +349,9 @@ class ReferenceCountingTests(unittest.TestCase):
             "n += n\n"
             "before = shared_name_n\n"
             "shared_name_n = before + yghyr(&shared_name_n)\n"
-            "q = [\"x\" + str(1), \"y\"]\n"
+            "q = dynlist(\"x\" + str(1), \"y\")\n"
             "q[0] += \"1\"\n"
-            "d = {\"m\": \"value\" + str(2)}\n"
+            "d = dynmap(\"m\": \"value\" + str(2))\n"
             "d[\"m\"] += \"!\"\n"
             "bt = card(\"name\" + str(3))\n"
             "bt.name += \"-\" + q[0]\n"
@@ -398,16 +398,13 @@ class ReferenceCountingTests(unittest.TestCase):
         "loop z in range(0, 40):\n"
         "    key = \"m\" + str(z)\n"
         "    q[key] = [\"q\" + str(z)]\n"
-        "    free(key)\n"
-        "loop z in range(0, 40, 2):\n"
+                "loop z in range(0, 40, 2):\n"
         "    key = \"m\" + str(z)\n"
         "    remove(q, key)\n"
-        "    free(key)\n"
-        "loop z in range(40, 60):\n"
+                "loop z in range(40, 60):\n"
         "    key = \"m\" + str(z)\n"
         "    q[key] = [\"c\"]\n"
-        "    free(key)\n"
-        "print(len(q), q[\"m1\"], q[\"m59\"])\n"
+                "print(len(q), q[\"m1\"], q[\"m59\"])\n"
         "free(q)\n"
     )
 
