@@ -189,7 +189,7 @@ def feature_checks(exe, bundle, work):
     report(code == 3 and "a double free" in err, "--debug-mem يكشف التحرير المزدوج", err.strip()[-200:])
 
     # --overlay: محتوى الملف المستورَد من ملف آخر
-    main = write("project/main.me", 'import "unit"\nprint(double(21))\n')
+    main = write("project/main.me", 'import "unit"\nprint(unit.double(21))\n')
     unit = write("project/unit.me", 'func double(x i64) i64:\n    return x * 2\n')
     unsaved = write("not_saved.txt", 'func double(x str) str:\n    return x .. x\n')
     code, out, _ = run([exe, "--check", "--json", main])
@@ -199,11 +199,11 @@ def feature_checks(exe, bundle, work):
 
     # متغيرات البيئة
     library = write("outside_libs/far_tools.me", 'func three() i64:\n    return 3\n')
-    user = write("imports.me", 'import far_tools\nprint(three())\n')
+    user = write("imports.me", 'import far_tools\nprint(far_tools.three())\n')
     code, out, err = run([exe, "run", user], env=dict(CLEAN_ENV, MEEM_PATH=os.path.dirname(library)))
     report((code, out) == (0, "3\n"), "MEEM_PATH", err.strip()[-200:])
     write("stdlike/math.me", 'func sqrt(x f64) f64:\n    return 99.0\n')
-    math_user = write("computes.me", 'import math\nprint(sqrt(16.0))\n')
+    math_user = write("computes.me", 'import math\nprint(math.sqrt(16.0))\n')
     code, out, _ = run([exe, "run", math_user])
     bundled = (code, out) == (0, "4.0\n")
     code, out, err = run([exe, "run", math_user], env=dict(CLEAN_ENV, MEEM_STDLIB=os.path.join(work, "stdlike")))

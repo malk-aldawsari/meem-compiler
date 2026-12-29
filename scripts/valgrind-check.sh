@@ -73,8 +73,8 @@ for src in "$PROG"/*.me; do
     check_one "$src"
 done
 
-# المجلدات المختارة: memory، pointers، features، safety، types، ownership، stdlib
-for dir in memory pointers features safety types ownership stdlib; do
+# المجلدات المختارة: memory، pointers، features، safety، types، memory3، stdlib
+for dir in memory pointers features safety types memory3 stdlib; do
     for src in "$PROG/$dir"/*.me; do
         [ -f "$src" ] || continue
         check_one "$src"
