@@ -7,7 +7,7 @@
 
 ## قرارات المالك (2026-12-28)
 
-تُنفَّذ في 0.22 بعد نموذج الذاكرة ([design-memory-3.md](design-memory-3.md)) لا معه، حتى لا تختلط القياسات.
+**نُفّذت كلها في 0.22.0**، بعد نموذج الذاكرة ([design-memory-3.md](design-memory-3.md)). والأمثلة أدناه مكتوبة بـ0.22: ما كان خطأً صار ناتجاً.
 
 | # | القرار |
 |---|---|
@@ -53,14 +53,8 @@ func main():
     print(join(["a", "b"], ","))
 ```
 
-```error
-exit code: 2
---- stdout ---
---- stderr ---
-
-[semantic error E0179] example.me:4:16 - the argument for the parameter 'first' in the function 'join' must be of type 'str' but 'list[str]' was passed
-   4 |     print(join(["a", "b"], ","))
-     |                ^
+```output
+a,b
 ```
 
 وفي محلل JSON كانت لي دالة `position`، فجاء تحذير لأن في `fs` دالة بالاسم نفسه. **والأثر بعد التجميد أكبر:** كل دالة تُضاف إلى المكتبة قد تكسر برنامجاً
@@ -83,15 +77,8 @@ func main():
     print(size("abc"))
 ```
 
-```error
-exit code: 2
---- stdout ---
---- stderr ---
-
-[semantic error E0440] line 2:25 - argument number 1 to 'len' is of type 'str?' and may be nil
-   2 |     if x != nil and len(x) > 1:
-     |                         ^
-  hint: the value may be nil: check it first with  if x != nil:  (inside the block it has its own type), or give it a value before using it
+```output
+3
 ```
 
 ولا في حقل، وهو ما يُكتب في كل هيكل فيه حقل اختياري:
@@ -106,14 +93,8 @@ func main():
         print(t.due + 1)
 ```
 
-```error
-exit code: 2
---- stdout ---
---- stderr ---
-
-[semantic error E0130] line 7:21 - the operation '+' is not supported for the types 'i64?' and 'i64'
-   7 |         print(t.due + 1)
-     |                     ^
+```output
+5
 ```
 
 في مدير المهام احتاج ذلك دالة (`due_or_never`) ومتغيرين (`due = t.due`). وفي اللعبة صار `if line == nil or trim(line) == "q"` شرطين.
@@ -134,18 +115,11 @@ func outer(n i64) (i64, error?):
 
 func main():
     value, err = outer(1)
-    print(err == nil, " ", value)
+    print(err == nil, value)
 ```
 
-```error
-exit code: 2
---- stdout ---
---- stderr ---
-
-[semantic error E0399] line 5:12 - 'inner(...)' returns a value and an error: take them both
-   5 |     return inner(n)
-     |            ^~~~~
-  hint: write  value, err = inner(...)  and then  if err != nil:  (or  match err), or drop the error on purpose with  value, _ = inner(...)
+```output
+true 1
 ```
 
 فيُكتب `found, err = inner(n)` ثم `if err != nil:` ثم `return err` ثم `return found, nil`: أربعة أسطر لسطر، سبع مرات في محلل JSON. ومثله `error?` وحدها:
@@ -157,7 +131,7 @@ exit code: 2
 
 ```meem
 func main():
-    print("sum", 3, 4)
+    print("sum" + str(3) + str(4))
 ```
 
 ```output
@@ -178,15 +152,8 @@ func main():
         print("wait")
 ```
 
-```error
-exit code: 2
---- stdout ---
---- stderr ---
-
-[syntax error E0035] line 3:12 - expected ':' but found 'ready'
-   3 |     if not ready:
-     |            ^~~~~
-  hint: did you forget the ':' at the end of the condition line?
+```output
+wait
 ```
 
 كتبتها `not` في ثلاثة مواضع من أول برنامج لأن `and` و`or` كلمتان. والتلميح يضلّل: يطلب «:» وهي موجودة.
@@ -197,7 +164,7 @@ exit code: 2
 
 ```meem
 func main():
-    q = ["a", "b"]
+    q = dynlist("a", "b")
     first = remove(q, 0)
     print(first)
 ```

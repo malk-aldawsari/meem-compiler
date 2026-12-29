@@ -3,7 +3,7 @@
 [semantic warning E0400] line 2:14 - (in a function that was never called) cannot add 'i64' and 'str' with '+': the two types differ and there is no automatic conversion
    2 |     return a + "text"
      |              ^
-  hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
+  hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number", 5)
 
 [semantic error E0274] line 6:7 - this expression does no work as a statement of its own
    6 |     x + 1

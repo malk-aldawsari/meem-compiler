@@ -23,7 +23,7 @@
 [semantic error E0226] line 10:23 - cannot add 'i64' and 'str' with '+': the two types differ and there is no automatic conversion
   10 |     print("a" + str(5 + "b") + "c")
      |                       ^
-  hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
+  hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number", 5)
 
 [semantic error E0226] line 11:23 - cannot add 'list[i64]' and 'str' with '+': the two types differ and there is no automatic conversion
   11 |     print("a" + str(q + "b"))

@@ -15,15 +15,15 @@
 
 ## الفاصلة داخل `print`
 
-`print` تأخذ أي عدد من القيم مفصولة بفاصلة وتطبعها **متتالية بلا فاصل بينها**، ثم سطراً جديداً. كل قيمة تُطبع
+`print` تأخذ أي عدد من القيم مفصولة بفاصلة وتطبعها **وبين كل اثنتين مسافة** (منذ 0.22.0)، ثم سطراً جديداً. ولما لا فاصل فيه يُبنى نص واحد بـ`+`. كل قيمة تُطبع
 بصورتها، أياً كان نوعها، بلا تحويل منك:
 
 ```ميم
 func main():
     age = 30
-    print("age: ", age, " and the length: ", 1.75, " ", true)
-    print("sum: ", 1 + 2)
-    print([1, 2], " ", {"a": 1})
+    print("age:", age, "and the length:", 1.75, true)
+    print("sum:", 1 + 2)
+    print([1, 2], {"a": 1})
 ```
 
 ```الناتج
@@ -46,7 +46,7 @@ func main():
     name = "Zack"
     sentence = greeting + " " + name + "!"
     print(sentence)
-    print(len(sentence), " ", "a" + "b" == "ab")
+    print(len(sentence), "a" + "b" == "ab")
 ```
 
 ```الناتج
@@ -114,7 +114,7 @@ func main():
     line = ""
     loop z in range(1, 4):
         line += str(z) + " "
-    print(line, "|")
+    print(line + "|")
 ```
 
 ```الناتج
@@ -149,8 +149,7 @@ func main():
         greeting = concat("hello ", 3, " times", x)
         name = sub("welcome everyone", 6)
         monotonic = "temporary " + str(1)
-        print(greeting, " | ", name, " | ", monotonic)
-        free(monotonic)
+        print(greeting, "|", name, "|", monotonic)
 ```
 
 ```الناتج
@@ -185,7 +184,7 @@ O(ن) في الكتاب حتى ذلك.
 ```ميم
 func main():
     z = 3
-    print("the value ", z)
+    print("the value", z)
     print("the value " + str(z))
 ```
 
@@ -208,7 +207,7 @@ the value 3
 [lexical error E0005] line 1:14 - the '..' operator was removed from the language: use "+" between two strings, or a comma inside print
    1 | x = "the number " .. 5
      |                   ^~
-  hint: "the number " + str(5) or print("the number ", 5)
+  hint: "the number " + str(5) or print("the number", 5)
 ```
 
 التحويل يدوي، بهذه القواعد:

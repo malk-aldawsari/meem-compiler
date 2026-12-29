@@ -267,6 +267,20 @@ class Life:
         v = r.choice(list(env))
         kind, how = env[v]
         show = Node(f"print({v})", f"out({v})")
+        if kind in ("DS", "LS", "DB") and r.random() < 0.35:     # نص من عنصر، ثم يتغير أصله أو لا يتغير، ثم يُقرأ
+            a, part = self.name("S"), f"{v}[0]" + (".name" if kind == "DB" else "")
+            middle = []
+            t = self.text(env)
+            if kind != "LS" and how not in ("frozen", "held") and r.random() < 0.6:
+                new = self.value(kind, {})
+                middle = [r.choice([Node(f"{part} += {t[0]}", f"{part} += {t[1]}"), Node(f"remove({v}, 0)", f"{v}.pop(0)"),
+                                    Node(f"{v} = {new[0]}", f"{v} = {new[1]}"), Node(f"reverse({v})", f"{v}.reverse()")])]
+            shown = Node(f"print({a})", f"out({a})")
+            i = self.name("i")
+            body = [Node(f"{a} = {part}", f"{a} = {part}"), shown] + middle + [shown]
+            if r.random() < 0.4:
+                body = [Node(f"loop {i} in range(2):", f"for {i} in range(2):", [[Node(f"if len({v}) > 0:", f"if len({v}) > 0:", [body])]])]
+            return Node(f"if len({v}) > 0:", f"if len(live({v})) > 0:", [body])
         if how in ("frozen", "held") or r.random() < 0.3:
             return show
         n, t = self.number(env), self.text(env)

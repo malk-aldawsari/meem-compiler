@@ -272,12 +272,13 @@ class HandbookTruthTests(unittest.TestCase):
         from my_compiler import warning_policy
         # ما كان في 0.17: المتقاعد في 0.21.0 تذكره الصفحات القديمة
         unproven = (*warning_policy.AS_UNPROVEN, *warning_policy.RETIRED_UNPROVEN)
+        errors = (*warning_policy.AS_ERROR, *warning_policy.RETIRED_ERROR)
         places = [   # (الملف، الجملة، مجموعة السياسة، ما ينتهي عنده القسم)
-            (os.path.join(PACKAGE, "CHANGELOG.md"), "تحذيراً صارت أخطاء ترجمة", warning_policy.AS_ERROR, "\n- "),
+            (os.path.join(PACKAGE, "CHANGELOG.md"), "تحذيراً صارت أخطاء ترجمة", errors, "\n- "),
             (os.path.join(PACKAGE, "CHANGELOG.md"), "تحذيراً خرجت من الوضع الافتراضي",
              unproven, "\n- "),
             (os.path.join(HANDBOOK, "migration", "0.16-to-0.17.md"), "تحذيراً صارت أخطاء ترجمة",
-             warning_policy.AS_ERROR, "\n### "),
+             errors, "\n### "),
             (os.path.join(HANDBOOK, "migration", "0.16-to-0.17.md"), "تحذيراً خرجت من الوضع الافتراضي",
              unproven, "\n### "),
         ]

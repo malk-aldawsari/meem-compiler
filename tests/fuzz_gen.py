@@ -955,7 +955,7 @@ class Gen:
             in_list = []            # أرقام خانات عناصر القائمة (None للفارغ)
             lcell = self.name("mq")
             items = [self.lit_int() for _ in range(2)]
-            self.emit(0, f"{lcell} pointer[list[i64]] = new([{', '.join(a for a, _ in items)}])",
+            self.emit(0, f"{lcell} pointer[dynlist[i64]] = new(dynlist({', '.join(a for a, _ in items)}))",
                       f"{lcell} = new([{', '.join(b for _, b in items)}])")
             # 0.20.0 (البند 1): الجمل في main، فالمُسنَد الذي لا يُقرأ خطأ؛ والخانة قد لا تختارها البذرة بعدها
             self.emit(0, f"_ = len(deref({lcell}))", None)
@@ -1389,6 +1389,12 @@ class Gen:
         from ..scripts.migrate_0_20 import pass_1_main
         from .sources import wrap_low_level
         text = wrap_low_level(pass_1_main(text))         # 0.21.0: المؤشرات والمخصصات داخل danger
+        # 0.22.0: يكتب المولّد بصيغة 0.21، ومحوّل الترحيل يكتبها كما هي اليوم (فهو يُختبر معها). وما يلصقه print يفصله الآن بمسافة، فالمقارنة
+        # بلا مسافات (spaceless في test_differential)
+        from ..scripts.migrate_0_22 import convert
+        text, left, _notes = convert("/tmp/example.me", text)
+        if left:
+            raise AssertionError(f"المحوّل ترك أخطاء في البذرة {self.seed}: {left[0].line}: {left[0].message}")
         return text, PRELUDE + "\n".join(self.py) + "\n"
 
 

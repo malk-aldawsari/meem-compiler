@@ -64,6 +64,11 @@ BUILD_MODE = bool(os.environ.get("MEEM_BUILD"))
 EXTERNAL_COMMAND = json.loads(os.environ["MEEM_COMMAND"]) if os.environ.get("MEEM_COMMAND") else None
 
 
+def spaceless(text):
+    """الخرج بلا مسافات: print تضع مسافة بين القيم منذ 0.22.0، والمرجع يلصقها كما كُتبت البرامج."""
+    return text.replace(" ", "")
+
+
 def selected_seeds():
     spec = os.environ.get("FUZZ_SEEDS")
     if not spec:
@@ -159,7 +164,7 @@ def memory_mismatch(seed, mem_bug=None):
         return "اختلاف أنواع بين المحلل والمولّد (وضع الظل)"
     if RC_INTERNAL in err:
         return "an error in the reference count: " + next(line for line in err.splitlines() if RC_INTERNAL in line)
-    if (out, code) != (expected_out, expected_code):
+    if (spaceless(out), code) != (spaceless(expected_out), expected_code):
         return f"the output or the exit code differs from the reference ({code}, expected {expected_code})"
     if code == 3:
         problem = runtime_id_mismatch(memory["runtime"], err)
@@ -219,7 +224,7 @@ class DifferentialTests(unittest.TestCase):
     def test_debug_mem_catches_planted_bugs(self):
         """
         خطأ ذاكرة مزروع عبر اسم آخر يُكشف دائماً: تحرير خانة مرتين، وقراءتها أو الكتابة فيها بعد التحرير. (استعمال قائمة
-        أو قاموس أو نص بعد تحريره خطأ ترجمة منذ 0.21.0: tests/programs/ownership)
+        أو قاموس أو نص بعد تحريره خطأ ترجمة منذ 0.21.0: tests/programs/memory3)
         """
         for seed in selected_seeds():
             mem_bug = ("double_free", "read_after_free", "write_after_free")[seed % 3]
@@ -241,7 +246,7 @@ class DifferentialTests(unittest.TestCase):
                 out, code, err, findings = run_compiler(source, *options)
                 EXIT_CODES[seed, wrap] = code
                 problem = runtime_id_mismatch(memory["runtime"], err) if code == 3 == expected_code else None
-                if (out, code) != (expected_out, expected_code) or findings or problem:
+                if (spaceless(out), code) != (spaceless(expected_out), expected_code) or findings or problem:
                     keep = tempfile.mkdtemp(prefix=f"fuzz_seed{seed}_")
                     for name, text in (("program.me", source), ("reference.py", reference),
                                        ("متوقع.txt", expected_out), ("فعلي.txt", out + "\n--- stderr ---\n" + err)):

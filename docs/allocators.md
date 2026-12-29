@@ -58,11 +58,10 @@ func main():
         numbers = list_of([1, 2], x)
         loop z in range(3, 6):
             append(numbers, z)
-        tree map[str, list[i64]] = copy({"a": [1]}, x)
+        tree = copy(dynmap("a": dynlist(1)), x)
         append(tree["a"], 2)
         monotonic = [9, 9]
-        print(numbers, " ", tree, " ", len(monotonic))
-        free(monotonic)
+        print(numbers, tree, len(monotonic))
 ```
 
 ```الناتج
@@ -88,7 +87,7 @@ func main():
         x = arena(system)
         closure reset(x)
         q = list_of([1, 2], x)
-        print(greeting("meem", x), " ", q)
+        print(greeting("meem", x), q)
 ```
 
 ```الناتج

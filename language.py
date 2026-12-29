@@ -100,7 +100,7 @@ class Keyword:
                  dedent=False):
         self.role = KEYWORD_ROLES[word]   # دور الكلمة في اللغة، ثابت للأدوات (لا يُقرأ من نص الوصف)
         self.word = word
-        self.kind = kind                  # control | loop | definition | declaration | jump | logic
+        self.kind = kind                  # control | loop | definition | declaration | jump | logic | value
         self.description = description
         self.aliases = tuple(aliases)     # صيغ إملائية يقبلها المحلل اللفظي
         self.opens_block = opens_block    # سطرها ينتهي بـ ':' ويتبعه جسم بمسافة بادئة

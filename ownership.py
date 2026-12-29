@@ -806,6 +806,11 @@ class OwnershipCheck:
                     and not any(isinstance(e.node, ForInNode) for e in f.of(s.var, "assign")) and not f.of(s.var, "defer_read") \
                     and s.var not in {b[0] for b in f.bindings} and not getattr(s.node, "sem_unwrap", False):
                 s.node.sem_own = "move"
+        for s in f.stores:
+            if s.type == "str" and not s.whole and s.what == "a name" and isinstance(s.into, AssignNode) and getattr(s.node, "sem_own", None) == "copy" \
+                    and self.only_read(f, s):
+                s.node.sem_own = "name"
+                s.into.sem_own_name = True
         for name, t, node, start, end in f.parts:
             # متغير حلقة أو رابط match من نوع ثابت يُكتب عليه في جسمه: يأخذ نسخته في كل دورة، فلا يُحرَّر ما في الأصل (0.21.2)
             if f.heap(t) and name not in f.manual and any(start < e.pos <= end and replaces(f, e) for e in f.of(name)):
@@ -814,6 +819,28 @@ class OwnershipCheck:
             if t == "str" and any(start < e.pos <= end for e in f.of(var, *CHANGES)):
                 node.sem_hold = True        # الحلقة على نص يُسنَد إلى اسمه في جسمها: تمسك نسختها
         self.mark_manual(f)
+
+    @staticmethod
+    def only_read(f, s):
+        """
+        n = names[z]: نص من موضع في متغير، لا يُكتب على n، وآخر قراءة له قبل أي شيء يمسّ ذلك المتغير: يكفي اسم بلا عدّاد. قاعدة ضيقة
+        قصداً (لا سلسلة أسماء، ولا danger، ولا إرجاع، ولا closure)؛ وما عداها يُعدّ.
+        """
+        x, owner = s.into.var_name, s.var
+        borrowed = {b[0] for b in f.bindings} | {node.item_name for node, _a, _b in f.items}
+        if f.raw_sites or f.allocator_sites or f.manual or owner in borrowed or x in borrowed or x in f.params or owner.startswith(HIDDEN) \
+                or not f.of(owner, "assign") and owner not in f.params or getattr(s.node, "sem_unwrap", False):
+            return False
+        events = f.of(x)
+        if any(e.kind not in ("assign", "read") for e in events) or len(f.of(x, "assign")) != 1:
+            return False
+        made = f.of(x, "assign")[0]
+        if any(e.kind == "read" and (e.pos < made.pos or e.path[:len(made.path)] != made.path) for e in events):
+            return False                        # يُقرأ قبلها (في دورة تالية)، أو خارج كتلتها
+        end = max([e.until for e in events] + [e.pos for e in events]
+                  + [f.spans[x][1] for e in events for x in e.path[len(made.path):] if x in f.spans])
+        return not any(s.pos <= e.pos <= end for e in f.of(owner, *CHANGES)) and not any(
+            o.whole and (o.var == owner and s.pos <= o.pos <= end or o.var == x and o.what == "the caller") for o in f.stores)
 
     def mark_manual(self, f):
         """علامات ما يديره كاتبه: لا يُسجَّل للتحرير التلقائي، ولا يُشارَك."""

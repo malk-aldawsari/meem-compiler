@@ -232,7 +232,7 @@ hello world
 func main():
     name = "meem"
     greeting = "hello " + name
-    print(greeting, "!")
+    print(greeting + "!")
 ```
 
 ```الناتج
@@ -251,10 +251,10 @@ hello meem!
 
 ```ميم
 func main():
-    numbers list[i64] = []
+    numbers = dynlist[i64]()
     loop z in range(0, 5):
         append(numbers, z * z)
-    print(numbers, " ", len(numbers))
+    print(numbers, len(numbers))
 ```
 
 ```الناتج
@@ -273,11 +273,11 @@ func main():
 
 ```ميم
 func main():
-    ages map[str, i64] = {}
+    ages = dynmap[str, i64]()
     ages["Zack"] = 30
     ages["Hind"] = 25
     ages["Zack"] += 1
-    print(ages, " ", contains(ages, "Hind"))
+    print(ages, contains(ages, "Hind"))
 ```
 
 ```الناتج
@@ -310,7 +310,7 @@ func main() error?:
     if err != nil:
         return err
     lines = split(text_file, "\n")
-    print(len(lines) - 1, " ", lines[1])
+    print(len(lines) - 1, lines[1])
 ```
 
 ```الناتج
@@ -360,7 +360,7 @@ struct person:
 func main():
     sh = person("Zack", 30)
     sh.name = sh.name + " son of Aaron"
-    print(sh.name, " ", sh.age)
+    print(sh.name, sh.age)
 ```
 
 ```الناتج
@@ -384,13 +384,13 @@ Zack son of Aaron 30
 
 ```ميم
 func main():
-    seasons map[str, list[str]] = {}
-    seasons["the first"] = ["Zack", "Hind"]
-    seasons["the second"] = []
+    seasons = dynmap[str, dynlist[str]]()
+    seasons["the first"] = dynlist("Zack", "Hind")
+    seasons["the second"] = dynlist[str]()
     append(seasons["the second"], "Aaron")
     append(seasons["the first"], "Stella")
     loop season in seasons:
-        print(season, ": ", seasons[season])
+        print(season + ":", seasons[season])
 ```
 
 ```الناتج
@@ -524,7 +524,7 @@ func main():
     name = read_line("your name: ")
     if name == nil:
         name = "my friend"
-    print("hello ", name)
+    print("hello", name)
 ```
 
 ```الناتج

@@ -784,7 +784,7 @@ class Keys(_DictView):
 class Values(_DictView):
     names = ("values",)
     usage = "values(map[, allocator])"
-    summary = "a new list of the map's values in insertion order, from the allocator (if left out, the default); each value is a copy (since 0.21.0)"
+    summary = "a new list of the map's values in insertion order, from the allocator (if left out, the default); the list never changes; copy it to change it"
     returns_label = "list[the value type]"
     field = 1
 

@@ -354,7 +354,7 @@ def tokenize(code):
                 raise lex_error(
                     "the '..' operator was removed from the language: use \"+\" between two strings, or a comma inside print",
                     line_num, col_num,
-                    hint="\"the number \" + str(5) or print(\"the number \", 5)",
+                    hint="\"the number \" + str(5) or print(\"the number\", 5)",
                     length=2,
                 )
 

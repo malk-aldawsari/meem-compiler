@@ -750,7 +750,7 @@ class Free(Builtin):
     releases = True
     names = ("free",)
     usage = "free(value[, allocator])"
-    summary = "gives memory back now: a list, a map, a str or a struct holding them, whole and with what is in it (optional since 0.21.0: it happens by itself when the owner ends), or inside danger a slot from 'new' or a block from 'alloc' (with the allocator that allocated it; if left out, the default)"
+    summary = "gives a dynlist, a dynmap or what holds them back now, with everything in it. It is optional: this happens by itself when the owner ends. Or, inside danger, a slot from 'new' or a block from 'alloc' (with the allocator that allocated it; if left out, the default)"
     max_args = 2
     special = "free"
 
@@ -960,7 +960,7 @@ class JoinPieces(Builtin):
 class TextPart(Builtin):
     names = ("sub",)
     usage = "sub(text, start, end)   or   sub(text, start)"
-    summary = "a part of the text (counted in characters) as a view over its own bytes, with no allocation and no copy (0.7.0); it lives as long as the original text does, and is never freed"
+    summary = "a part of the text (counted in characters) as a view over its own bytes, with no allocation; giving it a name takes a copy"
     min_args = 2
     max_args = 3
     returns = "str"

@@ -18,7 +18,7 @@
 | 7 | `<<` `>>` (الإزاحة) | من اليسار |
 | 8 | `+` `-` | من اليسار |
 | 9 | `*` `/` `%` | من اليسار |
-| 10 (الأقوى) | `!` و`-` و`~` الأحادية | تسبق معمولها |
+| 10 (الأقوى) | `-` و`~` الأحادية | تسبق معمولها. و`not` بين `and` والمقارنة (0.22.0، بدل `!`) |
 
 بعدها: الاستدعاء `f(...)`، والفهرسة `q[f]`، والحقل `x.field`، والأقواس.
 
@@ -33,9 +33,9 @@
 
 ```ميم
 func main():
-    print(2 + 3 * 4, " ", 10 - 4 - 3, " ", 100 / 10 / 5, " ", -2 * 3, " ", 2 * 3 % 4)
-    print(!true or true, " ", true or false and false, " ", 1 + 2 == 3 and 2 < 3)
-    print(12 & 10, " ", 12 | 3, " ", 12 ^ 5, " ", ~12, " ", 1 << 63, " ", -16 >> 2, " ", 1 | 2 == 3)
+    print(2 + 3 * 4, 10 - 4 - 3, 100 / 10 / 5, -2 * 3, 2 * 3 % 4)
+    print(not true or true, true or false and false, 1 + 2 == 3 and 2 < 3)
+    print(12 & 10, 12 | 3, 12 ^ 5, ~12, 1 << 63, -16 >> 2, 1 | 2 == 3)
 ```
 
 ```الناتج
@@ -53,8 +53,8 @@ true true true
 
 ```ميم
 func main():
-    print(7 / 2, " ", -7 / 2, " ", 7 / -2)
-    print(7 % 2, " ", -7 % 2, " ", 7 % -2, " ", -7 % -2)
+    print(7 / 2, -7 / 2, 7 / -2)
+    print(7 % 2, -7 % 2, 7 % -2, -7 % -2)
 ```
 
 ```الناتج
@@ -76,8 +76,8 @@ func main():
 
 ```ميم
 func main():
-    print(1 + 2.5, " ", 1 / 2, " ", 1 / 2.0, " ", -7.5 % 2)
-    print(1 == 1.0, " ", 2 < 2.5, " ", 3 != 3.0)
+    print(1 + 2.5, 1 / 2, 1 / 2.0, -7.5 % 2)
+    print(1 == 1.0, 2 < 2.5, 3 != 3.0)
 ```
 
 ```الناتج
@@ -127,7 +127,7 @@ func main():
 
 ```ميم
 func trace(name str, value i64) i64:
-    print("evaluating ", name)
+    print("evaluating", name)
     return value
 func three_of(a i64, b i64, c i64) i64:
     return a + b + c
@@ -204,7 +204,7 @@ func describe(x i64) str:
             return "other"
 
 func main():
-    print(describe(1), " ", describe(2), " ", describe(9))
+    print(describe(1), describe(2), describe(9))
     n = "b"
     match n:
         case "a":
@@ -249,7 +249,7 @@ ended
 
 ```ميم
 func value(name str, n i64) i64:
-    print("evaluating ", name)
+    print("evaluating", name)
     return n
 func akhtbr(x i64):
     match value("the expression", x):
@@ -302,7 +302,7 @@ the default
 import math
 
 func main():
-    print(math.trunc(-3.9), " ", math.trunc(3.9), " ", math.trunc(-0.5), " ", i64(true), " ", i64(false))
+    print(math.trunc(-3.9), math.trunc(3.9), math.trunc(-0.5), i64(true), i64(false))
     value, err = parse("42", i64)
     if err != nil:
         panic("unhandled error: " + error_name(err))
@@ -315,7 +315,7 @@ func main():
     value4, err = parse("  12 ", i64)
     if err != nil:
         panic("unhandled error: " + error_name(err))
-    print((value4), " ", (value3), " ", (value2), " ", (value))
+    print((value4), (value3), (value2), (value))
     value5, err = parse("3.5", f64)
     if err != nil:
         panic("unhandled error: " + error_name(err))
@@ -328,7 +328,7 @@ func main():
     value8, err = parse("1e3", f64)
     if err != nil:
         panic("unhandled error: " + error_name(err))
-    print((value8), " ", (value7), " ", (value6), " ", f64(3), " ", (value5))
+    print((value8), (value7), (value6), f64(3), (value5))
     value9, err = parse("nan", f64)
     if err != nil:
         panic("unhandled error: " + error_name(err))
@@ -338,7 +338,7 @@ func main():
     value11, err = parse("inf", f64)
     if err != nil:
         panic("unhandled error: " + error_name(err))
-    print((value11), " ", (value10), " ", (value9))
+    print((value11), (value10), (value9))
 ```
 
 ```الناتج
@@ -441,10 +441,10 @@ func main():
     print(twice(3))
     print(twice(7))
     loop z in range(0, 3):
-        closure print("  end of the round ", z)
+        closure print("  end of the round", z)
         if z == 1:
             skip
-        print("body ", z)
+        print("body", z)
 ```
 
 ```الناتج
@@ -471,14 +471,14 @@ body 2
 
 ```ميم
 func main():
-    q = {"c": 1, "a": 2, "b": 3}
+    q = dynmap("c": 1, "a": 2, "b": 3)
     q["d"] = 4
     q["a"] = 20
     remove(q, "c")
     q["c"] = 10
     print(q)
     loop m in q:
-        print(m, "=", q[m])
+        print(m + "=" + str(q[m]))
     print(copy(q))
 ```
 

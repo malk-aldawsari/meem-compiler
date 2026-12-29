@@ -3,7 +3,7 @@
 **A simple, statically typed systems language with low-level control.**
 
 Meem compiles ahead of time to native code through LLVM. Memory is
-freed by itself, with no garbage collector: every list and map has one owner, and
+freed by itself, with no garbage collector: a list that changes has one owner, and
 the compiler refuses a program that would use one after it is gone. Errors are
 ordinary return values that the compiler makes you check, and there is one way to
 write each thing: one loop, one entry point, no hidden control flow.
@@ -18,7 +18,7 @@ Linux x86-64, glibc 2.35 or newer. The release archive is self-contained: it
 needs no Python, no LLVM and no C compiler.
 
 ```sh
-V=0.21.2
+V=0.22.0
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz.sha256
 sha256sum -c meem-$V-linux-x86_64.tar.xz.sha256
@@ -35,7 +35,7 @@ Save this as `hello.me`. A program starts at `main`:
 
 ```
 func greet(name str):
-    print("Hello, ", name, "!")
+    print("Hello,", name + "!")
 
 func main():
     greet("world")
@@ -69,9 +69,9 @@ func average(q list[i64]) (i64, error?):
 func main():
     result, err = average([4, 8, 9])
     if err != nil:
-        print("failed: ", err)
+        print("failed:", err)
         return
-    print("average: ", result)
+    print("average:", result)
 
     _, err = parse("five", i64)
     if err != nil:
@@ -90,12 +90,12 @@ holds, or until `stop`.
 
 ```
 // parameters are read-only; & lets a function change the caller's variable
-func double_all(q &list[i64]):
+func double_all(q &dynlist[i64]):
     loop i in range(len(q)):
         q[i] *= 2
 
 func main():
-    q = [1, 2, 3]
+    q = dynlist(1, 2, 3)     // [1, 2, 3] is a list that never changes
     double_all(&q)
     loop item in q:
         print(item)
@@ -103,13 +103,13 @@ func main():
     n = 10
     loop n > 0:
         n -= 4
-    print("n: ", n)
+    print("n:", n)
 
     loop:
         n += 1
         if n == 1:
             stop
-    print("n: ", n)
+    print("n:", n)
 ```
 
 ```
@@ -125,7 +125,7 @@ n: 1
 - [Website and guides](https://meemlang.org)
 - [Reference handbook](docs/handbook/README.md) — the source of truth for the language
 - [What is guaranteed about memory, and what is not](docs/handbook/language/15-safety.md)
-- [Migrating from 0.20 to 0.21](docs/handbook/migration/0.20-to-0.21.md), with a converter that wraps low-level code and points at the rest
+- [Migrating from 0.21 to 0.22](docs/handbook/migration/0.21-to-0.22.md), with a converter that rewrites what has one answer and points at the rest
 - [Changelog](CHANGELOG.md), [command line](docs/cli.md), and the [contract for editors and tools](docs/handbook/tools/contract-4.md)
 
 ## Example programs

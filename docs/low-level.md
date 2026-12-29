@@ -28,7 +28,7 @@ cstruct packed head_maba:
 
 func main():
     r = head(1, 500, [109, 101, 109])
-    print(size_of(head), " ", size_of(head_maba), " ", r.name[1])
+    print(size_of(head), size_of(head_maba), r.name[1])
 ```
 
 ```الناتج
@@ -74,7 +74,7 @@ struct op:
 func main():
     z = op("double", double)
     f = z.run
-    print(apply(double, 4), " ", f(10), " ", f == double)
+    print(apply(double, 4), f(10), f == double)
 ```
 
 ```الناتج

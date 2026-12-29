@@ -57,7 +57,7 @@ import os
 
 func main():
     ws = os.args()
-    print(len(ws), " ", ws)
+    print(len(ws), ws)
     print(os.env("DEFINITELY_NO_SUCH_VARIABLE") == nil)
     if len(ws) == 0:
         print("no arguments")
@@ -87,7 +87,7 @@ func main():
     loop z in range(0, 100000):
         total += z
     mda = os.monotonic() - start
-    print(total, " ", mda >= 0.0, " ", os.time() > 1700000000.0)
+    print(total, mda >= 0.0, os.time() > 1700000000.0)
 ```
 
 ```الناتج
@@ -102,7 +102,7 @@ import os
 
 func main():
     tt = os.now()
-    print(tt.year >= 2026, " ", tt.month >= 1 and tt.month <= 12, " ", tt.hour < 24)
+    print(tt.year >= 2026, tt.month >= 1 and tt.month <= 12, tt.hour < 24)
 ```
 
 ```الناتج
@@ -142,8 +142,8 @@ func main() error?:
         return err
     print(deref)
     lines = split(deref, "\n")
-    print(len(lines), " ", lines[1])
-    print(fs.file_exists("notes.txt"), " ", fs.file_exists("no_such_file.txt"))
+    print(len(lines), lines[1])
+    print(fs.file_exists("notes.txt"), fs.file_exists("no_such_file.txt"))
 ```
 
 ```الناتج
@@ -187,7 +187,7 @@ func main() error?:
     if err != nil:
         panic("unhandled error: " + error_name(err))
     loop line in value2:
-        print("- ", line)
+        print("-", line)
     err = fs.remove_file("notebook/a.txt")
     if err != nil:
         return err
@@ -215,9 +215,9 @@ import fs
 func main():
     text, e = fs.read_file("no_such_file.txt")
     if e != nil:
-        print("could not read: ", e)
+        print("could not read:", e)
         text = ""
-    print("[", text, "]")
+    print("[" + text + "]")
 ```
 
 ```الناتج
@@ -249,10 +249,10 @@ import random
 
 func main():
     random.seed(42)
-    print(random.randint(1, 6), " ", random.randint(1, 6), " ", random.randint(-5, 5))
+    print(random.randint(1, 6), random.randint(1, 6), random.randint(-5, 5))
     print(random.float())
     random.seed(42)
-    print(random.randint(1, 6), " ", random.randint(1, 6), " ", random.randint(-5, 5))
+    print(random.randint(1, 6), random.randint(1, 6), random.randint(-5, 5))
 ```
 
 ```الناتج
@@ -282,9 +282,9 @@ func main():
 import math
 
 func main():
-    print(math.format_float(3.14159, 2), " ", math.format_float(2, 3), " ", math.format_float(-1234.5678, 1))
-    print(math.format_float(0.1 + 0.2, 2), " ", math.format_float(1.0 / 3.0, 5), " ", math.format_float(99.999, 0))
-    print(math.format_float(0.125, 2), " ", math.format_float(0.375, 2), " ", math.format_float(2.675, 2), " ", math.format_float(-0.0004, 2))
+    print(math.format_float(3.14159, 2), math.format_float(2, 3), math.format_float(-1234.5678, 1))
+    print(math.format_float(0.1 + 0.2, 2), math.format_float(1.0 / 3.0, 5), math.format_float(99.999, 0))
+    print(math.format_float(0.125, 2), math.format_float(0.375, 2), math.format_float(2.675, 2), math.format_float(-0.0004, 2))
 ```
 
 ```الناتج

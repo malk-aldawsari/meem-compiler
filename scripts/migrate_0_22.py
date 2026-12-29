@@ -307,19 +307,19 @@ def memory_and_names(path, text, broken=False):
     seen = set()
     for _round in range(600):
         found, program = analyzed(path, text)
-        lines = text.split("\n")
+        lines, before = text.split("\n"), text.split("\n")
         for e in found:
             key = (e.line, e.message)
-            if key in seen or not e.line or not 1 <= e.line <= len(lines):
-                continue
+            if key in seen or not e.line or not 1 <= e.line <= len(lines) or lines[e.line - 1] != before[e.line - 1]:
+                continue                        # أو سطر عُدّل في هذا المرور: مواضع أخطائه تغيّرت
             seen.add(key)
             if broken and not INTENDED.search(e.message):
                 continue
-            if repair(lines, e):
-                if "belongs to the module" in e.message:
-                    seen.discard(key)           # الاسم نفسه مرة أخرى في السطر
-                break
-        else:
+            if repair(lines, e) and "belongs to the module" in e.message:
+                seen.discard(key)               # الاسم نفسه مرة أخرى في السطر
+            if len(lines) != len(before):
+                break                           # أرقام الأسطر تغيّرت
+        if lines == before:
             return text, found, program
         text = "\n".join(lines)
     found, program = analyzed(path, text)

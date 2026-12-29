@@ -41,7 +41,7 @@
 [semantic error E0226] line 12:13 - cannot add 'i64' and 'str' with '+': the two types differ and there is no automatic conversion
   12 |     print(5 + "five")
      |             ^
-  hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number ", 5)
+  hint: convert the value explicitly so both sides are strings: "the number " + str(5)   or separate the values with a comma inside print: print("the number", 5)
 
 [semantic error E0257] line 13:8 - the condition of 'if' must be a boolean value (true/false) but it is of type 'i64'
   13 |     if 5:

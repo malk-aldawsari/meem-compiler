@@ -25,7 +25,6 @@ AS_ERROR = {
     "E0266": "a path in the function ends without returning a value",
     "E0267": "a repeated value in 'match': the second branch is never reached",
     "E0269": "a repeated key in a map literal",
-    "E0271": "a definition that shadows an imported name",
     "E0272": "the result of 'new' is dropped: the slot is neither freed nor read",
     "E0274": "an expression that does nothing as a statement of its own",
     "E0275": "code that never runs",
@@ -52,6 +51,8 @@ AS_WARNING = {}
 
 # كانا خلف --warn-unproven من 0.17.0 إلى 0.20.x، وتقاعدا في 0.21.0 مع التحرير التلقائي (تذكرهما أدلة الترحيل القديمة)
 RETIRED_UNPROVEN = ("E0471", "E0473")
+# كان خطأً من 0.17.0 إلى 0.21.x، وتقاعد في 0.22.0: ما يُستورد يُكتب مؤهَّلاً، فلا يحجبه تعريف
+RETIRED_ERROR = ("E0271",)
 
 
 def severity(message_id):

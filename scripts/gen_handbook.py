@@ -52,50 +52,50 @@ RELEASE_VERSION = release_version()
 # مثال لكل مدمجة: مصدر يُشغَّل ويُسجَّل ناتجه
 BUILTIN_EXAMPLES = {
     # النص بالبايت (0.14.0)
-    "byte_len": 'print(len("meem"), " ", byte_len("meem"))',
+    "byte_len": 'print(len("meem"), byte_len("meem"))',
     "byte_at": 'print(byte_at("abc", 1))',
     "byte_slice": 'print(byte_slice("meem: 3", 0, 6))',
-    "find_byte": 'print(find_byte("meem: 3", ":"), " ", find_byte("meem", "x"))',
+    "find_byte": 'print(find_byte("meem: 3", ":"), find_byte("meem", "x"))',
     "bytes": 'sh = bytes("ab")\nprint(sh)\nfree(sh)',
     "str_from_bytes": 'sh = bytes("meem")\nvalue, err = str_from_bytes(sh)\nif err != nil:\n    value = "?"\nprint(value)\nfree(sh)',
-    "print": 'print("x = ", 3, " ", [1, 2], " ", true)',
-    "len": 'print(len("hello"), " ", len([1, 2, 3]), " ", len({"a": 1}))',
-    "append": 'q = [1]\nappend(q, 2)\nprint(q)',
+    "print": 'print("x =", 3, [1, 2], true)',
+    "len": 'print(len("hello"), len([1, 2, 3]), len({"a": 1}))',
+    "append": 'q = dynlist(1)\nappend(q, 2)\nprint(q)',
     "read_line": 'x = read_line()\nprint("[", x, "]")',
-    "parse": 'n, err = parse("42", i64)\nif err != nil:\n    n = 0\nbad, err = parse("s", i64)\nif err != nil:\n    bad = -1\nprint(n + 1, " ", bad)',
-    "wrapping": 'print(wrapping(300, byte), " ", wrapping(-1, u16))',
-    "wrapping_add": 'print(wrapping_add(i8(127), i8(1)), " ", wrapping_add(u8(250), 10))',
+    "parse": 'n, err = parse("42", i64)\nif err != nil:\n    n = 0\nbad, err = parse("s", i64)\nif err != nil:\n    bad = -1\nprint(n + 1, bad)',
+    "wrapping": 'print(wrapping(300, byte), wrapping(-1, u16))',
+    "wrapping_add": 'print(wrapping_add(i8(127), i8(1)), wrapping_add(u8(250), 10))',
     "wrapping_sub": 'print(wrapping_sub(u8(0), 1))',
-    "wrapping_mul": 'print(wrapping_mul(u8(16), 16), " ", wrapping_mul(i64(4611686018427387904), 2))',
+    "wrapping_mul": 'print(wrapping_mul(u8(16), 16), wrapping_mul(i64(4611686018427387904), 2))',
     "str": 'print(str(12) + str(0.5) + str(true))',
-    "has": 'q = {"a": 1}\nprint(has(q, "a"), " ", has(q, "b"))',
-    "remove": 'q = {"a": 1, "b": 2}\nremove(q, "a")\nl = [10, 20, 30]\nremove(l, 1)\nprint(q, " ", l)',
-    "copy": 'a = [[1], [2]]\nb = copy(a)\nappend(b[0], 9)\nprint(a, " ", b)',
+    "has": 'q = {"a": 1}\nprint(has(q, "a"), has(q, "b"))',
+    "remove": 'q = dynmap("a": 1, "b": 2)\nremove(q, "a")\nl = dynlist(10, 20, 30)\nremove(l, 1)\nprint(q, l)',
+    "copy": 'a = dynlist(dynlist(1), dynlist(2))\nb = copy(a)\nappend(b[0], 9)\nprint(a, b)',
     "list_of": 'arena = arena(default)\nq = list_of([1, 2, 3], arena)\nprint(q)\nreset(arena)',
     "panic": 'print("before")\npanic("stopped here")',
     "new": 'm = new(41)\nprint(deref(m) + 1)\nfree(m)',
     "deref": 'm = new("text")\nprint(deref(m))\nfree(m)',
-    "free": 'm = new(1)\nfree(m)\nprint(m == nil)',
-    "substr": 'print(substr("hello world", 0, 5), "|", substr("hello", 2))',
+    "free": 'numbers = dynlist(1, 2, 3)\nprint(len(numbers))\nfree(numbers)          // optional: it only gives the memory back sooner',
+    "substr": 'print(str(substr("hello world", 0, 5)) + "|" + str(substr("hello", 2)))',
     "split": 'print(split("a,b,,c", ","))',
     "join": 'print(join(["a", "b", "c"], " - "))',
     "replace": 'print(replace("a cat and a cat", "cat", "dog"))',
     "upper": 'print(upper("Meem meem"))',
     "lower": 'print(lower("MEEM meem"))',
     "concat": 'n = concat("x = ", 3, ", y = ", 4.5, system)\nprint(n)\nfree(n, system)',
-    "sub": 'n = "hello world"\nprint(sub(n, 6), "|", sub(n, 0, 5))',
+    "sub": 'n = "hello world"\nprint(sub(n, 6) + "|" + sub(n, 0, 5))',
     "range": 'loop z in range(0, 3):\n    print(z)',
     "arena": 'arena = arena(default)\nclosure reset(arena)\nq = split("a b c", " ", arena)\nprint(q)',
     "tracker": 'k = tracker(default)\nm = new(1, k)\nfree(m, k)\nreset(k)\nprint("no leak")',
     "fixed_buffer": 'danger:\n    raw = alloc(byte, 256)\n    m = fixed_buffer(raw)\n    e = new(7, m)\n    print(deref(e))\n    reset(m)\n    free(raw)',
     "reset": 'arena = arena(default)\nq = list_of([1, 2], arena)\nprint(len(q))\nreset(arena)',
-    "alloc": 'sh = alloc(i32, 3)\nsh[0] = 7\nprint(sh, " ", len(sh))\nfree(sh)',
+    "alloc": 'sh = alloc(i32, 3)\nsh[0] = 7\nprint(sh, len(sh))\nfree(sh)',
     "try_alloc": 'sh, e = try_alloc(i64, 4)\nif e != nil:\n    panic("out of memory")\nprint(len(sh))\nfree(sh)',
     "alloc_raw": 'danger:\n    m = alloc_raw(i64, 2)\n    m[1] = 5\n    print(m[0] + m[1])\n    free(m)',
-    "size_of": 'print(size_of(i64), " ", size_of(i32), " ", size_of(byte))',
-    "c_str": 'e = c_str("meem")\ndanger:\n    print(from_c_str(e), " ", e[0])\nfree(e)',
-    "from_c_str": 'e = c_str("C")\ndanger:\n    n = from_c_str(e)\n    if n != nil:\n        print(n, " ", len(n))\nfree(e)',
-    "i64": 'print(i64(byte(200)) + 100, " ", i64(true))',
+    "size_of": 'print(size_of(i64), size_of(i32), size_of(byte))',
+    "c_str": 'e = c_str("meem")\ndanger:\n    print(from_c_str(e), e[0])\nfree(e)',
+    "from_c_str": 'e = c_str("C")\ndanger:\n    n = from_c_str(e)\n    if n != nil:\n        print(n, len(n))\nfree(e)',
+    "i64": 'print(i64(byte(200)) + 100, i64(true))',
     "f64": 'print(f64(7) / 2)',
     "message": '_, e = parse("x", i64)\nif e != nil:\n    print(message(e))',
     "cause": ('errors:\n    Unreadable\nfunc load() error?:\n    _, e = parse("x", i64)\n    if e != nil:\n'
@@ -106,7 +106,7 @@ BUILTIN_EXAMPLES = {
     "raw_slice": 'extern func copy(n str) raw_pointer as "strdup"\nextern func ahrr_c(m raw_pointer) as "free"\nraw = copy("abc")\ndanger:\n    sh = raw_slice(raw, byte, 3)\n    print(sh)\nahrr_c(raw)',
     "chunk": 'sh = alloc(i64, 5)\nsh[3] = 3\nprint(chunk(sh, 2, 4))\nfree(sh)',
     "convert": 'danger:\n    m = alloc_raw(u8, 8)\n    m[0] = 1\n    z = convert(m, pointer[i64])\n    print(z[0])\n    free(m)',
-    "i8": 'print(i8(100), " ", u8(255))',
+    "i8": 'print(i8(100), u8(255))',
     "i16": 'print(i16(-30000))',
     "i32": 'print(i32(2000000000))',
     "u8": 'danger:\n    print(unchecked u8(256 + 7))',
@@ -114,54 +114,123 @@ BUILTIN_EXAMPLES = {
     "u32": 'print(u32(4000000000))',
     "u64": 'print(u64(9223372036854775807))',
     "f32": 'print(f32(0.1))',
-    "eof": 'lines = 0\nloop:\n    if eof():\n        stop\n    _ = read_line()\n    lines += 1\nprint("lines: ", lines)',
-    "find": 'print(find("hello world", "wel"), " ", find([5, 7, 9], 9), " ", find([1], 4))',
-    "contains": 'print(contains("meem", "y"), " ", contains([1, 2], 3), " ", contains({"a": 1}, "a"))',
-    "trim": 'print("[", trim("  text  \\n"), "]")',
-    "starts_with": 'print(starts_with("hello", "hel"), " ", starts_with("hello", "lo"))',
-    "ends_with": 'print(ends_with("file.txt", ".txt"), " ", ends_with("file.txt", ".me"))',
-    "insert": 'q = [1, 3]\ninsert(q, 1, 2)\ninsert(q, 3, 4)\nprint(q)',
-    "sort": 'q = [3, 1, 2]\nsort(q)\nn = ["b", "a"]\nsort(n)\nprint(q, " ", n)',
-    "reverse": 'q = [1, 2, 3]\nreverse(q)\nprint(q)',
-    "sort_by": ('struct person:\n    name str\n    age i64\nfunc min(a person, b person) bool:\n    return a.age < b.age\n'
-              'n = [person("Alice", 30), person("Mona", 25), person("Sarah", 30)]\nsort_by(n, min)\n'
-              'loop sh in n:\n    print(sh.name, " ", sh.age)'),
+    "eof": 'lines = 0\nloop:\n    if eof():\n        stop\n    _ = read_line()\n    lines += 1\nprint("lines:", lines)',
+    "find": 'print(find("hello world", "wel"), find([5, 7, 9], 9), find([1], 4))',
+    "contains": 'print(contains("meem", "y"), contains([1, 2], 3), contains({"a": 1}, "a"))',
+    "trim": "print(\"[\" + trim(\"  text  \\n\") + \"]\")",
+    "starts_with": 'print(starts_with("hello", "hel"), starts_with("hello", "lo"))',
+    "ends_with": 'print(ends_with("file.txt", ".txt"), ends_with("file.txt", ".me"))',
+    "insert": 'q = dynlist(1, 3)\ninsert(q, 1, 2)\ninsert(q, 3, 4)\nprint(q)',
+    "sort": 'q = dynlist(3, 1, 2)\nsort(q)\nn = dynlist("b", "a")\nsort(n)\nprint(q, n)',
+    "sorted": 'q = [3, 1, 2]\nprint(sorted(q), q)',
+    "swap": 'q = dynlist("a", "b", "c")\nswap(&q, 0, 2)\nprint(q)',
+    "char": 'print(char(65), char(0x1F600), char(-1), i64(\'A\'))',
+    "reverse": 'q = dynlist(1, 2, 3)\nreverse(q)\nprint(q)',
+    "sort_by": ("struct person:\n"
+                "    name str\n"
+                "    age i64\n"
+                "func min(a person, b person) bool:\n"
+                "    return a.age < b.age\n"
+                "n = dynlist(person(\"Alice\", 30), person(\"Mona\", 25), person(\"Sarah\", 30))\n"
+                "sort_by(n, min)\n"
+                "loop sh in n:\n"
+                "    print(sh.name, sh.age)"),
     "keys": 'q = {"a": 1, "b": 2}\nprint(keys(q))',
     "values": 'q = {"a": 1, "b": 2}\nprint(values(q))',
 }
 # مثال مشغَّل لكل دالة وثابت في الوحدات لا يكفيه «مثال: ← » في توثيقه (يُضاف بعد التوثيق في صفحة الوحدة)
 MODULE_EXAMPLES = {
-    ("fs", "read_file"): ('import fs\nerr = fs.write_file("note.txt", "first line\\nsecond line\\n")\nif err != nil:\n    return err\n'
-                          'n, err = fs.read_file("note.txt")\nif err != nil:\n    return err\nprint(len(n), " characters")\n'
-                          '_, e = fs.read_file("missing.txt")\nif e != nil:\n    print("could not read: ", e)'),
-    ("fs", "write_file"): ('import fs\nerr = fs.write_file("out.txt", "hello\\n")\nif err != nil:\n    return err\nerr = fs.write_file("out.txt", "fallback")\nif err != nil:\n    return err\n'
-                          'value, err = fs.read_file("out.txt")\nif err != nil:\n    return err\nprint(value)\n'
-                          'e = fs.write_file("no_dir/out.txt", "s")\nif e != nil:\n    print("could not write: ", e)'),
+    ("fs", "read_file"): ("import fs\n"
+                          "err = fs.write_file(\"note.txt\", \"first line\\nsecond line\\n\")\n"
+                          "if err != nil:\n"
+                          "    return err\n"
+                          "n, err = fs.read_file(\"note.txt\")\n"
+                          "if err != nil:\n"
+                          "    return err\n"
+                          "print(len(n), \"characters\")\n"
+                          "_, e = fs.read_file(\"missing.txt\")\n"
+                          "if e != nil:\n"
+                          "    print(\"could not read:\", e)"),
+    ("fs", "write_file"): ("import fs\n"
+                           "err = fs.write_file(\"out.txt\", \"hello\\n\")\n"
+                           "if err != nil:\n"
+                           "    return err\n"
+                           "err = fs.write_file(\"out.txt\", \"fallback\")\n"
+                           "if err != nil:\n"
+                           "    return err\n"
+                           "value, err = fs.read_file(\"out.txt\")\n"
+                           "if err != nil:\n"
+                           "    return err\n"
+                           "print(value)\n"
+                           "e = fs.write_file(\"no_dir/out.txt\", \"s\")\n"
+                           "if e != nil:\n"
+                           "    print(\"could not write:\", e)"),
     ("fs", "append_file"): ('import fs\nerr = fs.append_file("log.txt", "first event\\n")\nif err != nil:\n    return err\n'
                            'err = fs.append_file("log.txt", "second event\\n")\nif err != nil:\n    return err\nvalue, err = fs.read_file("log.txt")\nif err != nil:\n    return err\nprint(value)'),
-    ("fs", "file_exists"): ('import fs\nerr = fs.write_file("here.txt", "")\nif err != nil:\n    return err\n'
-                          'print(fs.file_exists("here.txt"), " ", fs.file_exists("missing.txt"), " ", fs.file_exists("."))'),
-    ("fs", "read_lines"): ('import fs\nerr = fs.write_file("list.txt", "bread\\nmilk\\ndates")\nif err != nil:\n    return err\n'
-                           'value, err = fs.read_lines("list.txt")\nif err != nil:\n    return err\nloop line in value:\n    print("- ", line)'),
-    ("fs", "list_dir"): ('import fs\nerr = fs.create_dir("images")\nif err != nil:\n    return err\nerr = fs.write_file("images/b.png", "")\nif err != nil:\n    return err\n'
-                          'err = fs.write_file("images/a.png", "")\nif err != nil:\n    return err\nvalue, err = fs.list_dir("images")\nif err != nil:\n    return err\nprint(value)\n'
-                          '_, e = fs.list_dir("images/a.png")\nif e != nil:\n    print("not a directory: ", e)'),
-    ("fs", "create_dir"): ('import fs\nerr = fs.create_dir("out")\nif err != nil:\n    return err\n'
-                           'e = fs.create_dir("out")\nif e != nil:\n    print("a second time: ", e)\n'
-                           'e = fs.create_dir("no/sub")\nif e != nil:\n    print("without the parent: ", e)'),
-    ("fs", "remove_file"): ('import fs\nerr = fs.write_file("temp.txt", "s")\nif err != nil:\n    return err\nerr = fs.remove_file("temp.txt")\nif err != nil:\n    return err\n'
-                          'print(fs.file_exists("temp.txt"))\n'
-                          'e = fs.remove_file("temp.txt")\nif e != nil:\n    print("a second time: ", e)'),
-    ("os", "DateTime"): ('import os\ntt = os.now()\nprint(tt.month >= 1 and tt.month <= 12, " ", tt.day >= 1 and tt.day <= 31, " ",\n'
-                       '     tt.hour < 24, " ", tt.minute < 60)'),
+    ("fs", "file_exists"): ("import fs\n"
+                            "err = fs.write_file(\"here.txt\", \"\")\n"
+                            "if err != nil:\n"
+                            "    return err\n"
+                            "print(fs.file_exists(\"here.txt\"), fs.file_exists(\"missing.txt\"), fs.file_exists(\".\"))"),
+    ("fs", "read_lines"): ("import fs\n"
+                           "err = fs.write_file(\"list.txt\", \"bread\\nmilk\\ndates\")\n"
+                           "if err != nil:\n"
+                           "    return err\n"
+                           "value, err = fs.read_lines(\"list.txt\")\n"
+                           "if err != nil:\n"
+                           "    return err\n"
+                           "loop line in value:\n"
+                           "    print(\"-\", line)"),
+    ("fs", "list_dir"): ("import fs\n"
+                         "err = fs.create_dir(\"images\")\n"
+                         "if err != nil:\n"
+                         "    return err\n"
+                         "err = fs.write_file(\"images/b.png\", \"\")\n"
+                         "if err != nil:\n"
+                         "    return err\n"
+                         "err = fs.write_file(\"images/a.png\", \"\")\n"
+                         "if err != nil:\n"
+                         "    return err\n"
+                         "value, err = fs.list_dir(\"images\")\n"
+                         "if err != nil:\n"
+                         "    return err\n"
+                         "print(value)\n"
+                         "_, e = fs.list_dir(\"images/a.png\")\n"
+                         "if e != nil:\n"
+                         "    print(\"not a directory:\", e)"),
+    ("fs", "create_dir"): ("import fs\n"
+                           "err = fs.create_dir(\"out\")\n"
+                           "if err != nil:\n"
+                           "    return err\n"
+                           "e = fs.create_dir(\"out\")\n"
+                           "if e != nil:\n"
+                           "    print(\"a second time:\", e)\n"
+                           "e = fs.create_dir(\"no/sub\")\n"
+                           "if e != nil:\n"
+                           "    print(\"without the parent:\", e)"),
+    ("fs", "remove_file"): ("import fs\n"
+                            "err = fs.write_file(\"temp.txt\", \"s\")\n"
+                            "if err != nil:\n"
+                            "    return err\n"
+                            "err = fs.remove_file(\"temp.txt\")\n"
+                            "if err != nil:\n"
+                            "    return err\n"
+                            "print(fs.file_exists(\"temp.txt\"))\n"
+                            "e = fs.remove_file(\"temp.txt\")\n"
+                            "if e != nil:\n"
+                            "    print(\"a second time:\", e)"),
+    ("os", "DateTime"): ("import os\n"
+                         "tt = os.now()\n"
+                         "print(tt.month >= 1 and tt.month <= 12, tt.day >= 1 and tt.day <= 31, tt.hour < 24, tt.minute < 60)"),
     ("os", "exit"): 'import os\nprint("before exiting")\nos.exit(4)\nprint("not printed")',
     ("os", "sleep"): ('import os\nstart = os.monotonic()\nos.sleep(50)\nprint(os.monotonic() - start >= 0.05)'),
-    ("math", "format_int"): ('import math\nloop z in [7, 42, 1234]:\n    print("[", math.format_int(z, 4, false), "] ",'
-                            ' math.format_int(z, 4, true))'),
+    ("math", "format_int"): ("import math\n"
+                             "loop z in [7, 42, 1234]:\n"
+                             "    print(\"[\" + math.format_int(z, 4, false) + \"]\", math.format_int(z, 4, true))"),
     ("random", "seed"): ('import random\nrandom.seed(42)\na = random.randint(1, 100)\nrandom.seed(42)\n'
                          'b = random.randint(1, 100)\nprint(a == b)'),
-    ("math", "pi"): 'import math\nprint(math.format_float(math.pi, 5), " ", math.format_float(2 * math.pi * 3.0, 2))',
-    ("math", "e"): 'import math\nprint(math.format_float(math.e, 5), " ", math.format_float(math.log(math.e), 1))',
+    ("math", "pi"): 'import math\nprint(math.format_float(math.pi, 5), math.format_float(2 * math.pi * 3.0, 2))',
+    ("math", "e"): 'import math\nprint(math.format_float(math.e, 5), math.format_float(math.log(math.e), 1))',
 }
 
 # أكثر الرسائل ظهوراً في البرامج المرجعية (عُدّت بـ build_catalog) مما ليس في errors/common.md: مثال يسبب كلاً منها
@@ -183,17 +252,19 @@ CATALOG_EXAMPLES = [
     ("A field with no type (a removed form)", 'struct point:\n    x\n    y i64\nn = point(1, 2)\nprint(n.y)', "the field 'x' in the struct 'point' has no type"),
     ("An expression that does no work (error)", 'x = 1\nx + 1\nprint(x)', "this expression does no work as a statement of its own"),
     ("A type not allowed in an extern signature", 'extern "c" func length_c(n list[i64]) i64 as "strlen"', "the type 'list[i64]' in the parameter 'n' of the extern function 'length_c': is not passed to C"),
-    ("A definition that shadows an imported name (error)", 'import math\nfunc sqrt(x f64) f64:\n    return x\nprint(sqrt(4.0))', "defining the function 'sqrt' here shadows 'sqrt' imported from 'math'"),
+    ("An imported name without its module", 'import math\nprint(sqrt(4.0))', "'sqrt' belongs to the module 'math'. write math.sqrt"),
     ("A cstruct field with no layout in C", 'cstruct window:\n    address str', "it has no layout in C"),
     ("A fraction outside the integer range (runtime)", 'import math\nx = 1.0\nloop z in range(0, 30):\n    x = x * 10000000000.0\nprint(math.trunc(x))', "cannot convert the fraction 9.999999999999998e+299 to an integer: outside the integer range, or not a number"),
-    ("Two names for one list, and one changes", 'a = [1, 2]\nb = a\nappend(b, 3)\nprint(a, b)', "would be two names for one list"),
-    ("A list given away and used again", 'struct box:\n    items list[i64]\nq = [1]\nb = box(q)\nprint(b, q)', "is used after it is stored in a field"),
-    ("Using a value after freeing it", 'n = "a" + str(1)\nfree(n)\nprint(len(n))', "is used after it was freed"),
+    ("Changing a list that never changes", 'a = [1, 2]\nappend(a, 3)\nprint(a)', "'a' is a list, and a list never changes"),
+    ("A list given away and used again", 'struct box:\n    items dynlist[i64]\nq = dynlist(1)\nb = box(q)\nprint(b, q)', "'q' is used after it moved to 'box'"),
+    ("A list moved in a loop", 'all = dynlist[dynlist[i64]]()\nq = dynlist(1)\nloop z in range(2):\n    append(all, q)\nprint(all)', "so the next round of this loop may find it empty"),
+    ("Changing a list while a loop goes over it", 'q = dynlist(1, 2)\nloop z in q:\n    append(q, z)', "'q' changes while a loop goes over it"),
+    ("Using a value after freeing it", 'q = dynlist(1, 2)\nfree(q)\nprint(len(q))', "is used after it was freed"),
     ("Overflowing 64 bits (runtime)", 'x = 9223372036854775807\nprint(x + 1)', "the type 'i64' overflowed in the operation '+'"),
     ("A field's value of another type", 'struct person:\n    name str\n    age i64\nsh = person("Sarah", "thirty")', "the value of the field 'age' is of type 'str' but the field in the struct 'person' is of type 'i64'"),
     ("A field that does not exist", 'struct point:\n    x i64\nn = point(1)\nprint(n.z)', "the struct 'point' has no field named 'z'"),
     ("The type of the returned value", 'func half(x i64) i64:\n    return "half"\nprint(half(4))', "the returned value's type 'str' does not match the declared return type 'i64' of the function 'half'"),
-    ("A value that cannot be printed", 'func log_line():\n    x = 1\nprint("the result: ", log_line())', "argument number 2 to 'print' cannot be printed: the function 'log_line' returns nothing"),
+    ("A value that cannot be printed", 'func log_line():\n    x = 1\nprint("the result:", log_line())', "argument number 2 to 'print' cannot be printed: the function 'log_line' returns nothing"),
     ("Changing a constant", 'const limit = 10\nlimit = 20', "the value of the constant 'limit' cannot be changed"),
     ("An allocator of another type", 'm = new(1, 5)', 'allocator'),
     ("Dereferencing a nil pointer (runtime)", 'm pointer[i64] = nil\nprint(deref(m))', "dereferencing a pointer whose value is nil (check it first: pointer != nil)"),

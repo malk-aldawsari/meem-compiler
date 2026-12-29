@@ -2252,7 +2252,7 @@ class SemanticAnalyzer:
             other = right_type if left_type == "str" else left_type
             if other in ("int", "float", "bool", "char"):
                 hint = ("convert the value explicitly so both sides are strings: \"the number \" + str(5)   "
-                        "or separate the values with a comma inside print: print(\"the number \", 5)")
+                        "or separate the values with a comma inside print: print(\"the number\", 5)")
             else:
                 hint = ("'+' joins a str with a str only. Inside print separate the values with a comma: print(\"the value \", x)   "
                         "or join an item or a field of it after converting it: \"...\" + str(a[0])")
