@@ -1,14 +1,30 @@
 #!/usr/bin/env bash
 # my_compiler/scripts/valgrind-check.sh — فحص الذاكرة بـValgrind على برامج مختارة بـmeem build
 #
-#   scripts/valgrind-check.sh مجلد_السجلات [مسار_حزمة]
+#   scripts/valgrind-check.sh مجلد_السجلات [مسار_حزمة] [جزء/أجزاء]        جزء 0/6: أول كل ستة برامج
+#   scripts/valgrind-check.sh --list                                       أسماء البرامج كلها
 #
+# وفي مجلد السجلات: seen.txt كل ما مرّ عليه، وpassed.txt ما نجح، وfailed.txt ما فشل.
 # يبني برامج مختارة ويشغّلها تحت Valgrind؛ يفشل إن وُجد خطأ ذاكرة (وما بقي يفحصه الكاشف في المجموعة).
 # البرامج: الملفات المفردة + مجلدات ذاكرة ومؤشرات وميزات وامان + قوائم وقواميس وهياكل.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
+PROG="$REPO/tests/programs"
+
+# الملفات المفردة، ثم المجلدات المختارة
+programs() {
+    local src dir
+    for src in "$PROG"/*.me; do [ -f "$src" ] && echo "$src"; done
+    for dir in memory pointers features safety types memory3 stdlib; do
+        for src in "$PROG/$dir"/*.me; do [ -f "$src" ] && echo "$src"; done
+    done
+}
+if [ "${1:-}" = "--list" ]; then programs | sed "s|^$PROG/||"; exit 0; fi
+
 LOGS="$(mkdir -p "$1" && cd "$1" && pwd)"
+PART="${3:-0/1}"
+: > "$LOGS/seen.txt"; : > "$LOGS/passed.txt"; : > "$LOGS/failed.txt"
 BUNDLE="${2:-$REPO/build/gate/meem-linux-x86_64}"
 MEEM="$BUNDLE/meem"
 SUMMARY="$LOGS/VALGRIND.txt"
@@ -42,7 +58,13 @@ check_one() {   # $1 = مسار المصدر .me
 
     # حركياً: Valgrind لا يرى malloc في ملف ساكن، فكان يفوته كل استعمال بعد التحرير (حتى 0.20.3)
     if ! "$MEEM" build "$src" -o "$bin" --dynamic "${extra_args[@]+"${extra_args[@]}"}" >/dev/null 2>&1; then
-        SKIP=$((SKIP + 1)); rm -rf "$tmp"; return
+        # ما لا يُبنى برنامجٌ خطؤه مقصود؛ وغيره مجمّع معطوب، لا برنامج يُتخطّى
+        if grep -q -- "--- exit: 2 ---" "$ref" || [ ${#extra_args[@]} -gt 0 ]; then
+            SKIP=$((SKIP + 1)); rm -rf "$tmp"; return
+        fi
+        note "  فشل  $name: لا يُبنى"
+        FAIL=$((FAIL + 1)); FAIL_NAMES+=("$name"); echo "$name: لا يُبنى" >> "$LOGS/failed.txt"
+        rm -rf "$tmp"; return
     fi
     [ -x "$bin" ] || { SKIP=$((SKIP + 1)); rm -rf "$tmp"; return; }
 
@@ -58,28 +80,21 @@ check_one() {   # $1 = مسار المصدر .me
     if [ $vg_rc -eq 100 ]; then
         note "  فشل  $name: أخطاء Valgrind"
         note "$(echo "$vg_err" | head -10 | sed 's/^/    /')"
-        FAIL=$((FAIL + 1)); FAIL_NAMES+=("$name")
+        FAIL=$((FAIL + 1)); FAIL_NAMES+=("$name"); echo "$name" >> "$LOGS/failed.txt"
     else
-        PASS=$((PASS + 1))
+        PASS=$((PASS + 1)); echo "$name" >> "$LOGS/passed.txt"
     fi
     rm -rf "$tmp"
 }
 
-PROG="$REPO/tests/programs"
-
-# الملفات المفردة
-for src in "$PROG"/*.me; do
-    [ -f "$src" ] || continue
-    check_one "$src"
-done
-
-# المجلدات المختارة: memory، pointers، features، safety، types، memory3، stdlib
-for dir in memory pointers features safety types memory3 stdlib; do
-    for src in "$PROG/$dir"/*.me; do
-        [ -f "$src" ] || continue
+index=0
+while IFS= read -r src <&3; do
+    if [ $((index % ${PART#*/})) -eq "${PART%/*}" ]; then
+        echo "${src#"$PROG"/}" >> "$LOGS/seen.txt"
         check_one "$src"
-    done
-done
+    fi
+    index=$((index + 1))
+done 3< <(programs)
 
 note ""
 note "نجح: $PASS  فشل: $FAIL  تخطى: $SKIP"

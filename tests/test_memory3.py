@@ -9,6 +9,7 @@ import re
 import tempfile
 import unittest
 
+from .shard import mine
 from .test_lifetime import COMMAND, run
 
 PROGRAMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "programs", "memory3")
@@ -19,7 +20,7 @@ class SameEverywhere(unittest.TestCase):
     def test_every_way_of_running_gives_the_same_answer(self):
         paths = sorted(glob.glob(os.path.join(PROGRAMS, "*.me")))
         self.assertGreater(len(paths), 40)
-        for path in paths:
+        for path in mine("برامج memory3 بكل طرق التشغيل", paths, key=os.path.basename):
             with self.subTest(program=os.path.basename(path)), tempfile.TemporaryDirectory() as tmp:
                 exe = os.path.join(tmp, "x")
                 direct = run([*COMMAND, "run", path], tmp)

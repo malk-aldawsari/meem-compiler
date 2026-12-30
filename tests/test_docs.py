@@ -16,6 +16,8 @@ import sys
 import tempfile
 import unittest
 
+from .shard import mine
+
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(PACKAGE, "docs")
@@ -59,38 +61,47 @@ class DocumentationExampleTests(unittest.TestCase):
 
     def test_every_example_runs_and_prints_what_the_page_says(self):
         gen = generator()
-        observed = {}
+        pages, examples = {}, []
         for name in doc_pages():
             with open(os.path.join(DOCS, name), encoding="utf-8") as f:
-                pairs = PAIR.findall(f.read())
+                pages[name] = PAIR.findall(f.read())
             if name in EXAMPLE_PAGES:
-                self.assertTrue(pairs, f"{name}: لا أمثلة مجرَّبة فيها")
-            for index, (source, kind, expected) in enumerate(pairs, 1):
-                with self.subTest(page=name, example=index):
-                    out, err, code = run_example(source)
-                    observed[f"docs/{name}#{index}"] = (out, err, code)
-                    if kind in OUTPUT_LABELS:
-                        self.assertEqual((code, out), (0, expected), err)
-                        # ومع --strict: مثال ناجح بلا تحذير غير استشاري (كان --deny-deprecated حتى 0.7؛ أُزيل في 0.8.0)
-                        strict_out, strict_err, strict_code = run_example(source, ("--strict",))
-                        self.assertEqual((strict_code, strict_out), (0, expected), strict_err)
-                    else:
-                        want_code, want_out, want_err = gen.parse_error_body(expected)
-                        self.assertEqual((code, out, err), (want_code, want_out, want_err))
+                self.assertTrue(pages[name], f"{name}: لا أمثلة مجرَّبة فيها")
+            examples += [f"docs/{name}#{index}" for index in range(1, len(pages[name]) + 1)]
+        observed = {}
+        for key in mine("أمثلة docs", examples):
+            name, _, index = key[len("docs/"):].rpartition("#")
+            source, kind, expected = pages[name][int(index) - 1]
+            with self.subTest(page=name, example=int(index)):
+                out, err, code = run_example(source)
+                observed[key] = (out, err, code)
+                if kind in OUTPUT_LABELS:
+                    self.assertEqual((code, out), (0, expected), err)
+                    # ومع --strict: مثال ناجح بلا تحذير غير استشاري (كان --deny-deprecated حتى 0.7؛ أُزيل في 0.8.0)
+                    strict_out, strict_err, strict_code = run_example(source, ("--strict",))
+                    self.assertEqual((strict_code, strict_out), (0, expected), strict_err)
+                else:
+                    want_code, want_out, want_err = gen.parse_error_body(expected)
+                    self.assertEqual((code, out, err), (want_code, want_out, want_err))
         with open(os.path.join(HANDBOOK, "examples", "manifest.json"), encoding="utf-8") as f:
             manifest = json.load(f)
-        listed = set()
+        others = set(mine("أمثلة البيان خارج docs", [i["path"] for i in manifest["examples"] if not i["path"].startswith("docs/")]))
+        listed, known = {item["path"] for item in manifest["examples"]}, set(examples)
         for item in manifest["examples"]:
-            with self.subTest(manifest=item["path"]):
-                listed.add(item["path"])
-                if item["path"].startswith("docs/"):
-                    self.assertIn(item["path"], observed, "مثال في البيان لا في الصفحات")
-                    got = observed[item["path"]]
-                else:
-                    with open(os.path.join(PACKAGE, item["path"]), encoding="utf-8") as f:
+            path = item["path"]
+            with self.subTest(manifest=path):
+                if path.startswith("docs/"):
+                    self.assertIn(path, known, "مثال في البيان لا في الصفحات")
+                    if path not in observed:
+                        continue                # في جزء آخر من هذا الاختبار (tests/shard.py)
+                    got = observed[path]
+                elif path in others:
+                    with open(os.path.join(PACKAGE, path), encoding="utf-8") as f:
                         got = run_example(f.read(), item["flags"])
+                else:
+                    continue
                 self.assertEqual((item["stdout"], item["stderr"], item["exit"]), got)
-        handbook_examples = {k for k in observed if k.startswith("docs/handbook/")}
+        handbook_examples = {k for k in examples if k.startswith("docs/handbook/")}
         self.assertEqual(handbook_examples - listed, set(), "أمثلة في الكتاب غائبة عن البيان: شغّل gen_handbook")
 
     def test_generated_handbook_pages_are_current(self):

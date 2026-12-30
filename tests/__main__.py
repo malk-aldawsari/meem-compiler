@@ -1,12 +1,14 @@
 # my_compiler/tests/__main__.py
+"""كل الاختبارات في عملية واحدة: كل ملف tests/test_*.py. (البوابة scripts/gate.sh تشغّلها أجزاء متوازية.)"""
+import glob
+import importlib
+import os
 import sys
 import unittest
 
-from . import test_cli, test_dict_modes, test_std_modules, test_examples, test_differential, test_docs, test_golden, test_language, test_memory, test_modules, test_stdlib, test_tools
-from . import test_message_ids, test_fuzz_parser, test_stress
-
 if __name__ == "__main__":
-    loader = unittest.defaultTestLoader
-    suite = unittest.TestSuite([loader.loadTestsFromModule(m) for m in (test_golden, test_language, test_tools, test_modules, test_cli, test_stdlib, test_memory, test_docs, test_dict_modes, test_std_modules, test_examples, test_differential, test_message_ids, test_fuzz_parser, test_stress)])
+    names = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_*.py")))
+    modules = [importlib.import_module(f"my_compiler.tests.{name}") for name in names]
+    suite = unittest.TestSuite([unittest.defaultTestLoader.loadTestsFromModule(m) for m in modules])
     result = unittest.TextTestRunner().run(suite)
     sys.exit(0 if result.wasSuccessful() else 1)

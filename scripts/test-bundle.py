@@ -3,7 +3,7 @@
 """
 اختبار قبول الحزمة المضمَّنة: يثبت أنها قائمة بذاتها وتطابق مجمّع هذه الشجرة.
 
-    python scripts/test-bundle.py <مجلد الحزمة> [--readonly] [--no-sandbox] [--no-timing] [--image=صورة ...]
+    python scripts/test-bundle.py <مجلد الحزمة> [--programs=ج/ن|none] [--readonly] [--no-sandbox] [--no-timing] [--image=صورة ...]
 
 ما يفعله، وكله ببيئة فارغة (لا PATH نافع، لا PYTHONPATH، لا HOME) ومن مجلد عمل محايد:
   1. الفحص الذاتي (meem --self-test).
@@ -24,6 +24,8 @@
   6. لم يُكتب شيء داخل مجلد الحزمة: قائمة ملفاتها (الحجم وزمن التعديل) قبل وبعد متطابقة.
   7. الأزمنة: بدء «مرحبا» و --check لملف متوسط ولملف يستورد وحدة، للحزمة ولمجمّع هذه الشجرة.
 
+--programs=ج/ن: البرامج المرجعية وحدها (2 و3 وجزآها من 5) بلا بقية الفحوص، والجزء ج من ن منها؛ و--programs=none: كل الفحوص إلا هي.
+  الاثنان معاً هما الفحص كله: هكذا توزعه البوابة (scripts/gate.py). و--out=ملف: ما شُغّل منها، JSON. و--timing-only: الأزمنة وحدها.
 --readonly: يجعل مجلد الحزمة للقراءة فقط (chmod -R a-w) قبل كل ما سبق، ويعيد صلاحية الكتابة للمالك في النهاية.
 يلزم لتشغيل هذا السكربت نفسه بايثون (هو السائق)، لا للحزمة. رمز الخروج 0 إن نجح كل شيء.
 """
@@ -53,6 +55,12 @@ LIB_DIR = "/lib/x86_64-linux-gnu"
 C_LOCALE = "/usr/lib/locale/C.utf8"
 
 failures = []
+PROGRAMS_PART = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--programs=")), None)     # None: كل شيء
+ITEMS = {}          # ما شُغّل من البرامج المرجعية في كل مرة، وقائمتها كلها
+
+
+def checks_wanted():
+    return PROGRAMS_PART in (None, "none")
 
 
 def report(ok, title, detail=""):
@@ -79,7 +87,7 @@ def listing(folder):
 
 def golden_suite(command, build=False, run_prefix=None, tmpdir=None):
     """
-    يشغّل اختبارات النواتج المرجعية بأمر مجمّع خارجي؛ يرجع (نجح؟، سطر الخلاصة، الفاشلة).
+    يشغّل اختبارات النواتج المرجعية (أو جزءها المطلوب بـ --programs) بأمر مجمّع خارجي؛ يرجع (نجح؟، سطر الخلاصة، الفاشلة).
     build: كل برنامج يُبنى ملفاً تنفيذياً بـ meem build ثم يُشغَّل الملف (بالأمر run_prefix إن ذُكر).
     """
     env = dict(os.environ, MEEM_COMMAND=json.dumps(command), PYTHONPATH=PROJECT_ROOT, PYTHONDONTWRITEBYTECODE="1")
@@ -89,12 +97,28 @@ def golden_suite(command, build=False, run_prefix=None, tmpdir=None):
         env["MEEM_RUN_PREFIX"] = json.dumps(run_prefix)
     if tmpdir:
         env["TMPDIR"] = tmpdir
-    proc = subprocess.run([sys.executable, "-m", "unittest", "my_compiler.tests.test_golden"],
-                          capture_output=True, env=env, cwd=PROJECT_ROOT, timeout=3600)
-    text = proc.stderr.decode("utf-8", "replace")
-    ran = re.search(r"Ran (\d+) tests", text)
-    failed = re.findall(r"^(?:FAIL|ERROR): (\S+)", text, re.M)
-    return proc.returncode == 0, f"{ran.group(1) if ran else '?'} برنامجاً", failed
+    ok, ran, failed = suite("test_golden", env, PROGRAMS_PART or "0/1")
+    return ok, f"{ran} برنامجاً", failed
+
+
+def suite(name, env, part="0/1"):
+    """وحدة اختبار في عملية مستقلة (tests/shard.py): (نجحت؟، كم اختباراً، الفاشلة)، وما شُغّل يُقارن بما طُلب."""
+    base = [sys.executable, "-m", "my_compiler.tests.shard"]
+    listed = json.loads(subprocess.run(base + ["--list", name], capture_output=True, env=env, cwd=PROJECT_ROOT, timeout=300, check=True).stdout)
+    i, n = (int(x) for x in part.split("/"))
+    with tempfile.TemporaryDirectory(prefix="meem-part-") as folder:
+        out = os.path.join(folder, "part.json")
+        code = subprocess.run(base + ["--part", part, "--out", out, name], stdin=subprocess.DEVNULL, capture_output=True, env=env, cwd=PROJECT_ROOT, timeout=3600).returncode
+        if not os.path.exists(out):
+            return False, 0, [f"انتهت بلا نتيجة (رمز {code})"]
+        with open(out, encoding="utf-8") as f:
+            result = json.load(f)
+    failed = [t.rsplit(".", 1)[-1] for t in result["failed"]]
+    if result["ran"] != listed[i::n]:
+        failed.append(f"شُغّل {len(result['ran'])} من {len(listed[i::n])}")
+    if name == "test_golden":
+        ITEMS[f"البرامج المرجعية {len(ITEMS) + 1}"] = {"all": listed, "mine": result["ran"]}
+    return code == 0 and not failed, len(result["ran"]), failed
 
 
 def module_suite(command, run_prefix=None, tmpdir=None):
@@ -106,12 +130,8 @@ def module_suite(command, run_prefix=None, tmpdir=None):
         env["MEEM_RUN_PREFIX"] = json.dumps(run_prefix)
     if tmpdir:
         env["TMPDIR"] = tmpdir
-    proc = subprocess.run([sys.executable, "-m", "unittest", "my_compiler.tests.test_std_modules"],
-                          capture_output=True, env=env, cwd=PROJECT_ROOT, timeout=3600)
-    text = proc.stderr.decode("utf-8", "replace")
-    ran = re.search(r"Ran (\d+) tests", text)
-    failed = re.findall(r"^(?:FAIL|ERROR): (\S+)", text, re.M)
-    return proc.returncode == 0, f"{ran.group(1) if ran else '?'} اختباراً", failed
+    ok, ran, failed = suite("test_std_modules", env)
+    return ok, f"{ran} اختباراً", failed
 
 
 def empty_sandbox(shared):
@@ -173,7 +193,7 @@ def feature_checks(exe, bundle, work):
     locked_source = write("locked/program.me", 'print("من مجلد مقفل")\n')
     os.chmod(locked, 0o555)
     try:
-        code, out, err = run([exe, "run", locked_source, "--emit-ir"])
+        code, out, err = run([exe, "run", locked_source, "--emit-ir"], env=dict(CLEAN_ENV, TMPDIR=tempfile.gettempdir()))
         moved = os.path.join(tempfile.gettempdir(), "program.ll")
         ok = code == 0 and out == "من مجلد مقفل\n" and moved in err and os.path.exists(moved)
         report(ok and not os.path.exists(os.path.join(locked, "program.ll")),
@@ -304,6 +324,9 @@ def build_checks(exe, bundle, work, sandbox_wanted):
             f.write(as_program(text) if name.endswith(".me") else text)   # 0.20.0: الجمل في main
         return path
 
+    if not checks_wanted():
+        built_programs(exe, bundle, work, sandbox_wanted)
+        return
     toolchain = os.path.join(bundle, "_internal", "my_compiler", "toolchain")
     report(os.path.isfile(os.path.join(toolchain, "mold", "mold")) and os.path.isfile(os.path.join(toolchain, "musl", "libc.a")),
            "سلسلة الربط مضمَّنة في الحزمة (mold و musl)")
@@ -353,7 +376,12 @@ def build_checks(exe, bundle, work, sandbox_wanted):
         code, text, err = run([exe, "build", zlib, "-o", zout, "--static"], env=dict(CLEAN_ENV, PATH="/sbin:/usr/sbin"))
         report(code == 2 and "it is not linked statically" in err, "--static مع مكتبة خارجية: خطأ ترجمة يشرح")
 
-    # كل البرامج المرجعية: تُبنى ثم يُشغَّل الملف
+    if PROGRAMS_PART != "none":
+        built_programs(exe, bundle, work, sandbox_wanted)
+
+
+def built_programs(exe, bundle, work, sandbox_wanted):
+    """كل البرامج المرجعية: تُبنى ثم يُشغَّل الملف؛ ثم مرة ثانية داخل حاوية."""
     ok, summary, failed = golden_suite([exe], build=True)
     report(ok, f"كل البرامج المرجعية مبنيةً تطابق المرجع ({summary})", "، ".join(failed[:6]))
 
@@ -471,13 +499,23 @@ def main():
     before = listing(bundle)
     try:
         with tempfile.TemporaryDirectory(prefix="meem-bundle-test-") as work:
+            if "--timing-only" in options:
+                with open(os.path.join(work, "hello.me"), "w", encoding="utf-8") as f:
+                    f.write(as_program('print("مرحبا")\n'))
+                with open(os.path.join(work, "computes.me"), "w", encoding="utf-8") as f:
+                    f.write(as_program('import math\nprint(math.sqrt(4.0))\n'))
+                timings(exe, work)
+                return
             print("\n1) الفحص الذاتي")
             code, out, err = run([exe, "--self-test"])
             report(code == 0, "meem --self-test", (out + err).strip())
 
             print("\n2) كل البرامج المرجعية بالحزمة، ببيئة فارغة")
-            ok, summary, failed = golden_suite([exe])
-            report(ok, f"الناتج ورمز الخروج يطابقان المرجع ({summary})", "، ".join(failed))
+            if PROGRAMS_PART == "none":
+                print("  في أجزائها (--programs)")
+            else:
+                ok, summary, failed = golden_suite([exe])
+                report(ok, f"الناتج ورمز الخروج يطابقان المرجع ({summary})", "، ".join(failed))
 
             print("\n3) كل البرامج المرجعية داخل حاوية ليس فيها إلا مكتبة C")
             sandbox = None if "--no-sandbox" in options else sandbox_command(bundle)
@@ -488,11 +526,13 @@ def main():
                 report(code == 0, "meem --self-test داخل الحاوية", (out + err).strip())
                 code, out, err = run(sandbox[:-1] + ["/bin/sh", "-c", "true"])
                 report(code != 0, "الحاوية لا صدفة فيها ولا بايثون (/bin/sh غير موجود)")
-                ok, summary, failed = golden_suite(sandbox)
-                report(ok, f"الناتج ورمز الخروج يطابقان المرجع ({summary})", "، ".join(failed))
+                if PROGRAMS_PART != "none":
+                    ok, summary, failed = golden_suite(sandbox)
+                    report(ok, f"الناتج ورمز الخروج يطابقان المرجع ({summary})", "، ".join(failed))
 
-            print("\n4) ما لا تغطيه البرامج المرجعية")
-            feature_checks(exe, bundle, work)
+            if checks_wanted():
+                print("\n4) ما لا تغطيه البرامج المرجعية")
+                feature_checks(exe, bundle, work)
 
             print("\n5) الملف التنفيذي المستقل: meem build")
             if "--no-build" in options:
@@ -500,15 +540,16 @@ def main():
             else:
                 build_checks(exe, bundle, work, "--no-sandbox" not in options)
 
-            print("\n5أ) الوحدات القياسية بالحزمة")
-            ok, summary, failed = module_suite([exe])
-            report(ok, f"اختبارات الوحدات القياسية، مباشرةً ومبنيةً ({summary})", "، ".join(failed))
+            if checks_wanted():
+                print("\n5أ) الوحدات القياسية بالحزمة")
+                ok, summary, failed = module_suite([exe])
+                report(ok, f"اختبارات الوحدات القياسية، مباشرةً ومبنيةً ({summary})", "، ".join(failed))
 
-            print("\n5ب) الرخص")
-            license_checks(bundle)
+                print("\n5ب) الرخص")
+                license_checks(bundle)
 
-            print("\n5ج) أدنى إصدار لمكتبة C")
-            glibc_check(bundle)
+                print("\n5ج) أدنى إصدار لمكتبة C")
+                glibc_check(bundle)
             for image in images:
                 print(f"\n5د) داخل حاوية التوزيعة {image}")
                 distro_checks(bundle, image)
@@ -518,12 +559,16 @@ def main():
             changed = sorted(set(before) ^ set(after)) + sorted(k for k in before if k in after and before[k] != after[k])
             report(not changed, "قائمة الملفات (الحجم وزمن التعديل) لم تتغير", "، ".join(changed[:5]))
 
-            if "--no-timing" not in options:
+            if "--no-timing" not in options and checks_wanted():
                 timings(exe, work)
     finally:
         if readonly:
             subprocess.run(["chmod", "-R", "u+w", bundle], check=True)
 
+    out = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--out=")), None)
+    if out:
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump(ITEMS, f, ensure_ascii=False)
     print("\n" + ("كل الفحوص نجحت." if not failures else f"فشل {len(failures)}: " + "؛ ".join(failures)))
     sys.exit(1 if failures else 0)
 

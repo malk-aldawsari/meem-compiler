@@ -21,12 +21,13 @@ from ..diagnostics import CompilationFailed, CompilerError
 from ..modules import load_program
 from ..semantic_analyzer import SemanticAnalyzer
 from .fuzz_life import Life
+from .shard import mine
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 COMMAND = json.loads(os.environ.get("MEEM_COMMAND", "null")) or [sys.executable, "-m", "my_compiler"]
 SPOILS = int(os.environ.get("LIFE_SPOILS", "4"))
 VALGRIND = os.environ.get("LIFE_VALGRIND") == "1"
-WORKERS = max(1, (os.cpu_count() or 1) * 3 // 4)
+WORKERS = int(os.environ.get("LIFE_WORKERS") or max(1, (os.cpu_count() or 1) * 3 // 4))
 
 
 def seeds():
@@ -71,14 +72,15 @@ def reference(program):
     """(الناتج، None) أو (None، سبب). Dead: استعمال ما نُقل؛ وغيره برنامج لا معنى له (اسم حُذف تعريفه)."""
     def stop(_signal, _frame):
         raise TimeoutError("endless")
-    signal.signal(signal.SIGALRM, stop)
-    signal.alarm(3)                     # جملة العدّاد حُذفت من «loop:»: لا نهاية له
+    signal.signal(signal.SIGPROF, stop)
+    signal.setitimer(signal.ITIMER_PROF, 3)    # زمن المعالج: جهاز مشغول لا يغيّر الحكم
+    #                    # جملة العدّاد حُذفت من «loop:»: لا نهاية له
     try:
         return program.expected(), None
     except Exception as e:                                          # noqa: BLE001
         return None, "dead" if type(e).__name__ == "Dead" else f"{type(e).__name__}: {e}"
     finally:
-        signal.alarm(0)
+        signal.setitimer(signal.ITIMER_PROF, 0)
 
 
 def one(seed):
@@ -115,7 +117,7 @@ def one(seed):
 class LifetimeSeedTests(unittest.TestCase):
     def test_what_is_accepted_is_safe_and_what_is_correct_is_accepted(self):
         with ProcessPoolExecutor(WORKERS) as pool:
-            results = list(pool.map(one, seeds()))
+            results = list(pool.map(one, mine("بذور العمر", seeds())))
         for seed, bad, _taken in results:
             for which, text, problem in bad:
                 with self.subTest(seed=seed, which=which):

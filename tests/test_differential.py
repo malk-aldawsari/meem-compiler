@@ -18,6 +18,7 @@ import tempfile
 import unittest
 
 from . import fuzz_gen, shadow
+from .shard import mine
 from ..message_ids import MESSAGES
 
 # بعض البذور تولّد برامج يضخّم مرجعها النصوص فيطول؛ تُتخطّى (بحسب زمن المرجع وحده)
@@ -38,15 +39,16 @@ def run_reference_limited(reference, full=False):
     def too_slow(*_):
         raise ReferenceTooSlow()
 
-    previous = signal.signal(signal.SIGALRM, too_slow)
-    signal.setitimer(signal.ITIMER_REAL, REFERENCE_TIME_LIMIT)
+    # زمن المعالج لا زمن الحائط: جهاز مشغول لا يجعل بذرة «بطيئة» فتُتخطّى
+    previous = signal.signal(signal.SIGPROF, too_slow)
+    signal.setitimer(signal.ITIMER_PROF, REFERENCE_TIME_LIMIT)
     try:
         result = run(reference)
     except MemoryError:
         raise ReferenceTooSlow()
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        signal.signal(signal.SIGALRM, previous)
+        signal.setitimer(signal.ITIMER_PROF, 0)
+        signal.signal(signal.SIGPROF, previous)
     if len(result[0]) > REFERENCE_OUTPUT_LIMIT:
         raise ReferenceTooSlow()
     return result
@@ -207,14 +209,14 @@ class DifferentialTests(unittest.TestCase):
             print(f"\n[albdhwr] chars exit: {dict(sorted(counts.items()))} من {len(EXIT_CODES)}", file=sys.stderr)
 
     def test_random_programs_match_python_reference(self):
-        self.compare(selected_seeds(), wrap=False)
+        self.compare(mine("البذور: مقابل المرجع", selected_seeds()), wrap=False)
 
     def test_wrapping_overflow_matches_reference(self):
-        self.compare(WRAP_SEEDS, wrap=True)
+        self.compare(mine("البذور: الالتفاف", WRAP_SEEDS), wrap=True)
 
     def test_debug_mem_matches_reference(self):
         """--debug-mem لا يغيّر ناتج البرامج السليمة، وتقريره يطابق عدد خانات النموذج."""
-        for seed in selected_seeds():
+        for seed in mine("البذور: الكاشف", selected_seeds()):
             with self.subTest(seed=seed):
                 problem = memory_mismatch(seed)
                 if problem == "skip":
@@ -226,7 +228,7 @@ class DifferentialTests(unittest.TestCase):
         خطأ ذاكرة مزروع عبر اسم آخر يُكشف دائماً: تحرير خانة مرتين، وقراءتها أو الكتابة فيها بعد التحرير. (استعمال قائمة
         أو قاموس أو نص بعد تحريره خطأ ترجمة منذ 0.21.0: tests/programs/memory3)
         """
-        for seed in selected_seeds():
+        for seed in mine("البذور: خطأ مزروع", selected_seeds()):
             mem_bug = ("double_free", "read_after_free", "write_after_free")[seed % 3]
             with self.subTest(seed=seed, mem_bug=mem_bug):
                 problem = memory_mismatch(seed, mem_bug)
