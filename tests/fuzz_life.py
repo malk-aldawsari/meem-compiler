@@ -259,6 +259,28 @@ class Life:
             return Node(f"print(stretch(&{v}))", f'{v} = live({v}) + "~"; out(len({v}))')
         return Node(f"{v} += {m}", f"{v} = live({v}) + ({p})")
 
+    def take(self, v, kind):
+        """x = remove(v, 0): العنصر ينتقل بلا نسخة، ثم يُعدَّل، أو يعود إلى حاويته، أو يُهمل ناتجه كله."""
+        r = self.r
+        lent, place = r.choice(["", "&"]), '"b"' if kind == "DM" else "0"
+        there = (f'contains({v}, "b")', f'"b" in live({v})') if kind == "DM" else (f"len({v}) > 0", f"len(live({v})) > 0")
+        x = self.name({"DI": "I", "DS": "S", "DL": "DI", "DB": "B", "DM": "DI"}[kind])
+        if r.random() < 0.3:
+            body = [Node(f"remove({lent}{v}, {place})", f"{v}.pop({place})")]
+        else:
+            body = [Node(f"{x} = remove({lent}{v}, {place})", f"{x} = {v}.pop({place})")]
+            if kind in ("DL", "DM"):
+                body.append(Node(f"append({x}, 5)", f"{x}.append(5)"))
+            if kind == "DS":
+                body.append(Node(f'{x} += "!"', f'{x} += "!"'))
+            if kind == "DB":
+                body.append(Node(f'{x}.name += "!"', f'{x}.name += "!"'))
+            body.append(Node(f"print({x})", f"out({x})"))
+            if r.random() < 0.5:
+                back = (f'{v}["b"] = {x}', f'{v}["b"] = {x}') if kind == "DM" else (f"append({v}, {x})", f"{v}.append({x})")
+                body.append(Node(back[0], back[1] + (f"; {x} = MOVED" if kind not in ("DI", "DS") else "")))
+        return Node(f"if {there[0]}:", f"if {there[1]}:", [body + [Node(f"print({v})", f"out({v})")]])
+
     def use(self, env):
         """جملة تقرأ أو تعدّل ما في اليد."""
         r = self.r
@@ -289,6 +311,8 @@ class Life:
             return Node(f"{v} = {m}\nprint({v})", f"{v} = {p}; out({v})")
         if kind == "G":
             return self.grow(v, env)
+        if kind in ("DI", "DS", "DL", "DB", "DM") and r.random() < 0.2:       # العنصر يخرج من حاويته إلى اسم (0.22.1)
+            return self.take(v, kind)
         if kind == "DI":
             return r.choice([Node(f"append({v}, {n[0]})", f"live({v}).append({n[1]})"), Node(f"print(fill(&{v}, 2))", f"out(fill(live({v}), 2))"),
                              Node(f"print(total({v}))", f"out(total(live({v})))"), Node(f"print(sorted({v}))", f"out(sorted(live({v})))"),

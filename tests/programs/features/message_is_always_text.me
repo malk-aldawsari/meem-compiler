@@ -1,0 +1,18 @@
+errors:
+    Closed
+
+func check(n i64) error?:
+    if n == 0:
+        return error.Closed
+    if n == 1:
+        return error.Closed with ""
+    if n == 2:
+        return error.Closed with "the shop is closed"
+    return error.TooLarge
+
+func main():
+    loop n in range(0, 4):
+        err = check(n)
+        if err != nil:
+            text str = message(err)
+            print(len(text), text + ".", "| " + message(err))

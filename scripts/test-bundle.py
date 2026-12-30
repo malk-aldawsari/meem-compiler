@@ -247,6 +247,15 @@ def feature_checks(exe, bundle, work):
            ", ".join(m["name"] for m in standard))
     code, out, _ = run([exe, "--list-module", "math", "--json"])
     report(code == 0 and json.loads(out)["functions"], "--list-module math")
+    # meem migrate (0.22.1): المحوّل داخل الحزمة
+    old = 'func main():\n    q list[i64] = [1]\n    append(q, 2)\n    if !false:\n        print("n = ", len(q))\n'
+    moved = os.path.join(work, "of_0_21.me")
+    with open(moved, "w", encoding="utf-8") as f:
+        f.write(old)
+    code, out, err = run([exe, "migrate", moved])
+    kept = open(moved + ".bak", encoding="utf-8").read() if os.path.exists(moved + ".bak") else None
+    report(code == 0 and kept == old and run([exe, "run", moved])[:2] == (0, "n = 2\n"), "meem migrate: برنامج من 0.21 يُنقل ويعمل، والأصل محفوظ",
+           (out + err).strip()[-200:] if code else "")
     for option in ("--help", "--list-keywords", "--list-types"):
         code, out, _ = run([exe, option])
         report(code == 0 and len(out) > 200, option)

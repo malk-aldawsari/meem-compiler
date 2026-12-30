@@ -1,0 +1,15 @@
+enum Slot[T]:
+    free_slot
+    used(value T)
+    two(a T, b T)
+
+func clear() Slot[str]:
+    return Slot.free_slot
+
+private const top = 7
+
+struct shelf[T]:
+    name T
+    s Slot[T] = Slot.free_slot
+    items dynlist[T] = dynlist[T]()
+    n i64 = top

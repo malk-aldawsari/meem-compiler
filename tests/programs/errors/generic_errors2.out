@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0507] line 11:18 - the the struct 'pair' takes 2 type parameters (a, b), got 1
+[semantic error E0507] line 11:18 - the struct 'pair' takes 2 type parameters (a, b), got 1
   11 |     m = pair[str]("s", 1)
      |                  ^~~~
   hint: write it with its parameters: pair[a, b]
@@ -10,7 +10,7 @@
      |         ^~~
   hint: the values passed do not settle it (an empty list, say). Write the types explicitly: box[n](...)
 
-[semantic error E0507] line 15:29 - the the struct 'pair' takes 2 type parameters (a, b), got 3
+[semantic error E0507] line 15:29 - the struct 'pair' takes 2 type parameters (a, b), got 3
   15 |     k = pair[str, i64, bool]("s", 1)
      |                             ^~~~
   hint: write it with its parameters: pair[a, b]

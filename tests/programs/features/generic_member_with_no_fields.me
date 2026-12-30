@@ -1,0 +1,36 @@
+enum Box[T]:
+    empty
+    full(value T)
+
+struct holder:
+    b Box[i64]
+
+func make(n i64) Box[i64]:
+    if n == 0:
+        return Box.empty
+    return Box.full(n)
+
+func show(b Box[i64]):
+    match b:
+        case Box.empty:
+            print("empty")
+        case Box.full(v):
+            print("full", v)
+
+func main():
+    show(make(0))
+    show(Box.empty)
+    a Box[i64] = Box.empty
+    show(a)
+    a = Box.full(3)
+    a = Box.empty
+    h = holder(Box.empty)
+    show(h.b)
+    q list[Box[i64]] = [Box.empty, Box.full(4)]
+    show(q[1])
+    show(q[0])
+    print(a == Box.empty)
+    c = Box[str].empty
+    print(c == Box.empty, Box.empty != c)
+    d = dynlist[Box[i64]]()
+    append(d, Box.empty)

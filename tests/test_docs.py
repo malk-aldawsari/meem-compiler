@@ -104,6 +104,19 @@ class DocumentationExampleTests(unittest.TestCase):
         handbook_examples = {k for k in examples if k.startswith("docs/handbook/")}
         self.assertEqual(handbook_examples - listed, set(), "أمثلة في الكتاب غائبة عن البيان: شغّل gen_handbook")
 
+    def test_every_example_of_the_builtins_and_the_modules_compiles(self):
+        """أمثلة صفحات stdlib/ تُري كيف تُستعمل: لا مثال فيها يرفضه المجمّع (0.22.1: خمسة كان ناتجها E0604)."""
+        with open(os.path.join(HANDBOOK, "examples", "manifest.json"), encoding="utf-8") as f:
+            examples = [i for i in json.load(f)["examples"] if i["path"].startswith("docs/handbook/stdlib/")]
+        self.assertGreater(len(examples), 100)
+        self.assertEqual([], [(i["path"], i["stderr"].strip()[:90]) for i in examples if re.search(r"^\[(?!runtime)\w+ error", i["stderr"], re.M)])
+        self.assertNotIn("(no example yet)", self.page("stdlib/builtins.md"))
+
+    @staticmethod
+    def page(rel):
+        with open(os.path.join(HANDBOOK, rel), encoding="utf-8") as f:
+            return f.read()
+
     def test_generated_handbook_pages_are_current(self):
         """الصفحات المولَّدة من الكود مطابقة لما يولّده scripts/gen_handbook.py الآن (شغّله بعد تغيير المصدر)."""
         for rel, text in generator().generated().items():

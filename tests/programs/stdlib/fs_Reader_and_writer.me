@@ -6,7 +6,7 @@ func write_sample(path str) error?:
     if err != nil:
         return err
     closure _ = fs.close(k)
-    err = fs.write(k, "number ", 1, " and fraction ", 2.5, " and bool ", true, "\n")
+    err = fs.write(k, "number", 1, "and fraction", 2.5, "and bool", str(true) + "\n")
     if err != nil:
         return err
     err = fs.write_line(k, "windows line\r")

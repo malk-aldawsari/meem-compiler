@@ -1,0 +1,14 @@
+--- stderr ---
+
+[semantic error E0125] line 4:14 - the function or struct 'parse_float' is not defined
+   4 |     n, err = parse_float(text)
+     |              ^~~~~~~~~~~
+  hint: did you mean 'parse'?
+
+[semantic error E0138] line 9:11 - the variable 'unknown' is not defined in this scope
+   9 |     print(unknown)
+     |           ^~~~~~~
+  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
+
+could not finish: 2 errors found.
+--- exit: 2 ---

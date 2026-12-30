@@ -76,7 +76,7 @@ errors:
 func int_root(x2 i64) (i64, error?):
     if x2 < 0:
         print("the root failed")
-        return error.negative from error.OutOfRange with "x = ", x2
+        return error.negative from error.OutOfRange with "x =", x2
     return math.trunc(root_trbyay(f64(x2))), nil
 func two_roots(a i64, b i64) (i64, error?):
     x2, err = int_root(a)

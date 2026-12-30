@@ -7,7 +7,7 @@ func read_numbers(path str, lines list[str]) (i64, error?):
     loop f in range(0, len(lines)):
         n, e = parse(lines[f], i64)
         if e != nil:
-            return error.BadNumbers from e with path, ":", f + 1, " ", true, " ", 1.5
+            return error.BadNumbers from e with path + ":" + str(f + 1), true, 1.5
     return len(lines), nil
 func load_numbers() (i64, error?):
     value, e = read_numbers("numbers.txt", ["1", "three"])

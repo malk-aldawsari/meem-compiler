@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0437] line 4:25 - 'the value' of type 'str' is never nil
+   4 |         if message(err) == nil:
+     |                         ^~
+  hint: nil is only for an optional type (str?, i64?...) and for pointers. And a name freed with free is not used after it.
+--- exit: 2 ---

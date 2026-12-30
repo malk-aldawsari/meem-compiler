@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0476] line 5:5 - the variable 'count' named after the function 'count'
+   5 |     count = 0
+     |     ^~~~~
+  hint: the variable shadows the function 'count'; give it a name that says what is in it (like count_value).
+--- exit: 2 ---

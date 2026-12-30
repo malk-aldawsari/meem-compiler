@@ -303,7 +303,7 @@ usage: err = fs.write_line(fs.stdout(), "done")
 `func stderr() Writer`
 
 The standard error stream as a writer.
-usage: err = fs.write_line(fs.stderr(), "warning: ", detail)
+usage: err = fs.write_line(fs.stderr(), "warning:", detail)
 
 ## `next_line`
 
@@ -330,18 +330,18 @@ usage: closure fs.close(r)   or for a writer   closure _ = fs.close(w)
 
 `func write(w Writer, text str) error?`
 
-Writes the values into the file joined as concat joins them (strings, numbers, characters,
-booleans and enum members), with no separator between them. write_line adds \n at the end. It
-fails with: PermissionDenied, SystemFailure (a full disk, say, which may show up at a flush or a
+Writes the values into the file (strings, numbers, characters, booleans and enum members) with a
+space between them, as print does (since 0.22.1). To put nothing between them, join them with +
+or concat. write_line adds \n at the end. It fails with: PermissionDenied, SystemFailure (a full disk, say, which may show up at a flush or a
 close).
-usage: err = fs.write(w, name, ",", count, "\n")   or   err = fs.write_line(w, "total: ", total)
+usage: err = fs.write(w, name + "," + str(count) + "\n")   or   err = fs.write_line(w, "total:", total)
 
 ## `write_line`
 
 `func write_line(w Writer, text str) error?`
 
 write and then \n at the end of the values.
-usage: err = fs.write_line(w, "total: ", total)
+usage: err = fs.write_line(w, "total:", total)
 
 ## `flush`
 

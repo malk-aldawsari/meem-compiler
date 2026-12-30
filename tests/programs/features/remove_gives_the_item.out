@@ -1,0 +1,12 @@
+p1 2
+p3 2
+1 p2 2
+x1z2 [y]
+4 2
+[[1, 2], [3]] []
+[1, 2, 5] [[3]]
+a4 nil
+--- stderr ---
+[runtime error E0324] line 34:11 - the index 5 is outside the list's bounds (its length is 0)
+      print(remove(w, 5))
+--- exit: 3 ---

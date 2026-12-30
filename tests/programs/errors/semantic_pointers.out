@@ -157,7 +157,7 @@
 [semantic error E0074] line 58:10 - 'free' needs a pointer but the argument is of type 'struct point'
   58 |     free(point(1, 2))
      |          ^
-  hint: nothing in this value is on the heap; 'free' is for strings, lists, maps and what holds them, and inside danger for 'new' slots and 'alloc' blocks.
+  hint: nothing in this value is on the heap; 'free' is for a dynlist, a dynmap and what holds them (it is optional: they are freed by themselves), and inside danger for 'new' slots and 'alloc' blocks.
 
 [semantic error E0409] line 60:20 - the value's type 'i64' does not match the type of the field 'next', which is 'pointer[struct node]'
   60 |     m2.next.next = 5

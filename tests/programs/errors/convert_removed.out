@@ -35,15 +35,5 @@
      |              ^~~
   hint: did you mean 'str'?
 
-[semantic error E0138] line 14:8 - the variable 'err' is not defined in this scope
-  14 |     if err != nil:
-     |        ^~~
-  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
-
-[semantic error E0577] line 15:9 - the variable 'h' is assigned and never read
-  15 |         h = 0.0
-     |         ^
-  hint: read it, or drop the value with '_ = ...', or remove the line.
-
-could not finish: 8 errors found, and 1 warning.
+could not finish: 6 errors found, and 1 warning.
 --- exit: 2 ---

@@ -1,0 +1,91 @@
+import generic_slots
+
+enum Tree[T]:
+    leaf
+    pair(l dynlist[Tree[T]], v T)
+
+enum Either[A, B]:
+    none_yet
+    left(a A)
+    right(b B)
+
+func first[T](q list[T]) Either[T, str]:
+    if len(q) == 0:
+        return Either.none_yet
+    return Either[T, str].left(q[0])
+
+func fail(n i64) (Either[i64, str], error?):
+    if n > 1:
+        return error.TooLarge
+    return Either.none_yet, nil
+
+func maybe(n i64) Either[i64, i64]?:
+    if n == 0:
+        return nil
+    return Either.none_yet
+
+struct cell[T]:
+    s generic_slots.Slot[T]
+    n i64 = 3
+
+struct plain:
+    s generic_slots.Slot[str] = generic_slots.Slot.free_slot
+
+func fill(s &generic_slots.Slot[str]):
+    s = generic_slots.Slot.free_slot
+
+func main():
+    x = generic_slots.clear()
+    match x:
+        case generic_slots.Slot.free_slot:
+            print("free")
+        case generic_slots.Slot.used(v):
+            print(v)
+        case generic_slots.Slot.two(a, b):
+            print(a, b)
+    x = generic_slots.Slot[str].used("a" + str(1))
+    fill(&x)
+    print(x == generic_slots.Slot.free_slot)
+    match first(["a"]):
+        case Either.none_yet:
+            print("none")
+        case Either.left(a) :
+            print("left", a)
+        case _:
+            print("?")
+    q list[i64] = []
+    y = first(q)
+    print(y == Either.none_yet)
+    v, err = fail(1)
+    print(v == Either.none_yet, err)
+    m = maybe(1)
+    if m != nil:
+        print(m == Either.none_yet)
+    t Tree[str] = Tree.leaf
+    kids = dynlist[Tree[str]]()
+    append(kids, t)
+    append(kids, Tree.leaf)
+    p = Tree[str].pair(kids, "x" + str(3))
+    match p:
+        case Tree.leaf:
+            print("leaf")
+        case Tree.pair(l, w):
+            print(len(l), w)
+    c = cell[str](generic_slots.Slot.free_slot)
+    print(c.s == generic_slots.Slot.free_slot, c.n)
+    print(plain().s == generic_slots.Slot.free_slot)
+    d = dynmap[str, Tree[i64]]()
+    d["a"] = Tree.leaf
+    d["b"] = Tree[i64].leaf
+    print(len(d), d["a"] == Tree.leaf)
+    match d["b"]:
+        case Tree.leaf:
+            print("L")
+        case _:
+            print("other")
+    tt (i64, Tree[i64]) = (1, Tree.leaf)
+    print(tt[0])
+    one = generic_slots.shelf[str]("a")
+    append(one.items, "k" + str(1))
+    two = generic_slots.shelf(5)
+    print(one.name, one.s == generic_slots.Slot.free_slot, one.items, one.n, two.items, two.name)

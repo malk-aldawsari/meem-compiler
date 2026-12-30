@@ -1059,9 +1059,8 @@ class Parser:
                                   "and  return value, err")
         if tok.type == TOKEN_IDENT and tok.value == "closure":
             t_defer = self.consume(TOKEN_IDENT, tok.value)
-            defer_hint = ("the form is:  closure free(p)   or   closure x = 0   or, for a cleanup that may fail, "
-                          "closure _ = f()  (its error is dropped on purpose) or  closure cleanup(...)  where "
-                          "'cleanup' checks the error itself")
+            defer_hint = ("the form is:  closure x = 0   or   closure cleanup(...)   or, for a cleanup that may fail, "
+                          "closure _ = fs.close(w)  (its error is dropped on purpose). inside danger also  closure free(p)")
             nxt = self.peek()
             if nxt is None or nxt.type in (TOKEN_NEWLINE, TOKEN_DEDENT):
                 raise self.error("expected a call or an assignment after 'closure'", t_defer, hint=defer_hint)

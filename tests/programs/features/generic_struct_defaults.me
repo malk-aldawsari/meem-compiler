@@ -1,0 +1,19 @@
+enum Box[T]:
+    empty
+    full(value T)
+
+struct cell[T]:
+    v T
+    b Box[T] = Box.empty
+    q dynlist[T] = dynlist[T]()
+    n i64 = 3
+
+func main():
+    c = cell[str]("a")
+    append(c.q, "k" + str(1))
+    d = cell(4)
+    append(d.q, 3)
+    print(c.n, c.v, c.b == Box.empty, c.q)
+    print(d.n, d.v, d.b == Box.empty, d.q)
+    d.b = Box.full(3)
+    print(d.b == Box.empty)

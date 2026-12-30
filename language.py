@@ -125,7 +125,7 @@ KEYWORDS = [
     Keyword("return", "jump", "return a value from the function:  return value"),
     Keyword("closure", "jump",
             "defer a call or an assignment to the exit of the block (its end, or return or stop or "
-            "skip):  closure free(p)"),
+            "skip):  closure _ = fs.close(w)   . lists, maps and texts need none: they are freed by themselves"),
     Keyword("error", "declaration",
             "an error value:  error.NotFound  (and 'error?' as the last return type of a function that may "
             "fail:  func f() (i64, error?))"),
@@ -170,10 +170,11 @@ KEYWORDS = [
             "before a function, a struct or a const: whoever imports the file does not see it:  "
             "private func helper(...)"),
     Keyword("dynlist", "value",
-            "a list that changes:  q = dynlist(1, 2)   and an empty one names its type:  dynlist[str]()  . its one owner frees it:  "
-            "closure free(q)   (since 0.22.0)", contextual=True),
+            "a list that changes:  q = dynlist(1, 2)   and an empty one names its type:  dynlist[str]()  . it has one owner and is freed by itself; "
+            "free(q) is optional, to give the memory back sooner   (since 0.22.0)", contextual=True),
     Keyword("dynmap", "value",
-            "a map that changes:  m = dynmap(\"a\": 1)   and an empty one names its types:  dynmap[str, i64]()   (since 0.22.0)",
+            "a map that changes:  m = dynmap(\"a\": 1)   and an empty one names its types:  dynmap[str, i64]()  . it has one owner "
+            "and is freed by itself; free(m) is optional, to give the memory back sooner   (since 0.22.0)",
             contextual=True),
     Keyword("and", "logic", "true when both sides hold (the right side is not evaluated if the left is false)"),
     Keyword("not", "logic", "the opposite of a boolean:  not ready  . it applies after a comparison: not a == b is not (a == b)"),

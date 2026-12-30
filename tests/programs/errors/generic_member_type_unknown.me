@@ -1,0 +1,28 @@
+enum Box[T]:
+    empty
+    full(value T)
+
+enum Bag[T]:
+    empty
+    n(v T)
+
+func keep[T](b Box[T], v T) Box[T]:
+    return b
+
+func main():
+    print(Box.empty)
+    a = keep(Box.empty, 3)
+    b Box[i64] = Bag.empty
+    c Box[i64] = Box.full
+    d Box[i64] = Box.emty
+    e Box[i64] = Box.empty()
+    match e:
+        case Bag.empty:
+            print(1)
+        case _:
+            print(2)
+    print(Box.empty == Box.empty)
+    n i64 = Box.empty
+    q = [Box.empty]
+    f = Box[i64, str].empty
+    g = Box.full(Box.empty)

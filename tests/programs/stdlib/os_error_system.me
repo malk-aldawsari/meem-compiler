@@ -6,7 +6,7 @@ func open_c(path str) (raw_pointer, error?):
     danger:
         m = open(path, "r")
         if m == nil:
-            return os.last_error() with "fopen ", path
+            return os.last_error() with "fopen", path
         return m, nil
 
 func main():

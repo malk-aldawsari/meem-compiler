@@ -539,11 +539,10 @@ def _require_error(an, node, t, what):
 class ErrorMessage(Builtin):
     names = ("message",)
     usage = "message(e[, allocator])"
-    summary = ("a copy of the error's message (what followed 'with' when it was made) as text from "
-               "the allocator, or nil when it has no message or its context was overwritten (since "
-               "0.12.0; it used to be an empty string). An empty message is nil too")
-    returns = ("opt", "str")
-    returns_label = "str?"
+    summary = ("a copy of the error's message (what followed 'with' when it was made) as text from the allocator; an error made with no "
+               "message, or one whose message was overwritten, gives its name, as error_name does. Always a str (since 0.22.1; it used to be str?)")
+    returns = "str"
+    returns_label = "str"
     takes_allocator = True
 
     def check(self, an, node, arg_types):
@@ -553,21 +552,11 @@ class ErrorMessage(Builtin):
         errval, _ = cg.eval_expr(node.args[0])
         data, length = runtime(cg).message_view(errval)
         b = cg.builder
-        fn = b.block.function
-        some_bb, none_bb, done_bb = (fn.append_basic_block(x) for x in ("message_some", "message_none", "message_done"))
-        b.cbranch(b.icmp_unsigned("!=", length, I64(0)), some_bb, none_bb)
-        b.position_at_end(some_bb)
-        text = cg.with_string_allocator(node, lambda: cg.copy_to_string(data, length))     # لا حجز بلا رسالة
-        some_end = cg.builder.block
-        cg.builder.branch(done_bb)
-        b = cg.builder
-        b.position_at_end(none_bb)
-        b.branch(done_bb)
-        b.position_at_end(done_bb)
-        phi = b.phi(text.type)
-        phi.add_incoming(text, some_end)
-        phi.add_incoming(cg.opt_none(("opt", "str")), none_bb)
-        return phi, ("opt", "str")
+        name = b.call(cg.error_name_fn(), [code_of(b, errval)])
+        name_length = b.call(cg.extern("strlen", ir.FunctionType(I64, [I8P])), [name])
+        none = b.icmp_unsigned("==", length, I64(0))
+        data, length = b.select(none, name, data), b.select(none, name_length, length)
+        return cg.with_string_allocator(node, lambda: cg.copy_to_string(data, length)), "str"
 
 
 @register

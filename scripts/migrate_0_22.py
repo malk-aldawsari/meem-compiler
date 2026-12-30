@@ -28,11 +28,13 @@ from my_compiler import lang_types                                          # no
 from my_compiler.ast_nodes import ASTNode, FuncCallNode, FuncDefNode        # noqa: E402
 from my_compiler.diagnostics import CompilationFailed, CompilerError        # noqa: E402
 from my_compiler.lexer import tokenize                                      # noqa: E402
-from my_compiler.modules import load_program                                # noqa: E402
+from my_compiler.builtin_funcs import BUILTINS                              # noqa: E402
+from my_compiler.modules import load_program, stdlib_dir                                # noqa: E402
 from my_compiler.scripts.migrate_0_20 import FENCES, targets                # noqa: E402
 from my_compiler.semantic_analyzer import SemanticAnalyzer                  # noqa: E402
 
 NAME = r"[^\W\d]\w*"
+OVERLAYS = {}       # {مسار ملف مستورد: نصه المحوَّل ولم يُكتب بعد} (meem migrate)
 WORDS = ("and", "or", "not", "if", "elif", "loop", "in", "return", "case", "match")
 COMPARE = ("==", "!=", "<", ">", "<=", ">=")
 
@@ -41,8 +43,10 @@ def analyzed(path, text):
     """(الأخطاء في الملف نفسه، البرنامج أو None)."""
     program = None
     try:
-        program = load_program(path, text)
-        errors, _warnings = SemanticAnalyzer(text).analyze_program(program)
+        program = load_program(path, text, OVERLAYS)
+        analyzer = SemanticAnalyzer(text)
+        analyzer.library = not re.search(r"^func main\(", text, re.M)
+        errors, _warnings = analyzer.analyze_program(program)
     except CompilationFailed as e:
         errors = e.errors
     except CompilerError as e:
@@ -101,6 +105,32 @@ def negations(text):
 
 
 # ------------------------------------------------------------------ الذاكرة
+
+def hidden_builtins(text):
+    """0.21: دالة وحدة قياسية مستوردة تحجب المدمجة باسمها (join بعد import path)، و0.22 تقرؤها المدمجة: يُكتب path.join."""
+    owners = {}
+    for name in re.findall(r"^import[ \t]+([^\W\d]\w*)[ \t]*(?://.*)?$", text, re.M):
+        try:
+            with open(os.path.join(stdlib_dir(), name + ".me"), encoding="utf-8") as f:
+                for function in re.findall(rf"^func ({NAME})", f.read(), re.M):
+                    if function in BUILTINS:
+                        owners[function] = name
+        except OSError:
+            continue
+    if not owners:
+        return text
+    try:
+        toks = tokens_of(text)
+    except CompilerError:
+        return text
+    if any(a.value == "func" and b.value in owners for (a, _x), (b, _y) in zip(toks, toks[1:])):
+        return text                             # للملف دالة بالاسم نفسه: قرار المبرمج
+    for i in range(len(toks) - 2, -1, -1):
+        t, at = toks[i]
+        if t.type == "IDENT" and t.value in owners and toks[i + 1][0].value == "(" and not (i and toks[i - 1][0].value == "."):
+            text = f"{text[:at]}{owners[t.value]}.{text[at:]}"
+    return text
+
 
 def literal(text):
     """[1, [2]] إلى dynlist(1, dynlist(2))، و{"a": 1} إلى dynmap("a": 1). القوس بعد اسم فهرسة لا قائمة."""
@@ -457,7 +487,7 @@ def prints(text, types, sure=True):
 
 def convert(path, text, broken=False):
     """(النص المحوَّل، ما بقي من أخطاء، أسطر زادت فيها مسافة). broken: برنامج خطؤه مقصود، فلا يُصلح."""
-    text = negations(text)
+    text = hidden_builtins(negations(text))
     if broken:
         text, _left, program = memory_and_names(path, text, broken=True)
         new, notes = prints(text, print_types(program))
@@ -467,7 +497,7 @@ def convert(path, text, broken=False):
     return text, left, notes
 
 
-def convert_markdown(path, text):
+def convert_markdown(path, text, convert=convert):
     """كتل الشيفرة وحدها. والمقتطف الذي لا يُترجم وحده يُحوَّل ما يُحوَّل منه، ولا يُبلَّغ عنه."""
     out, block, inside, left, notes = [], [], False, [], []
     for number, line in enumerate(text.split("\n"), 1):
@@ -490,18 +520,22 @@ def convert_markdown(path, text):
     return "\n".join(out + (block if inside else [])), left, notes
 
 
-def main(argv):
+def main(argv, convert=convert, usage=__doc__):
     check = "--check" in argv
     paths = [a for a in argv if not a.startswith("--")]
     if not paths:
-        print(__doc__)
+        print(usage)
         return 2
     sys.setrecursionlimit(20000)
     written = open_places = 0
     for path in targets(paths):
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
-        new, left, notes = (convert_markdown if path.endswith(".md") else convert)(path, text)
+        try:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+        except UnicodeDecodeError:
+            print(f"{path}: not UTF-8 text, left as it is")
+            continue
+        new, left, notes = convert_markdown(path, text, convert) if path.endswith(".md") else convert(path, text)
         if new != text:
             written += 1
             print(f"{path}: {'would change' if check else 'changed'}")
@@ -509,7 +543,7 @@ def main(argv):
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(new)
         for line in notes:
-            print(f"{path}:{line}: look at this print: a list, a struct or an optional is an argument of its own, so its output has one more space")
+            print(f"{path}:{line}: look at this line: a list, a struct or an optional is an argument of its own, so its output has one more space")
         for e in left:
             open_places += 1
             print(f"{path}:{e.line}:{e.column}: {e.id} {e.message}\n    {e.hint or ''}")

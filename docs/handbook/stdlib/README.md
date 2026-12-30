@@ -26,10 +26,10 @@ func write_then_read(path str) (i64, error?):
     k, err = fs.open_write(path)
     if err != nil:
         return err
-    err = fs.write_line(k, "line ", 1)
+    err = fs.write_line(k, "line", 1)
     if err != nil:
         return err
-    err = fs.write_line(k, "line ", 2)
+    err = fs.write_line(k, "line", 2)
     if err != nil:
         return err
     err = fs.close(k)

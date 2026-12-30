@@ -967,7 +967,14 @@ class SemanticAnalyzer:
         return builtin is not None and builtin.pure
 
     def recover(self, node):
-        """بعد فشل جملة: نعرّف المتغير المتأثر بنوع UNKNOWN لتفادي أخطاء متسلسلة."""
+        """بعد فشل جملة: نعرّف ما كانت ستعرّفه بنوع UNKNOWN، فلا يُبلَّغ عنه خطأ آخر."""
+        if isinstance(node, DestructureNode):
+            for name, line, column in node.targets:         # n, err = f()  (0.22.1)
+                if name != "_":
+                    self.recover(AssignNode(name, None, line=line, column=column))
+                    self.assigned.add(name)
+        if isinstance(node, DeferNode):
+            self.recover(node.stmt)
         if isinstance(node, (AssignNode, ConstAssignNode)):
             scope = self.current_scope
             known = scope.contains_locally(node.var_name) if self.current_func else scope.contains(node.var_name)
@@ -1457,6 +1464,7 @@ class SemanticAnalyzer:
         value_t = symbol.type if symbol is not None else UNKNOWN
         if value_t == UNKNOWN:
             node.sem_expanded = [holder]
+            self.recover(node)
             return None
         if not lang_types.is_tuple(value_t):
             if len(node.targets) == 1 and node.targets[0][0] == "_" \
@@ -1707,6 +1715,9 @@ class SemanticAnalyzer:
         القائمة أو القاموس الحرفي يأخذ نوعه من المتوقع: [] و {} بلا عناصر، والأعداد الصحيحة حيث
         يُنتظر كسر، والقائمة الحرفية حيث تُنتظر مصفوفة. بقية التعابير تُحلَّل كالمعتاد.
         """
+        member = self.bare_generic_member(expr, expected)
+        if member is not None:
+            return member
         if isinstance(expected, tuple) and expected and not is_kind_spec(expected):
             if isinstance(expr, ListNode) and expected[0] in ("list", "array"):
                 expr.sem_type = self.check_literal_allocation(expr, self.list_literal(expr, expected))
@@ -2105,8 +2116,9 @@ class SemanticAnalyzer:
         return left_type, right_type, common
 
     def visit_BinaryOpNode(self, node):
-        left_type = self.analyze_value(node.left)
         op = node.op
+        left_first = not (op in ("==", "!=") and self.generic_enum_ctor(node.left) is not None)     # Box.empty == b: نوعه من b
+        left_type = self.analyze_value(node.left) if left_first else None
         if op in ("and", "or"):         # الأيمن لا يُحسب إلا بعد الأيسر: x != nil and len(x) > 1 (0.22.0)
             self.push_narrowing(self.narrowing_facts(node.left, op == "and"))
             try:
@@ -2114,7 +2126,9 @@ class SemanticAnalyzer:
             finally:
                 self.pop_narrowing()
         else:
-            right_type = self.analyze_value(node.right)
+            right_type = self.analyze_expected(node.right, left_type) if self.generic_enum_ctor(node.right) else self.analyze_value(node.right)
+            if not left_first:
+                left_type = self.analyze_expected(node.left, right_type)
         oplen = len(op)
         if op not in ("and", "or") and is_numeric(left_type) and is_numeric(right_type):
             left_type, right_type, common = self.numeric_peer(node, left_type, right_type, op)
@@ -3069,6 +3083,7 @@ class SemanticAnalyzer:
             for pattern in case.patterns:
                 if isinstance(pattern, TaggedUnionPatternNode):
                     # نمط تعداد موسوم: تحقق من الاسم والعضو وعدد الروابط
+                    case.sem_tu_bindings = [(name, UNKNOWN) for name in pattern.bindings if name != "_"]    # إن فشل النمط
                     if target_type == UNKNOWN:
                         continue
                     if not is_tagged:
@@ -3106,7 +3121,10 @@ class SemanticAnalyzer:
                     seen_patterns[("tu", enum_name, pattern.member_name)] = True
                 else:
                     try:
-                        pt = self.analyze_value(pattern)
+                        generic = self.generic_enum_ctor(pattern) if is_tagged else None
+                        if generic is not None and generic[2] is None and not self.enum_pattern_matches(generic[0], enum_name):
+                            self.raise_error(f"the enum '{generic[0]}' does not match the expression's enum '{enum_name}'", pattern)
+                        pt = self.bare_generic_member(pattern, target_type) or self.analyze_value(pattern)
                         # 0.19.0: match على error? — الحالات أخطاء، و«لاشيء» النجاح
                         error_case = target_type == ("opt", "error") and pt in ("error", "none")
                         if (target_type != UNKNOWN and pt != UNKNOWN and not error_case
@@ -3152,7 +3170,7 @@ class SemanticAnalyzer:
             restrictions = self.error_switch(node)
 
         # تحليل أجسام الحالات مع حقن روابط الحمولة في نطاق كل حالة
-        if is_tagged:
+        if is_tagged or any(getattr(case, "sem_tu_bindings", None) for case in node.cases):
             self._analyze_tagged_union_branches(node.cases, may_skip=not seen_default,
                                                 error_restrictions=restrictions)
         else:
@@ -3579,7 +3597,7 @@ class SemanticAnalyzer:
         if len(type_args) != len(type_params):
             need = noun_phrase(len(type_params), "type parameter")
             self.raise_error(
-                f"the {what} '{name}' takes {need} ({', '.join(type_params)}), got {len(type_args)}",
+                f"the {what.removeprefix('the ')} '{name}' takes {need} ({', '.join(type_params)}), got {len(type_args)}",
                 node, length=len(name),
                 hint=f"write it with its parameters: {name}[{', '.join(type_params)}]")
         return dict(zip(type_params, type_args))
@@ -3618,7 +3636,33 @@ class SemanticAnalyzer:
             self.generic_binding_stack.pop()
             self.generic_depth -= 1
         self.finish_struct_type(mangled, sdef)
+        self.instance_defaults(template, sdef, bindings)
         return ("struct", mangled)
+
+    def instance_defaults(self, template, sdef, bindings):
+        """القيم الافتراضية في هيكل معمَّم (0.22.1): لكل نسخة من الهيكل نسخة منها بأنواعها (q dynlist[T] = dynlist[T]()، وb Box[T] = Box.empty)."""
+        from .ownership import mark_inner
+        if all(info["default"] is None for info in sdef["fields"]):
+            return
+        saved = (self.current_scope, self.current_type_params, self.type_param_bindings, self.current_func)
+        previous = self.enter_module(template["module"])
+        self.current_scope, self.current_func = self.main_scope, None
+        self.current_type_params, self.type_param_bindings = set(template["type_params"]), dict(bindings)
+        try:
+            for info in sdef["fields"]:
+                if info["default"] is None:
+                    continue
+                value, ftype = copy.deepcopy(info["default"]), value_type(info["type"])
+                val_type = self.analyze_expected(value, ftype)
+                self.check_assignable(
+                    ftype, val_type, value,
+                    f"the default value of the field '{info['name']}' is of type '{type_to_arabic(val_type)}' but the field is of type '{type_to_arabic(ftype)}'")
+                value.sem_own = "copy"
+                mark_inner(value)
+                info["default"] = value
+        finally:
+            self.enter_module(previous)
+            self.current_scope, self.current_type_params, self.type_param_bindings, self.current_func = saved
 
     def instantiate_generic_enum(self, name, type_args, node):
         """ينشئ (أو يعيد) نسخة التعداد المعمَّم: تعداد عادي باسم مشوَّه في ENUMS وENUM_INFO."""
@@ -3766,6 +3810,43 @@ class SemanticAnalyzer:
         for arg, (_fn, ftype) in zip(node.args, lang_types.member_payload(mangled, idx)):
             self.analyze_expected(arg, ftype)
         node.sem_tagged_union_ctor = (mangled, idx)
+        return enum_type
+
+    def bare_generic_member(self, node, expected=None):
+        """
+        عضو بلا حقول في تعداد معمَّم (0.22.1): Box.empty حيث يُنتظر Box[i64]، أو Box[i64].empty. يرجع نوعه، أو None إن لم يكن node
+        من هذا الشكل. وحيث لا يُعرف النوع فخطأ يقول كيف يُكتب.
+        """
+        found = self.generic_enum_ctor(node)
+        if found is None:
+            return None
+        name, member, texprs = found
+        template = self.generic_enum_templates[name]
+        members = [m for m, _l, _c in template["node"].members]
+        if member not in members:
+            self.raise_error(f"the enum '{name}' has no member named '{member}'", node, hint=did_you_mean(member, members), length=len(member))
+        payload = template["node"].payloads[members.index(member)]
+        if payload:
+            self.raise_error(
+                f"the member '{member}' in the tagged union '{name}' has a payload: build it with brackets, like "
+                f"{name}.{member}({', '.join(fn for fn, _ft in payload)})", node, length=len(member))
+        while is_optional(expected) or is_fallible(expected):
+            expected = expected[1]
+        if texprs is not None:
+            enum_type = self.instantiate_generic_enum(name, self.generic_explicit_args(texprs, node), node)
+        elif expected == UNKNOWN:
+            return UNKNOWN                      # خطأ في غيره مُبلَّغ
+        elif is_enum(expected) and expected[1].startswith(name + "["):
+            enum_type = expected
+        else:
+            params = [str(p) for p in template["type_params"]]
+            example = ", ".join(["i64", "str", "f64", "bool"][i % 4] for i in range(len(params)))
+            self.raise_error(
+                f"could not infer the type parameter '{params[0]}' in '{name}'", node, length=len(member),
+                hint=f"'{member}' has no fields, and nothing here says which {name} it is. "
+                     f"write the type: {name}[{example}].{member}   or   x {name}[{example}] = {name}.{member}")
+        node.sem_enum_value = (enum_type[1], members.index(member))
+        node.sem_type = enum_type
         return enum_type
 
     def infer_enum_args(self, node, name, member, payload, template, at):
@@ -4267,6 +4348,8 @@ class SemanticAnalyzer:
             return UNKNOWN
         # الشجرة المنوَّعة: لكل حقل رقم الوسيط الذي يملؤه (None: القيمة الافتراضية)
         node.sem_field_args = field_arg
+        if name in lang_types.GENERIC_INSTANCE_ARGS:
+            node.sem_defaults = [f["default"] for f in fields]
         return struct_type
 
     def visit_StructInitNode(self, node):
@@ -4418,6 +4501,9 @@ class SemanticAnalyzer:
         if member is not None:
             node.sem_enum_value = member
             return ("enum", member[0])
+        generic = self.bare_generic_member(node)
+        if generic is not None:
+            return generic
         obj_type = self.analyze_value(node.obj_expr)
         if obj_type == UNKNOWN:
             return UNKNOWN
@@ -5106,7 +5192,8 @@ class SemanticAnalyzer:
                 return
             if rest:
                 # 0.20.0 (البند 8): concat صيغة المخصص، فدمج المجمّع نفسه يسمّي المخصص الافتراضي صراحةً
-                pieces = list(rest) + [DefaultAllocatorNode(line=rest[0].line, column=rest[0].column)]
+                spaced = [p for r in rest for p in (StringNode(" ", line=r.line, column=r.column), r)][1:]     # كـprint (0.22.1)
+                pieces = spaced + [DefaultAllocatorNode(line=rest[0].line, column=rest[0].column)]
                 joined = FuncCallNode("concat", pieces, line=rest[0].line, column=rest[0].column)
                 node.args = node.args[:1] + [joined]
                 node.arg_names = node.arg_names[:1] + [None]
@@ -5246,6 +5333,8 @@ class SemanticAnalyzer:
                 self.raise_error("'swap' changes the list, so it is lent with '&'", node.args[0],
                                  hint=f"write  swap(&{place_text(node.args[0]) or 'q'}, i, j)")
             node.args[0], node.sem_lent = node.args[0].place_expr, True      # بعد هذا كـ reverse(q)
+        if name == "remove" and node.args and isinstance(node.args[0], RefNode):
+            node.args[0] = node.args[0].place_expr          # remove(&q, i) هي remove(q, i) (0.22.1)
         if builtin.joins_args:
             arg_types = [self.analyze_joined_arg(node, a, i) for i, a in enumerate(node.args, 1)]
         else:

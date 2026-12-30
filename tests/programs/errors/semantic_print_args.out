@@ -35,9 +35,9 @@
      |         ^~~~~
   hint: use it as a statement of its own only.
 
-[semantic error E0174] line 13:36 - argument number 2 to 'read_line' is of type 'list[i64]' and cannot be put in a message
-  13 |     name = read_line("the list: ", q)
-     |                                    ^
+[semantic error E0174] line 13:35 - argument number 2 to 'read_line' is of type 'list[i64]' and cannot be put in a message
+  13 |     name = read_line("the list:", q)
+     |                                   ^
   hint: a message is built from strings, numbers and single values; take out an item by index or field first.
 
 [semantic error E0173] line 14:28 - argument number 2 to 'read_line' cannot be printed: the function 'bla_value' returns nothing

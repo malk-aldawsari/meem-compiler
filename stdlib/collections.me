@@ -49,9 +49,7 @@ func pop[T](s &Stack[T]) T?:
     last = len(s.items) - 1
     if last < 0:
         return nil
-    value = copy(s.items[last])
-    remove(s.items, last)
-    return value
+    return remove(s.items, last)
 
 /// The top of the stack without taking it, or nil.
 /// example: collections.top(collections.stack_of([1, 2, 3]))  ←  3
@@ -75,9 +73,7 @@ func push_back[T](q &Queue[T], item T):
 func pop_front[T](q &Queue[T]) T?:
     if len(q.items) == 0:
         return nil
-    value = copy(q.items[0])
-    remove(q.items, 0)
-    return value
+    return remove(q.items, 0)
 
 /// How many items the queue holds.
 /// example: collections.queue_len(collections.queue_of([5, 6]))  ←  2

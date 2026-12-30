@@ -1223,16 +1223,17 @@ class CodeGenerator(OwnershipCodegen):
         struct_ptr = self.alloca(get_llvm_type(struct_type_info), name=f"struct_{name}")
         # لكل حقل: الوسيط الذي يملؤه (بالترتيب أو بالاسم، كما ربطها المحلل) أو قيمته الافتراضية
         field_args = node.sem_field_args
+        defaults = getattr(node, "sem_defaults", None) or [field.default for field in struct_fields]     # المعمَّم: لكل نسخة قيمها
         for idx, field in enumerate(struct_fields):
             if field_args[idx] is not None:
                 f_val, f_type = evaluated_args[field_args[idx]]
-            elif field.default is not None:
+            elif defaults[idx] is not None:
                 # (هيكل معرّف داخل دالة: نطاق تعريفه هو نطاق نسخة الدالة الجارية)
                 here = self.symbol_table
                 if defining_table.parent is self.root_table:
                     self.symbol_table = defining_table
                 try:
-                    f_val, f_type = self.eval_expr(field.default)
+                    f_val, f_type = self.eval_expr(defaults[idx])
                 finally:
                     self.symbol_table = here
             elif lang_types.is_optional(field_types[idx]):
@@ -2459,7 +2460,9 @@ class CodeGenerator(OwnershipCodegen):
         base, _ = self.eval_expr(node.expr)
         cause = self.eval_expr(node.cause)[0] if node.cause is not None else I32(0)
         errval = context.make(error_context.code_of(self.builder, base), cause, context.errno_of(base))
-        for value in node.values:
+        for i, value in enumerate(node.values):
+            if i:                               # بين كل اثنتين مسافة، كـprint (0.22.1)
+                context.append_value(errval, self.str_literal(" "), "str", value)
             val, vtype = self.eval_expr(value)
             context.append_value(errval, val, vtype, value)
         return errval

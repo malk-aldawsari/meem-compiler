@@ -1,0 +1,104 @@
+--- stderr ---
+
+[syntax error E0026] line 3:10 - a token that is not valid in this place: ')'
+   3 |     a1 = )
+     |          ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 4:10 - a token that is not valid in this place: ')'
+   4 |     a2 = )
+     |          ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 5:10 - a token that is not valid in this place: ')'
+   5 |     a3 = )
+     |          ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 6:10 - a token that is not valid in this place: ')'
+   6 |     a4 = )
+     |          ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 7:10 - a token that is not valid in this place: ')'
+   7 |     a5 = )
+     |          ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 8:10 - a token that is not valid in this place: ')'
+   8 |     a6 = )
+     |          ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 9:10 - a token that is not valid in this place: ')'
+   9 |     a7 = )
+     |          ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 10:10 - a token that is not valid in this place: ')'
+  10 |     a8 = )
+     |          ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 11:10 - a token that is not valid in this place: ')'
+  11 |     a9 = )
+     |          ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 12:11 - a token that is not valid in this place: ')'
+  12 |     a10 = )
+     |           ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 13:11 - a token that is not valid in this place: ')'
+  13 |     a11 = )
+     |           ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 14:11 - a token that is not valid in this place: ')'
+  14 |     a12 = )
+     |           ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 15:11 - a token that is not valid in this place: ')'
+  15 |     a13 = )
+     |           ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 16:11 - a token that is not valid in this place: ')'
+  16 |     a14 = )
+     |           ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 17:11 - a token that is not valid in this place: ')'
+  17 |     a15 = )
+     |           ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 18:11 - a token that is not valid in this place: ')'
+  18 |     a16 = )
+     |           ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 19:11 - a token that is not valid in this place: ')'
+  19 |     a17 = )
+     |           ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 20:11 - a token that is not valid in this place: ')'
+  20 |     a18 = )
+     |           ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 21:11 - a token that is not valid in this place: ')'
+  21 |     a19 = )
+     |           ^
+  hint: check the order of the operations and that the brackets balance.
+
+[syntax error E0026] line 22:11 - a token that is not valid in this place: ')'
+  22 |     a20 = )
+     |           ^
+  hint: check the order of the operations and that the brackets balance.
+
+could not finish: 20 errors found.
+--- exit: 2 ---

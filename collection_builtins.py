@@ -8,7 +8,7 @@
     قص_الفراغات(ن)         عرض بلا فراغات ASCII في طرفيه (لا حجز)
     يبدأ_بـ(ن, بادئة)  ينتهي_بـ(ن, لاحقة)
     ادرج(ق, موضع, قيمة)    يدرج قبل الموضع (0 إلى الطول)
-    احذف(ق, موضع)          يحذف العنصر (احذف على القاموس في builtin_funcs: تُوسَّع هنا)
+    احذف(ق, موضع)          يحذف العنصر ويرجعه (0.22.1) (احذف على القاموس في builtin_funcs: تُوسَّع هنا)
     رتب(ق)                  ترتيب تصاعدي في المكان: أعداد، كسور (ليس_عدداً في الآخر)، نصوص (بترتيب نقاط الترميز)
     اعكس(ق)                 عكس في المكان
     مفاتيح(ق[, م])  قيم(ق[, م])   قائمة جديدة بترتيب الإدراج، من المخصص؛ المفاتيح النصية تُنسخ إليه
@@ -455,20 +455,23 @@ def _emit_list_remove(cg, node):
     cg.emit_runtime_error_if(b.or_(b.icmp_signed("<", idx, I64(0)), b.icmp_signed(">=", idx, count)), node,
                              "the index %lld is outside the list's bounds (its length is %lld)", [idx, count])
     b = cg.builder
-    cg.drop_list_item(header, idx, list_t[1], node)
     data = b.load(p_data)
+    # العنصر يخرج إلى من يأخذه (0.22.1)، كقيمة القاموس: يُقرأ قبل أن يُزاح ما بعده فوق موضعه، ومن أهمله حُرّر في نهاية الجملة
+    value = cg.value_from_slot(b.gep(data, [idx]), list_t[1])
+    if cg.is_aggregate(list_t[1]):
+        value = cg.materialize(value, list_t[1])
     moved = b.mul(b.sub(b.sub(count, idx), I64(1)), cg.sizeof(b, elem_ty))
     b.call(_memmove(cg), [b.bitcast(b.gep(data, [idx]), I8P),
                           b.bitcast(b.gep(data, [b.add(idx, I64(1))]), I8P), moved])
     b.store(b.trunc(b.sub(count, I64(1)), I32), p_count)
-    return None, "void"
+    return value, list_t[1]
 
 
 def _extend_delete():
     """احذف(القاموس, المفتاح) تقبل أيضاً احذف(القائمة, الموضع)."""
     delete = BUILTINS["remove"]
     cls = type(delete)
-    dict_check, dict_emit = cls.check, cls.emit
+    dict_check, dict_emit, dict_result = cls.check, cls.emit, cls.result_type
 
     def check(self, an, node, arg_types):
         if _is_list(arg_types[0]):
@@ -481,10 +484,14 @@ def _extend_delete():
             return _emit_list_remove(cg, node)
         return dict_emit(self, cg, node)
 
-    cls.check, cls.emit = check, emit
+    def result_type(self, arg_types):
+        return arg_types[0][1] if _is_list(arg_types[0]) else dict_result(self, arg_types)
+
+    cls.check, cls.emit, cls.result_type = check, emit, result_type
     cls.usage = "remove(map, key)   or   remove(list, index)"
-    cls.summary = ("removes a key from the map and returns its value (since 0.13.0; a runtime error when it "
-                   "is not there, and the value is yours), or the item at that index from the list (outside it is a runtime error)")
+    cls.summary = ("takes a key's value out of the map, or the item at that index out of the list (since 0.22.1), and returns it: it is yours, "
+                   "with no copy. A key that is not there, or an index outside the list, is a runtime error. The result may be left unused")
+    cls.returns_label = "the map's value type, or the list's item type"
 
 
 _extend_delete()

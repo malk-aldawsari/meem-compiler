@@ -1,4 +1,4 @@
-// One owner: a dynlist is held by one variable, one field or one item, and is freed with it. One 'closure free' is enough here.
+// One owner: a dynlist is held by one variable, one field or one item, and is freed with it. So there is no 'free' here.
 // Run it:  meem run 5_owner.me --debug-mem   (it prints nothing more: nothing was left)
 struct person:
     name str

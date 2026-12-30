@@ -298,7 +298,7 @@ class Append(Builtin):
 class Read(Builtin):
     names = ("read_line", "read_line")
     usage = 'read_line()   or   read_line("message", value, ...)'
-    summary = "reads a line from the user's input (after showing an optional message); nil at the end of the input (str? since 0.11.0, it used to be an empty string indistinguishable from an empty line)"
+    summary = "reads a line from the user's input (after showing an optional message, its values with a space between them as print does); nil at the end of the input (str? since 0.11.0, it used to be an empty string indistinguishable from an empty line)"
     min_args = 0
     max_args = None
     returns = ("opt", "str")
@@ -323,7 +323,8 @@ class Read(Builtin):
             if len(parts) == 1 and parts[0][1] == "str":
                 prompt = parts[0][0]
             else:
-                prompt = cg.emit_to_string(parts, node)
+                space = (cg.str_literal(" "), "str")            # بين كل اثنتين مسافة، كـprint (0.22.1)
+                prompt = cg.emit_to_string([p for part in parts for p in (space, part)][1:], node)
             text, length = cg.printable_str(prompt)
             b.call(cg.printf, [cg.string_pool.get_global_string_ptr(b, "%.*s"), b.trunc(length, I32), text])
         # نُفرغ المخرجات أولاً كي تظهر الرسالة (وكل ما طُبع قبلها) قبل انتظار الإدخال
@@ -700,7 +701,7 @@ def _require_pointer(an, node, t, what):
     if not is_pointer(t):
         hint = "a pointer is made with new(value), and its type is pointer[the value's type]."
         if what == "free" and is_aggregate_like(t):
-            hint = "nothing in this value is on the heap; 'free' is for strings, lists, maps and what holds them, and inside danger for 'new' slots and 'alloc' blocks."
+            hint = "nothing in this value is on the heap; 'free' is for a dynlist, a dynmap and what holds them (it is optional: they are freed by themselves), and inside danger for 'new' slots and 'alloc' blocks."
         an.raise_error(
             f"'{what}' needs a pointer but the argument is of type '{type_to_arabic(t)}'", node.args[0], hint=hint,
         )

@@ -1,0 +1,57 @@
+--- stderr ---
+
+[semantic error E0506] line 13:14 - could not infer the type parameter 'T' in 'Box'
+  13 |     print(Box.empty)
+     |              ^~~~~
+  hint: 'empty' has no fields, and nothing here says which Box it is. write the type: Box[i64].empty   or   x Box[i64] = Box.empty
+
+[semantic error E0506] line 14:17 - could not infer the type parameter 'T' in 'Box'
+  14 |     a = keep(Box.empty, 3)
+     |                 ^~~~~
+  hint: 'empty' has no fields, and nothing here says which Box it is. write the type: Box[i64].empty   or   x Box[i64] = Box.empty
+
+[semantic error E0506] line 15:21 - could not infer the type parameter 'T' in 'Bag'
+  15 |     b Box[i64] = Bag.empty
+     |                     ^~~~~
+  hint: 'empty' has no fields, and nothing here says which Bag it is. write the type: Bag[i64].empty   or   x Bag[i64] = Bag.empty
+
+[semantic error E0498] line 16:21 - the member 'full' in the tagged union 'Box' has a payload: build it with brackets, like Box.full(value)
+  16 |     c Box[i64] = Box.full
+     |                     ^~~~
+
+[semantic error E0102] line 17:21 - the enum 'Box' has no member named 'emty'
+  17 |     d Box[i64] = Box.emty
+     |                     ^~~~
+  hint: did you mean 'empty'?
+
+[semantic error E0500] line 18:21 - the member 'empty' in the enum 'Box' has no payload: use it without brackets
+  18 |     e Box[i64] = Box.empty()
+     |                     ^~~~~
+
+[semantic error E0506] line 24:27 - could not infer the type parameter 'T' in 'Box'
+  24 |     print(Box.empty == Box.empty)
+     |                           ^~~~~
+  hint: 'empty' has no fields, and nothing here says which Box it is. write the type: Box[i64].empty   or   x Box[i64] = Box.empty
+
+[semantic error E0506] line 25:16 - could not infer the type parameter 'T' in 'Box'
+  25 |     n i64 = Box.empty
+     |                ^~~~~
+  hint: 'empty' has no fields, and nothing here says which Box it is. write the type: Box[i64].empty   or   x Box[i64] = Box.empty
+
+[semantic error E0506] line 26:13 - could not infer the type parameter 'T' in 'Box'
+  26 |     q = [Box.empty]
+     |             ^~~~~
+  hint: 'empty' has no fields, and nothing here says which Box it is. write the type: Box[i64].empty   or   x Box[i64] = Box.empty
+
+[semantic error E0507] line 27:22 - the enum 'Box' takes 1 type parameter (T), got 2
+  27 |     f = Box[i64, str].empty
+     |                      ^~~
+  hint: write it with its parameters: Box[T]
+
+[semantic error E0506] line 28:17 - could not infer the type parameter 'T' in 'Box'
+  28 |     g = Box.full(Box.empty)
+     |                 ^~~~
+  hint: the payload of the member 'full' does not settle it. Write the types explicitly: Box[T].full(...)
+
+could not finish: 11 errors found.
+--- exit: 2 ---

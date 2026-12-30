@@ -17,32 +17,51 @@ CACHE="$REPO/build/downloads"
 MOLD_VERSION=2.34.1
 MOLD_URL="https://github.com/rui314/mold/releases/download/v$MOLD_VERSION/mold-$MOLD_VERSION-x86_64-linux.tar.gz"
 MOLD_SHA256=dafd02fe19c51818aa22c9d569393616b1a85a2220d6fb32ba3728d351074e59
-MUSL_VERSION=1.2.5-r3
+# ألباين تحذف الإصدار القديم حين تنشر ما بعده، فالمصدر الثاني نسخة الملف نفسه في إصدار من هذا المستودع (التجزئة واحدة).
+# r4 (2026-12-30): توقيع الحزمة تحقق بمفتاح ألباين 6165ee59 (من صورة alpine:3.20 ومن alpinelinux.org، وهما واحد)، ولا يختلف محتواها عن r3
+# إلا في regcomp.lo من libc.a (إصلاح CVE-2026-107891).
+MUSL_VERSION=1.2.5-r4
 MUSL_URL="https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/musl-dev-$MUSL_VERSION.apk"
-MUSL_SHA256=36abcf8a199826080b9b2a45f86782afae4ae5c8b8331909e5113911e2bdcad1
-MUSL_LICENSE_URL="https://git.musl-libc.org/cgit/musl/plain/COPYRIGHT?h=v1.2.5"
+MUSL_SHA256=e9cca1709f3a740976f22cc27b825261de062d97e7de2d08c41243017c389338
+MUSL_BACKUP="https://github.com/Malk-Aldawsari/meem-compiler/releases/download/toolchain-musl-$MUSL_VERSION"
+# الرخصة: ملف COPYRIGHT من مصدر musl المنشور (واجهة git.musl-libc.org ترد 401 على غير المتصفح)
+MUSL_SOURCE_URL="https://musl.libc.org/releases/musl-${MUSL_VERSION%-*}.tar.gz"
+MUSL_SOURCE_SHA256=a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4
+MUSL_LICENSE_SHA256=f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af
 
 if [ "$(uname -s)-$(uname -m)" != "Linux-x86_64" ]; then
     echo "سلسلة الأدوات المضمَّنة للينكس x86-64 وحده" >&2
     exit 1
 fi
 
-fetch() {       # fetch <الرابط> <الملف> <التجزئة أو فراغ>
-    if [ ! -f "$2" ]; then
-        curl -fsSL --retry 3 -o "$2.part" "$1"
-        mv "$2.part" "$2"
+fetch() {       # fetch <الملف> <التجزئة> <رابط> [رابط احتياطي ...]: أول رابط يعطي الملف بتجزئته
+    local file="$1" sum="$2" url
+    shift 2
+    if [ ! -f "$file" ]; then
+        for url in "$@"; do
+            if curl -fsSL --retry 3 -o "$file.part" "$url" && echo "$sum  $file.part" | sha256sum -c --status -; then
+                mv "$file.part" "$file"
+                break
+            fi
+            echo "تعذّر أو خالف تجزئته: $url" >&2
+            rm -f "$file.part"
+        done
     fi
-    if [ -n "${3:-}" ]; then
-        echo "$3  $2" | sha256sum -c --quiet -
-    fi
+    [ -f "$file" ] || { echo "لم يُجلب $(basename "$file") من أي مصدر" >&2; return 1; }
+    echo "$sum  $file" | sha256sum -c --quiet -
 }
 
 mkdir -p "$CACHE" "$DEST/mold/lib" "$DEST/musl" "$DEST/licenses"
-fetch "$MOLD_URL" "$CACHE/mold-$MOLD_VERSION.tar.gz" "$MOLD_SHA256"
-fetch "$MUSL_URL" "$CACHE/musl-dev-$MUSL_VERSION.apk" "$MUSL_SHA256"
-fetch "$MUSL_LICENSE_URL" "$CACHE/musl-COPYRIGHT" ""
+fetch "$CACHE/mold-$MOLD_VERSION.tar.gz" "$MOLD_SHA256" "$MOLD_URL"
+fetch "$CACHE/musl-dev-$MUSL_VERSION.apk" "$MUSL_SHA256" "$MUSL_URL" "$MUSL_BACKUP/musl-dev-$MUSL_VERSION.apk"
+if [ ! -f "$CACHE/musl-COPYRIGHT" ] && fetch "$CACHE/musl-source.tar.gz" "$MUSL_SOURCE_SHA256" "$MUSL_SOURCE_URL"; then
+    tar -xzOf "$CACHE/musl-source.tar.gz" "musl-${MUSL_VERSION%-*}/COPYRIGHT" > "$CACHE/musl-COPYRIGHT"
+    rm -f "$CACHE/musl-source.tar.gz"
+fi
+fetch "$CACHE/musl-COPYRIGHT" "$MUSL_LICENSE_SHA256" "$MUSL_BACKUP/musl-COPYRIGHT"
 
 WORK="$(mktemp -d "$CACHE/toolchain-XXXXXX")"
+trap 'rm -rf "${WORK:?}"' EXIT
 tar -xzf "$CACHE/mold-$MOLD_VERSION.tar.gz" -C "$WORK"
 mkdir "$WORK/musl"
 tar -xzf "$CACHE/musl-dev-$MUSL_VERSION.apk" -C "$WORK/musl" 2>/dev/null
@@ -58,7 +77,7 @@ done
 cp "$CACHE/musl-COPYRIGHT" "$DEST/licenses/musl-COPYRIGHT"
 
 # mold يحتاج libatomic عند التشغيل، وهي ليست على كل نظام: تؤخذ من نظام البناء بجواره (مع رخصتها)
-ATOMIC="$(ldconfig -p | awk '/libatomic\.so\.1 .*x86-64/ {print $NF; exit}')"
+ATOMIC="$(ldconfig -p | awk '/libatomic\.so\.1 .*x86-64/ && !found {found = $NF} END {print found}')"
 if [ -z "$ATOMIC" ]; then
     echo "libatomic.so.1 غير موجودة على نظام البناء (حزمة libatomic1)" >&2
     exit 1
@@ -73,5 +92,4 @@ mold $MOLD_VERSION
 musl $MUSL_VERSION (Alpine 3.20, musl-dev)
 libatomic $(basename "$(readlink -f "$ATOMIC")")
 EOF
-rm -rf "${WORK:?}"
 echo "سلسلة الأدوات: $DEST"

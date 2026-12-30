@@ -1,0 +1,24 @@
+import fs
+
+errors:
+    BadRow
+
+func check(n i64) error?:
+    if n > 1:
+        return error.BadRow with "row", n, true, 'x'
+    return error.BadRow from error.NotFound with "row " + str(n)
+
+func main():
+    out = fs.stdout()
+    _ = fs.write_line(out, "a", 1, true, 2.5, 'x')
+    _ = fs.write_line(out, "one value")
+    _ = fs.write(out, "a", "b", "\n")
+    _ = fs.write(out, "a" + "b" + "\n")
+    name = read_line("question", 3, "> ")
+    print()
+    print(name)
+    loop n in range(1, 3):
+        err = check(n)
+        if err != nil:
+            print(err)
+            print(message(err))

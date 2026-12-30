@@ -561,8 +561,8 @@ class Gate:
 
     def performance(self):
         """مقارنة بحزمة أحدث وسم قبل هذا (قرار المالك 2026-11-14): وحدها، والجهاز هادئ. تراجع في ثلاث دورات يُعاد قياسه بتسع قبل الحكم."""
-        here = command_output("git", "describe", "--tags", "--exact-match", "HEAD")
-        tags = [t for t in command_output("git", "tag", "--sort=-v:refname", "--merged", "HEAD").split() if t != here]
+        here = command_output("git", "describe", "--tags", "--match", "v[0-9]*", "--exact-match", "HEAD")
+        tags = [t for t in command_output("git", "tag", "-l", "v[0-9]*", "--sort=-v:refname", "--merged", "HEAD").split() if t != here]
         archive = os.path.join(REPO, "build", "release", f"meem-{tags[0][1:]}-linux-x86_64.tar.xz") if tags else ""
         title = "مقارنة الأداء بالإصدار السابق"
         if not os.path.exists(archive):

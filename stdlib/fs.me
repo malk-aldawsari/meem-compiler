@@ -315,7 +315,7 @@ func stdout() Writer:
     return Writer(_stdout)
 
 /// The standard error stream as a writer.
-/// usage: err = fs.write_line(fs.stderr(), "warning: ", detail)
+/// usage: err = fs.write_line(fs.stderr(), "warning:", detail)
 func stderr() Writer:
     return Writer(_stderr)
 
@@ -368,11 +368,11 @@ private func _close_writer(w Writer) error?:
         if _close_file(w._id) != 0:
             return _os_last_error()
 
-/// Writes the values into the file joined as concat joins them (strings, numbers, characters,
-/// booleans and enum members), with no separator between them. write_line adds \n at the end. It
-/// fails with: PermissionDenied, SystemFailure (a full disk, say, which may show up at a flush or a
+/// Writes the values into the file (strings, numbers, characters, booleans and enum members) with a
+/// space between them, as print does (since 0.22.1). To put nothing between them, join them with +
+/// or concat. write_line adds \n at the end. It fails with: PermissionDenied, SystemFailure (a full disk, say, which may show up at a flush or a
 /// close).
-/// usage: err = fs.write(w, name, ",", count, "\n")   or   err = fs.write_line(w, "total: ", total)
+/// usage: err = fs.write(w, name + "," + str(count) + "\n")   or   err = fs.write_line(w, "total:", total)
 func write(w Writer, text str) error?:
     danger:
         written = fwrite_c(text, 1, u64(byte_len(text)), _handle(w._id))
@@ -380,7 +380,7 @@ func write(w Writer, text str) error?:
             return _os_last_error()
 
 /// write and then \n at the end of the values.
-/// usage: err = fs.write_line(w, "total: ", total)
+/// usage: err = fs.write_line(w, "total:", total)
 func write_line(w Writer, text str) error?:
     err = write(w, text)
     if err != nil:

@@ -1,0 +1,80 @@
+--- stderr ---
+
+[semantic error E0246] follow_on_errors.me:13:12 - the returned value's type 'i64' does not match the declared return type '(i64, str)' of the function 'two'
+  13 |     return 1, "a"
+     |            ^
+
+[semantic error E0490] follow_on_errors.me:16:5 - the destructuring has 3 names and the tuple '(i64, str)' has 2 fields
+  16 |     a, b, c = two()
+     |     ^
+  hint: a name for every field in order (0, 1), and _ for a field you do not want.
+
+[semantic error E0249] follow_on_errors.me:18:17 - unknown type 'missing_type'
+  18 |     q = dynlist[missing_type]()
+     |                 ^~~~~~~~~~~~
+  hint: the available types: i64, f64 (and the other widths), str, char, bool, map, list, array, or the name of a defined struct.
+
+[semantic error E0125] follow_on_errors.me:21:9 - the function or struct 'PP' is not defined
+  21 |     p = PP("x")
+     |         ^~
+  hint: did you mean 'P'?
+
+[semantic error E0138] follow_on_errors.me:24:15 - the variable 'unknown_list' is not defined in this scope
+  24 |     loop w in unknown_list:
+     |               ^~~~~~~~~~~~
+  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
+
+[semantic error E0179] follow_on_errors.me:26:27 - the argument for the parameter 'path' in the function 'read_file' must be of type 'str' but 'i64' was passed
+  26 |     r, err = fs.read_file(3)
+     |                           ^
+
+[semantic error E0138] follow_on_errors.me:34:11 - the variable 'unknown_thing' is not defined in this scope
+  34 |     match unknown_thing:
+     |           ^~~~~~~~~~~~~
+  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
+
+[semantic error E0497] follow_on_errors.me:41:14 - the member 'full' in the enum 'Box[i64]' has 1 fields but the case gave 2
+  41 |         case Box.full(v, z):
+     |              ^~~~
+
+[semantic error E0138] follow_on_errors.me:45:15 - the variable 'nothing_here' is not defined in this scope
+  45 |     const k = nothing_here
+     |               ^~~~~~~~~~~~
+  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
+
+[semantic error E0249] follow_on_errors.me:47:7 - unknown type 'i65'
+  47 |     n i65 = 3
+     |       ^~~
+  hint: did you mean 'i64'?
+
+[semantic error E0130] follow_on_errors.me:49:13 - the operation '-' is not supported for the types 'str' and 'i64'
+  49 |     t = "a" - 1
+     |             ^
+
+[semantic error E0138] follow_on_errors.me:51:26 - the variable 'rr' is not defined in this scope
+  51 |     closure _ = fs.close(rr)
+     |                          ^~
+  hint: did you mean 'err'?
+
+[semantic error E0125] follow_on_errors.me:53:13 - the function or struct 'bad_call' is not defined
+  53 |         u = bad_call(t)
+     |             ^~~~~~~~
+  hint: define the function with 'func' before calling it (its definition must appear in the file before the first call).
+
+[semantic error E0138] follow_on_errors.me:55:15 - the variable 'bad_value' is not defined in this scope
+  55 |     d = {"a": bad_value}
+     |               ^~~~~~~~~
+  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
+
+[semantic error E0138] follow_on_errors.me:60:14 - the variable 'undefined_one' is not defined in this scope
+  60 |     really = undefined_one
+     |              ^~~~~~~~~~~~~
+  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
+
+[semantic error E0138] follow_on_errors.me:63:11 - the variable 'totally' is not defined in this scope
+  63 |     print(totally + 1)
+     |           ^~~~~~~
+  hint: did you mean 'really'?
+
+could not finish: 16 errors found.
+--- exit: 2 ---

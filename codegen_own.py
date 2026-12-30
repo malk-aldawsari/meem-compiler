@@ -455,12 +455,6 @@ class OwnershipCodegen:
             self._own_alone = f.fn
         return self.builder.call(self._own_alone, [value])
 
-    def drop_list_item(self, header, idx, elem_t, node):
-        """remove(list, i): العنصر يُحرَّر قبل أن يُزاح ما بعده (بعد فحص الحدود)."""
-        if self.heap(elem_t) and not getattr(node, "sem_own_manual", False):
-            b = self.builder
-            b.call(self.drop_fn(elem_t), [b.gep(b.load(b.gep(header, [I32(0), I32(0)])), [idx])])
-
     def drop_dict_value(self, rt, hdr, key, val_t, node):
         """d[k] = v على مفتاح موجود: القيمة السابقة تُحرَّر."""
         if not self.heap(val_t) or getattr(node, "sem_own_manual", False):

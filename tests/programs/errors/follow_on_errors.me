@@ -1,0 +1,63 @@
+import fs
+errors:
+    Nope
+
+enum Box[T]:
+    empty
+    full(value T)
+
+struct P:
+    name str
+
+func two() (i64, str):
+    return 1, "a"
+
+func main():
+    a, b, c = two()
+    print(a, b, c)
+    q = dynlist[missing_type]()
+    append(q, 3)
+    print(len(q), q[0])
+    p = PP("x")
+    print(p.name)
+    p.name = "k"
+    loop w in unknown_list:
+        print(w, w.x)
+    r, err = fs.read_file(3)
+    match err:
+        case error.NotFound:
+            print("n")
+        case nil:
+            print(r)
+        case _:
+            print(err)
+    match unknown_thing:
+        case Box.full(v):
+            print(v)
+        case Box.empty:
+            print("e")
+    s = Box[i64].full(2)
+    match s:
+        case Box.full(v, z):
+            print(v, z)
+        case _:
+            print("e")
+    const k = nothing_here
+    print(k)
+    n i65 = 3
+    print(n + 1)
+    t = "a" - 1
+    t += 1
+    closure _ = fs.close(rr)
+    if err != nil and t:
+        u = bad_call(t)
+        print(u)
+    d = {"a": bad_value}
+    print(d["a"], len(d))
+    x, y = d
+    print(x, y)
+    free(q)
+    really = undefined_one
+    really = 4
+    print(really)
+    print(totally + 1)

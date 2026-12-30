@@ -61,6 +61,10 @@ Usage:
   meem run file.me [options] -- args  what follows "--" are the program's own arguments (os.args)
   meem --check file.me [options]    check the file without running it
   meem build file.me [-o out]       build a standalone executable that runs without Meem or Python
+  meem migrate file.me              rewrite a program of an older version (0.21 or 0.22.0) in this one's
+                                    syntax, with the files it imports. the original stays in file.me.bak,
+                                    and nothing is written unless the result compiles.
+                                    --from 0.21 says its version, and --dry-run writes nothing
   meem --fix file.me                write a copy in the new forms (file_fixed.me) beside the original
   meem --version [--json]             the version number
   meem --self-test                    a quick self-check of the installation: one line on success,
@@ -709,6 +713,9 @@ def run():
     use_utf8_ctype()
     # مراحل المجمّع عودية؛ الحد الافتراضي (1000) يضيق عن تعابير وكتل مقبولة ضمن حدود المحلل النحوي
     sys.setrecursionlimit(RECURSION_LIMIT)
+    if sys.argv[1:2] == ["migrate"]:            # 0.22.1: خياراته له وحده
+        from .migrate import main as migrate
+        sys.exit(migrate(sys.argv[2:]))
     try:
         args, values, positional = parse_args(sys.argv[1:])
         overlays = read_overlays(values.get("--overlay", []))

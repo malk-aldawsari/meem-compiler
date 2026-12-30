@@ -45,7 +45,7 @@
 |---|---|---|---|---|
 | mold (الرابط) | 2.34.1 | MIT | `https://github.com/rui314/mold/releases/download/v2.34.1/mold-2.34.1-x86_64-linux.tar.gz` | `licenses/toolchain-mold-LICENSE` |
 | ما في mold من أطراف أخرى | كما في mold 2.34.1 | mimalloc: MIT؛ rust-demangle: MIT؛ oneTBB: Apache-2.0؛ xxhash: BSD-2-Clause؛ zlib: Zlib؛ zstd: BSD | داخل ملف mold التنفيذي | `licenses/toolchain-mold-LICENSE.third-party` |
-| musl (مكتبة C الساكنة التي تُربط في الملفات المبنية) | 1.2.5-r3 (Alpine 3.20، `musl-dev`) | MIT | `https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/musl-dev-1.2.5-r3.apk`، ونص الرخصة من `https://git.musl-libc.org/cgit/musl/plain/COPYRIGHT?h=v1.2.5` | `licenses/toolchain-musl-COPYRIGHT` |
+| musl (مكتبة C الساكنة التي تُربط في الملفات المبنية) | 1.2.5-r4 (Alpine 3.20، `musl-dev`) | MIT | `https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/musl-dev-1.2.5-r4.apk`، ونسخة احتياطية في إصدار `toolchain-musl-1.2.5-r4` من هذا المستودع. ونص الرخصة ملف `COPYRIGHT` في `https://musl.libc.org/releases/musl-1.2.5.tar.gz` | `licenses/toolchain-musl-COPYRIGHT` |
 | libatomic (يحتاجها mold) | `libatomic.so.1.2.0` | GPL-3.0-or-later مع استثناء مكتبات التشغيل لـ GCC | من نظام البناء | `licenses/toolchain-libatomic1-copyright.txt` |
 
 ## 4. ما يدخل الملف الذي يبنيه `meem build`
