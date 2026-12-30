@@ -1,0 +1,9 @@
+import names_not_here
+struct Point:
+    x i64
+enum Hue:
+    red
+func helper() i64:
+    return 1
+func main():
+    print(names_not_here.uses_main(), names_not_here.uses_type(Point(1)), names_not_here.uses_enum(), names_not_here.uses_value())

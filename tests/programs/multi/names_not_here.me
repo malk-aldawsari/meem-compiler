@@ -1,0 +1,13 @@
+func uses_main() i64:
+    return helper()
+
+func uses_type(p Point) i64:
+    return 1
+
+func uses_enum() i64:
+    x = Hue.red
+    return i64(x)
+
+func uses_value() i64:
+    f = helper
+    return f()

@@ -1,0 +1,48 @@
+// Binary files without danger (0.22.1)
+import fs
+
+func copy_file(source str, target str) (i64, error?):
+    r, err = fs.open_read(source)
+    if err != nil:
+        return err
+    closure fs.close(r)
+    w, err2 = fs.open_write(target)
+    if err2 != nil:
+        return err2
+    closure _ = fs.close(w)
+    total = 0
+    loop:
+        block, err3 = fs.read_bytes(r, 4)
+        if err3 != nil:
+            return err3
+        if len(block) == 0:
+            stop
+        err4 = fs.write_bytes(w, block)
+        if err4 != nil:
+            return err4
+        total += len(block)
+    return total, nil
+
+func main():
+    q = dynlist[byte]()
+    loop i in range(10):
+        append(q, u8(i * 25))
+    err0 = fs.write_file_bytes("/tmp/meem_bytes_t.bin", q)
+    print(err0)
+    _ = fs.write_file_bytes("/tmp/meem_bytes_t2.bin", [1, 2, 255])
+    b, err = fs.read_file_bytes("/tmp/meem_bytes_t.bin")
+    if err != nil:
+        return
+    append(b, 7)
+    b[0] = 200
+    print(b, len(b))
+    n, err2 = copy_file("/tmp/meem_bytes_t.bin", "/tmp/meem_bytes_t3.bin")
+    print(n, err2)
+    c, err3 = fs.read_file_bytes("/tmp/meem_bytes_t3.bin")
+    print(err3)
+    if err3 == nil:
+        print(c)
+    _, err4 = fs.read_file_bytes("/no/missing.bin")
+    print(err4)
+    loop name in ["/tmp/meem_bytes_t.bin", "/tmp/meem_bytes_t2.bin", "/tmp/meem_bytes_t3.bin"]:
+        _ = fs.remove_file(name)

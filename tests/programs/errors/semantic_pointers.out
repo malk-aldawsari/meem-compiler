@@ -72,7 +72,7 @@
 [semantic error E0248] line 40:10 - the key type 'pointer[i64]' is not supported in maps
   40 |     d = {y: 1}
      |          ^
-  hint: the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct of your own whose every field is one of these (its hash and equality are derived field by field).
+  hint: the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct, a tuple or an enum with fields when every field is one of these (its hash and equality are derived field by field).
 
 [semantic error E0272] line 41:5 - the result of 'new' is dropped: the slot cannot be reached or freed after this line
   41 |     new(7)

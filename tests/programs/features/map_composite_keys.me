@@ -1,0 +1,100 @@
+// a map owns the texts inside its keys: structs, tuples, enums with fields, generics (0.22.0 read them after they were freed)
+struct Place:
+    city str
+    item str
+
+struct Deep:
+    p Place
+    n i64
+    t (str, i8)
+
+enum tag:
+    none
+    word(w str)
+    at(p Place, n i64)
+    num(n i64)
+
+struct Pair[A, B]:
+    a A
+    b B
+
+func text(n i64) str:
+    return "t" + str(n % 7) + "-" + str(n)
+
+func fill() dynmap[Place, i64]:
+    m = dynmap[Place, i64]()
+    loop i in range(30):
+        m[Place(text(i), "x" + text(i * 2))] = i
+    return m
+
+func deep(n i64) Deep:
+    return Deep(Place(text(n), text(n + 1)), n, (text(n + 2), i8(n % 100)))
+
+func mk(n i64) tag:
+    if n % 4 == 0:
+        return tag.none
+    if n % 4 == 1:
+        return tag.word(text(n))
+    if n % 4 == 2:
+        return tag.at(Place(text(n), "q"), n)
+    return tag.num(n)
+
+func main():
+    m = fill()
+    noise = dynlist[str]()
+    loop i in range(200):
+        append(noise, "noise" + str(i))
+    total = 0
+    loop i in range(30):
+        total += m[Place(text(i), "x" + text(i * 2))]
+    print(total, len(m), len(noise))
+    loop i in range(0, 30, 3):
+        print(remove(m, Place(text(i), "x" + text(i * 2))), len(m))
+    other = copy(m)
+    m[Place(text(1), "x" + text(2))] = 100
+    print(m[Place("t1-1", "xt2-2")], other[Place("t1-1", "xt2-2")])
+    ks = keys(m)
+    m = dynmap[Place, i64]()
+    print(ks[0], len(ks), m)
+    saved = dynlist[Place]()
+    loop k in other:
+        append(saved, k)
+    other = dynmap[Place, i64]()
+    print(saved[2], saved[3].city)
+
+    d = dynmap[Deep, dynlist[str]]()
+    loop i in range(20):
+        d[deep(i)] = dynlist(text(i))
+        append(d[deep(i)], "more")
+    print(len(d), d[deep(3)], contains(d, deep(19)), contains(d, deep(20)))
+    d[deep(3)] = dynlist("new" + str(1))
+    gone = remove(d, deep(3))
+    print(gone, len(d))
+
+    e = dynmap[tag, str]()
+    loop i in range(24):
+        e[mk(i)] = text(i)
+    print(len(e), e[mk(4)], e[mk(21)], e[mk(22)], e[tag.none])
+    e[mk(21)] = "changed" + str(1)
+    print(remove(e, mk(21)), contains(e, mk(21)), contains(e, mk(22)))
+
+    p = dynmap[Pair[str, i64], (str, str)]()
+    p[Pair("a" + str(1), 1)] = ("b" + str(1), "c" + str(2))
+    p[Pair("a" + str(1), 1)] = (p[Pair("a1", 1)][1], "z" + str(1))
+    print(p)
+    u = dynmap[(str, str), i64]()
+    u[("a" + str(1), "b" + str(2))] = 4
+    u[("a" + str(1), "b" + str(2))] += 1
+    print(u, {("k" + str(1), 2): "v"})
+    s = dynmap[str, str]()
+    s["k" + str(1)] = "k" + str(1)
+    s[s["k1"]] = "new" + str(2)
+    s[s["k1"]] = s["k1"] + "!"
+    print(s)
+    w = dynmap[Place, Place]()
+    w[Place("a" + str(1), "b")] = Place("a" + str(1), "b")
+    w[w[Place("a1", "b")]] = Place("c" + str(3), "d")
+    print(w)
+    lit = {Place("l" + str(1), "m"): 1, Place("l" + str(2), "m"): 2}
+    also = lit
+    print(lit[Place("l1", "m")], len(also))

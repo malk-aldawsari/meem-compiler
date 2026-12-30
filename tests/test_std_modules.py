@@ -159,6 +159,20 @@ class StdModuleTests(unittest.TestCase):
         self.assertEqual(self.both(program, args=["first", "second with space", "--option", ""]),
                          (4, "4 [first, second with space, --option, ]\nvalue true\nbefore exiting\n", ""))
 
+    def test_what_the_system_gives_is_always_text(self):
+        """0.22.1: وسيط أو متغير بيئة ليس UTF-8 خطأ تشغيل، واسم ملف كذلك فيه علامة مكان كل بايت لا يصلح: لا نص فاسد بصمت."""
+        code, out, err = self.both("import os\nprint(len(os.args()))\nprint(os.args()[0])\n", args=["سلام", b"a\xff"])
+        self.assertEqual((code, out), (3, ""))
+        self.assertIn("os.args: an argument of the program is not UTF-8 text", err)
+        self.assertEqual(self.both("import os\nprint(os.args())\n", args=["سلام", "é"])[:2], (0, "[سلام, é]\n"))
+        for name in ("fine.txt", b"a\xff.txt", b"b\xed\xa0\x80z", "سلام"):
+            folder = os.path.join(self.tmp.name, "odd")
+            os.makedirs(folder, exist_ok=True)
+            open(os.path.join(os.fsencode(folder), os.fsencode(name)), "w").close()
+        code, out, err = self.both('import fs\nnames, err = fs.list_dir("odd")\nif err != nil:\n    print(err)\n    return\nprint(names)\n'
+                                   'loop name in names:\n    if not contains(name, "\\uFFFD"):\n        print(name, fs.file_exists("odd/" + name))\n')
+        self.assertEqual((code, out), (0, "[a\ufffd.txt, b\ufffd\ufffd\ufffdz, fine.txt, سلام]\nfine.txt true\nسلام true\n"), err)
+
     def test_exit_code_out_of_range_is_a_runtime_error(self):
         code, out, err = self.both('import os\nos.exit(256)\n')
         self.assertEqual((code, out), (3, ""))
@@ -541,7 +555,7 @@ class StdModuleTests(unittest.TestCase):
                 args = []
                 for param in fn["params"]:
                     t = param["type"]
-                    args.append(self.VALUES.get(t) or (f"[{self.VALUES[t[6:-1]]}]" if t.startswith("list[") else None))
+                    args.append(self.VALUES.get(t) or (f"[{self.VALUES.get(t[5:-1], "1")}]" if t.startswith("list[") else None))
                     self.assertIsNotNone(args[-1], f"{module}.{fn['name']}: a type with no value in the test: {t}")
                 call = f"{module}.{fn['name']}({', '.join(args)})"
                 fails = (fn["returns"] or "").startswith("(") and fn["returns"].endswith("error?)") \

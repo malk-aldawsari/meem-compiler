@@ -38,6 +38,8 @@ PROJECT_LIB_DIR = "libraries"
 PATH_ENV = "MEEM_PATH"
 STDLIB_ENV = "MEEM_STDLIB"          # للاختبارات: مجلد يحل محل المكتبة القياسية المرفقة
 SEPARATOR = "."
+MAIN_UID = "main~0"              # لا يكتبه أحد: ~ ليست من الأسماء
+ENTRY = "main"                   # نقطة البدء، وحدها بلا بادئة
 
 
 def resource_dir():
@@ -76,6 +78,7 @@ class Module:
         self.path = path
         self.code = code
         self.is_main = is_main
+        self.prefixed = False           # الملف الرئيسي في برنامج من عدة ملفات
         self.is_std = is_std
         self.name = os.path.basename(path)[:-len(EXTENSION)] if path.endswith(EXTENSION) else os.path.basename(path)
         self.uid = self.name            # بادئة الأسماء الداخلية (تُجعل فريدة إن تكرر اسم الملف)
@@ -92,8 +95,11 @@ class Module:
         self.local_defs = set()         # كل دالة وهيكل معرَّف في الملف، في أي مستوى
 
     def internal(self, name):
-        """الاسم الداخلي لدالة أو هيكل من هذا الملف."""
-        return name if self.is_main else f"{self.uid}{SEPARATOR}{name}"
+        """
+        الاسم الداخلي لدالة أو هيكل من هذا الملف. وفي برنامج من عدة ملفات للملف الرئيسي بادئته أيضاً (0.22.1): فالاسم بلا بادئة لا يعني فيه إلا
+        مدمجة أو اسماً لم يُعرَّف، ولا يصل اسم في main إلى داخل وحدة.
+        """
+        return name if self.is_main and (not self.prefixed or name == ENTRY) else f"{self.uid}{SEPARATOR}{name}"
 
     def exports(self, name):
         """هل الاسم دالة أو هيكل علني في المستوى الأعلى لهذه الوحدة؟"""
@@ -401,6 +407,7 @@ class Loader:
         used = {}
         for module in modules:
             if module.is_main:
+                module.prefixed, module.uid = len(modules) > 1, MAIN_UID
                 continue
             count = used.get(module.name, 0) + 1
             used[module.name] = count
@@ -425,7 +432,7 @@ class Loader:
                 internal = module.internal(name)
                 if internal == name:
                     continue                # تعريف في الملف الرئيسي: اسمه هو هو
-                shown = name if len(mods) == 1 else f"{label[module.key]}{SEPARATOR}{name}"
+                shown = name if len(mods) == 1 or module.is_main else f"{label[module.key]}{SEPARATOR}{name}"
                 NAME_DISPLAY[internal] = shown
                 if name in module.local_defs_structs:
                     STRUCT_DISPLAY[internal] = shown
@@ -678,13 +685,11 @@ class Resolver:
         definition = self.module.structs.get(name) or self.module.enums.get(name)
         return self.module.internal(name) if definition is not None and definition.type_params else None
 
-    def generic_callee(self, node):
+    def generic_callee(self, holder):
         """
         lib.Result[i64].done(5)، وlib.Box[i64](4)، وBox[i64](4) داخل وحدتها: الاسم يُحَل إلى الداخلي وأنواعه معه، فيراه المحلل
         كأنه من ملفه. وما ليس اسمه معمَّماً فهرسة كما هو.
         """
-        holder = node.callee if isinstance(node.callee, (IndexNode, GenericArgsNode)) else \
-            node.callee.obj_expr if isinstance(node.callee, GetFieldNode) else None
         if isinstance(holder, GenericArgsNode):
             name = self.generic_name(holder.name, holder.qualifier.name if holder.qualifier is not None else None, holder)
             holder.qualifier = None
@@ -729,7 +734,10 @@ class Resolver:
 
         if isinstance(node, GetFieldNode) and isinstance(node.obj_expr, VarNode) \
                 and node.obj_expr.name in self.aliases:
-            # وحدة.ثابت
+            # وحدة.ثابت، ووحدة.دالة قيمةً (0.22.1)
+            provider = self.aliases[node.obj_expr.name]
+            if node.field_name in provider.functions and node.field_name not in provider.private:
+                return VarNode(provider.internal(node.field_name), line=node.line, column=node.column + 1)
             imported = self.qualified(node.obj_expr.name, node.field_name, node, "constant")
             if imported is None:
                 return node
@@ -746,8 +754,10 @@ class Resolver:
                 length=len(node.obj_expr.name),
             )
 
-        if isinstance(node, CallExprNode):
-            self.generic_callee(node)
+        if isinstance(node, CallExprNode) and isinstance(node.callee, (IndexNode, GenericArgsNode)):
+            self.generic_callee(node.callee)
+        elif isinstance(node, GetFieldNode) and isinstance(node.obj_expr, (IndexNode, GenericArgsNode)):
+            self.generic_callee(node.obj_expr)          # Tree[i64].pair(...)، وTree[i64].leaf بلا نداء (0.22.1)
         if isinstance(node, CallExprNode) and isinstance(node.callee, GetFieldNode) \
                 and not hasattr(node, "ufcs_candidates"):
             # تعبير.ف(...) (س.قص().حروف_كبيرة()): الاستدعاء الموحَّد إن لم يكن ف حقلاً من نوع داله (المحلل يحسم)
@@ -795,6 +805,8 @@ class Resolver:
             node.struct_name = self.module.internal(node.struct_name)
         elif isinstance(node, EnumDefNode):
             node.name = self.module.internal(node.name)
+            # 0.22.1: كانت أنواع الحمولة تبقى كما كُتبت، فلا يُعرف منها نوع من الوحدة نفسها
+            node.payloads = [[(fname, self.type_expr(ftype, node)) for fname, ftype in fields] if fields else fields for fields in node.payloads]
         elif isinstance(node, StructFieldNode):
             node.type_expr = self.type_expr(node.type_expr, node)
         elif isinstance(node, (AssignNode, ConstAssignNode)):
@@ -813,7 +825,9 @@ class Resolver:
 # دوال وحدات قياسية تختار المحلل تنفيذها بنوع الوسيط (لا تحميل للدوال في اللغة): الوحدة -> الاسم -> {نوع: الدالة}
 # و"*join": وسائطها بعد الأول تُدمج نصاً واحداً بـ دمج_نصوص (ملفات.اكتب(ك, "س=", 3)، design-0.11 القسم 3.3)
 STD_DISPATCH = {
-    "fs": {"close": {"Writer": "_close_writer"}, "write": "*join", "write_line": "*join"},
+    "fs": {"close": {"Writer": "_close_writer"}, "write": "*join", "write_line": "*join",
+           # الشريحة داخل danger كما كانت، وغيرها dynlist[byte] (0.22.1)
+           "read_bytes": {"slice": "_read_into"}, "write_bytes": {"slice": "_write_slice"}, "write_file_bytes": {"slice": "_write_file_slice"}},
 }
 
 

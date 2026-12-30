@@ -1,0 +1,27 @@
+--- stderr ---
+
+[semantic error E0125] 29b_names_do_not_reach_a_module.me:9:26 - the function or struct 'helper' is not defined
+   9 |     print(names_not_here.uses_main(), names_not_here.uses_type(Point(1)), names_not_here.uses_enum()…
+     |                          ^~~~~~~~~
+  note: in names_not_here.me, line 2: return helper()
+  hint: define the function with 'func' before calling it (its definition must appear in the file before the first call).
+
+[semantic error E0138] 29b_names_do_not_reach_a_module.me:9:90 - the variable 'Hue' is not defined in this scope
+   9 | …main(), names_not_here.uses_type(Point(1)), names_not_here.uses_enum(), names_not_here.uses_value())
+     |                                                             ^~~~~~~~~
+  note: in names_not_here.me, line 8: x = Hue.red
+  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
+
+[semantic error E0138] 29b_names_do_not_reach_a_module.me:9:118 - the variable 'helper' is not defined in this scope
+   9 | …main(), names_not_here.uses_type(Point(1)), names_not_here.uses_enum(), names_not_here.uses_value())
+     |                                                                                         ^~~~~~~~~~
+  note: in names_not_here.me, line 12: f = helper
+  hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
+
+[semantic error E0249] names_not_here.me:4:18 - unknown type 'Point'
+   4 | func uses_type(p Point) i64:
+     |                  ^~~~~
+  hint: did you mean 'pointer'?
+
+could not finish: 4 errors found.
+--- exit: 2 ---

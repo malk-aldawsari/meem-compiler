@@ -3,5 +3,5 @@
 [semantic error E0125] math_shadow_before_definition.me:4:16 - the function or struct 'max' is not defined
    4 | const before = max(1, 2)
      |                ^~~
-  hint: did you mean 'max_int'?
+  hint: define the function with 'func' before calling it (its definition must appear in the file before the first call).
 --- exit: 2 ---

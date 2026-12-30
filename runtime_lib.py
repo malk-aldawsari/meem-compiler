@@ -161,9 +161,12 @@ def _ptr_diff(b, hi, lo):
 # ===================================================================
 
 STR_BUF_HEAD = 16
-# 0.21.0: أعلى خانة السعة للملكية. بتات 48 فما فوق: كم مالكاً آخر للنص (العدّاد، codegen_own.py). والإشارة: المخزن من مخصص صريح
-# غير الافتراضي، ومقبضه في ثمانية بايتات بعد السعة: لا يُشارَك، وتحريره إليه
-STR_SHARE = 1 << 48
+# 0.21.0: أعلى خانة السعة للملكية. بتات 40 فما فوق (23 بتاً): كم مالكاً آخر للنص (العدّاد، codegen_own.py). والإشارة: المخزن من مخصص صريح
+# غير الافتراضي، ومقبضه في ثمانية بايتات بعد السعة: لا يُشارَك، وتحريره إليه.
+# والعدّاد يتشبّع (0.22.1: كان 15 بتاً ويفيض إلى الإشارة عند 32768): من يحفظ النص بعد STR_SHARE_LIMIT يأخذ نسخة بايتاته لا مشاركة.
+# والسعة دون 2^40 بايت (تيرابايت)، وما فوقها «نفدت الذاكرة».
+STR_SHARE = 1 << 40
+STR_SHARE_LIMIT = (1 << 63) - STR_SHARE         # أكبر من كل خانة تتسع لمالك آخر، وأصغر من كل خانة سالبة
 STR_CAP_MASK = STR_SHARE - 1
 STR_FOREIGN = -(1 << 63)
 
@@ -191,7 +194,7 @@ def str_buffer(cg, b, cap):
     مخزن نص جديد بسعة cap بايتاً: يرجع المالك (المستعمل صفر). من «مخصص النص الجاري» إن ضبطه مدمج بمخصص صريح
     (cg.with_string_allocator)، وإلا من الافتراضي.
     """
-    size = b.add(cap, I64(STR_BUF_HEAD + 1))
+    size = b.select(b.icmp_unsigned(">=", cap, I64(STR_SHARE)), I64(1 << 62), b.add(cap, I64(STR_BUF_HEAD + 1)))     # لا يُحجز: نفدت الذاكرة
     ctx = alloc_ctx(cg, b)
     fn = b.block.function
     chosen_bb, default_bb, done_bb = (fn.append_basic_block(x) for x in ("str_chosen", "str_default", "str_owner"))
@@ -352,11 +355,12 @@ def _rc_internal_error(cg, b, message):
 def box_free_key(cg, t):
     """
     مفتاح دالة الإعادة لنوع حاوية: الإعادة لا تمسّ العناصر، وموضع البيانات في الرأس واحد لكل الأنواع، فالقوائم
-    كلها تشترك في دالة، والقواميس كذلك، إلا القاموس الذي مفاتيحه نصوص: يعيد نسخ مفاتيحه (القرار 3).
+    كلها تشترك في دالة، والقواميس كذلك، إلا القاموس الذي في مفاتيحه نصوص: يعيد نسخ مفاتيحه (القرار 3).
     """
+    from . import dict_impl
     if t[0] == "list":
         return ("list", "int")
-    return t if t[1] == "str" else ("dict", "int", "int")
+    return t if dict_impl.owns_key(cg, t[1]) else ("dict", "int", "int")
 
 
 def build_box_free(cg, t, name):
@@ -383,12 +387,12 @@ def build_box_free(cg, t, name):
         key_t, val_t = t[1:3]
         keys = b.load(b.gep(box, [I32(0), I32(0)]))
         vals = b.load(b.gep(box, [I32(0), I32(1)]))
-        if key_t == "str":
+        if dict_impl.owns_key(cg, key_t):
             # المدخلات الحية وحدها: المحذوف أُعيدت نسخة مفتاحه عند حذفه
             count = b.zext(dict_impl.used_count(b, box), I64)
 
             def drop(i):
-                cg.str_free_buffer(b, b.load(b.gep(keys, [i])))   # نسخ المفاتيح (القرار 3)
+                dict_impl.drop_key(cg, b, b.gep(keys, [i]), key_t)      # نسخ المفاتيح (القرار 3)
 
             # قاموس بلا تجزئات (صغير) لا محذوف فيه: حلقة بلا فحص، كما كانت
             hashes = b.load(b.gep(box, [I32(0), I32(dict_impl.F_HASHES)]))
@@ -615,6 +619,22 @@ def emit_new_list(cg, b, elem_llvm_ty, capacity):
     return header, data
 
 
+LIST_LIMIT = (1 << 31) - 1          # عدد القائمة وسعتها i32
+DICT_LIMIT = 1 << 30                # سعة القاموس: فهارسه ضعفها، وقناعها i32
+
+
+def list_grown(cg, b, cap):
+    """ضعف سعة القائمة (i32)، حتى LIST_LIMIT؛ وفوقه خطأ تشغيل (0.22.1: كان الضعف يلتفّ إلى صفر فيُكتب خارج المخزن)."""
+    fn = b.block.function
+    full_bb, go_bb = fn.append_basic_block("list_full"), fn.append_basic_block("list_bigger")
+    b.cbranch(b.icmp_unsigned(">=", cap, I32(LIST_LIMIT)), full_bb, go_bb)
+    b.position_at_end(full_bb)
+    _out_of_memory(cg, b, runtime_label("a list holds at most 2147483647 items"))
+    b.position_at_end(go_bb)
+    doubled = b.select(b.icmp_unsigned(">", cap, I32(LIST_LIMIT // 2)), I32(LIST_LIMIT), b.mul(cap, I32(2)))
+    return b.select(b.icmp_unsigned("==", cap, I32(0)), I32(4), doubled)
+
+
 def emit_list_push(cg, b, fn, header, value, elem_llvm_ty):
     """يلحق قيمة (جاهزة للتخزين) بنهاية القائمة، مع مضاعفة السعة عند الامتلاء."""
     p_data = b.gep(header, [I32(0), I32(0)])
@@ -628,8 +648,7 @@ def emit_list_push(cg, b, fn, header, value, elem_llvm_ty):
     b.cbranch(b.icmp_unsigned(">=", count, cap), grow_bb, put_bb)
 
     b.position_at_end(grow_bb)
-    # سعة صفرية ممكنة لقائمة لم تُهيَّأ؛ نضمن سعة موجبة دائماً
-    new_cap = b.select(b.icmp_unsigned("==", cap, I32(0)), I32(4), b.mul(cap, I32(2)))
+    new_cap = list_grown(cg, b, cap)        # سعة صفرية ممكنة لقائمة لم تُهيَّأ؛ وهي موجبة دائماً
     new_bytes = b.mul(b.zext(new_cap, I64), cg.sizeof(b, elem_llvm_ty))
     new_raw = mem_realloc(cg, b, box_allocator(b, header), b.load(p_data),
                           b.mul(b.zext(cap, I64), cg.sizeof(b, elem_llvm_ty)), new_bytes)

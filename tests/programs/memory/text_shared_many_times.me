@@ -1,0 +1,22 @@
+// One text held in more places than its old counter could count (32767), then changed and dropped.
+struct Row:
+    city str
+    n i64
+
+func main():
+    place = "a" + str(1)
+    names = dynlist[str]()
+    rows = dynlist[Row]()
+    ages = dynmap[i64, str]()
+    loop i in range(33000):
+        append(names, place)
+        append(rows, Row(place, i))
+        ages[i] = place
+    print(len(names), len(rows), len(ages), place)
+    names[5] += "!"
+    place += "?"
+    print(names[5], names[6], rows[32999].city, ages[32768], place)
+    loop i in range(500):
+        remove(names, len(names) - 1)
+    names = dynlist[str]()
+    print(rows[0].city, len(names), place)

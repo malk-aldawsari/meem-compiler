@@ -1,0 +1,34 @@
+func g(n i64) error?:
+    if n == 1:
+        return error.NotFound
+    return nil
+
+func one(a i64):
+    if a == 1:
+        err = g(1)
+        err = g(2)
+        print(err)
+
+func two(a i64):
+    err = g(1)
+    if a == 1:
+        err = g(2)
+    print(err)
+
+func three() i64:
+    x str? = "a" + str(1)
+    if x == nil:
+        return 0
+    if len(x) == 1:
+        x = nil
+    else:
+        print(len(x))
+    return len(x)
+
+func four(q list[i64]?) i64:
+    return q[0]
+
+func main():
+    one(1)
+    two(1)
+    print(three(), four([1]))

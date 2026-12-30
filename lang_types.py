@@ -271,8 +271,8 @@ def is_dict_key(t):
     أنواع مفاتيح القاموس: نص، عدد، رمز، منطقي، وعضو تعداد؛ ومنذ 0.20.0 كل نوع له قدرة التجزئة
     (البند 4) — هيكل المبرمج بتجزئته المشتقة حقلاً حقلاً، أو بدالة hash مكتوبة.
     """
-    if t in DICT_KEY_TYPES or (isinstance(t, tuple) and t[0] == "enum"):
-        return True
+    if t in DICT_KEY_TYPES or (isinstance(t, tuple) and t[0] == "enum" and not is_tagged_union(t[1])):
+        return True             # والتعداد بحمولة كالهيكل: بأنواع حمولته (0.22.1)
     return supports(t, "hash")
 CONTAINER_KINDS = ("array", "list", "dict")
 
@@ -296,7 +296,8 @@ STRUCT_DISPLAY = {}
 
 
 def struct_display(name):
-    return STRUCT_DISPLAY.get(name, name)
+    shown = STRUCT_DISPLAY.get(name)
+    return name.replace("main~0.", "") if shown is None else shown      # نسخة معمَّم من الملف الرئيسي: Pair[str, P] (modules.MAIN_UID)
 
 
 # نموذج الذاكرة 3 (docs/design-memory-3.md): القائمة والقاموس ثابتان، ("list", ع) و("dict", م, ق)، والديناميكي منهما نوع
@@ -358,7 +359,7 @@ def type_to_arabic(t):
             inner = type_to_arabic(t[1])
             return f"({inner})?" if " " in inner else f"{inner}?"
         if t[0] == "enum":
-            return t[1]
+            return t[1].replace("main~0.", "")
         if t[0] == "kind":
             if t[1] == "struct":
                 return f"struct {struct_display(t[2])}"
@@ -447,7 +448,7 @@ def type_to_source(t):
         if t[0] == "kind":
             return struct_display(t[2]) if t[1] == "struct" else INTERNAL_TO_ARABIC.get(t[1])
         if t[0] == "enum":
-            return t[1]
+            return t[1].replace("main~0.", "")
         if t[0] == "fallible":
             if t[1] == "void":
                 return "error?"

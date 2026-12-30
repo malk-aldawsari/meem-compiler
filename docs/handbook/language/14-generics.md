@@ -291,7 +291,8 @@ Called with a type that has no order, the error shows on `a < b` inside `min`, n
 ## Your own type as a map key
 
 A struct **whose every field is hashed** (an integer, a text, a character, a boolean, an enum, or a struct like it) is a map key
-with no declaration: its fields are hashed and compared, a text field **by its bytes and not by its pointer**.
+with no declaration: its fields are hashed and compared, a text field **by its bytes and not by its pointer**. A tuple and an enum with
+fields are keys in the same way. The map keeps its own copy of the texts in the key (since 0.22.1).
 
 ```meem
 struct key:

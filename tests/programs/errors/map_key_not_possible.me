@@ -1,0 +1,15 @@
+enum frac:
+    none
+    some(f f64)
+
+enum tree:
+    leaf
+    node(kids dynlist[i64])
+
+func main():
+    a = dynmap[frac, i64]()
+    b = dynmap[tree, i64]()
+    t = tree.node(dynlist(1))
+    print(t == tree.leaf, tree.leaf != t)
+    print(t == t)
+    print(a, b)

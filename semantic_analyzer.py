@@ -401,7 +401,7 @@ class SemanticAnalyzer:
             if module is self.module:
                 continue
             exported = module.exports(name) if callable_wanted else module.exports_constant(name)
-            if exported and module.key not in imported:
+            if exported and module.key not in imported and not module.is_main:
                 return (f"'{name}' is defined in the module '{module.name}', which this file has not imported "
                         f"(an import does not pass through modules); add at the top of the file: import {module.name}")
         return None
@@ -828,6 +828,35 @@ class SemanticAnalyzer:
             if isinstance(name, str):
                 self.forget_place(name, fields)
 
+    class Siblings:
+        """
+        فروع متبادلة (0.22.1): كل فرع يبدأ مما قبلها كلها، لا مما فعله أخوه. فالإسناد في فرع لا يُبطل فحص nil في غيره، وخطأ أُسند
+        في فرع لا يُعدّ مكتوباً فوق خطأ فرع آخر. وما بعدها: ما بقي مضيَّقاً في كل طريق يصل، وكل خطأ معلَّق في واحد منها.
+        """
+        def __init__(self, analyzer, may_skip):
+            self.an = analyzer
+            self.narrowing = [dict(level) for level in analyzer.narrowing]
+            self.pendings = dict(analyzer.error_pendings)
+            self.open, self.new = dict(self.pendings), {}
+            self.reached = [[dict(level) for level in self.narrowing]] if may_skip else []
+
+        def begin(self):
+            self.an.narrowing[:] = [dict(level) for level in self.narrowing]
+            self.an.error_pendings = dict(self.pendings)
+
+        def end(self, goes_on):
+            left = self.an.error_pendings
+            self.open = {k: v for k, v in self.open.items() if left.get(k) == v}      # قراءته في أي فرع تكفي (كما في 0.19)
+            if goes_on:
+                self.new.update({k: v for k, v in left.items() if self.pendings.get(k) != v})
+                self.reached.append([dict(level) for level in self.an.narrowing])
+
+        def done(self):
+            self.an.error_pendings = {**self.open, **self.new}
+            if self.reached:
+                self.an.narrowing[:] = [{k: v for k, v in levels[0].items() if all(o.get(k) == v for o in levels[1:])}
+                                        for levels in zip(*self.reached)]
+
     def analyze_branches(self, branches, may_skip, narrowings=None, error_restrictions=None):
         """
         يحلل فروعاً بديلة (جسما اذا/غير ذلك، فروع حالات) من حالة الإسناد نفسها، ثم يجعل الحالة
@@ -842,7 +871,9 @@ class SemanticAnalyzer:
             if narrowings and len(narrowings) > len(branches):
                 skipped.update(narrowings[len(branches)])
             narrow_outcomes.append(skipped)
+        siblings = self.Siblings(self, may_skip)
         for index, stmts in enumerate(branches):
+            siblings.begin()
             self.assigned = set(before)
             self.push_narrowing(narrowings[index] if narrowings else {})
             bindings = dict(self.error_bindings[-1])
@@ -853,9 +884,11 @@ class SemanticAnalyzer:
             finally:
                 self.pop_narrowing()
                 self.error_bindings.pop()
+            siblings.end(not self.terminates(stmts))
             if not self.terminates(stmts):
                 outcomes.append(self.assigned)
                 narrow_outcomes.append(self.last_block_narrowing)
+        siblings.done()
         if outcomes:
             self.assigned = set.intersection(*outcomes)
         if narrow_outcomes:
@@ -1037,13 +1070,13 @@ class SemanticAnalyzer:
         scope = self.current_scope
         length = len(name)
 
-        if scope.contains_function(name):
+        if scope.contains_function(self.own_name(name)):
             return self.make_error(
                 f"'{name}' is a function's name, not a variable", node,
                 hint=f"to call the function write {name}(...) with the brackets and the arguments.",
                 length=length, column=column,
             )
-        if scope.contains_struct(name):
+        if scope.contains_struct(self.own_name(name)):
             return self.make_error(
                 f"'{name}' is a struct's name, not a variable", node,
                 hint=f"to build a value of the struct write {name}(...).",
@@ -1620,7 +1653,7 @@ class SemanticAnalyzer:
             if not is_dict_key(key):
                 self.raise_error(
                     f"the key type '{args[0]}' is not supported in maps", node,
-                    hint="the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct of your own whose every field is one of these (its hash and equality are derived field by field).",
+                    hint="the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct, a tuple or an enum with fields when every field is one of these (its hash and equality are derived field by field).",
                     length=len(args[0]), column=getattr(args[0], "column", column),
                 )
             return ("dict", key, value)
@@ -1852,7 +1885,7 @@ class SemanticAnalyzer:
             self.raise_error(
                 f"the key type '{type_to_arabic(first_k)}' is not supported in maps",
                 bad_key,
-                hint="the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct of your own whose every field is one of these (its hash and equality are derived field by field).",
+                hint="the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct, a tuple or an enum with fields when every field is one of these (its hash and equality are derived field by field).",
             )
 
         seen = {}
@@ -2008,7 +2041,8 @@ class SemanticAnalyzer:
                 self.no_default_error("'default' is named", node, hint="pass an explicit allocator (a parameter, or system, or an arena).",
                                       length=len(node.name))
             return "allocator"
-        if (self.current_scope.lookup(node.name) is None and self.current_scope.contains_function(node.name)):
+        if self.current_scope.lookup(node.name) is None and self.current_scope.contains_function(self.own_name(node.name)):
+            node.name = self.own_name(node.name)
             return self.function_value(node)
         symbol = self.lookup_variable(node.name, node)
         if symbol.type == ("opt", "error"):
@@ -2506,6 +2540,9 @@ class SemanticAnalyzer:
         if isinstance(var_name, str):
             col = max(1, getattr(node, "column", 1) - len(var_name))
             symbol = self.lookup_variable(var_name, node, column=col)
+            if is_optional(symbol.type) and self.narrowed_type(var_name) is not None and hasattr(node, "var_name"):
+                node.var_name = VarNode(var_name, line=node.line, column=col)       # f[0] بعد f != nil (0.22.1): كقراءة الاسم
+                return self.analyze_value(node.var_name)
             return symbol.type
         return self.analyze_value(var_name)
 
@@ -2531,6 +2568,8 @@ class SemanticAnalyzer:
         hint = None
         if container_type == "str":
             hint = "strings are not changed in place; build a new one with replace() or with cut() and '+'."
+        elif is_optional(container_type):
+            hint = "it may be nil. check it first:  if x != nil:  and then x[0] works inside."
         elif is_pointer(container_type):
             self.raise_error(
                 "a pointer cannot be indexed", node, hint="indexing does not dereference a pointer on its own; write deref(pointer)[index].",
@@ -3186,7 +3225,9 @@ class SemanticAnalyzer:
         if may_skip:
             narrow_outcomes.append(dict(self.narrowing[-1]))
         saved_scope = self.current_scope
+        siblings = self.Siblings(self, may_skip)
         for index, case in enumerate(cases):
+            siblings.begin()
             self.assigned = set(before)
             # حقن روابط الحمولة في نطاق جسم الحالة
             tu_bindings = getattr(case, "sem_tu_bindings", [])
@@ -3207,9 +3248,11 @@ class SemanticAnalyzer:
                 self.pop_narrowing()
                 self.error_bindings.pop()
                 self.current_scope = saved_scope
+            siblings.end(not self.terminates(case.body))
             if not self.terminates(case.body):
                 outcomes.append(self.assigned)
                 narrow_outcomes.append(self.last_block_narrowing)
+        siblings.done()
         if outcomes:
             self.assigned = set.intersection(*outcomes)
         if narrow_outcomes:
@@ -3428,12 +3471,18 @@ class SemanticAnalyzer:
         if t[0] == "enum":
             if not lang_types.is_tagged_union(t[1]):
                 return True            # تعداد بلا حمولة: عدد صحيح، يُساوى ويُرتَّب ويُجزَّأ
-            # الاتحاد الموسوم: المساواة والتجزئة بالوسم ثم بايتات الحمولة، ولا ترتيب له
-            return cap in ("eq", "hash")
+            # الاتحاد الموسوم: المساواة والتجزئة بالوسم ثم حقول الحمولة حقلاً حقلاً (0.22.1: كانت بايتاتها، ففي النص عنوانه)، ولا ترتيب له
+            return cap in ("eq", "hash") and all(self.type_supports(ft, cap, seen) for _name, ft in self.payload_fields(t))
         field_types = self.struct_field_types(t)
         if field_types is None:
             return False
         return all(self.type_supports(ft, cap, seen) for _name, ft in field_types)
+
+    @staticmethod
+    def payload_fields(t):
+        """[(عضو.حقل، نوعه)] لكل حمولات الاتحاد الموسوم."""
+        return [(f"{member}.{fname}", ftype) for index, member in enumerate(lang_types.ENUMS.get(t[1], ()))
+                for fname, ftype in lang_types.member_payload(t[1], index)]
 
     def struct_field_types(self, t):
         """[(اسم الحقل، نوعه)] للهيكل أو الصفّ، أو None إن لم يُعرف تخطيطه."""
@@ -3448,14 +3497,14 @@ class SemanticAnalyzer:
 
     def uncomparable_field(self, t, cap, seen=None):
         """أول حقل يمنع القدرة، (اسم الحقل، نوعه، اسم الهيكل)، أو None."""
-        if not (isinstance(t, tuple) and t and t[0] == "struct"):
+        if not (isinstance(t, tuple) and t and (t[0] == "struct" or t[0] == "enum" and lang_types.is_tagged_union(t[1]))):
             return None
         seen = set() if seen is None else seen
         key = lang_types.type_key(t)
         if key in seen:
             return None
         seen = seen | {key}
-        field_types = self.struct_field_types(t)
+        field_types = self.struct_field_types(t) if t[0] == "struct" else self.payload_fields(t)
         if field_types is None:
             return None
         for fname, ftype in field_types:
@@ -3467,10 +3516,10 @@ class SemanticAnalyzer:
 
     def written_compare(self, t, method):
         """دالة المقارنة التي كتبها المبرمج لهذا النوع (func == أو func <)، أو None."""
-        info = self.root_scope.lookup_function(method) or self.main_scope.lookup_function(method)
-        specs = (info.get("param_specs") or ()) if info is not None else ()
-        if info is not None and len(specs) == 2 and specs[0] == t:
-            return info
+        for name, info in self.root_scope.functions.items():        # في أي ملف كُتبت (0.22.1: كانت دالة الوحدة تُهمل بصمت)
+            specs = info.get("param_specs") or ()
+            if (name == method or name.endswith("." + method)) and len(specs) == 2 and specs[0] == t:
+                return info
         return None
 
     def compare_plan(self, t, method, node, plan=None, seen=None):
@@ -3489,10 +3538,10 @@ class SemanticAnalyzer:
         info = self.written_compare(t, method)
         if info is not None:
             self.instantiate(info, (t, t), node)
-            plan[key] = method
+            plan[key] = info["node"].name
             return plan
-        if t[0] == "struct":
-            for _name, ftype in (self.struct_field_types(t) or []):
+        if t[0] == "struct" or lang_types.is_tagged_union(t[1]):
+            for _name, ftype in (self.struct_field_types(t) or [] if t[0] == "struct" else self.payload_fields(t)):
                 self.compare_plan(ftype, method, node, plan, seen)
                 if method == "<":
                     # الترتيب المعجمي يسأل عن تساوي الحقل كذلك
@@ -3511,10 +3560,18 @@ class SemanticAnalyzer:
             return False
         cap, method, swap = entry
         key = lang_types.type_key(left_type)
+        if cap == "eq" and lang_types.is_enum(left_type) and lang_types.is_tagged_union(left_type[1]) \
+                and self.written_compare(left_type, method) is None \
+                and any(getattr(side, "sem_enum_value", None) is not None for side in (node.left, node.right)):
+            # x == Tree.leaf: عضو بلا حقول، فالوسم وحده يكفي ولو كان في غيره ما لا يُقارن (0.22.1)
+            node.sem_compare_op = (op, "tag", left_type, None, swap)
+            node.sem_compare_plan = {}
+            return True
         # الدالة المكتوبة أولاً (دوال الملف مسجَّلة قبل تحليل الأجسام)، وإلا الاشتقاق حقلاً حقلاً
         if self.written_compare(left_type, method) is not None:
-            self.instantiate(self.written_compare(left_type, method), (left_type, left_type), node)
-            node.sem_compare_op = (op, method, left_type, method, swap)
+            written = self.written_compare(left_type, method)
+            self.instantiate(written, (left_type, left_type), node)
+            node.sem_compare_op = (op, method, left_type, written["node"].name, swap)
             node.sem_compare_plan = {}
             return True
         if self.type_supports(left_type, cap):
@@ -3524,7 +3581,7 @@ class SemanticAnalyzer:
             node.sem_compare_plan = self.compare_plan(left_type, method, node)
             return True
         # خطأ ترجمة يسمّي الحقل المانع (قرار المالك 8)
-        bad = self.uncomparable_field(left_type, cap)
+        bad = self.uncomparable_field(left_type, cap) if cap == "eq" or left_type[0] == "struct" else None
         written = type_to_source(left_type) or type_to_arabic(left_type)
         base_op = "<" if cap == "cmp" else "=="
         if bad is not None:
@@ -3532,7 +3589,7 @@ class SemanticAnalyzer:
             self.raise_error(
                 f"'{type_to_arabic(left_type)}' cannot be compared with '{base_op}': the field '{fname}' of type "
                 f"'{type_to_arabic(ftype)}' cannot be", node, length=len(op),
-                hint=(f"the comparison of a struct is derived field by field, and '{owner}.{fname}' has no "
+                hint=(f"the comparison of {'an enum with fields' if left_type[0] == 'enum' else 'a struct'} is derived field by field, and '{owner}.{fname}' has no "
                       f"comparison. compare the fields that do, one by one, or write  func {method}"
                       f"(a {written}, b {written}) bool"),
             )
@@ -5179,7 +5236,7 @@ class SemanticAnalyzer:
     def apply_std_dispatch(self, node):
         """
         ملفات.اغلق(ك) و ملفات.اكتب(ك, قيم...) (0.14.0): دالة وحدة قياسية واحدة لعدة أنواع، بلا تحميل في اللغة.
-        الاسم ونوع الوسيط الأول يختاران تنفيذها في الوحدة؛ والقيم بعد الأول في «*join» تُدمج نصاً واحداً بـ دمج_نصوص.
+        الاسم ونوع الوسيط الأول (أو الثاني لشريحة) يختاران تنفيذها في الوحدة؛ والقيم بعد الأول في «*join» تُدمج نصاً واحداً بـ دمج_نصوص.
         """
         from .modules import STD_DISPATCH, SEPARATOR
         member, internal = node.std_dispatch
@@ -5199,6 +5256,11 @@ class SemanticAnalyzer:
                 node.arg_names = node.arg_names[:1] + [None]
             return
         if not node.args:
+            return
+        if "slice" in rule:
+            second = self.analyze_value(node.args[1]) if len(node.args) > 1 and not isinstance(node.args[1], (ListNode, NumberNode)) else None
+            if isinstance(second, tuple) and second[0] == "slice":
+                node.name = internal(rule["slice"])
             return
         first = self.analyze_value(node.args[0])
         if isinstance(first, tuple) and first and first[0] == "struct":
@@ -5291,13 +5353,13 @@ class SemanticAnalyzer:
         if name in ARABIC_TYPES or name in lang_types.TYPE_ALIASES:
             kind = "the builtin type"
             hint = f"the same name as a type and as a value confuses the reader; give it a name that says what is in it (like {name}_now)."
-        elif self.current_scope.contains_struct(name):
+        elif self.current_scope.contains_struct(self.own_name(name)):
             kind = "the struct"
             hint = f"the same name as a type and as a value confuses the reader; give it a name that says what is in it (like {name}_now)."
-        elif name in lang_types.ENUMS:
+        elif self.own_name(name) in lang_types.ENUMS:
             kind = "the enum"
             hint = f"the same name as a type and as a value confuses the reader; give it a name that says what is in it (like {name}_now)."
-        elif self.current_scope.contains_function(name):
+        elif self.current_scope.contains_function(self.own_name(name)):
             kind = "the function"
             hint = f"the variable shadows the function '{name}'; give it a name that says what is in it (like {name}_value)."
         else:
@@ -5728,6 +5790,10 @@ class SemanticAnalyzer:
                 fnode, hint="add 'return value' inside the function.", length=len(name),
             )
 
+    def own_name(self, name):
+        """الاسم الداخلي لاسم كُتب بلا وحدته في الملف الجاري: كل اسم في وحدة يُحلّ فيها (0.22.1)، ولا يصله اسم في main."""
+        return name if self.module is None or "." in name else self.module.internal(name)
+
     def function_value(self, node):
         """اسم دالة بلا أقواس: مؤشر دالة بنوع توقيعها المعلن (docs/low-level.md)."""
         name = node.name
@@ -5915,7 +5981,7 @@ class SemanticAnalyzer:
         if self.module is None or info.get("module") in (None, self.module.key):
             return
         callee = self.contexts[info["module"]]["module"]
-        written = call.name.rsplit(".", 1)[-1]
+        written = getattr(call, "name", info["node"].name).rsplit(".", 1)[-1]
         for position in range(errors_before, len(self.errors)):
             inner = self.errors[position]
             lines = inner.source_code.splitlines() if inner.source_code else []

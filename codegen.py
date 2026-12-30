@@ -1854,8 +1854,11 @@ class CodeGenerator(OwnershipCodegen):
         val = self.coerce(val, val_type, val_t, node)
         if self.is_aggregate(val_t) and self.heap(val_t):
             val = self.materialize(val, val_t)
-        self.drop_dict_value(rt, hdr, key, val_t, node)
+        # السابقة تُحرَّر بعد الكتابة لا قبلها: المفتاح قد يكون نصاً فيها هي (m[m["k"]] = v، 0.22.1)
+        old = self.take_dict_value(rt, hdr, key, val_t, node)
         self.builder.call(rt["set"], [hdr, key, self.load_for_call(val, val_t)])
+        if old is not None:
+            self.drop_slot(self.builder, old, val_t)
 
     def dict_key(self, key, key_type, key_t, node):
         """مفتاح جاهز لدوال القاموس: محوَّل إلى نوع المفاتيح، ومفحوص أنه ليس نصاً لاشيء."""
@@ -2509,34 +2512,15 @@ class CodeGenerator(OwnershipCodegen):
         return val
 
     def emit_derived_compare(self, method, left_val, right_val, t, node):
-        """'==' أو '<' مشتقة: حقلاً حقلاً للهيكل، وبالوسم ثم الحمولة للتعداد الموسوم."""
+        """'==' أو '<' مشتقة: حقلاً حقلاً للهيكل، وبالوسم ثم حقول الحمولة للتعداد الموسوم. و"tag": بالوسم وحده."""
         b = self.builder
-        if lang_types.is_enum(t):
-            name = t[1]
-            if not lang_types.is_tagged_union(name):
-                return b.icmp_unsigned("==" if method == "==" else "<", left_val, right_val, name="enum_cmp")
-            # الاتحاد الموسوم: الوسم أولاً، ثم بايتات الحمولة (نسخة واحدة بحجم ثابت)
-            lt = b.load(b.gep(left_val, [I32(0), I32(0)]))
-            rt = b.load(b.gep(right_val, [I32(0), I32(0)]))
-            if method == "<":
-                return b.icmp_signed("<", lt, rt, name="tu_lt")
-            same_tag = b.icmp_unsigned("==", lt, rt, name="tu_tag_eq")
-            size = self.tagged_union_payload_size(name)
-            cmp = self.memcmp_bytes(b.gep(left_val, [I32(0), I32(1)]), b.gep(right_val, [I32(0), I32(1)]), size)
-            return b.and_(same_tag, cmp, name="tu_eq")
-        names, types = self.struct_layout(t)
-
-        def field(idx, ftype, side):
-            return self.load_typed(b.gep(side, [I32(0), I32(idx)]), ftype)
-
         plan = (getattr(node, "sem_compare_plan", None) or {}) if node is not None else {}
 
-        def compare_field(idx, ftype, how):
+        def compare_values(lv, rv, ftype, how):
             """
             مقارنة حقل: دالة المبرمج المكتوبة لنوعه إن كانت في الخطة، وإلا الاشتقاق نفسه متداخلاً
             للهيكل والاتحاد الموسوم، وإلا العامل العادي للأنواع المدمجة.
             """
-            lv, rv = field(idx, ftype, left_val), field(idx, ftype, right_val)
             written = plan.get((lang_types.type_key(ftype), how))
             if written is not None:
                 fn, _ret = self.function_instance(written, [ftype, ftype], "bool", node)
@@ -2546,6 +2530,44 @@ class CodeGenerator(OwnershipCodegen):
                 return self.emit_derived_compare(how, lv, rv, ftype, node)
             part, _ = self.apply_bin_op(lv, ftype, rv, ftype, how, None)
             return part
+        if lang_types.is_enum(t):
+            name = t[1]
+            if not lang_types.is_tagged_union(name):
+                return b.icmp_unsigned("==" if method == "==" else "<", left_val, right_val, name="enum_cmp")
+            # الاتحاد الموسوم: الوسم أولاً، ثم حقول حمولة العضو بأنواعها (النص ببايتاته، والكسر كما يُقارن الكسر)
+            lt = b.load(b.gep(left_val, [I32(0), I32(0)]))
+            rt = b.load(b.gep(right_val, [I32(0), I32(0)]))
+            if method == "<":
+                return b.icmp_signed("<", lt, rt, name="tu_lt")
+            same_tag = b.icmp_unsigned("==", lt, rt, name="tu_tag_eq")
+            if method == "tag":
+                return same_tag
+            result = self.alloca(ir.IntType(1), name="tu_eq")
+            b.store(same_tag, result)
+            for index in range(len(lang_types.ENUMS[name])):
+                payload = lang_types.member_payload(name, index)
+                if not payload:
+                    continue
+                here, after = self.current_func.append_basic_block("tu_member"), self.current_func.append_basic_block("tu_next")
+                self.builder.cbranch(self.builder.and_(same_tag, self.builder.icmp_unsigned("==", lt, I64(index))), here, after)
+                self.builder.position_at_end(here)
+                shape = ir.LiteralStructType([get_llvm_type(ft) for _n, ft in payload]).as_pointer()
+                sides = [self.builder.bitcast(self.builder.gep(v, [I32(0), I32(1)]), shape) for v in (left_val, right_val)]
+                equal = ir.Constant(ir.IntType(1), 1)
+                for i, (_n, ft) in enumerate(payload):
+                    lv, rv = (self.load_typed(self.builder.gep(side, [I32(0), I32(i)]), ft) for side in sides)
+                    equal = self.builder.and_(equal, compare_values(lv, rv, ft, "=="))
+                self.builder.store(equal, result)
+                self.builder.branch(after)
+                self.builder.position_at_end(after)
+            return self.builder.load(result)
+        names, types = self.struct_layout(t)
+
+        def field(idx, ftype, side):
+            return self.load_typed(b.gep(side, [I32(0), I32(idx)]), ftype)
+
+        def compare_field(idx, ftype, how):
+            return compare_values(field(idx, ftype, left_val), field(idx, ftype, right_val), ftype, how)
 
         if method == "==":
             # '==' المشتقة: كل الحقول متساوية
@@ -2575,23 +2597,6 @@ class CodeGenerator(OwnershipCodegen):
         if t[0] == "enum":
             return lang_types.is_tagged_union(t[1])
         return True
-
-    def memcmp_bytes(self, left_ptr, right_ptr, size):
-        """هل البايتات المتساوية العدد متطابقة؟ (مقارنة بايتاً بايتاً، للأحجام الصغيرة الثابتة)."""
-        b = self.builder
-        lp = b.bitcast(left_ptr, ir.IntType(8).as_pointer())
-        rp = b.bitcast(right_ptr, ir.IntType(8).as_pointer())
-        result = ir.Constant(ir.IntType(1), 1)
-        for i in range(size):
-            lv = b.load(b.gep(lp, [I32(i)]))
-            rv = b.load(b.gep(rp, [I32(i)]))
-            result = b.and_(result, b.icmp_unsigned("==", lv, rv), name="byte_eq")
-        return result
-
-    def tagged_union_payload_size(self, name):
-        """عدد بايتات الحمولة في نوع LLVM للتعداد الموسوم."""
-        tu_type = get_llvm_type(("enum", name))
-        return tu_type.elements[1].count
 
     def function_instance(self, func_name, arg_types, ret_type_info, node=None):
         """نسخة الدالة لهذه الأنواع (تُولَّد عند أول طلب): (دالة LLVM، نوع ما ترجعه)."""

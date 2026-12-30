@@ -28,7 +28,7 @@ from .ast_nodes import (
 from .builtin_funcs import resolve_builtin
 from .ownership import HEAP, holds
 from .runtime_lib import (
-    FnBuilder, STR_BUF_HEAD, STR_SHARE, ALLOC_CTX, NO_CTX, alloc_ctx, current_allocator, box_allocator, box_owners, emit_new_list, fresh_str,
+    FnBuilder, STR_BUF_HEAD, STR_SHARE, STR_SHARE_LIMIT, ALLOC_CTX, NO_CTX, alloc_ctx, current_allocator, box_allocator, box_owners, emit_new_list, fresh_str,
     str_cap_slot, str_used_slot, _c, _copy_bytes,
 )
 from .values import get_llvm_type
@@ -41,7 +41,7 @@ VOID = ir.VoidType()
 
 # مدمجات ناتجها حجز جديد لا مالك له. وما ليس هنا يرجع عدداً، أو عرضاً على وسيطه (sub، trim، byte_slice، from_c_str)
 FRESH = frozenset({"replace", "upper", "lower", "join", "concat", "split", "keys", "values", "copy", "read_line", "list_of", "message",
-                   "remove", "sorted", "str_from_bytes", "_str_format", "_str_from_memory", "_os_args"})
+                   "remove", "sorted", "str_from_bytes", "_str_format", "_str_from_memory", "_os_args", "_byte_list", "_str_repaired"})
 
 
 class OwnershipCodegen:
@@ -108,7 +108,7 @@ class OwnershipCodegen:
                     vals = b.load(b.gep(box, [I32(0), I32(1)]))
                     f.count_loop(b.zext(dict_impl.used_count(b, box), I64), lambda i: f.if_(
                         dict_impl.entry_is_live(b, box, i), lambda: drop(t[2], b.gep(vals, [i]))))
-                b.call(self.box_free_fn(t), [b.bitcast(box, I8P)])
+                b.call(self.box_free_fn(t), [b.bitcast(box, I8P)])      # ومفاتيح القاموس تُحرَّر هناك: يملكها هو (dict_impl)
             f.if_(b.icmp_unsigned("!=", box, ir.Constant(box.type, None)), free_box)
         elif t[0] == "array":
             f.count_loop(I64(t[2]), lambda i: drop(t[1], b.gep(slot, [I32(0), i])))
@@ -164,7 +164,8 @@ class OwnershipCodegen:
                 cap = str_cap_slot(b, owner)
                 whole = b.and_(b.icmp_unsigned("==", b.extract_value(value, 0), b.gep(owner, [I64(STR_BUF_HEAD)])),
                                b.icmp_unsigned("==", b.extract_value(value, 1), b.load(str_used_slot(b, owner))))
-                own_here = b.icmp_signed(">=", b.load(cap), I64(0))         # الإشارة: مخزن من مخصص صريح لا يُشارَك
+                # الإشارة: مخزن من مخصص صريح لا يُشارَك. والعدّاد الممتلئ كذلك: نسخة
+                own_here = b.icmp_unsigned("<", b.load(cap), I64(STR_SHARE_LIMIT))
 
                 def one_more():
                     b.store(b.add(b.load(cap), I64(STR_SHARE)), cap)
@@ -249,7 +250,7 @@ class OwnershipCodegen:
             def one_more():
                 b.store(b.add(held, I64(STR_SHARE)), cap)
                 b.ret(value)
-            f.if_(b.and_(whole, b.icmp_signed(">=", held, I64(0))), one_more)
+            f.if_(b.and_(whole, b.icmp_unsigned("<", held, I64(STR_SHARE_LIMIT))), one_more)
             src, dst = f.var(ty, value), b.alloca(ty)
             self.alloc_call(b, self.clone_fn("str"), [src, dst])
             b.ret(b.load(dst))
@@ -455,18 +456,22 @@ class OwnershipCodegen:
             self._own_alone = f.fn
         return self.builder.call(self._own_alone, [value])
 
-    def drop_dict_value(self, rt, hdr, key, val_t, node):
-        """d[k] = v على مفتاح موجود: القيمة السابقة تُحرَّر."""
+    def take_dict_value(self, rt, hdr, key, val_t, node):
+        """d[k] = v على مفتاح موجود: القيمة السابقة في موضع مؤقت (وصفر إن لم تكن)، لتُحرَّر بعد الكتابة. أو None إن لم تُملك."""
         if not self.heap(val_t) or getattr(node, "sem_own_manual", False):
-            return
+            return None
         b = self.builder
+        ty = get_llvm_type(val_t)
+        old = self.alloca(ty, name="own_replaced")
+        b.store(ir.Constant(ty, None), old)
         slot = b.call(rt["lookup"], [hdr, key])
         some, done = self.current_func.append_basic_block("own_old"), self.current_func.append_basic_block("own_new")
         b.cbranch(b.icmp_unsigned("!=", slot, ir.Constant(slot.type, None)), some, done)
         b.position_at_end(some)
-        b.call(self.drop_fn(val_t), [slot])
+        b.store(b.load(slot), old)
         b.branch(done)
         b.position_at_end(done)
+        return old
 
     def free_owned(self, node):
         """free(x) على اسم يملك: تحرير عميق الآن، والاسم يُفرَّغ. يرجع خطاء إن كان مما يديره كاتبه."""

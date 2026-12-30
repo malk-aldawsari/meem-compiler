@@ -169,8 +169,11 @@ func main() error?:
 `func list_dir(path str, a allocator) (list[str], error?)`
 
 The names of what is in the directory (files and directories) sorted by code point, without "."
-and "..". It fails with: NotFound, PermissionDenied, NotADirectory, SystemFailure. The list and
-its strings come from the allocator `a` if passed, otherwise from the default.
+and "..". It fails with: NotFound, PermissionDenied, NotADirectory, SystemFailure.
+A name that is not UTF-8 text has the mark U+FFFD in the place of each byte that is not (since
+0.22.1: a str is always UTF-8). No file opens by such a name, so skip it with
+if contains(name, "\uFFFD").
+The list and its strings come from the allocator `a` if passed, otherwise from the default.
 usage: items, err = fs.list_dir(".")   then   loop name in items:
 
 The last allocator is optional: if it is left out, the default one is used.
@@ -353,19 +356,22 @@ usage: err = fs.flush(log)
 
 ## `read_bytes`
 
-`func read_bytes(r Reader, bytes slice[byte]) (i64, error?)`
+`func read_bytes(r Reader, count i64, a allocator) (dynlist[byte], error?)`
 
-Fills the slice from the file up to its length, and returns how much was read; 0 at the end of
-the file. It fails with: SystemFailure.
-usage: block = alloc(byte, 65536)  then, err = fs.read_bytes(r, block)
+The next bytes of the file, `count` of them or fewer when fewer are left; an empty list at the end
+of the file. `count` is between 1 and 1073741824 (since 0.22.1). It fails with: SystemFailure.
+Inside danger a slice in the place of `count` is filled, and how much was read is returned.
+usage: block, err = fs.read_bytes(r, 65536)   then   if len(block) == 0: stop
+
+The last allocator is optional: if it is left out, the default one is used.
 
 ## `write_bytes`
 
-`func write_bytes(w Writer, bytes slice[byte]) error?`
+`func write_bytes(w Writer, bytes list[byte]) error?`
 
-Writes the whole slice (and a part of it with chunk). It fails with: PermissionDenied,
+Writes all the bytes of the list (or of a slice, inside danger). It fails with: PermissionDenied,
 SystemFailure.
-usage: err = fs.write_bytes(w, chunk(block, 0, n))
+usage: err = fs.write_bytes(w, block)
 
 ## `seek`
 
@@ -384,21 +390,20 @@ usage: at, err = fs.position(r)
 
 ## `read_file_bytes`
 
-`func read_file_bytes(path str, a allocator) (slice[byte], error?)`
+`func read_file_bytes(path str, a allocator) (dynlist[byte], error?)`
 
 The whole file as bytes, with no UTF-8 check (for images and binary files). It fails as read_file
-does, except NotText. The slice comes from the allocator `a`, or the default, and the caller
-frees it with free(bytes[, a]).
-usage: b, err = fs.read_file_bytes("image.png")  then  closure free(b)
+does, except NotText. Since 0.22.1 it gives a dynlist, which is freed by itself (it was a slice).
+usage: b, err = fs.read_file_bytes("image.png")   then   b[0]
 
 The last allocator is optional: if it is left out, the default one is used.
 
 ## `write_file_bytes`
 
-`func write_file_bytes(path str, bytes slice[byte]) error?`
+`func write_file_bytes(path str, bytes list[byte]) error?`
 
-Writes the slice into the file: it creates it or replaces its content. Its errors are those of
-write_file.
+Writes the bytes into the file: it creates it or replaces its content (a list, or a slice inside
+danger). Its errors are those of write_file.
 usage: err = fs.write_file_bytes("out.bin", bytes)
 
 ## `Reader` (struct)

@@ -28,7 +28,7 @@
 [semantic error E0248] line 13:11 - the key type 'f64' is not supported in maps
   13 |     d map[f64, i64] = {}
      |           ^~~
-  hint: the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct of your own whose every field is one of these (its hash and equality are derived field by field).
+  hint: the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct, a tuple or an enum with fields when every field is one of these (its hash and equality are derived field by field).
 
 [semantic error E0195] line 14:7 - the form of the type 'list[i64, str]' is not correct
   14 |     h list[i64, str] = []

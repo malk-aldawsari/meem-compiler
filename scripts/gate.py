@@ -41,6 +41,7 @@ CACHE = os.path.join(REPO, "build", "gate-cache")
 IMAGES = {"debian": "docker.io/library/debian:12-slim", "ubuntu": "docker.io/library/ubuntu:22.04"}
 SEEDS = os.environ.get("FUZZ_SEEDS", "0-499")
 LIFE_SEEDS = os.environ.get("LIFE_SEEDS", "0-499")
+SHAPE_SEEDS = os.environ.get("SHAPE_SEEDS", "0-499")
 LIFE_SPOILS = os.environ.get("LIFE_SPOILS", "4")
 RESERVE_MB, DANGER_MB = 1024, 700
 DIFFERENTIAL_TESTS = 4
@@ -54,6 +55,7 @@ def size(spec):
 # أجزاء البذور: عشرون بذرة في كل جزء، والأول منها في الفحص السريع
 PARTS = max(1, size(SEEDS) // 20)
 LIFE_PARTS = max(1, size(LIFE_SEEDS) // 20)
+SHAPE_PARTS = max(1, size(SHAPE_SEEDS) // 20)
 
 
 def memory():
@@ -221,7 +223,7 @@ class Gate:
             os.remove(unit.out)
         work = tempfile.mkdtemp(prefix="u-", dir=self.tmp)
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", TMPDIR=work)
-        for name in [n for n in env if n.startswith(("MEEM_", "FUZZ_", "LIFE_", "UPDATE_GOLDEN"))]:
+        for name in [n for n in env if n.startswith(("MEEM_", "FUZZ_", "LIFE_", "SHAPE_", "UPDATE_GOLDEN"))]:
             del env[name]                       # لا يغيّر الاختبارَ متغيرٌ في قشرة من شغّل البوابة
         env.update(unit.env)
         env.update(unit.real)                   # اسم الحاوية: ليس مما تعتمد عليه النتيجة
@@ -345,7 +347,7 @@ class Gate:
 
     def whole(self, name, units):
         """هل في هذه الخطوة كل أجزاء البذور؟ (الجزء الأول منها في الفحص السريع، والبقية في خطوتها)"""
-        return name not in ("quick", "life", "seeds-host")
+        return name not in ("quick", "life", "shapes", "seeds-host")
 
     # ------------------------------------------------------------- الخطوات
 
@@ -365,6 +367,13 @@ class Gate:
                      "MEEM_PART": f"{index}/{LIFE_PARTS}", "MEEM_COMMAND": json.dumps([os.path.join(self.bundle, "meem")])},
                     depends=("life", self.content, self.inputs.compiler, self.inputs.valgrind,
                              self.inputs.named("tests/test_lifetime.py", "tests/fuzz_life.py", "tests/__init__.py")))
+
+    def shape_unit(self, index):
+        return Unit(f"part-{index:02d}", [PY, "-m", "my_compiler.tests.shard", "--out", "<out>", "test_shapes"],
+                    {"SHAPE_SEEDS": SHAPE_SEEDS, "LIFE_VALGRIND": "1", "LIFE_WORKERS": "1", "MEEM_PART": f"{index}/{SHAPE_PARTS}",
+                     "MEEM_COMMAND": json.dumps([os.path.join(self.bundle, "meem")])},
+                    depends=("shapes", self.content, self.inputs.compiler, self.inputs.valgrind,
+                             self.inputs.named("tests/test_shapes.py", "tests/fuzz_shapes.py", "tests/test_lifetime.py", "tests/fuzz_life.py", "tests/__init__.py")))
 
     def seed_depends(self, where):
         migrate = [p for p in self.inputs.files if re.match(r"scripts/migrate_0_\d+\.py$", p)]
@@ -434,11 +443,11 @@ class Gate:
         """كل فحوص القبول إلا البرامج المرجعية (بعده في خطوتها)، والجزء الأول من البذور، والأمثلة."""
         accept = self.accept_unit("accept-checks", "--programs=none")
         seeds = self.seed_unit(0, [os.path.join(self.bundle, "meem")], self.seed_depends(json.dumps(["host"])))
-        life = self.life_unit(0)
+        life, shapes = self.life_unit(0), self.shape_unit(0)
         examples = Unit("examples", self.shard("test_examples", "test_apps"), depends=("suite", self.suite_inputs()))
-        seeds.name, life.name = "seeds-host-part-00", "life-part-00"
+        seeds.name, life.name, shapes.name = "seeds-host-part-00", "life-part-00", "shapes-part-00"
         return self.locked(lambda: self.step(
-            "quick", "الفحص السريع: القبول، والجزء الأول من البذور، والأمثلة", [seeds, life, accept, examples],
+            "quick", "الفحص السريع: القبول، والجزء الأول من البذور، والأمثلة", [seeds, life, accept, shapes, examples],
             count=lambda us, ran, items: f"{accept.result.get('passed', 0)} فحص قبول، {len(examples.result.get('ran', ()))} مثالاً؛ {self.seed_count(items)}"))
 
     def programs(self):
@@ -509,6 +518,10 @@ class Gate:
     def life(self):
         return self.step("life", f"بذور العمر {LIFE_SEEDS} بالحزمة: الخرج، والكاشف، والملف المبني، وValgrind",
                          [self.life_unit(i) for i in range(1, LIFE_PARTS)], count=lambda _u, _r, items: self.seed_count(items))
+
+    def shapes(self):
+        return self.step("shapes", f"بذور الأشكال {SHAPE_SEEDS} بالحزمة: مفاتيح مركّبة، ونص مشترك، ووحدات بأسماء متطابقة",
+                         [self.shape_unit(i) for i in range(1, SHAPE_PARTS)], count=lambda _u, _r, items: self.seed_count(items))
 
     def seeds_host(self):
         depends = self.seed_depends(json.dumps(["host"]))
@@ -609,8 +622,8 @@ class Gate:
     def all_seeds_covered(self):
         """البذور التي جزؤها الأول في الفحص السريع: اتحاده مع خطوته كل بذور النوع، والقائمة هي المطلوبة بعدّها."""
         first = self.items.get("quick", {})
-        for step, spec in (("seeds-host", SEEDS), ("life", LIFE_SEEDS)):
-            for group in sorted(g for g in first if g.startswith("بذور العمر") == (step == "life") and "بذور" in g):
+        for step, spec, mark in (("seeds-host", SEEDS, "البذور"), ("life", LIFE_SEEDS, "بذور العمر"), ("shapes", SHAPE_SEEDS, "بذور الأشكال")):
+            for group in sorted(g for g in first if g.startswith(mark)):
                 rest = self.items.get(step, {}).get(group, {"all": set(), "mine": set()})
                 seen, full = first[group]["mine"] | rest["mine"], first[group]["all"] | rest["all"]
                 missing = full - seen
@@ -639,7 +652,7 @@ class Gate:
             if wanted(name) and not run():
                 self.note("توقفت: لا تُشغَّل الخطوات الطويلة بعد فشل القبول أو الفحص السريع")
                 return self.close(only)
-        long_steps = [("performance", self.performance), ("suite", self.suite), ("stress", self.stress), ("valgrind", self.valgrind), ("life", self.life),
+        long_steps = [("performance", self.performance), ("suite", self.suite), ("stress", self.stress), ("valgrind", self.valgrind), ("life", self.life), ("shapes", self.shapes),
                       ("seeds-host", self.seeds_host), ("debian", lambda: self.seeds_container("debian")), ("ubuntu", lambda: self.seeds_container("ubuntu"))]
         for name, run in long_steps:
             if wanted(name):

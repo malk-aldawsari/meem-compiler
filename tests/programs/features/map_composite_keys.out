@@ -1,0 +1,24 @@
+435 30 200
+0 29
+3 28
+6 27
+9 26
+12 25
+15 24
+18 23
+21 22
+24 21
+27 20
+100 1
+Place { city: t1-1, item: xt2-2 } 20 {}
+Place { city: t4-4, item: xt1-8 } t5-5
+20 [t3-3, more] true false
+[new1] 19
+19 t6-20 t0-21 t1-22 t6-20
+changed1 false true
+{Pair[str, i64] { a: a1, b: 1 }: (c2, z1)}
+{(a1, b2): 5} {(k1, 2): v}
+{k1: new2, new2: new2!}
+{Place { city: a1, item: b }: Place { city: c3, item: d }}
+1 2
+--- exit: 0 ---

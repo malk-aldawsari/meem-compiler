@@ -15,7 +15,7 @@ fs.me) تستدعيه وتقدّم الواجهة الموثَّقة.
 from llvmlite import ir
 
 from .builtin_funcs import Builtin, register
-from .lang_types import type_to_arabic
+from .lang_types import type_to_arabic, dynamic_of
 from .runtime_lib import FnBuilder, compile_fast, emit_new_list, emit_list_push, fresh_str, make_str
 from .values import STR_TYPE
 
@@ -438,15 +438,123 @@ class SliceData(Internal):
     returns = "rawptr"
 
     def check(self, an, node, arg_types):
-        if not (isinstance(arg_types[0], tuple) and arg_types[0][0] == "slice"):
+        if not (isinstance(arg_types[0], tuple) and arg_types[0][0] in ("slice", "list")):
             an.raise_error(f"'_slice_data' takes a slice, not '{type_to_arabic(arg_types[0])}'", node.args[0])
 
     def emit(self, cg, node):
-        val, _ = cg.eval_expr(node.args[0])
+        val, t = cg.eval_expr(node.args[0])
         b = cg.builder
+        if t[0] == "list":                      # dynlist[byte] وlist[byte] (0.22.1): بيانات القائمة
+            return b.bitcast(b.load(b.gep(val, [I32(0), I32(0)])), I8P), "rawptr"
         if isinstance(val.type, ir.PointerType):
             val = b.load(val)                   # الشريحة قيمة مركّبة: مؤشر إلى موضعها
         return b.bitcast(b.extract_value(val, 0), I8P), "rawptr"
+
+
+@register
+class ByteList(Internal):
+    """dynlist[byte] من n صفراً، تملؤها دوال fs الثنائية (0.22.1)."""
+    names = ("_byte_list",)
+    min_args = max_args = 1
+    wanted = ("int",)
+    returns = ("list", "u8")
+    takes_allocator = True
+
+    def result_type(self, arg_types):
+        return dynamic_of(("list", "u8"))
+
+    def emit(self, cg, node):
+        def build():
+            n = cg.coerce(*cg.eval_expr(node.args[0]), "int", node)
+            b = cg.builder
+            count = b.trunc(n, I32)
+            header, data = emit_new_list(cg, b, I8, b.select(b.icmp_unsigned("<", count, I32(4)), I32(4), count))
+            b.call(cg.extern("memset", ir.FunctionType(I8P, [I8P, I32, I64])), [data, I32(0), n])
+            b.store(count, b.gep(header, [I32(0), I32(1)]))
+            return header
+        return cg.with_string_allocator(node, build), dynamic_of(("list", "u8"))
+
+
+@register
+class ListCut(Internal):
+    """يقصّر dynlist[byte] إلى أول n بايتاً (ما قُرئ فعلاً)."""
+    names = ("_byte_list_cut",)
+    min_args = max_args = 2
+    returns = "void"
+
+    def check(self, an, node, arg_types):
+        pass
+
+    def emit(self, cg, node):
+        header, _t = cg.eval_expr(node.args[0])
+        n, _t = cg.eval_expr(node.args[1])
+        b = cg.builder
+        b.store(b.trunc(n, I32), b.gep(header, [I32(0), I32(1)]))
+        return None, "void"
+
+
+@register
+class TextIsValid(Internal):
+    """هل بايتات النص UTF-8 سليمة؟ لما يأتي من النظام (وسائط، بيئة، أسماء ملفات)، 0.22.1."""
+    names = ("_str_is_valid",)
+    min_args = max_args = 1
+    wanted = ("str",)
+    returns = "bool"
+
+    def emit(self, cg, node):
+        text, = self.values(cg, node)
+        b = cg.builder
+        return b.icmp_unsigned("==", b.call(check_text_fn(cg), [b.extract_value(text, 0), b.extract_value(text, 1)]), I64(0)), "bool"
+
+
+@register
+class TextRepaired(Internal):
+    """نسخة من نص جاء من النظام، ومكان كل بايت لا يصلح في UTF-8 العلامة U+FFFD (0.22.1): اسم ملف ليس نصاً يُرى ولا يُفسد نصاً."""
+    names = ("_str_repaired",)
+    min_args = max_args = 1
+    wanted = ("str",)
+    returns = "str"
+    takes_allocator = True
+
+    def emit(self, cg, node):
+        def build():
+            f = FnBuilder(cg, "_meem_str_repaired", STR_TYPE, [STR_TYPE], ctx="param")
+            compile_fast(f.fn)
+            b = f.b
+            data, n = b.extract_value(f.args[0], 0), b.extract_value(f.args[0], 1)
+            at, size = f.var(I64, I64(0)), f.var(I64, I64(0))
+
+            def over(good, bad):
+                """يمرّ على الحروف: good(موضع، طول) للسليم، وbad() لبايت لا يصلح."""
+                b.store(I64(0), at)
+
+                def step():
+                    i = b.load(at)
+                    k = b.call(cg.runtime("utf8_char_len"), [b.gep(data, [i])])
+                    ok = b.icmp_unsigned("==", b.call(check_text_fn(cg), [b.gep(data, [i]), k]), I64(0))
+                    f.if_(ok, lambda: good(i, k))
+                    f.if_(b.not_(ok), bad)
+                    b.store(b.add(i, b.select(ok, k, I64(1))), at)
+                f.while_(lambda: b.icmp_unsigned("<", b.load(at), n), step)
+            grow = lambda k: b.store(b.add(b.load(size), k), size)                      # noqa: E731
+            over(lambda _i, k: grow(k), lambda: grow(I64(3)))
+            text = cg.alloc_call(b, cg.runtime("str_alloc"), [b.load(size)])
+            b.store(I64(0), size)
+            memcpy = cg.extern("memcpy", ir.FunctionType(I8P, [I8P, I8P, I64]))
+
+            def put(i, k):
+                b.call(memcpy, [b.gep(text, [b.load(size)]), b.gep(data, [i]), k])
+                grow(k)
+
+            def mark():
+                for offset, byte in enumerate(b"\xef\xbf\xbd"):
+                    b.store(I8(byte), b.gep(text, [b.add(b.load(size), I64(offset))]))
+                grow(I64(3))
+            over(put, mark)
+            b.ret(fresh_str(b, text))
+            return f.fn
+        value, = self.values(cg, node)
+        return cg.with_string_allocator(node, lambda: cg.alloc_call(cg.builder, _shared(cg, "str_repaired", build), [value])), "str"
 
 
 @register

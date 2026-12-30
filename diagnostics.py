@@ -14,6 +14,7 @@ CompilerError لإبلاغ المستخدم بالمشكلة مع:
 """
 
 import os
+import re
 import difflib
 
 # أسماء المراحل
@@ -63,6 +64,7 @@ def lookup_id(kind, severity, message):
 # الأسماء الداخلية لدوال الوحدات المستوردة وهياكلها (وحدة.اسم) -> الاسم كما يُعرض للمستخدم: الاسم الذي كتبه،
 # ومع الوحدة فقط إن عُرّف الاسم نفسه في أكثر من ملف. يملؤه محمِّل الوحدات.
 NAME_DISPLAY = {}
+MAIN_PREFIX = "main~0."                  # modules.MAIN_UID وفاصلته
 
 
 def display_names(text, lengths=None):
@@ -72,6 +74,10 @@ def display_names(text, lengths=None):
     """
     if not text or not NAME_DISPLAY or "." not in text:
         return text
+    if MAIN_PREFIX in text:                         # اسم من الملف الرئيسي في برنامج من عدة ملفات: لا يُكتب فيُستبدل حيث كان
+        if lengths is not None:
+            lengths += [(len(name), len(name) - len(MAIN_PREFIX)) for name in re.findall(r"'(main~0\.[^']+)'", text)]
+        text = text.replace(MAIN_PREFIX, "")
     parts = text.split("'")
     for index in range(1, len(parts), 2):           # ما بين علامتي اقتباس
         shown = NAME_DISPLAY.get(parts[index])

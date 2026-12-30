@@ -27,7 +27,7 @@ from llvmlite import ir
 
 from .values import get_llvm_type, dict_header_type
 from . import lang_types
-from .runtime_lib import FnBuilder, compile_fast, box_alloc, box_allocator, mem_alloc, mem_realloc, _copy_bytes, ALLOC_CTX
+from .runtime_lib import FnBuilder, compile_fast, box_alloc, box_allocator, mem_alloc, mem_realloc, _copy_bytes, ALLOC_CTX, DICT_LIMIT, _out_of_memory, runtime_label
 
 I1 = ir.IntType(1)
 I8 = ir.IntType(8)
@@ -121,32 +121,112 @@ def hash_str_fn(cg):
 
 def aggregate_key_fields(cg, key_t):
     """
-    حقول مفتاح مركّب تُجزَّأ وتُقارَن واحداً واحداً (0.17.0، design-generics 5.7):
-    الهيكل حقوله بأنواعها، والتعداد الموسوم وسمه ثم بايتات حمولته (مصفَّرة عند البناء فالحشو محدَّد).
-    يرجع [(الفهرس، النوع)] أو None لمفتاح ليس مركّباً.
+    حقول مفتاح مركّب (هيكل أو صف) تُجزَّأ وتُقارَن واحداً واحداً (0.17.0، design-generics 5.7): [(الفهرس، النوع)]، أو None.
     """
-    if not (isinstance(key_t, tuple) and key_t and key_t[0] in ("struct", "enum")):
-        return None
-    if key_t[0] == "enum":
-        if not lang_types.is_tagged_union(key_t[1]):
-            return None             # تعداد بلا حمولة عدد صحيح: المسار العادي
-        return [(0, "i64"), (1, "bytes")]
-    return list(enumerate(cg.struct_layout(key_t)[1]))
+    if isinstance(key_t, tuple) and key_t and key_t[0] == "struct":
+        return list(enumerate(cg.struct_layout(key_t)[1]))
+    return None
+
+
+def is_tagged_key(key_t):
+    return isinstance(key_t, tuple) and bool(key_t) and key_t[0] == "enum" and lang_types.is_tagged_union(key_t[1])
+
+
+def owns_key(cg, key_t):
+    """هل في المفتاح نص؟ فللقاموس نسخته منه: تُنسخ عند الإدراج، وتُحرَّر عند الحذف ومع القاموس (النص منذ 0.7.0، والمركّب منذ 0.22.1)."""
+    return key_t == "str" or cg.heap(key_t)
+
+
+def drop_key(cg, b, slot, key_t):
+    if key_t == "str":
+        cg.str_free_buffer(b, b.load(slot))
+    else:
+        b.call(cg.drop_fn(key_t), [slot])
+
+
+def members(cg, f, key_t, values, visit):
+    """لكل عضو له حقول في الاتحاد الموسوم: إن كان وسم القيم، تُستدعى visit([[حقول كل قيمة]]، أنواعها). values: قيم من الوسم نفسه."""
+    b = f.b
+    slots = [f.var(v.type, v) for v in values]
+    tag = b.extract_value(values[0], 0)
+    for index in range(len(lang_types.ENUMS[key_t[1]])):
+        payload = [ft for _n, ft in lang_types.member_payload(key_t[1], index)]
+        if not payload:
+            continue
+        shape = ir.LiteralStructType([get_llvm_type(ft) for ft in payload]).as_pointer()
+
+        def here():
+            parts = [b.load(b.bitcast(b.gep(slot, [I32(0), I32(1)]), shape)) for slot in slots]
+            visit([[b.extract_value(part, i) for i in range(len(payload))] for part in parts], payload)
+        f.if_(b.icmp_unsigned("==", tag, ir.Constant(tag.type, index)), here)
+
+
+def tagged_hash_fn(cg, key_t):
+    """تجزئة اتحاد موسوم: الوسم ثم حقول حمولة عضوه بأنواعها (النص ببايتاته)."""
+    def build():
+        f = FnBuilder(cg, f"_dict_hash_{key_t[1]}", I64, [get_llvm_type(key_t)])
+        b = f.b
+        value = f.args[0]
+        acc = f.var(I64, b.add(b.mul(I64(FNV_OFFSET), I64(31)), b.zext(b.extract_value(value, 0), I64)
+                               if b.extract_value(value, 0).type != I64 else b.extract_value(value, 0)))
+
+        def visit(parts, types):
+            for part, ftype in zip(parts[0], types):
+                b.store(b.add(b.mul(b.load(acc), I64(31)), emit_hash(cg, b, part, ftype)), acc)
+        members(cg, f, key_t, [value], visit)
+        b.ret(b.call(hash_int_fn(cg), [b.load(acc)]))
+        return f.fn
+    return _shared(cg, ("hash", key_t), build)
+
+
+def tagged_equal_fn(cg, key_t):
+    """مساواة اتحادين موسومين مفتاحين: الوسم ثم حقول الحمولة بأنواعها."""
+    def build():
+        ty = get_llvm_type(key_t)
+        f = FnBuilder(cg, f"_dict_equal_{key_t[1]}", I1, [ty, ty])
+        b = f.b
+        one, two = f.args
+        f.if_(b.icmp_unsigned("!=", b.extract_value(one, 0), b.extract_value(two, 0)), lambda: b.ret(I1(0)))
+        members(cg, f, key_t, [one, two], lambda parts, types: b.ret(all_equal(cg, b, parts[0], parts[1], types)))
+        b.ret(I1(1))
+        return f.fn
+    return _shared(cg, ("equal", key_t), build)
+
+
+def all_equal(cg, b, stored, key, types):
+    result = I1(1)
+    for left, right, t in zip(stored, key, types):
+        result = b.and_(result, part_equal(cg, b, left, right, t))
+    return result
+
+
+def part_equal(cg, b, stored, key, t):
+    """مساواة قيمتين من النوع t داخل مقارنة مفتاح مركّب: النص ببايتاته."""
+    if t == "str":
+        # الطول مختلف ← غير متساويين، والبايتات بأقصر الطولين فلا تُقرأ خارج أحدهما (memcmp بطول صفر يرجع 0)
+        memcmp = cg.extern("memcmp", ir.FunctionType(I32, [I8P, I8P, I64]))
+        a, n = b.extract_value(stored, 1), b.extract_value(key, 1)
+        shorter = b.select(b.icmp_unsigned("<", a, n), a, n)
+        same = b.icmp_signed("==", b.call(memcmp, [b.extract_value(stored, 0), b.extract_value(key, 0), shorter]), I32(0))
+        return b.and_(b.icmp_unsigned("==", a, n), same)
+    if is_tagged_key(t):
+        return b.call(tagged_equal_fn(cg, t), [stored, key])
+    nested = aggregate_key_fields(cg, t)
+    if nested is not None:
+        return all_equal(cg, b, [b.extract_value(stored, i) for i, _t in nested], [b.extract_value(key, i) for i, _t in nested],
+                         [ft for _i, ft in nested])
+    return b.icmp_unsigned("==", stored, key)
 
 
 def emit_hash(cg, b, key, key_t):
+    if is_tagged_key(key_t):
+        return b.call(tagged_hash_fn(cg, key_t), [key])
     fields = aggregate_key_fields(cg, key_t)
     if fields is not None:
         # دمج تجزئات الحقول: h = مزج(h * 31 + تجزئة الحقل)، فمفتاحان متساويان يتجزّآن سواءً
         acc = I64(FNV_OFFSET)
         for idx, ftype in fields:
             part = b.extract_value(key, idx)
-            if ftype == "bytes":
-                # [N x i8]: تُجزَّأ بايتاً بايتاً بلا حلقة (N ثابت صغير)
-                for i in range(part.type.count):
-                    byte = b.zext(b.extract_value(part, i), I64)
-                    acc = b.add(b.mul(acc, I64(31)), byte)
-                continue
             acc = b.add(b.mul(acc, I64(31)), emit_hash(cg, b, part, ftype))
         return b.call(hash_int_fn(cg), [acc])
     if key_t == "str":
@@ -229,6 +309,8 @@ def resize_fn(cg, small):
 
         def grow():
             old_cap = b.load(cap)
+            f.if_(b.icmp_unsigned(">=", old_cap, I64(DICT_LIMIT)), lambda: _out_of_memory(
+                cg, b, runtime_label("a map holds at most 1073741824 keys")))
             new_cap = b.mul(old_cap, I64(2))
             b.store(new_cap, cap)
             allocator = box_allocator(b, h)
@@ -302,40 +384,7 @@ def build_helpers(cg, key_t, val_t, tag):
             result.add_incoming(I1(0), start_bb)
             result.add_incoming(bytes_equal, cmp_end)
             return result
-        fields = aggregate_key_fields(cg, key_t)
-        if fields is not None:
-            # مفتاح مركّب: حقلاً حقلاً، وحقل النص بمقارنة بايتاته (0.17.0)
-            result = None
-            for idx, ftype in fields:
-                ls, rs = b.extract_value(stored, idx), b.extract_value(key, idx)
-                if ftype == "bytes":
-                    for i in range(ls.type.count):
-                        part = b.icmp_unsigned("==", b.extract_value(ls, i), b.extract_value(rs, i))
-                        result = part if result is None else b.and_(result, part)
-                    continue
-                part = key_equal_of(b, ls, rs, ftype)
-                result = part if result is None else b.and_(result, part)
-            return result if result is not None else I1(1)
-        return b.icmp_unsigned("==", stored, key)
-
-    def key_equal_of(b, stored, key, t):
-        """مساواة قيمتين من النوع t داخل مقارنة مفتاح مركّب."""
-        if t == "str":
-            memcmp = cg.extern("memcmp", ir.FunctionType(I32, [I8P, I8P, I64]))
-            n = b.extract_value(key, 1)
-            same_len = b.icmp_unsigned("==", b.extract_value(stored, 1), n)
-            # الطول مختلف ← غير متساويين؛ وإلا بايتات بطول المفتاح (memcmp بطول صفر يرجع 0)
-            bytes_equal = b.icmp_signed("==", b.call(memcmp, [b.extract_value(stored, 0),
-                                                             b.extract_value(key, 0), n]), I32(0))
-            return b.and_(same_len, bytes_equal)
-        nested = aggregate_key_fields(cg, t)
-        if nested is not None:
-            result = None
-            for idx, ftype in nested:
-                part = key_equal_of(b, b.extract_value(stored, idx), b.extract_value(key, idx), ftype)
-                result = part if result is None else b.and_(result, part)
-            return result if result is not None else I1(1)
-        return b.icmp_unsigned("==", stored, key)
+        return part_equal(cg, b, stored, key, key_t)
 
     # ---------------- موضع مفتاح: رقم مدخله أو -1. مع جدول الفهارس يكتب في probe زوجاً: [0] الخانة التي انتهى عندها
     #                  السبر (خانة المدخل إن وُجد، وأول خانة فارغة إن لم يوجد)، و[1] تجزئة المفتاح.
@@ -470,8 +519,8 @@ def build_helpers(cg, key_t, val_t, tag):
         at = b.zext(used, I64)
         key_slot = b.gep(b.load(_field(b, h, F_KEYS)), [at])
         val_slot = b.gep(b.load(_field(b, h, F_VALS)), [at])
-        if key_t == "str":
-            # القاموس ينسخ مفتاحه النصي من مخصصه هو (القرار 3): لا يتبع عمر نص قد يحرره صاحبه
+        if owns_key(cg, key_t):
+            # القاموس ينسخ مفتاحه النصي، وكل نص في مفتاح مركّب، من مخصصه هو (القرار 3): لا يتبع عمر نص قد يحرره صاحبه
             # بسياق حجز محلي مخصصه مخصص القاموس (runtime_lib.alloc_ctx)، يُرى في هذه الدالة وحدها
             entry = ir.IRBuilder(b.block.function.entry_basic_block)
             entry.position_at_start(b.block.function.entry_basic_block)
@@ -480,7 +529,13 @@ def build_helpers(cg, key_t, val_t, tag):
                 b.store(value, b.gep(local, [I32(0), I32(index)]))
             cg.alloc_ctx_stack.append((b.block.function, b.bitcast(local, I8P)))
             try:
-                key = cg.fresh_str(_copy_bytes(cg, b, b.extract_value(key, 0), b.extract_value(key, 1)), b)
+                if key_t == "str":
+                    key = cg.fresh_str(_copy_bytes(cg, b, b.extract_value(key, 0), b.extract_value(key, 1)), b)
+                else:
+                    given, own = entry.alloca(kty), entry.alloca(kty)
+                    b.store(key, given)
+                    cg.alloc_call(b, cg.clone_fn(key_t), [given, own])
+                    key = b.load(own)
             finally:
                 cg.alloc_ctx_stack.pop()
         b.store(key, key_slot)
@@ -521,8 +576,8 @@ def build_helpers(cg, key_t, val_t, tag):
         f.if_(b.icmp_signed("<", entry, I64(0)), lambda: b.ret(I1(0)))
         keys = b.load(_field(b, h, F_KEYS))
         vals = b.load(_field(b, h, F_VALS))
-        if key_t == "str" and planted_fault() != "leak":
-            cg.str_free_buffer(b, b.load(b.gep(keys, [entry])))     # نسخة القاموس من المفتاح
+        if owns_key(cg, key_t) and planted_fault() != "leak":
+            drop_key(cg, b, b.gep(keys, [entry]), key_t)            # نسخة القاموس من المفتاح
         live = b.sub(b.load(_field(b, h, F_LIVE)), I32(1))
         b.store(live, _field(b, h, F_LIVE))
         index = b.load(_field(b, h, F_INDEX))

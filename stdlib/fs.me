@@ -144,8 +144,11 @@ func read_lines(path str, a allocator) (list[str], error?):
         return lines, nil
 
 /// The names of what is in the directory (files and directories) sorted by code point, without "."
-/// and "..". It fails with: NotFound, PermissionDenied, NotADirectory, SystemFailure. The list and
-/// its strings come from the allocator `a` if passed, otherwise from the default.
+/// and "..". It fails with: NotFound, PermissionDenied, NotADirectory, SystemFailure.
+/// A name that is not UTF-8 text has the mark U+FFFD in the place of each byte that is not (since
+/// 0.22.1: a str is always UTF-8). No file opens by such a name, so skip it with
+/// if contains(name, "\uFFFD").
+/// The list and its strings come from the allocator `a` if passed, otherwise from the default.
 /// usage: items, err = fs.list_dir(".")   then   loop name in items:
 func list_dir(path str, a allocator) (list[str], error?):
     danger:
@@ -158,7 +161,7 @@ func list_dir(path str, a allocator) (list[str], error?):
         loop entry != nil:
             name = _str_view_c(_pointer_offset(entry, dirent_name_offset))
             if name != "." and name != "..":
-                append(names, concat(name, a))
+                append(names, _str_repaired(name, a))
             entry = readdir_c(dir)
         _ = closedir_c(dir)
         sort(names)
@@ -397,10 +400,23 @@ func flush(w Writer) error?:
         if fflush_c(_handle(w._id)) != 0:
             return _os_last_error()
 
-/// Fills the slice from the file up to its length, and returns how much was read; 0 at the end of
-/// the file. It fails with: SystemFailure.
-/// usage: block = alloc(byte, 65536)  then, err = fs.read_bytes(r, block)
-func read_bytes(r Reader, bytes slice[byte]) (i64, error?):
+/// The next bytes of the file, `count` of them or fewer when fewer are left; an empty list at the end
+/// of the file. `count` is between 1 and 1073741824 (since 0.22.1). It fails with: SystemFailure.
+/// Inside danger a slice in the place of `count` is filled, and how much was read is returned.
+/// usage: block, err = fs.read_bytes(r, 65536)   then   if len(block) == 0: stop
+func read_bytes(r Reader, count i64, a allocator) (dynlist[byte], error?):
+    if count < 1 or count > max_size:
+        panic("fs.read_bytes: the number of bytes must be between 1 and 1073741824")
+    danger:
+        file = _handle(r._id)
+        bytes = _byte_list(count, a)
+        n = i64(fread_c(_slice_data(bytes), 1, u64(count), file))
+        if n < count and ferror_c(file) != 0:
+            return _os_last_error()
+        _byte_list_cut(bytes, n)
+        return bytes, nil
+
+private func _read_into(r Reader, bytes slice[byte]) (i64, error?):
     danger:
         file = _handle(r._id)
         n = i64(fread_c(_slice_data(bytes), 1, u64(len(bytes)), file))
@@ -408,10 +424,16 @@ func read_bytes(r Reader, bytes slice[byte]) (i64, error?):
             return _os_last_error()
         return n, nil
 
-/// Writes the whole slice (and a part of it with chunk). It fails with: PermissionDenied,
+/// Writes all the bytes of the list (or of a slice, inside danger). It fails with: PermissionDenied,
 /// SystemFailure.
-/// usage: err = fs.write_bytes(w, chunk(block, 0, n))
-func write_bytes(w Writer, bytes slice[byte]) error?:
+/// usage: err = fs.write_bytes(w, block)
+func write_bytes(w Writer, bytes list[byte]) error?:
+    danger:
+        written = fwrite_raw_c(_slice_data(bytes), 1, u64(len(bytes)), _handle(w._id))
+        if written != u64(len(bytes)):
+            return _os_last_error()
+
+private func _write_slice(w Writer, bytes slice[byte]) error?:
     danger:
         written = fwrite_raw_c(_slice_data(bytes), 1, u64(len(bytes)), _handle(w._id))
         if written != u64(len(bytes)):
@@ -435,10 +457,9 @@ func position(r Reader) (i64, error?):
         return at, nil
 
 /// The whole file as bytes, with no UTF-8 check (for images and binary files). It fails as read_file
-/// does, except NotText. The slice comes from the allocator `a`, or the default, and the caller
-/// frees it with free(bytes[, a]).
-/// usage: b, err = fs.read_file_bytes("image.png")  then  closure free(b)
-func read_file_bytes(path str, a allocator) (slice[byte], error?):
+/// does, except NotText. Since 0.22.1 it gives a dynlist, which is freed by itself (it was a slice).
+/// usage: b, err = fs.read_file_bytes("image.png")   then   b[0]
+func read_file_bytes(path str, a allocator) (dynlist[byte], error?):
     danger:
         file = fopen_c(path, "rb")
         if file == nil:
@@ -452,19 +473,28 @@ func read_file_bytes(path str, a allocator) (slice[byte], error?):
         if file_size > max_size:
             _ = fclose_c(file)
             return error.TooLarge with path
-        bytes = alloc(byte, file_size, a)
+        bytes = _byte_list(file_size, a)
         read_count = i64(fread_c(_slice_data(bytes), 1, u64(file_size), file))
         failed = ferror_c(file)
         _ = fclose_c(file)
         if failed != 0 or read_count != file_size:
-            free(bytes, a)
             return error.SystemFailure with path
         return bytes, nil
 
-/// Writes the slice into the file: it creates it or replaces its content. Its errors are those of
-/// write_file.
+/// Writes the bytes into the file: it creates it or replaces its content (a list, or a slice inside
+/// danger). Its errors are those of write_file.
 /// usage: err = fs.write_file_bytes("out.bin", bytes)
-func write_file_bytes(path str, bytes slice[byte]) error?:
+func write_file_bytes(path str, bytes list[byte]) error?:
+    danger:
+        file = fopen_c(path, "wb")
+        if file == nil:
+            return _os_last_error() with path
+        written = fwrite_raw_c(_slice_data(bytes), 1, u64(len(bytes)), file)
+        closed = fclose_c(file)
+        if written != u64(len(bytes)) or closed != 0:
+            return error.SystemFailure with path
+
+private func _write_file_slice(path str, bytes slice[byte]) error?:
     danger:
         file = fopen_c(path, "wb")
         if file == nil:

@@ -5,11 +5,6 @@
      |                  ^~
   hint: what it holds: square, square_total, square_area, welcome, point, bay_tqryby
 
-[semantic error E0095] 18b_errors_name_qualified.me:13:18 - 'square' is a function or a struct, not a constant
-  13 |     print(library.square)
-     |                  ^~~~~~
-  hint: to call it write library.square(...) with the brackets.
-
 [semantic error E0095] 18b_errors_name_qualified.me:14:12 - 'h.rect' is a function or a struct, not a constant
   14 |     print(h.rect)
      |            ^~~~
@@ -20,5 +15,5 @@
      |            ^~~~~~~
   hint: if you need to change state in the module, have it expose a function that does so.
 
-could not finish: 4 errors found.
+could not finish: 3 errors found.
 --- exit: 2 ---

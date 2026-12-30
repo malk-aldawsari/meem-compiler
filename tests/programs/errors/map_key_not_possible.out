@@ -1,0 +1,19 @@
+--- stderr ---
+
+[semantic error E0248] line 10:16 - the key type 'frac' is not supported in maps
+  10 |     a = dynmap[frac, i64]()
+     |                ^~~~
+  hint: the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct, a tuple or an enum with fields when every field is one of these (its hash and equality are derived field by field).
+
+[semantic error E0248] line 11:16 - the key type 'tree' is not supported in maps
+  11 |     b = dynmap[tree, i64]()
+     |                ^~~~
+  hint: the supported keys are: str, the integers with their widths (i64, u8...), char, bool and an enum; and a struct, a tuple or an enum with fields when every field is one of these (its hash and equality are derived field by field).
+
+[semantic error E0580] line 14:13 - 'tree' cannot be compared with '==': the field 'node.kids' of type 'dynlist[i64]' cannot be
+  14 |     print(t == t)
+     |             ^~
+  hint: the comparison of an enum with fields is derived field by field, and 'tree.node.kids' has no comparison. compare the fields that do, one by one, or write  func ==(a tree, b tree) bool
+
+could not finish: 3 errors found.
+--- exit: 2 ---

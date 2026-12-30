@@ -273,9 +273,9 @@ class Append(Builtin):
         b.cbranch(is_full, realloc_bb, append_bb)
 
         b.position_at_end(realloc_bb)
-        new_cap = b.mul(cap_val, I32(2))
+        from .runtime_lib import mem_realloc, box_allocator, list_grown
+        new_cap = list_grown(cg, b, cap_val)
         mem_bytes = b.mul(b.zext(new_cap, I64), cg.sizeof(b, elem_llvm_ty))
-        from .runtime_lib import mem_realloc, box_allocator
         new_raw_mem = mem_realloc(cg, b, box_allocator(b, list_ptr), data_ptr,
                                   b.mul(b.zext(cap_val, I64), cg.sizeof(b, elem_llvm_ty)), mem_bytes)
         b.store(b.bitcast(new_raw_mem, elem_llvm_ty.as_pointer()), p_data)

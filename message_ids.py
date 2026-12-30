@@ -579,6 +579,11 @@ MESSAGES = (
     ('E0634', 'semantic', "'…' belongs to the …. write …"),
     ('E0635', 'semantic', "'…' is freed while a … reads it (line …). move the free below the …, or remove it"),
     ('E0636', 'semantic', "'…' is … on line …, so the next round of this loop may find it empty. …"),
+    ('E0637', 'runtime', "a list holds at most 2147483647 items"),
+    ('E0638', 'runtime', "a map holds at most 1073741824 keys"),
+    ('E0639', 'runtime', "fs.read_bytes: the number of bytes must be between 1 and 1073741824"),
+    ('E0640', 'runtime', "os.args: an argument of the program is not UTF-8 text"),
+    ('E0641', 'runtime', "os.env: the value of the variable is not UTF-8 text"),
 )
 
 # رسائل حُذفت من المجمّع: معرّفاتها محجوزة لا تُعاد

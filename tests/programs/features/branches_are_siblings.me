@@ -1,0 +1,78 @@
+errors:
+    A
+    B
+
+func g(n i64) error?:
+    if n == 1:
+        return error.A
+    if n == 2:
+        return error.B
+    return nil
+
+func get(n i64) list[str]?:
+    if n == 0:
+        return nil
+    return ["a", "b" + str(n)]
+
+func grow(n i64) dynlist[i64]?:
+    if n == 0:
+        return nil
+    return dynlist(n)
+
+struct holder:
+    q dynlist[i64]? = nil
+    m dynmap[str, i64]? = nil
+
+func pick(a i64) str:
+    err error? = nil
+    if a == 2:
+        err = g(1)
+    else:
+        err = g(2)
+    if err != nil:
+        return error_name(err)
+    return "none"
+
+func chain(n i64) str:
+    err = g(n)
+    if err == nil:
+        return "fine"
+    elif err == error.A:
+        err = g(2)
+        if err != nil:
+            return "A then " + error_name(err)
+    elif err == error.B:
+        return "B"
+    return "?"
+
+func by_match(n i64) str:
+    x str? = "v" + str(n)
+    match n:
+        case 1:
+            x = nil
+        case 2:
+            print(len("ok"))
+        case _:
+            x = "other"
+    if x == nil:
+        return "nil"
+    return x
+
+func main():
+    f = get(1)
+    if f != nil:
+        print(f[0], f[1], len(f))
+    q = grow(3)
+    if q == nil:
+        return
+    print(q[0])
+    q[0] = 5
+    q[0] += 1
+    append(q, 7)
+    print(q, q[1])
+    h = holder(dynlist(4), dynmap("k": 1))
+    if h.q != nil and h.m != nil:
+        h.q[0] += 1
+        h.m["k"] = 9
+        print(h.q[0], h.m["k"], h.q)
+    print(pick(2), pick(3), chain(0), chain(1), chain(2), by_match(1), by_match(2), by_match(3))
