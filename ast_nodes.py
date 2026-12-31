@@ -385,8 +385,8 @@ class ExternFuncNode(ASTNode):
 
 class ReturnNode(ASTNode):
     """
-    ارجع. value_expr القيمة (أو None). و0.19.0: في دالة قد تفشل يُكتب «ارجع قيمة, خطأ» فتصير
-    error_expr تعبير الخطأ وvalue_expr القيمة (أو صفّ القيم)، وmulti يقول إنها كُتبت بفواصل.
+    ارجع. value_expr القيمة (أو None)، وmulti: كُتبت بفواصل، فهي صف. والمحلل ينقلها إلى error_expr حين تكون خطأ في دالة قد تفشل (0.23.0:
+    القيمة نجاح، والخطأ فشل، ولا يُكتبان معاً).
     """
     def __init__(self, value_expr=None, line=0, column=0, error_expr=None, multi=False):
         super().__init__(line, column)

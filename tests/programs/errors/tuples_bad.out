@@ -1,13 +1,13 @@
 --- stderr ---
 
 [semantic warning E0400] line 2:12 - (in a function that was never called) the tuple '(a i64, b i64)' has 2 fields but the value holds 3
-   2 |     return (1, 2, 3)
+   2 |     return 1, 2, 3
      |            ^
   hint: write a value for every field in order: (a, b)
 
-[semantic error E0488] line 4:16 - the field 'b' in the tuple is of type 'i64' but the value is of type 'str'
-   4 |     return (1, "s")
-     |                ^
+[semantic error E0488] line 4:15 - the field 'b' in the tuple is of type 'i64' but the value is of type 'str'
+   4 |     return 1, "s"
+     |               ^
   hint: strings are not turned into numbers on their own.
 
 [semantic error E0609] line 8:7 - 'zz' is a tuple, and a tuple never changes

@@ -7,7 +7,7 @@ func open_c(path str) (raw_pointer, error?):
         m = open(path, "r")
         if m == nil:
             return os.last_error()
-        return m, nil
+        return m
 
 func main():
     danger:

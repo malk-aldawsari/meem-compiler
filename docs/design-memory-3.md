@@ -188,7 +188,7 @@ func read(n i64) (list[i64], error?):
     q = dynlist(n)
     if n > 9:
         return error.TooLarge
-    return q, nil
+    return q
 
 func main():
     q = read(3) iferr:
@@ -255,7 +255,7 @@ func bounds(q list[i64]) (i64, i64):
             low = z
         if z > high:
             high = z
-    return (low, high)
+    return low, high
 
 func main():
     t = bounds([4, 1, 7])

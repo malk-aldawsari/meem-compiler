@@ -342,7 +342,7 @@ class Parse(Builtin):
     names = ("parse",)
     error_set = ("InvalidFormat", "OutOfRange")
     usage = "parse(text, type)"
-    summary = "reads the text as a number of the written type (i64, u8, f64...) and returns (type, error?): error.InvalidFormat for text that is not a number, and error.OutOfRange for a number that does not fit in it"
+    summary = "reads the whole text as a number of the written type (i64, u8, f64...) and returns (type, error?): error.InvalidFormat for text that is not a number, and error.OutOfRange for a number that does not fit in it. An integer is digits 0-9, with '-' before them if it is negative. A fraction is the same, then '.' and digits if there are any, then 'e' and a whole exponent if there is one; and inf, -inf and nan. No spaces and no '+' at the start: trim(text) removes the spaces (since 0.23.0)"
     returns = UNKNOWN
     min_args = max_args = 2
     type_args = (1,)

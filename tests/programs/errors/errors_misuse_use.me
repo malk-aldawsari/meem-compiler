@@ -5,10 +5,10 @@ errors:
     repeated
 
 func f(n i64) (i64, error?):
-    return n, nil
+    return n
 
 func g() error?:
-    return nil
+    return
 
 func plain() i64:
     x = try f(1)
@@ -18,7 +18,7 @@ func old() (i64, error?):
     x, err = f(1)
     if err != nil:
         return err
-    return x, nil
+    return x
 
 func many() error?:
     err = g()
@@ -37,17 +37,17 @@ func many() error?:
     print(x, z, w, error.missing)
     k = try len("a")
     len("b") iferr:
-        return nil
+        return
     return g()
 
 func main() error?:
     err = 3
     print(err)
     v = f(2) iferr:
-        return nil
+        return
     print(v)
     q = f(2) iferr:
         err = error.NotFound
         q = "text"
     print(q)
-    return nil
+    return

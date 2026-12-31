@@ -15,7 +15,7 @@ func child(n i64, m allocator) (list[i64], error?):
             verify(z) iferr:
                 free(q, m)                  // ما كانت err_closure تفعله: التحرير في مسار الخطأ صريحاً
                 return err
-        return q, nil
+        return q
 
 // خاتمه وحدها تحرر مرة واحدة في مسار الخطأ (لا ازدواج)
 func monotonic(n i64, m allocator) (i64, error?):
@@ -23,7 +23,7 @@ func monotonic(n i64, m allocator) (i64, error?):
         e = new(n, m)
         closure free(e, m)
         try verify(n)
-        return deref(e) * 2, nil
+        return deref(e) * 2
 
 func main():
     danger:

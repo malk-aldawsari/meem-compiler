@@ -127,7 +127,7 @@ func bounds(q list[i64]) (i64, i64):
             low = z
         if z > high:
             high = z
-    return (low, high)
+    return low, high
 
 func main():
     t = bounds([4, 1, 7])
@@ -145,7 +145,7 @@ With names:
 
 ```meem
 func section(a, b i64) (outside i64, rest i64):
-    return (a / b, a % b)
+    return a / b, a % b
 
 func main():
     e, b = section(17, 5)

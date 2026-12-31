@@ -1215,6 +1215,7 @@ exit code: 2
 | `E0650` | an error takes one text | 2 | `parser.py (parse_primary)` | `tests/programs/errors/context_errors.me` |
 | `E0651` | the brackets after an error's name hold its text | 2 | `parser.py (parse_primary)` | — |
 | `E0652` | the parameter '…' has no type | 2 | `parser.py (parse_signature)` | `tests/programs/errors/removed_0_23.me` |
+| `E0673` | the values of 'return' are written with no brackets | 2 | `parser.py (_parse_statement)` | `tests/programs/errors/return_brackets.me` |
 
 ## semantic
 
@@ -1282,7 +1283,6 @@ exit code: 2
 | `E0111` | the error '…' is not defined | 2 | `semantic_analyzer.py (visit_ErrorValueNode)` | — |
 | `E0112` | the error '…' is repeated in 'errors:' | 2 | `semantic_analyzer.py (visit_ErrorSetNode)` | `tests/programs/errors/errors_misuse_use.me` |
 | `E0113` | the error '…' is from the standard set: it is not defined again | 2 | `semantic_analyzer.py (visit_ErrorSetNode)` | `tests/programs/errors/errors_misuse_use.me` |
-| `E0114` | the function '…' returns 'error?' alone: 'return nil' on success, or 'return error.name' | 2 | `semantic_analyzer.py (fallible_return)` | — |
 | `E0117` | the function '…' returns '…' in one place and '…' in another | 2 | `semantic_analyzer.py (check_container_return)` | `tests/programs/errors/semantic_batch_a.me` |
 | `E0118` | the function '…' is not defined | 2 | `semantic_analyzer.py (visit_FuncCallNode)` | — |
 | `E0119` | the function '…' cannot be taken as a value: its parameter or return types are not fully specified | 2 | `semantic_analyzer.py (function_value)` | `tests/programs/errors/function_global_value.me` |
@@ -1402,8 +1402,7 @@ exit code: 2
 | `E0242` | the return type '…' in '…' is not valid | 2 | `semantic_analyzer.py (resolve_function_type)` | — |
 | `E0243` | the case's type '…' does not match the expression's type '…' | 2 | `semantic_analyzer.py (visit_SwitchNode)` | — |
 | `E0244` | the type of the field '…' is not fully specified: '…' | 2 | `semantic_analyzer.py (generic_field_type)` | `tests/programs/errors/semantic_structs_nominal.me` |
-| `E0245` | the returned value's type '…' does not match '…' in the return type '!…' of the function '…' | 2 | `semantic_analyzer.py (fallible_return)` | — |
-| `E0246` | the returned value's type '…' does not match the declared return type '…' of the function '…' | 2 | `semantic_analyzer.py (visit_ReturnNode)` | `tests/programs/errors/follow_on_errors.me` |
+| `E0246` | the returned value's type '…' does not match the declared return type '…' of the function '…' | 2 | `semantic_analyzer.py (visit_ReturnNode)` | `tests/programs/errors/semantic_batch_a.me` |
 | `E0247` | the type of the parameter '…' in '…' is not valid | 2 | `semantic_analyzer.py (resolve_function_type)` | — |
 | `E0248` | the key type '…' is not supported in maps | 2 | `semantic_analyzer.py (dict_literal)` | `tests/programs/errors/map_key_not_possible.me` |
 | `E0249` | unknown type '…' | 2 | `semantic_analyzer.py (resolve_declared)` | `tests/programs/errors/follow_on_errors.me` |
@@ -1492,12 +1491,7 @@ exit code: 2
 | `E0512` | the field '…' in the generic struct has no type | 2 | `semantic_analyzer.py (generic_field_type)` | — |
 | `E0513` | the type parameters in '…' are types, not numbers | 2 | `semantic_analyzer.py (resolve_generic_type)` | — |
 | `E0537` | '…' between two optional values ('…') is not supported | 2 | `semantic_analyzer.py (visit_BinaryOpNode)` | `tests/programs/errors/optional_equality.me` |
-| `E0551` | the last value of 'return' in a function that may fail is the error, but the type '…' was found | 2 | `semantic_analyzer.py (fallible_return)` | — |
-| `E0552` | the function '…' returns a value and an error: the value is missing | 2 | `semantic_analyzer.py (fallible_return)` | — |
-| `E0553` | the returned value's type '…' does not match '…' in the return type of the function '…' | 2 | `semantic_analyzer.py (fallible_return)` | — |
-| `E0556` | the function '…' returns 'error?' alone, so there is no value before the error | 2 | `semantic_analyzer.py (fallible_return)` | — |
-| `E0557` | the function '…' returns a value and an error | 2 | `semantic_analyzer.py (fallible_return)` | — |
-| `E0558` | the function '…' may fail, so 'return' names the error too | 2 | `semantic_analyzer.py (fallible_return)` | — |
+| `E0553` | the returned value's type '…' does not match '…' in the return type of the function '…' | 2 | `semantic_analyzer.py (check_success)` | — |
 | `E0562` | 'deref(pointer).field' was removed in 0.20.0: write 'pointer.field' | 2 | `semantic_analyzer.py (_struct_field)` | — |
 | `E0563` | the builtin '…' was removed in 0.20.0: one way for each thing | 2 | `semantic_analyzer.py (visit_FuncCallNode)` | — |
 | `E0564` | '…' needs an allocator since 0.20.0: it is the allocator form of a form the language already has | 2 | `semantic_analyzer.py (analyze_builtin)` | `tests/programs/errors/containers_with_allocator_errors.me` |
@@ -1567,6 +1561,13 @@ exit code: 2
 | `E0670` | … may fail: write 'try' before it, or 'iferr:' after it | 2 | `semantic_analyzer.py (fallible_misuse)` | `tests/programs/features/casts.me` |
 | `E0671` | … returns an error alone, and the function '…' returns a value too | 2 | `semantic_analyzer.py (fallible_return)` | — |
 | `E0672` | … returns an error alone, so there is no value for '…' | 2 | `semantic_analyzer.py (iferr_parts)` | — |
+| `E0674` | a function does not return an error as its value: success and failure would look the same | 2 | `semantic_analyzer.py (resolve_declared)` | `tests/programs/errors/return_forms.me` |
+| `E0675` | a function that fails returns its error alone | 2 | `semantic_analyzer.py (old_return)` | — |
+| `E0676` | a function that returns 'error?' alone succeeds with no value: 'return nil' was removed in 0.23.0 | 2 | `semantic_analyzer.py (old_return)` | — |
+| `E0677` | the 'nil' after the value was removed in 0.23.0: a value alone is success | 2 | `semantic_analyzer.py (old_return)` | — |
+| `E0678` | the function '…' returns a value or an error | 2 | `semantic_analyzer.py (fallible_return)` | — |
+| `E0679` | the value of '…' is an error here, so success and failure look the same | 2 | `semantic_analyzer.py (fallible_return)` | `tests/programs/errors/return_forms.me` |
+| `E0680` | this error may be nil, and then there is no value to return | 2 | `semantic_analyzer.py (fallible_return)` | — |
 
 ## warning
 
@@ -1730,4 +1731,4 @@ exit code: 2
 | `E0640` | os.args: an argument of the program is not UTF-8 text | 3 | `stdlib/os.me` | — |
 | `E0641` | os.env: the value of the variable is not UTF-8 text | 3 | `stdlib/os.me` | — |
 
-Messages: 572; with an example in the reference programs: 299.
+Messages: 573; with an example in the reference programs: 302.

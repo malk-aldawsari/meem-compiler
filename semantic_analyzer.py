@@ -1228,6 +1228,9 @@ class SemanticAnalyzer:
             def open_type(t):
                 return is_type_param(t) or lang_types.is_pending_generic(t) or isinstance(t, tuple) and any(open_type(x) for x in t[1:] if isinstance(x, tuple))
             pending = open_type(inner)
+            if inner in ("error", ("opt", "error")):
+                self.raise_error("a function does not return an error as its value: success and failure would look the same", node,
+                                 hint="put it in a struct, or write  error?  alone.", length=len(str(type_name)), column=column)
             if inner in ("none", "error") or is_fallible(inner) or not (is_concrete(inner) or pending):
                 self.raise_error(
                     f"the return type '{type_name}' is not valid", node,
@@ -5025,109 +5028,94 @@ class SemanticAnalyzer:
     def fallible_text(t):
         return "error?" if t[1] == "void" else f"({type_to_arabic(t[1])}, error?)"
 
+    def old_return(self, func, inner, node):
+        """return value, nil وreturn value, err وreturn nil (حتى 0.22): رسالة تدل على البديل. القيمة وحدها نجاح، والخطأ وحده فشل."""
+        value = node.value_expr
+        if inner == "void":
+            if isinstance(value, NoneNode):
+                self.raise_error("a function that returns 'error?' alone succeeds with no value: 'return nil' was removed in 0.23.0", value, length=len("nil"),
+                                 hint="write  return  alone, or let the function reach its end.")
+            return
+        if not node.multi:
+            return
+        *values, last = value.elements
+        fields = len(lang_types.TUPLES[inner[1]][0]) if lang_types.is_tuple(inner) else 1
+        if fields > 1 and len(values) == 1 and isinstance(values[0], TupleNode) and len(values[0].elements) == fields \
+                and not lang_types.is_tuple(lang_types.TUPLES[inner[1]][1][0]):
+            values = values[0].elements         # return (a, b), nil
+        if len(values) != fields:
+            return
+        known = [place_text(v) for v in values]
+        shown = ", ".join(known) if all(known) else "value" if len(values) == 1 else ", ".join("abcdefgh"[:len(values)])
+        if isinstance(last, NoneNode):
+            self.raise_error("the 'nil' after the value was removed in 0.23.0: a value alone is success", last, length=len("nil"), hint=f"write:  return {shown}")
+        t = self.analyze_value(last)
+        if t in ("error", ("opt", "error")):
+            self.raise_error("a function that fails returns its error alone", last, hint=f"write:  return {place_text(last) or 'error.Name'}")
+
     def fallible_return(self, func, ret, node):
         """
-        ارجع في دالة ترجع (ن, error?) — 0.19.0:
-            return value, nil       نجاح بقيمة
-            return value, err       فشل، والقيمة محفوظة كما كُتبت
-            return err              فشل بلا قيمة (القيمة بتات صفرية)
+        ارجع في دالة ترجع (ن, error?) (0.23.0):
+            return value            نجاح
+            return a, b             نجاح بصف
+            return err              فشل، والقيمة بتات صفرية لا تصل إلى أحد
             return                  في دالة ترجع error? وحده: نجاح
         """
         inner = ret[1]
         node.sem_ret_type = ret
         node.sem_error_return = False
-        shape = (f"the shape is:  return value, nil   (success)   or   return value, err   (failure)"
-                 if inner not in ("void", UNKNOWN) else
-                 "the shape is:  return nil   (success)   or   return err   (failure), or 'return' alone for success")
-        if node.error_expr is not None:
-            # ارجع قيمة, خطأ: آخر العناصر هو الخطأ
-            et = self.analyze_expected(node.error_expr, ("opt", "error"))
-            if et not in ("error", "none", ("opt", "error"), UNKNOWN):
-                self.raise_error(
-                    f"the last value of 'return' in a function that may fail is the error, but the type "
-                    f"'{type_to_arabic(et)}' was found", node.error_expr, hint=shape)
-            node.sem_error_return = et in ("error", ("opt", "error"))
-            if node.sem_error_return:
-                source, restrict = self.returned_error_source(node.error_expr)
-                self.contribute_error(source, restrict, node.error_expr)
-            if inner in ("void", UNKNOWN):
-                if node.value_expr is not None:
-                    self.raise_error(
-                        f"the function '{func['name']}' returns 'error?' alone, so there is no value before the error",
-                        node.value_expr, hint="write:  return nil   or   return err")
-                return None
-            if node.value_expr is None:
-                self.raise_error(
-                    f"the function '{func['name']}' returns a value and an error: the value is missing", node,
-                    hint=shape, length=len("return"))
-            vt = self.analyze_expected(node.value_expr, inner)
-            if UNKNOWN not in (inner, vt):
-                if isinstance(inner, tuple) and not is_pointer(inner) and not is_optional(inner):
-                    if not spec_matches(inner, vt):
-                        self.raise_error(
-                            f"the returned value's type '{type_to_arabic(vt)}' does not match "
-                            f"'{type_to_arabic(inner)}' in the return type of the function '{func['name']}'",
-                            node.value_expr)
-                else:
-                    self.check_assignable(
-                        inner, vt, node.value_expr,
-                        f"the returned value's type '{type_to_arabic(vt)}' does not match "
-                        f"'{type_to_arabic(inner)}' in the return type of the function '{func['name']}'")
-            return None
         if node.value_expr is None:
             if inner not in ("void", UNKNOWN):
-                self.raise_error(
-                    f"the function '{func['name']}' returns a value and an error", node,
-                    hint=shape, length=len("return"))
+                self.raise_error(f"the function '{func['name']}' returns a value or an error", node, length=len("return"),
+                                 hint="write:  return value   (success)   or   return error.Name   (failure)")
             return None
+        if inner in ("error", ("opt", "error")):        # (T, error?) وT هنا خطأ: لا يُعرف النجاح من الفشل
+            self.raise_error(f"the value of '{func['name']}' is an error here, so success and failure look the same", node.value_expr,
+                             hint="put it in a struct, or give the error through a parameter:  out &error?")
         if isinstance(node.value_expr, TryNode):
-            # return try f() (0.23.0): الخطأ يمرّ، والقيمة هي ناتج هذه الدالة
+            # return try f(): الخطأ يمرّ، والقيمة هي ناتج هذه الدالة
             vt = self.analyze(node.value_expr)
             if vt == "void" and inner != "void":
                 self.raise_error(f"{self.describe_call(node.value_expr.call)} returns an error alone, and the function '{func['name']}' returns a value too",
-                                 node.value_expr.call, hint="write  try f()  on a line of its own, and then  return value, nil")
+                                 node.value_expr.call, hint="write  try f()  on a line of its own, and then  return value")
             if vt == "void" or UNKNOWN in (inner, vt):
                 return None
             if inner == "void":
                 self.raise_error(f"the function '{func['name']}' returns 'error?' alone, so there is no value to return", node.value_expr.call,
-                                 hint="write  _ = try f()  or  try f()  and then  return nil")
-            if inner != vt and not lang_types.settles(inner, vt):
-                self.check_assignable(inner, vt, node.value_expr.call,
-                                      f"the returned value's type '{type_to_arabic(vt)}' does not match "
-                                      f"'{type_to_arabic(inner)}' in the return type of the function '{func['name']}'")
+                                 hint="write  _ = try f()  to drop the value.")
+            self.check_success(func, inner, vt, node.value_expr.call)
             return None
+        self.old_return(func, inner, node)
         vt = self.analyze_expected(node.value_expr, inner if inner not in ("void", UNKNOWN) else None, allow=isinstance(node.value_expr, (FuncCallNode, CallExprNode)))
         if is_fallible(vt):
             self.fallible_misuse(node.value_expr, vt, "return ")
         if vt == UNKNOWN:
             return None
-        if vt in ("error", "none", ("opt", "error")):
-            # «return err» وحده: الخطأ يمرّ والقيمة بتات صفرية (0.19.0)
-            node.sem_error_return = vt in ("error", ("opt", "error"))
-            if node.sem_error_return:
-                source, restrict = self.returned_error_source(node.value_expr)
-                self.contribute_error(source, restrict, node.value_expr)
+        if vt in ("error", ("opt", "error")):
+            if vt != "error" and inner != "void":
+                self.raise_error("this error may be nil, and then there is no value to return", node.value_expr,
+                                 hint=f"check it first:  if {place_text(node.value_expr) or 'x'} != nil:  and return it inside.")
+            node.sem_error_return = True
+            source, restrict = self.returned_error_source(node.value_expr)
+            self.contribute_error(source, restrict, node.value_expr)
             node.error_expr, node.value_expr = node.value_expr, None
             return None
-        if inner not in ("void", UNKNOWN):
-            self.raise_error(
-                f"the function '{func['name']}' may fail, so 'return' names the error too", node.value_expr,
-                hint=shape)
         if inner == "void":
-            self.raise_error(
-                f"the function '{func['name']}' returns 'error?' alone: 'return nil' on success, "
-                f"or 'return error.name'", node.value_expr,
-                hint="drop the value after 'return', or change the return type ((i64, error?), say).")
-        if UNKNOWN not in (inner, vt):
-            if isinstance(inner, tuple) and not is_pointer(inner) and not is_optional(inner):
-                if not spec_matches(inner, vt):
-                    self.raise_error(
-                        f"the returned value's type '{type_to_arabic(vt)}' does not match '{type_to_arabic(inner)}' in the return type '!{type_to_arabic(inner)}' of the function '{func['name']}'", node.value_expr)
-            else:
-                self.check_assignable(
-                    inner, vt, node.value_expr,
-                    f"the returned value's type '{type_to_arabic(vt)}' does not match '{type_to_arabic(inner)}' in the return type '!{type_to_arabic(inner)}' of the function '{func['name']}'")
+            self.raise_error(f"the function '{func['name']}' returns 'error?' alone, so there is no value to return", node.value_expr,
+                             hint="drop the value after 'return', or change the return type ((i64, error?), say).")
+        self.check_success(func, inner, vt, node.value_expr)
         return None
+
+    def check_success(self, func, inner, vt, node):
+        """قيمة النجاح من نوع القيمة المكتوب في التوقيع."""
+        if UNKNOWN in (inner, vt):
+            return
+        message = (f"the returned value's type '{type_to_arabic(vt)}' does not match '{type_to_arabic(inner)}' in the return type of the function '{func['name']}'")
+        if isinstance(inner, tuple) and not is_pointer(inner) and not is_optional(inner):
+            if not spec_matches(inner, vt) and not lang_types.settles(inner, vt):
+                self.raise_error(message, node)
+        else:
+            self.check_assignable(inner, vt, node, message)
 
     # ---------------------------------------------------------------- الأخطاء (docs/errors-design.md)
     def visit_ErrorSetNode(self, node):

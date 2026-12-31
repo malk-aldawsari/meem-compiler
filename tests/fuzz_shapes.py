@@ -238,8 +238,8 @@ def module_text(r, tag, k, imports=()):
              f"{pub}func {tag}_area(s Shape) i64:", "    match s:", "        case Shape.empty:", "            return limit",
              "        case Shape.dot(c, n):", "            return c.v + n", "        case Shape.many(all):", "            return all[0].v * 100 + all[1].v", "",
              "func checked(n i64) error?:", "    if n % 3 == 0:", f"        return error.Bad(\"{tag} \" + str(n))", "    if n % 3 == 1:",
-             f"        return error.{tag}_down", "    return nil", "",
-             f"{pub}func {tag}_try(n i64) (str, error?):", f"    closure print(\"{tag} left\", n)", "    try checked(n)", f"    return \"{tag}\" + str(n), nil", "",
+             f"        return error.{tag}_down", "",
+             f"{pub}func {tag}_try(n i64) (str, error?):", f"    closure print(\"{tag} left\", n)", "    try checked(n)", f"    return \"{tag}\" + str(n)", "",
              f"{pub}func {tag}_kind() str:", "    k = Kind.first", f"    if k == Kind.{tag}_only:", "        return \"?\"", f"    return \"{tag}\" + str(Color().v)", ""]
     values = {"ordered": lambda q: "[" + ", ".join(map(str, sorted(q, reverse=up))) + "]", "sum": lambda q: k + sum(q),
               "area": lambda n: k if n == 0 else k * 3 + 1 + k if n == 1 else n * 100 + k * 3, "kind": f"{tag}{k * 3}", "up": up, "shown": shown or tag == "main"}
@@ -256,7 +256,7 @@ def modules_program(r, out):
         if chain and tag == "one":
             lines += ["pub func one_through() i64:", "    return two.two_area(two.two_made(1)) + limit", "",
                       "pub func one_via(n i64) (str, error?):", "    text = two.two_try(n) iferr:", "        if err == error.Bad:", "            return error.one_down(\"never\")",
-                      "        return error.Bad(\"via one: \" + message(err))", "    return text + \"!\", nil", ""]
+                      "        return error.Bad(\"via one: \" + message(err))", "    return text + \"!\"", ""]
         out.files[f"{tag}.me"] = "\n".join(lines) + "\n"
     lines, mine = module_text(r, "main", r.randint(1000, 2000), names)
     functions = [n for n in ("step", "count", "item", "reverse", "append2", "total") if r.random() < 0.7]

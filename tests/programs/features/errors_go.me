@@ -10,11 +10,11 @@ struct point:
 func first(q list[i64]) (i64, error?):
     if len(q) == 0:
         return error.empty
-    return q[0], nil
+    return q[0]
 
 func point_from(q list[i64]) (point, error?):
     a = try first(q)
-    return point(a, a * 2), nil
+    return point(a, a * 2)
 
 func closure_order(fail_now bool) error?:
     closure print("closure a")
@@ -22,7 +22,6 @@ func closure_order(fail_now bool) error?:
     if fail_now:
         return error.empty
     print("success")
-    return nil
 
 func numbers(n i64) (list[i64], error?):
     q = dynlist[i64]()
@@ -31,24 +30,23 @@ func numbers(n i64) (list[i64], error?):
     if n > 3:
         free(q)
         return error.OutOfRange
-    return q, nil
+    return q
 
 func to_number(n str) (i64, error?):
     value = try parse(n, i64)
-    return value, nil
+    return value
 
 func deep() error?:
     return error.NotFound("the file " + str(7))
 func wrapper() error?:
     deep() iferr:
         return error.SystemFailure("while reading: " + message(err))
-    return nil
 
 // والنص الفارغ لا nil عند الفشل
 func text_of(n i64) (str, error?):
     if n < 0:
         return error.OutOfRange
-    return "value", nil
+    return "value"
 
 // a function that returns an error (decision 3c), called from a generic function with no constraint
 struct source:
@@ -56,7 +54,7 @@ struct source:
 func load(x source) (str, error?):
     if x.label == "":
         return error.NotFound
-    return x.label, nil
+    return x.label
 func read_label[n](r n) str:
     value = load(r) iferr:
         return "?"
@@ -65,7 +63,6 @@ func read_label[n](r n) str:
 // 0.20.0 (البند 1): لا متغيرات خارج الدوال، فالخطأ يُرجَع ليخزّنه المستدعي ويقرأه لاحقاً
 func remember(n i64) error?:
     _ = try first([])
-    return nil
 
 func main():
     closure_order(false) iferr:

@@ -16,15 +16,15 @@ func main():
     loop hh in text1:
         text1 = text1 + "!"
     print(text1)
-    value = parse("٤٥", i64) iferr:
+    value = parse("45", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value2 = parse("٣.٥", f64) iferr:
+    value2 = parse("3.5", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value3 = parse("-١٢", i64) iferr:
+    value3 = parse("-12", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value4 = parse("1٢3", i64) iferr:
+    value4 = parse("123", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value5 = parse(" ٧ ", i64) iferr:
+    value5 = parse(trim(" 7 "), i64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value + 1, value2 * 2, value3, value4, value5)
     names = ["موز", "تفاح", "عنب", "برتقال"]

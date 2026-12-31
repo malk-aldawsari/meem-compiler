@@ -11,17 +11,16 @@ func get(n i64) (str, error?):
         return error.Bad
     if n == 2:
         return error.Worse("text " + str(n))
-    return "v" + str(n), nil
+    return "v" + str(n)
 
 func check(n i64) error?:
     if n > 2:
         return error.Worse("n is " + str(n))
-    return nil
 
 func row(n i64) (Row, error?):
     name = try get(n)
     try check(n)
-    return Row(name, n), nil
+    return Row(name, n)
 
 func pass(n i64) (str, error?):
     closure print("closing", n)
@@ -32,7 +31,7 @@ func only(n i64) error?:
 
 func pair(n i64) (str, i64, error?):
     a = try get(n)
-    return a, n, nil
+    return a, n
 
 func many(q list[str]) (list[i64], error?):
     out = dynlist[i64]()
@@ -43,7 +42,7 @@ func many(q list[str]) (list[i64], error?):
                 skip
             return error.Bad(t + ": " + message(err))
         append(out, x)
-    return out, nil
+    return out
 
 func try_it(t str) i64:
     n = parse(t, i64) iferr:

@@ -1,0 +1,7 @@
+--- stderr ---
+
+[syntax error E0673] line 2:12 - the values of 'return' are written with no brackets
+   2 |     return (1, 2)
+     |            ^
+  hint: write:  return a, b
+--- exit: 2 ---

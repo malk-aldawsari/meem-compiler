@@ -1043,123 +1043,86 @@ PARSE_OK, PARSE_INVALID, PARSE_OVERFLOW = 0, 1, 2
 
 def _build_parse_int(cg):
     """
-    يحوّل نصاً إلى عدد صحيح: فراغات، إشارة اختيارية، أرقام، فراغات. يرجع PARSE_INVALID إن لم يكن
-    النص عدداً، و PARSE_OVERFLOW إن تجاوز 64 بت (بدل الاقتطاع الصامت عند الحد الذي يفعله sscanf).
+    يحوّل نصاً من size بايتاً إلى عدد صحيح: '-' اختيارية ثم أرقام 0-9، ولا شيء غيرها (0.23.0). يرجع PARSE_INVALID إن لم يكن
+    النص عدداً، و PARSE_OVERFLOW إن تجاوز 64 بت.
     """
-    f = FnBuilder(cg, "_parse_int", I32, [I8P, I64.as_pointer()])
+    f = FnBuilder(cg, "_parse_int", I32, [I8P, I64, I64.as_pointer()])
     b = f.b
-    s, out = f.args
-    i = f.var(I64, I64(0))
+    s, size, out = f.args
+    f.if_(b.icmp_signed("<=", size, I64(0)), lambda: b.ret(I32(PARSE_INVALID)))
+    negative = b.icmp_unsigned("==", b.load(s), I8(ord("-")))
+    i = f.var(I64, b.zext(negative, I64))
     acc = f.var(I64, I64(0))            # نجمع بالسالب: مداه يتسع لأصغر عدد
-    count = f.var(I64, I64(0))
     overflow = f.var(I1, I1(0))
-    negative = f.var(I1, I1(0))
-
-    def cur():
-        return b.load(b.gep(s, [b.load(i)]))
-
-    def advance():
-        b.store(b.add(b.load(i), I64(1)), i)
-
-    def is_space():
-        c = cur()
-        return b.or_(b.or_(b.icmp_unsigned("==", c, I8(32)), b.icmp_unsigned("==", c, I8(9))),
-                     b.or_(b.icmp_unsigned("==", c, I8(10)), b.icmp_unsigned("==", c, I8(13))))
-
-    f.while_(is_space, advance)
-
-    def minus():
-        b.store(I1(1), negative)
-        advance()
-
-    sign = cur()
-    f.if_(b.icmp_unsigned("==", sign, I8(ord("-"))), minus)
-    f.if_(b.icmp_unsigned("==", sign, I8(ord("+"))), advance)
-
-    def is_digit():
-        c = cur()
-        return b.and_(b.icmp_unsigned(">=", c, I8(ord("0"))), b.icmp_unsigned("<=", c, I8(ord("9"))))
+    f.if_(b.icmp_signed("==", b.load(i), size), lambda: b.ret(I32(PARSE_INVALID)))
 
     def digit():
-        d = b.zext(b.sub(cur(), I8(ord("0"))), I64)
+        d = b.sub(b.load(b.gep(s, [b.load(i)])), I8(ord("0")))
+        f.if_(b.icmp_unsigned(">", d, I8(9)), lambda: b.ret(I32(PARSE_INVALID)))
         times_ten = b.smul_with_overflow(b.load(acc), I64(10))
-        minus_d = b.ssub_with_overflow(b.extract_value(times_ten, 0), d)
+        minus_d = b.ssub_with_overflow(b.extract_value(times_ten, 0), b.zext(d, I64))
         b.store(b.extract_value(minus_d, 0), acc)
         b.store(b.or_(b.load(overflow), b.or_(b.extract_value(times_ten, 1), b.extract_value(minus_d, 1))), overflow)
-        b.store(b.add(b.load(count), I64(1)), count)
-        advance()
-
-    f.while_(is_digit, digit)
-    f.while_(is_space, advance)
-
-    invalid = b.or_(b.icmp_unsigned("!=", cur(), I8(0)), b.icmp_signed("==", b.load(count), I64(0)))
-    f.if_(invalid, lambda: b.ret(I32(PARSE_INVALID)))
+        b.store(b.add(b.load(i), I64(1)), i)
+    f.while_(lambda: b.icmp_signed("<", b.load(i), size), digit)
     value = b.load(acc)
     # الموجب الذي مقابله السالب هو أصغر عدد لا يتسع له المدى
-    too_big = b.and_(b.not_(b.load(negative)), b.icmp_signed("==", value, I64(-(2**63))))
+    too_big = b.and_(b.not_(negative), b.icmp_signed("==", value, I64(-(2**63))))
     f.if_(b.or_(b.load(overflow), too_big), lambda: b.ret(I32(PARSE_OVERFLOW)))
-    b.store(b.select(b.load(negative), value, b.sub(I64(0), value)), out)
+    b.store(b.select(negative, value, b.sub(I64(0), value)), out)
     b.ret(I32(PARSE_OK))
     return f.fn
 
 
-def _build_latin_digits(cg):
+def _build_float_shape(cg):
     """
-    نص C منتهٍ بصفر من size بايتاً، وقد صارت أرقامه الهندية (٠–٩، بايتا UTF-8: D9 A0..A9) أرقاماً غربية والفاصلة
-    العربية (٫) نقطة، للتحويل إلى عدد أو كسر. النص بلا أرقام هندية تتلوه صفر يُرجَع كما هو؛ وإلا نسخة بـ malloc
-    يحررها المستدعي حين تختلف عن s (0.10: والعرض الذي لا يتلوه صفر يُنسخ هنا ويُحرَّر، لا في str_cstr).
+    هل بايتات النص كسر يُقرأ؟ 0 لا، و1 مكتوب بأرقام: [-] أرقام [. أرقام] [e أو E، وإشارة اختيارية، وأرقام]، و2: inf أو -inf أو nan. وهي ما
+    يطبعه str لأي كسر، ولا شيء غيرها (0.23.0).
     """
-    f = FnBuilder(cg, "_latin_digits", I8P, [I8P, I64])
+    f = FnBuilder(cg, "_float_shape", I32, [I8P, I64])
     b = f.b
     s, size = f.args
-    i_slot = f.var(I64, I64(0))
-    found = f.var(ir.IntType(1), ir.IntType(1)(0))
+    memcmp = cg.extern("memcmp", ir.FunctionType(I32, [I8P, I8P, I64]))
+    for word in ("inf", "-inf", "nan"):
+        def same(word=word):
+            text = cg.string_pool.get_global_string_ptr(b, word)
+            f.if_(b.icmp_signed("==", b.call(memcmp, [s, text, I64(len(word))]), I32(0)), lambda: b.ret(I32(2)))
+        f.if_(b.icmp_signed("==", size, I64(len(word))), same)
+    i = f.var(I64, I64(0))
 
-    def is_digit_at(i):
-        """رقم هندي (D9 A0..A9) أو الفاصلة العشرية العربية ٫ (D9 AB)."""
-        lead = b.and_(b.icmp_unsigned("==", b.load(b.gep(s, [i])), I8(0xD9)),
-                      b.icmp_signed("<", b.add(i, I64(1)), size))
-        # البايت التالي مقروء دائماً (داخل النص أو صفره المنهي)
-        second = b.load(b.gep(s, [b.add(i, I64(1))]))
-        in_range = b.and_(b.icmp_unsigned(">=", second, I8(0xA0)), b.icmp_unsigned("<=", second, I8(0xAB)))
-        return b.and_(lead, b.and_(in_range, b.icmp_unsigned("!=", second, I8(0xAA))))
+    def at(chars):
+        """هل البايت الجاري أحد هذه؟ (وآخر النص ليس أحدها)"""
+        inside = b.icmp_signed("<", b.load(i), size)
+        c = b.load(b.gep(s, [b.select(inside, b.load(i), I64(0))]))
+        found = I1(0)
+        for ch in chars:
+            found = b.or_(found, b.icmp_unsigned("==", c, I8(ord(ch))))
+        return b.and_(inside, found)
 
-    def scan():
-        i = b.load(i_slot)
-        f.if_(is_digit_at(i), lambda: b.store(ir.IntType(1)(1), found))
-        b.store(b.add(i, I64(1)), i_slot)
+    def advance():
+        b.store(b.add(b.load(i), I64(1)), i)
 
-    f.while_(lambda: b.icmp_signed("<", b.load(i_slot), size), scan)
-    ends = b.icmp_unsigned("==", b.load(b.gep(s, [size])), I8(0))
-    f.if_(b.and_(b.not_(b.load(found)), ends), lambda: b.ret(s))
+    def digits():
+        """رقم فأكثر، وإلا فليس كسراً."""
+        start = b.load(i)
+        f.while_(lambda: at("0123456789"), advance)
+        f.if_(b.icmp_signed("==", b.load(i), start), lambda: b.ret(I32(0)))
 
-    out = b.call(cg.malloc_fn, [b.add(size, I64(1))])
-    f.if_(b.icmp_unsigned("==", out, ir.Constant(I8P, None)), lambda: _out_of_memory(cg, b))
-    j_slot = f.var(I64, I64(0))
-    b.store(I64(0), i_slot)
+    f.if_(b.icmp_signed("<=", size, I64(0)), lambda: b.ret(I32(0)))
+    f.if_(at("-"), advance)
+    digits()
 
-    def copy():
-        i, j = b.load(i_slot), b.load(j_slot)
-        digit_bb = f.fn.append_basic_block("digit")
-        plain_bb = f.fn.append_basic_block("plain")
-        next_bb = f.fn.append_basic_block("next")
-        b.cbranch(is_digit_at(i), digit_bb, plain_bb)
-        b.position_at_end(digit_bb)
-        second = b.load(b.gep(s, [b.add(i, I64(1))]))
-        as_digit = b.add(b.sub(second, I8(0xA0)), I8(ord("0")))
-        b.store(b.select(b.icmp_unsigned("==", second, I8(0xAB)), I8(ord(".")), as_digit), b.gep(out, [j]))
-        b.store(b.add(i, I64(2)), i_slot)
-        b.branch(next_bb)
-        b.position_at_end(plain_bb)
-        b.store(b.load(b.gep(s, [i])), b.gep(out, [j]))
-        b.store(b.add(i, I64(1)), i_slot)
-        b.branch(next_bb)
-        b.position_at_end(next_bb)
-        b.store(b.add(j, I64(1)), j_slot)
+    def fraction():
+        advance()
+        digits()
 
-    f.while_(lambda: b.icmp_signed("<", b.load(i_slot), size), copy)
-    b.store(I8(0), b.gep(out, [b.load(j_slot)]))
-    b.ret(out)
+    def exponent():
+        advance()
+        f.if_(at("+-"), advance)
+        digits()
+    f.if_(at("."), fraction)
+    f.if_(at("eE"), exponent)
+    b.ret(b.zext(b.icmp_signed("==", b.load(i), size), I32))
     return f.fn
 
 
@@ -1209,11 +1172,11 @@ RUNTIME_BUILDERS = {
     "str_cmp": _build_str_cmp,
     "str_append": _build_str_append,
     "str_from_c": _build_str_from_c,
-    "latin_digits": _build_latin_digits,
     "str_dup": _build_str_dup,
     "fmt_double": _build_fmt_double,
     "fmt_float32": lambda cg: _build_fmt_double(cg, "_fmt_float32", (6, 7, 8, 9), single=True),
     "parse_int": _build_parse_int,
+    "float_shape": _build_float_shape,
     "utf8_char_len": _build_utf8_char_len,
     "utf8_len": _build_utf8_len,
     "utf8_offset": _build_utf8_offset,

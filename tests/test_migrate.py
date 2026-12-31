@@ -58,6 +58,16 @@ func twice(a i64, b i64) (i64, error?):
         return error.Bad from err with "the second"
     return x + y, nil
 
+func who() (str, i64):
+    return ("ada", 36)
+
+func checked(n i64) error?:
+    if n == 1:
+        return nil
+    if n == 2:
+        return error.Bad
+    return nil
+
 func same(n i64) (i64, error?):
     return half(n)
 
@@ -73,6 +83,11 @@ func main():
     print(q)
     k, _ = same(5)
     print(k)
+    age, bad = parse("12", i64)
+    if bad != nil:
+        age = 0
+    name, years = who()
+    print(age, name, years) // ages
     z, e = same(8)
     match e:
         case nil:
@@ -134,10 +149,11 @@ class MigrateTests(unittest.TestCase):
         code, out, err = self.meem("migrate", "app.me")
         self.assertEqual((code, err), (0, ""), out)
         self.assertIn("written for 0.22.1", out)
+        self.assertIn("app.me, line 41: parse is strict since 0.23.0", out)
         self.assertEqual(self.meem("run", "app.me", "--strict"), (0, "Bad: the second: odd 1 the second: odd 1\nBad: odd 1 odd 1\nBad: the second: odd 3 the second: odd 3\n"
-                                                                     "[3, 7]\n0\nfine 4\n", ""))
+                                                                     "[3, 7]\n0\n12 ada 36\nfine 4\n", ""))
         text = self.read("app.me")
-        for part in ("x = try half(a)", "y = half(b) iferr:", 'return error.Bad("the second: " + message(err))', "return try half(n)", "func twice(a, b i64)", "swap(q, 0, 1)"):
+        for part in ("x = try half(a)", "return x + y\n", 'return "ada", 36\n', "        return\n    if n == 2:\n        return error.Bad\n\n", "y = half(b) iferr:", 'return error.Bad("the second: " + message(err))', "return try half(n)", "func twice(a, b i64)", "swap(q, 0, 1)"):
             self.assertIn(part, text)
         self.assertEqual(self.read("lib.me"), LIBRARY_22_1.replace("private ", "").replace("func", "pub func"))
 

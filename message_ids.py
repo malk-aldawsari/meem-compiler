@@ -109,7 +109,6 @@ MESSAGES = (
     ('E0111', 'semantic', "the error '…' is not defined"),
     ('E0112', 'semantic', "the error '…' is repeated in 'errors:'"),
     ('E0113', 'semantic', "the error '…' is from the standard set: it is not defined again"),
-    ('E0114', 'semantic', "the function '…' returns 'error?' alone: 'return nil' on success, or 'return error.name'"),
     ('E0117', 'semantic', "the function '…' returns '…' in one place and '…' in another"),
     ('E0118', 'semantic', "the function '…' is not defined"),
     ('E0119', 'semantic', "the function '…' cannot be taken as a value: its parameter or return types are not fully specified"),
@@ -229,7 +228,6 @@ MESSAGES = (
     ('E0242', 'semantic', "the return type '…' in '…' is not valid"),
     ('E0243', 'semantic', "the case's type '…' does not match the expression's type '…'"),
     ('E0244', 'semantic', "the type of the field '…' is not fully specified: '…'"),
-    ('E0245', 'semantic', "the returned value's type '…' does not match '…' in the return type '!…' of the function '…'"),
     ('E0246', 'semantic', "the returned value's type '…' does not match the declared return type '…' of the function '…'"),
     ('E0247', 'semantic', "the type of the parameter '…' in '…' is not valid"),
     ('E0248', 'semantic', "the key type '…' is not supported in maps"),
@@ -491,12 +489,7 @@ MESSAGES = (
     ('E0546', 'syntax', "the '!T' return type was removed in 0.19.0"),
     ('E0547', 'syntax', "'error?' comes last in the return type"),
     ('E0548', 'syntax', "the field '…' is repeated in the return type"),
-    ('E0551', 'semantic', "the last value of 'return' in a function that may fail is the error, but the type '…' was found"),
-    ('E0552', 'semantic', "the function '…' returns a value and an error: the value is missing"),
     ('E0553', 'semantic', "the returned value's type '…' does not match '…' in the return type of the function '…'"),
-    ('E0556', 'semantic', "the function '…' returns 'error?' alone, so there is no value before the error"),
-    ('E0557', 'semantic', "the function '…' returns a value and an error"),
-    ('E0558', 'semantic', "the function '…' may fail, so 'return' names the error too"),
     # 0.20.0: البنود المنفَّذة من docs/design-syntax-2.md
     ('E0561', 'syntax', "'…' was removed in 0.20.0: the only loop is 'loop'"),
     ('E0562', 'semantic', "'deref(pointer).field' was removed in 0.20.0: write 'pointer.field'"),
@@ -599,6 +592,14 @@ MESSAGES = (
     ('E0670', 'semantic', "… may fail: write 'try' before it, or 'iferr:' after it"),
     ('E0671', 'semantic', "… returns an error alone, and the function '…' returns a value too"),
     ('E0672', 'semantic', "… returns an error alone, so there is no value for '…'"),
+    ('E0673', 'syntax', "the values of 'return' are written with no brackets"),
+    ('E0674', 'semantic', "a function does not return an error as its value: success and failure would look the same"),
+    ('E0675', 'semantic', "a function that fails returns its error alone"),
+    ('E0676', 'semantic', "a function that returns 'error?' alone succeeds with no value: 'return nil' was removed in 0.23.0"),
+    ('E0677', 'semantic', "the 'nil' after the value was removed in 0.23.0: a value alone is success"),
+    ('E0678', 'semantic', "the function '…' returns a value or an error"),
+    ('E0679', 'semantic', "the value of '…' is an error here, so success and failure look the same"),
+    ('E0680', 'semantic', "this error may be nil, and then there is no value to return"),
 )
 
 # رسائل حُذفت من المجمّع: معرّفاتها محجوزة لا تُعاد
@@ -713,6 +714,13 @@ RETIRED = (
     ('E0560', 'semantic', "the container '…' is read before the error in '…' is checked"),
     ('E0626', 'semantic', "'swap' changes the list, so it is lent with '&'"),
     ('E0631', 'semantic', "… returns '…' and the function '…' returns '…'"),
+    ('E0114', 'semantic', "the function '…' returns 'error?' alone: 'return nil' on success, or 'return error.name'"),
+    ('E0245', 'semantic', "the returned value's type '…' does not match '…' in the return type '!…' of the function '…'"),
+    ('E0551', 'semantic', "the last value of 'return' in a function that may fail is the error, but the type '…' was found"),
+    ('E0552', 'semantic', "the function '…' returns a value and an error: the value is missing"),
+    ('E0556', 'semantic', "the function '…' returns 'error?' alone, so there is no value before the error"),
+    ('E0557', 'semantic', "the function '…' returns a value and an error"),
+    ('E0558', 'semantic', "the function '…' may fail, so 'return' names the error too"),
 )
 
 _PHASES = {}

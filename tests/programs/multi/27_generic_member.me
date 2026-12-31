@@ -17,7 +17,7 @@ func first[T](q list[T]) Either[T, str]:
 func fail(n i64) (Either[i64, str], error?):
     if n > 1:
         return error.TooLarge
-    return Either.none_yet, nil
+    return Either.none_yet
 
 func maybe(n i64) Either[i64, i64]?:
     if n == 0:

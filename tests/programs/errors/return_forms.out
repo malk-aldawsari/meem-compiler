@@ -1,0 +1,87 @@
+--- stderr ---
+
+[semantic warning E0400] line 3:15 - (in a function that was never called) the 'nil' after the value was removed in 0.23.0: a value alone is success
+   3 |     return 1, nil
+     |               ^~~
+  hint: write:  return ...
+
+[semantic warning E0400] line 5:20 - (in a function that was never called) the 'nil' after the value was removed in 0.23.0: a value alone is success
+   5 |     return 1, nil, nil
+     |                    ^~~
+  hint: write:  return ..., ...
+
+[semantic warning E0400] line 7:12 - (in a function that was never called) a function that returns 'error?' alone succeeds with no value: 'return nil' was removed in 0.23.0
+   7 |     return nil
+     |            ^~~
+  hint: write  return  alone, or let the function reach its end.
+
+[semantic warning E0400] line 9:5 - (in a function that was never called) the variable 'x' is assigned and never read
+   9 |     x = parse("1", i64) iferr:
+     |     ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic warning E0400] line 10:19 - (in a function that was never called) a function that fails returns its error alone
+  10 |         return 0, err
+     |                   ^
+  hint: write:  return err
+
+[semantic warning E0400] line 11:12 - (in a function that was never called) the returned value's type 'nil' does not match 'i64' in the return type of the function 'd'
+  11 |     return nil
+     |            ^
+  hint: nil is never of the type 'i64': write the optional type 'i64?'
+
+[semantic error E0266] line 12:1 - the function 'e' may end without returning a value
+  12 | func e(n i64) (i64, error?):
+     | ^
+  hint: add 'return value' at the end of the function and on every path through the conditions.
+
+[semantic error E0674] line 15:10 - a function does not return an error as its value: success and failure would look the same
+  15 | func f() (error, error?):
+     |          ^~~~~~~~~~~~~~~
+  hint: put it in a struct, or write  error?  alone.
+
+[semantic warning E0400] line 18:5 - (in a function that was never called) the variable 'k' named after the function 'k'
+  18 |     k error? = nil
+     |     ^
+  hint: the variable shadows the function 'k'; give it a name that says what is in it (like k_value).
+
+[semantic warning E0400] line 19:12 - (in a function that was never called) this error may be nil, and then there is no value to return
+  19 |     return k
+     |            ^
+  hint: check it first:  if k != nil:  and return it inside.
+
+[semantic warning E0400] line 21:5 - (in a function that was never called) the function 'i' returns a value or an error
+  21 |     return
+     |     ^~~~~~
+  hint: write:  return value   (success)   or   return error.Name   (failure)
+
+[semantic warning E0400] line 23:12 - (in a function that was never called) the function 'j' returns 'error?' alone, so there is no value to return
+  23 |     return 5
+     |            ^
+  hint: drop the value after 'return', or change the return type ((i64, error?), say).
+
+[semantic error E0679] line 25:12 - the value of 'k' is an error here, so success and failure look the same
+  25 |     return x
+     |            ^
+  hint: put it in a struct, or give the error through a parameter:  out &error?
+
+[semantic warning E0400] line 27:12 - (in a function that was never called) the returned value's type 'i64' does not match the declared return type '(i64, str)' of the function 'l'
+  27 |     return 1
+     |            ^
+
+[semantic warning E0400] line 29:12 - (in a function that was never called) the returned value's type '(i64, i64)' does not match the declared return type 'i64' of the function 'm'
+  29 |     return 1, 2
+     |            ^
+
+[semantic warning E0400] line 31:12 - (in a function that was never called) the returned value's type 'str' does not match 'i64' in the return type of the function 'n'
+  31 |     return "a"
+     |            ^
+  hint: strings are not turned into numbers on their own.
+
+[semantic warning E0400] line 33:12 - (in a function that was never called) the field '0' in the tuple is of type 'i64' but the value is of type 'str'
+  33 |     return "a", 1
+     |            ^
+  hint: strings are not turned into numbers on their own.
+
+could not finish: 3 errors found, and 14 warnings.
+--- exit: 2 ---

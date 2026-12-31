@@ -1,5 +1,5 @@
 func section(a, b i64) (outside i64, rest i64):
-    return (a / b, a % b)
+    return a / b, a % b
 func bounds(q list[i64]) (min i64, max i64):
     y = q[0]
     k = q[0]
@@ -8,7 +8,7 @@ func bounds(q list[i64]) (min i64, max i64):
             y = z
         if z > k:
             k = z
-    return (y, k)
+    return y, k
 
 func main():
     e, b = section(7, 2)

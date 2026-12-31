@@ -10,8 +10,8 @@ func fails(n i64) (dynlist[str], error?):
     if n == 1:
         return error.NotFound("n is " + str(n))
     if n == 2:
-        return dynlist("two" + str(m["k"][0])), nil
-    return q, nil
+        return dynlist("two" + str(m["k"][0]))
+    return q
 
 func rounds(n i64) i64:
     b = bag("b" + str(n))

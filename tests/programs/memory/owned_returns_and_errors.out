@@ -9,7 +9,7 @@ true
 [r2, ok]
 TooBig: n is 3
 TooBig: n is 4
-Partial
+Partial: half3
 none0
 [[c2], []] [[c2], [b, d3]]
 [k1, z] {d: x2}

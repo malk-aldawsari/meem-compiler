@@ -46,7 +46,7 @@ pub func sqrt(x f64) f64:
 /// The base raised to the power.
 /// example: math.pow(2, 10)  ←  1024.0
 /// example: math.pow(9, 0.5)  ←  3.0
-pub func pow(base f64, exponent f64) f64:
+pub func pow(base, exponent f64) f64:
     return pow_c(base, exponent)
 
 /// The absolute value of a fraction.
@@ -98,28 +98,28 @@ pub func round_to(x f64, places i64) f64:
 
 /// The smaller of two fractions.
 /// example: math.min(2.5, 1.5)  ←  1.5
-pub func min(a f64, b f64) f64:
+pub func min(a, b f64) f64:
     if a < b:
         return a
     return b
 
 /// The larger of two fractions.
 /// example: math.max(2.5, 1.5)  ←  2.5
-pub func max(a f64, b f64) f64:
+pub func max(a, b f64) f64:
     if a > b:
         return a
     return b
 
 /// The smaller of two integers.
 /// example: math.min_int(3, -4)  ←  -4
-pub func min_int(a i64, b i64) i64:
+pub func min_int(a, b i64) i64:
     if a < b:
         return a
     return b
 
 /// The larger of two integers.
 /// example: math.max_int(3, -4)  ←  3
-pub func max_int(a i64, b i64) i64:
+pub func max_int(a, b i64) i64:
     if a > b:
         return a
     return b
@@ -161,7 +161,7 @@ pub func atan(x f64) f64:
 /// The angle of the point (x, y) from the horizontal axis (in radians, between -pi and pi). The
 /// order is y then x.
 /// example: math.atan2(1, 1)  ←  0.7853981633974483
-pub func atan2(y f64, x f64) f64:
+pub func atan2(y, x f64) f64:
     return atan2_c(y, x)
 
 /// Turns degrees into radians.
@@ -203,7 +203,7 @@ pub func exp(x f64) f64:
 /// The greatest common divisor of two integers (the sign is dropped; zero with n gives n).
 /// example: math.gcd(-12, 18)  ←  6
 /// example: math.gcd(0, 5)  ←  5
-pub func gcd(a i64, b i64) i64:
+pub func gcd(a, b i64) i64:
     x = abs_int(a)
     y = abs_int(b)
     loop y != 0:
@@ -214,7 +214,7 @@ pub func gcd(a i64, b i64) i64:
 
 /// The least common multiple of two integers (zero if either is zero).
 /// example: math.lcm(4, 6)  ←  12
-pub func lcm(a i64, b i64) i64:
+pub func lcm(a, b i64) i64:
     if a == 0 or b == 0:
         return 0
     return abs_int(a) / gcd(a, b) * abs_int(b)
@@ -256,7 +256,7 @@ pub func format_float(x f64, places i64, a allocator) str:
 /// example: math.format_int(-7, 4, true)  ←  -007
 /// example: math.format_int(123456, 3, true)  ←  123456
 /// The text comes from the allocator `a` if passed, otherwise from the default.
-pub func format_int(n i64, width i64, zeros bool, a allocator) str:
+pub func format_int(n, width i64, zeros bool, a allocator) str:
     danger:
         if width < 0 or width > 100:
             panic("math.format_int: the width must be between 0 and 100")

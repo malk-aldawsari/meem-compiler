@@ -1,7 +1,5 @@
 # Meem 0.23.0: the last changes to the syntax
 
-Not released yet.
-
 This release breaks programs written for 0.22, and `meem migrate main.me` rewrites them:
 [migrating from 0.22 to 0.23](handbook/migration/0.22-to-0.23.md).
 
@@ -9,6 +7,8 @@ This release breaks programs written for 0.22, and `meem migrate main.me` rewrit
 |---|---|---|
 | return an error as it is | `x, err = f()`, `if err != nil:`, `return err` | `x = try f()` |
 | handle it here | `x, err = f()`, `if err != nil:` and a block | `x = f() iferr:` and a block with the error in `err` |
+| success | `return value, nil`, and `return nil` for no value | `return value`, and `return` |
+| several values | `return (a, b)` | `return a, b` |
 | a new error with a text | `return error.Bad from err with "line", n` | `return error.Bad("line " + str(n) + ": " + message(err))` |
 | what a file shows | everything but `private` | what has `pub` before it |
 | parameters of one type | `func f(a str, b str)` | `func f(a, b str)` |
@@ -20,6 +20,11 @@ This release breaks programs written for 0.22, and `meem migrate main.me` rewrit
 
 **An error keeps its text.** The texts used to live in a store of 64, so an old error lost its text, and a long one was cut at 256 bytes. Now the text belongs to the error, and goes when the
 last holder of the error goes.
+
+**`parse` is strict.** A number is digits 0-9 with an optional `-`: no spaces, no `+` and no Arabic digits. This changes what a program accepts with no compile error, so look at
+each call: `parse(trim(text), i64)` takes the spaces off.
+
+**The syntax is not frozen yet.** This is the form proposed for the freeze, and [the page of the freeze](syntax-freeze.md) lists it with what waits until later.
 
 ## What it costs
 

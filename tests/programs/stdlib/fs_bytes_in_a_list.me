@@ -13,7 +13,7 @@ func copy_file(source, target str) (i64, error?):
             stop
         try fs.write_bytes(w, block)
         total += len(block)
-    return total, nil
+    return total
 
 func main():
     q = dynlist[byte]()

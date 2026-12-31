@@ -7,7 +7,6 @@ func start(n i64) error?:
         print("cleanup inside the function")      // ما كانت err_closure تفعله: صريحاً في مسار الخطأ
         return error.disabled
     print("ran", n)
-    return nil
 
 func main() error?:
     closure print("top-level closure")

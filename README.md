@@ -51,7 +51,7 @@ A function that returns a value writes its type after the brackets, as in
 
 ## Errors are values
 
-A function that may fail returns its value and an `error?`. A call of it says what
+A function that may fail returns its value, or an error. A call of it says what
 happens then: `try` returns the error to the caller, `iferr:` handles it here, and
 `_ =` drops it. A call with none of them is a compile error, so none goes unnoticed.
 
@@ -65,11 +65,11 @@ func average(q list[i64]) (i64, error?):
     total = 0
     loop n in q:
         total += n
-    return total / len(q), nil
+    return total / len(q)
 
 func percent(part i64, q list[i64]) (i64, error?):
     whole = try average(q)
-    return part * 100 / whole, nil
+    return part * 100 / whole
 
 func main():
     result = average([4, 8, 9]) iferr:

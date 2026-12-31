@@ -5,38 +5,38 @@
      |     ^
   hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
 
-[semantic warning E0400] line 15:5 - (in a function that was never called) the 'iferr' block may end with no value in 'x'
-  15 |     x = f(1) iferr:
+[semantic warning E0400] line 14:5 - (in a function that was never called) the 'iferr' block may end with no value in 'x'
+  14 |     x = f(1) iferr:
      |     ^
   hint: on every path in it, give 'x' a value, or leave with return, skip or stop. to pass the error on, 'try' alone is enough.
 
-[semantic warning E0400] line 21:9 - (in a function that was never called) the 'iferr' block may end with no value in 'x'
-  21 |         x = f(i) iferr:
+[semantic warning E0400] line 20:9 - (in a function that was never called) the 'iferr' block may end with no value in 'x'
+  20 |         x = f(i) iferr:
      |         ^
   hint: on every path in it, give 'x' a value, or leave with return, skip or stop. to pass the error on, 'try' alone is enough.
 
-[semantic warning E0400] line 21:9 - (in a function that was never called) the variable 'x' is assigned and never read
-  21 |         x = f(i) iferr:
+[semantic warning E0400] line 20:9 - (in a function that was never called) the variable 'x' is assigned and never read
+  20 |         x = f(i) iferr:
      |         ^
   hint: read it, or drop the value with '_ = ...', or remove the line.
 
-[semantic warning E0400] line 26:5 - (in a function that was never called) the variable 'x' is assigned and never read
-  26 |     x = f(1) iferr:
+[semantic warning E0400] line 25:5 - (in a function that was never called) the variable 'x' is assigned and never read
+  25 |     x = f(1) iferr:
      |     ^
   hint: read it, or drop the value with '_ = ...', or remove the line.
 
-[semantic warning E0400] line 27:9 - (in a function that was never called) an 'iferr' inside the block of another: 'err' would name two errors
-  27 |         x = f(2) iferr:
+[semantic warning E0400] line 26:9 - (in a function that was never called) an 'iferr' inside the block of another: 'err' would name two errors
+  26 |         x = f(2) iferr:
      |         ^
   hint: put the inner call in a function of its own, or pass its error on with 'try'.
 
-[semantic warning E0400] line 29:11 - (in a function that was never called) the variable 'err' is not defined in this scope
-  29 |     print(err)
+[semantic warning E0400] line 28:11 - (in a function that was never called) the variable 'err' is not defined in this scope
+  28 |     print(err)
      |           ^~~
   hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
 
-[semantic warning E0400] line 39:5 - (in a function that was never called) 'err' is a name in this function, and 'iferr' gives it to the error
-  39 |     g() iferr:
+[semantic warning E0400] line 38:5 - (in a function that was never called) 'err' is a name in this function, and 'iferr' gives it to the error
+  38 |     g() iferr:
      |     ^
   hint: give your variable another name.
 

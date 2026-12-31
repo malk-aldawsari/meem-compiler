@@ -50,14 +50,13 @@ pub func grow(p &point, by i64) error?:
     if by > limit:
         return error.TooBig
     p.x += by * secret
-    return nil
 
 pub func quiet(p point):
     print(p.x)
 
 pub func apply(item i64, f func(i64) error?) (first i64, second i64, error?):
     try f(item)
-    return item, item, nil
+    return item, item
 
 pub func wrap[T](item T) Box[T]:
     return Box[T](item)

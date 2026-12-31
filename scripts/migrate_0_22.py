@@ -511,7 +511,7 @@ def convert_markdown(path, text, convert=convert):
             for e in found:
                 e.line += number - len(block) - 1
                 left.append(e)
-            notes += [n + number - len(block) - 1 for n in spaces]
+            notes += [n + number - len(block) - 1 for n in spaces if not isinstance(n, tuple)]
             inside = False
         elif inside:
             block.append(line)
@@ -543,6 +543,9 @@ def main(argv, convert=convert, usage=__doc__):
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(new)
         for line in notes:
+            if isinstance(line, tuple):
+                print(f"{path}:{line[0]}: {line[1]}")
+                continue
             print(f"{path}:{line}: look at this line: a list, a struct or an optional is an argument of its own, so its output has one more space")
         for e in left:
             open_places += 1

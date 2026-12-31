@@ -8,7 +8,7 @@ func pick(n i64) (i64, error?):
         return error.first
     if n == 1:
         return error.second
-    return n, nil
+    return n
 
 func label(n i64) str:
     _ = pick(n) iferr:

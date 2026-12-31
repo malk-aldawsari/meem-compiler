@@ -1,9 +1,5 @@
 --- stderr ---
 
-[semantic error E0246] follow_on_errors.me:13:12 - the returned value's type 'i64' does not match the declared return type '(i64, str)' of the function 'two'
-  13 |     return 1, "a"
-     |            ^
-
 [semantic error E0490] follow_on_errors.me:16:5 - the destructuring has 3 names and the tuple '(i64, str)' has 2 fields
   16 |     a, b, c = two()
      |     ^
@@ -76,5 +72,5 @@
      |           ^~~~~~~
   hint: did you mean 'really'?
 
-could not finish: 16 errors found.
+could not finish: 15 errors found.
 --- exit: 2 ---

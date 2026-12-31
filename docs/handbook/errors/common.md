@@ -467,7 +467,7 @@ a second line
 ```meem
 func aqra_count(n str) i64:
     value = try parse(n, i64)
-    return value, nil
+    return value
 
 func main():
     print(aqra_count("5"))
@@ -490,7 +490,7 @@ exit code: 2
 ```meem
 func aqra_count(n str) (i64, error?):
     value = try parse(n, i64)
-    return value, nil
+    return value
 
 func main():
     value = aqra_count("5") iferr:

@@ -22,7 +22,7 @@ pub func seed(n i64):
 /// (Unlike range(from_, to), which excludes its end: for a random index in a list write
 /// randint(0, len(items) - 1).)
 /// example: random.randint(5, 5)  ←  5
-pub func randint(from_ i64, to i64) i64:
+pub func randint(from_, to i64) i64:
     if from_ > to:
         panic("random.randint: the lower bound is greater than the upper bound")
     return _random_between(from_, to)

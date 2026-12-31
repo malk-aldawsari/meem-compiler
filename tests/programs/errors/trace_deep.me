@@ -5,7 +5,7 @@ func pop(n i64) (i64, error?):
     if n == 0:
         return error.bottom
     value = try pop(n - 1)
-    return value, nil
+    return value
 
 func main() error?:
     _ = try pop(20)

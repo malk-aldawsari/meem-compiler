@@ -1965,7 +1965,7 @@
    ],
    "flags": [],
    "stdout": "",
-   "stderr": "\n[semantic error E0670] line 7:5 - 'store(...)' may fail: write 'try' before it, or 'iferr:' after it\n   7 |     store(5)\n     |     ^~~~~\n  hint: try store(...)   passes the error to the caller.  store(...) iferr:   and then a block handles it here, with the error in err.  _ = store(...)   drops it on purpose.\n",
+   "stderr": "\n[semantic error E0670] line 6:5 - 'store(...)' may fail: write 'try' before it, or 'iferr:' after it\n   6 |     store(5)\n     |     ^~~~~\n  hint: try store(...)   passes the error to the caller.  store(...) iferr:   and then a block handles it here, with the error in err.  _ = store(...)   drops it on purpose.\n",
    "exit": 2,
    "version": "0.23.0"
   },

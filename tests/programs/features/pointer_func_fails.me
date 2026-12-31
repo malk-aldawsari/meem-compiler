@@ -4,12 +4,12 @@ errors:
 func safe_root(x i64) (i64, error?):
     if x < 0:
         return error.negative(str(x))
-    return x * 2, nil
+    return x * 2
 func twice(x i64) i64:
     return x * 2
 func apply(d func(i64) (i64, error?), x i64) (i64, error?):
     value3 = try d(x)
-    return value3 + 1, nil
+    return value3 + 1
 
 func main():
     f func(i64) (i64, error?) = safe_root

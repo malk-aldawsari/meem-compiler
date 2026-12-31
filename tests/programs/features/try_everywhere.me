@@ -10,19 +10,19 @@ enum Step:
 func f(n i64) (i64, error?):
     if n > 5:
         return error.Bad("n=" + str(n))
-    return n, nil
+    return n
 func gen[T](x T, n i64) (dynlist[T], error?):
     _ = try f(n)
-    return dynlist(x, x), nil
+    return dynlist(x, x)
 func words(s str) (map[str, i64], error?):
     m = dynmap[str, i64]()
     loop w in split(s, " "):
         m[w] = try parse(w, i64)
-    return m, nil
+    return m
 func half(n i64) (f64, error?):
     if n % 2 == 1:
         return error.Bad
-    return f64(n) / 2.0, nil
+    return f64(n) / 2.0
 func steps(n i64) Step:
     x = f(n) iferr:
         return Step.failed(err)
@@ -32,22 +32,21 @@ func fill(b &Box, n i64) error?:
     append(b.names, "a")
     b.names[0] = str(try_number(n))
     b.n += b.n
-    return nil
 func try_number(n i64) i64:
     x = f(n) iferr:
         x = 0
     return x
 func opt(n i64) (str?, error?):
     if n == 0:
-        return nil, nil
+        return nil
     if n == 1:
         return error.Bad("opt")
-    return "x" + str(n), nil
+    return "x" + str(n)
 func use_opt(n i64) (i64, error?):
     s = try opt(n)
     if s == nil:
-        return -1, nil
-    return len(s), nil
+        return -1
+    return len(s)
 func last_of(q list[str]) (str, error?):
     last = ""
     loop w in q:
@@ -57,7 +56,7 @@ func last_of(q list[str]) (str, error?):
                 skip
             return err
         last += str(v)
-    return last, nil
+    return last
 func main():
     b = Box(1, nil, dynlist[str]())
     fill(&b, 3) iferr:

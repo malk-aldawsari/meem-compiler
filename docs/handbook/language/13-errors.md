@@ -16,13 +16,20 @@ There is no other form (since 0.23.0).
 
 ## Writing a function that may fail
 
-Put `error?` last in the return type. In the body: `return error.Name` on failure, and `return value, nil` on success.
+Put `error?` last in the return type. In the body `return value` is success, and `return error.Name` is failure (since 0.23.0).
 
 | Signature | Meaning |
 |---|---|
 | `func f() (i64, error?):` | returns a number, and may fail |
 | `func g() error?:` | returns no value, and may fail |
 | `func h() i64:` | never fails |
+
+- Several values are written with commas and no brackets, as in any function: `return name, age`.
+- A function that returns `error?` alone succeeds with `return`, or by reaching its end.
+- A function that returns a value and an error has a `return` at the end of every path.
+- In a function that returns `(str?, error?)`, `return nil` is success with the value `nil`.
+- An error is not the value of a function that may fail: `(error, error?)` is refused, since nothing would tell success from failure. To return an `error?` you hold,
+  check it first: `if kept != nil:` and then `return kept`.
 
 ```meem
 errors:
@@ -31,7 +38,7 @@ errors:
 func withdraw(balance, amount i64) (i64, error?):
     if amount > balance:
         return error.InsufficientBalance("you have " + str(balance))
-    return balance - amount, nil
+    return balance - amount
 
 func main():
     loop amount in [30, 300]:
@@ -59,7 +66,7 @@ Your function returns `error?` as well.
 ```meem
 func double_it(text str) (i64, error?):
     value = try parse(text, i64)
-    return value * 2, nil
+    return value * 2
 
 func same(text str) (i64, error?):
     return try double_it(text)
@@ -89,7 +96,7 @@ func numbers(text str) (list[i64], error?):
         n = parse(word, i64) iferr:
             return err
         append(found, n)
-    return found, nil
+    return found
 
 func main():
     q = numbers("1 2 x") iferr:
@@ -122,7 +129,7 @@ func workers(text str) (i64, error?):
         count = 0
     if count < 1 or count > 64:
         return error.BadUsage("a number from 1 to 64, not '" + text + "'")
-    return count, nil
+    return count
 
 func main():
     loop text in ["8", "900", "many"]:
@@ -146,7 +153,6 @@ A call that may fail has `try`, `iferr:` or `_ =`. Anything else is a compile er
 func store(n i64) error?:
     if n < 0:
         return error.OutOfRange
-    return nil
 
 func main():
     store(5)
@@ -158,8 +164,8 @@ exit code: 2
 --- stdout ---
 --- stderr ---
 
-[semantic error E0670] line 7:5 - 'store(...)' may fail: write 'try' before it, or 'iferr:' after it
-   7 |     store(5)
+[semantic error E0670] line 6:5 - 'store(...)' may fail: write 'try' before it, or 'iferr:' after it
+   6 |     store(5)
      |     ^~~~~
   hint: try store(...)   passes the error to the caller.  store(...) iferr:   and then a block handles it here, with the error in err.  _ = store(...)   drops it on purpose.
 ```
@@ -177,7 +183,7 @@ errors:
 func load_settings(file str) (str, error?):
     text = fs.read_file(file) iferr:
         return error.SettingsUnavailable("could not load the settings: " + message(err))
-    return text, nil
+    return text
 
 func main():
     _ = load_settings("/no/such/settings.txt") iferr:
@@ -239,13 +245,11 @@ A `closure` runs when the function is left, whether it succeeded or failed, by `
 func check(n i64) error?:
     if n > 1:
         return error.OutOfRange
-    return nil
 
 func work(n i64) error?:
     closure print("cleaned up")
     try check(n)
     print("worked")
-    return nil
 
 func main():
     loop n in [1, 2]:

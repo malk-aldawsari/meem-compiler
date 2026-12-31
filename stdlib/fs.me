@@ -39,7 +39,7 @@ const dirent_name_offset = 19
 // The largest file read in one go: 1 gigabyte
 const max_size = 1073741824
 
-func _write_with_mode(path str, content str, mode str) error?:
+func _write_with_mode(path, content, mode str) error?:
     danger:
         file = fopen_c(path, mode)
         if file == nil:
@@ -84,19 +84,19 @@ pub func read_file(path str, a allocator) (str, error?):
             return error.NotText(path)
         content = _str_from_memory(buffer, read_count, a)
         free_c(buffer)
-        return content, nil
+        return content
 
 /// Writes the text into the file: it creates it when it does not exist, and replaces all of its
 /// content when it does. It fails with: NotFound (a missing directory in the path),
 /// PermissionDenied, NotAFile, SystemFailure. It adds no newline at the end.
 /// usage: try fs.write_file("out.txt", "the first line\n")
-pub func write_file(path str, content str) error?:
+pub func write_file(path, content str) error?:
     try _write_with_mode(path, content, "wb")
 
 /// Appends the text to the end of the file, and creates it when it does not exist. Its errors are
 /// those of write_file.
 /// usage: try fs.append_file("log.txt", "a new event\n")
-pub func append_file(path str, content str) error?:
+pub func append_file(path, content str) error?:
     try _write_with_mode(path, content, "ab")
 
 /// Is there a file at the path that opens for reading? false when there is nothing there, for a
@@ -135,7 +135,7 @@ pub func read_lines(path str, a allocator) (list[str], error?):
             append(lines, copy(byte_slice(content, from_byte, end), a))
             from_byte = next
         free(content, a)
-        return lines, nil
+        return lines
 
 /// The names of what is in the directory (files and directories) sorted by code point, without "."
 /// and "..". It fails with: NotFound, PermissionDenied, NotADirectory, SystemFailure.
@@ -159,7 +159,7 @@ pub func list_dir(path str, a allocator) (list[str], error?):
             entry = readdir_c(dir)
         _ = closedir_c(dir)
         sort(names)
-        return names, nil
+        return names
 
 /// Creates a directory (it does not create the ones above it). It fails with: AlreadyExists,
 /// NotFound (the one above it), PermissionDenied, NotADirectory, SystemFailure.
@@ -278,7 +278,7 @@ pub func open_read(path str) (Reader, error?):
         handle = fopen_c(path, "rb")
         if handle == nil:
             return _os_last_error(path)
-        return Reader(_new_file(handle)), nil
+        return Reader(_new_file(handle))
 
 /// Opens the file for writing: it creates it, or empties it when it exists. It fails with: NotFound
 /// (a missing directory), PermissionDenied, NotAFile, SystemFailure.
@@ -288,7 +288,7 @@ pub func open_write(path str) (Writer, error?):
         handle = fopen_c(path, "wb")
         if handle == nil:
             return _os_last_error(path)
-        return Writer(_new_file(handle)), nil
+        return Writer(_new_file(handle))
 
 /// Opens the file to append to its end, and creates it when it does not exist. Its errors are those
 /// of open_write.
@@ -298,7 +298,7 @@ pub func open_append(path str) (Writer, error?):
         handle = fopen_c(path, "ab")
         if handle == nil:
             return _os_last_error(path)
-        return Writer(_new_file(handle)), nil
+        return Writer(_new_file(handle))
 
 /// The standard input as a reader. close does not close it, and the output shares print's own
 /// buffer so their order never mixes.
@@ -344,7 +344,7 @@ pub func next_line(r Reader, a allocator) (str?, error?):
                 n -= 1
         if _mem_check_str(data, n) != 0:
             return error.NotText
-        return _str_from_memory(data, n, a), nil
+        return _str_from_memory(data, n, a)
 
 /// Closes the file. For a reader it does not fail; for a writer it flushes what is left in its
 /// buffer first, so it may fail (error?): write  closure _ = fs.close(w)  or check it before the end.
@@ -361,7 +361,7 @@ func _close_writer(w Writer) error?:
         if w._id < 0:
             if fflush_c(_handle(w._id)) != 0:
                 return _os_last_error()
-            return nil
+            return
         if _close_file(w._id) != 0:
             return _os_last_error()
 
@@ -404,7 +404,7 @@ pub func read_bytes(r Reader, count i64, a allocator) (dynlist[byte], error?):
         if n < count and ferror_c(file) != 0:
             return _os_last_error()
         _byte_list_cut(bytes, n)
-        return bytes, nil
+        return bytes
 
 func _read_into(r Reader, bytes slice[byte]) (i64, error?):
     danger:
@@ -412,7 +412,7 @@ func _read_into(r Reader, bytes slice[byte]) (i64, error?):
         n = i64(fread_c(_slice_data(bytes), 1, u64(len(bytes)), file))
         if n < len(bytes) and ferror_c(file) != 0:
             return _os_last_error()
-        return n, nil
+        return n
 
 /// Writes all the bytes of the list (or of a slice, inside danger). It fails with: PermissionDenied,
 /// SystemFailure.
@@ -444,7 +444,7 @@ pub func position(r Reader) (i64, error?):
         at = ftell_c(_handle(r._id))
         if at < 0:
             return _os_last_error()
-        return at, nil
+        return at
 
 /// The whole file as bytes, with no UTF-8 check (for images and binary files). It fails as read_file
 /// does, except NotText. Since 0.22.1 it gives a dynlist, which is freed by itself (it was a slice).
@@ -469,7 +469,7 @@ pub func read_file_bytes(path str, a allocator) (dynlist[byte], error?):
         _ = fclose_c(file)
         if failed != 0 or read_count != file_size:
             return error.SystemFailure(path)
-        return bytes, nil
+        return bytes
 
 /// Writes the bytes into the file: it creates it or replaces its content (a list, or a slice inside
 /// danger). Its errors are those of write_file.

@@ -1762,20 +1762,9 @@ class CodeGenerator(OwnershipCodegen):
         invalid, out_of_range = I32(lang_types.error_code("InvalidFormat")), I32(lang_types.error_code("OutOfRange"))
         text, size = self.require_str(str_val, node)
         b = self.builder
-        # الأرقام الهندية (٠–٩) تُقبل كالغربية؛ رسائل الخطأ تعرض النص كما كتبه صاحبه. الناتج نص C منتهٍ بصفر:
-        # البايتات نفسها، أو نسخة تُعاد بعد القراءة (العرض الذي لا يتلوه صفر)
-        digits = b.call(self.runtime("latin_digits"), [text, size])
-
-        def free_digits():
-            # النسخة ذات الأرقام الغربية مخزن داخلي (ليست قيمة في اللغة): تُعاد فور قراءتها
-            with b.if_then(b.icmp_unsigned("!=", digits, text)):
-                b.call(self.extern("free", ir.FunctionType(VOID, [I8P])), [digits])
-
         if target == "int":
             out_slot = self.alloca(I64, name="parsed_int")
-            status = b.call(self.runtime("parse_int"), [digits, out_slot])
-            free_digits()
-            b = self.builder
+            status = b.call(self.runtime("parse_int"), [text, size, out_slot])
             code = b.select(b.icmp_signed("==", status, I32(PARSE_INVALID)), invalid,
                             b.select(b.icmp_signed("==", status, I32(PARSE_OVERFLOW)), out_of_range, I32(0)))
             from . import error_context
@@ -1784,25 +1773,17 @@ class CodeGenerator(OwnershipCodegen):
             result = b.insert_value(ir.Constant(get_llvm_type(("fallible", "int")), None), code, 0)
             return b.insert_value(result, b.load(out_slot), 1)
 
-        # المقبول: الصيغة العشرية والأسّية (مع فراغات حولها)، و"inf" و"nan" بحروفهما (وإشارة قبل inf).
-        # sscanf تقبل أكثر (الست عشري، "infinity"، "nan(...)")، فتُحصر الحروف أولاً.
-        pool = self.string_pool
-        sscanf = self.extern("sscanf", ir.FunctionType(I32, [I8P, I8P], var_arg=True))
-        strspn = self.extern("strspn", ir.FunctionType(I64, [I8P, I8P]))
-        strlen = self.extern("strlen", ir.FunctionType(I64, [I8P]))
+        # الشكل يُفحص أولاً (float_shape)، ثم تقرؤه strtod: وهي تقبل أكثر (فراغات، والست عشري، و"infinity")
+        shape = b.call(self.runtime("float_shape"), [text, size])
+        valid, numeric = b.icmp_unsigned("!=", shape, I32(0)), b.icmp_unsigned("==", shape, I32(1))
         out_slot = self.alloca(DOUBLE, name="parsed_float")
-        junk_slot = self.alloca(I8, name="parse_junk")
-        numeric = b.icmp_unsigned("==", b.call(strspn, [digits, pool.get_global_string_ptr(b, "0123456789.+-eE \t\r\n")]),
-                                  b.call(strlen, [digits]))
-        named = I1(0)
-        for word in ("inf", "+inf", "-inf", "nan"):
-            same = b.icmp_signed("==", b.call(self.strcmp, [digits, pool.get_global_string_ptr(b, word)]), I32(0))
-            named = b.or_(named, same)
-        # "%c" بعد الرقم يلتقط أي حرف زائد: النص صالح فقط إذا طابق الرقم وحده (مع فراغات حوله)
-        fmt = pool.get_global_string_ptr(b, "%lf %c")
-        matched = b.call(sscanf, [digits, fmt, out_slot, junk_slot])
-        free_digits()
-        valid = b.and_(b.icmp_signed("==", matched, I32(1)), b.or_(numeric, named))
+        b.store(DOUBLE(0.0), out_slot)
+        with b.if_then(valid):
+            chars = self.str_cstr(str_val)
+            strtod = self.extern("strtod", ir.FunctionType(DOUBLE, [I8P, I8P.as_pointer()]))
+            b.store(b.call(strtod, [chars, ir.Constant(I8P.as_pointer(), None)]), out_slot)
+            self.free_cstr(chars, str_val)
+        b = self.builder
         value = b.load(out_slot)
         # عدد مكتوب بأرقام وقيمته لا نهاية: تجاوز مدى الكسر ("1e400")
         infinite = b.fcmp_ordered("==", b.call(self.extern("fabs", ir.FunctionType(DOUBLE, [DOUBLE])), [value]),
@@ -1812,7 +1793,7 @@ class CodeGenerator(OwnershipCodegen):
         code = error_context.runtime(self).with_number_context(code, text, size)
         b = self.builder
         result = b.insert_value(ir.Constant(get_llvm_type(("fallible", "float")), None), code, 0)
-        return b.insert_value(result, b.select(valid, value, DOUBLE(0.0)), 1)
+        return b.insert_value(result, value, 1)
 
     # ===================================================================
     #  القواميس: دوال وقت التشغيل المولَّدة لكل زوج (نوع_المفتاح، نوع_القيمة)

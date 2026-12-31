@@ -77,11 +77,11 @@ func int_root(x2 i64) (i64, error?):
     if x2 < 0:
         print("the root failed")
         return error.negative("x = " + str(x2) + ": " + message(error.OutOfRange))
-    return math.trunc(root_trbyay(f64(x2))), nil
+    return math.trunc(root_trbyay(f64(x2)))
 func two_roots(a, b i64) (i64, error?):
     x2 = try int_root(a)
     y = try int_root(b)
-    return x2 + y, nil
+    return x2 + y
 // التعداد (بعد 0.7.0)
 enum season:
     summer

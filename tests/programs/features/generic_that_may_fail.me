@@ -2,12 +2,12 @@
 func first_two[T](q list[T]) (dynlist[T], error?):
     if len(q) < 2:
         return error.OutOfRange("only " + str(len(q)))
-    return dynlist(q[0], q[1]), nil
+    return dynlist(q[0], q[1])
 
 func by_name[T](name str, x T) (dynmap[str, T], error?):
     if name == "":
         return error.NotFound
-    return dynmap(name: x), nil
+    return dynmap(name: x)
 
 func main():
     a = first_two(["x" + str(1), "y", "z"]) iferr:

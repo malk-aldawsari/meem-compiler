@@ -3,12 +3,12 @@ errors:
 func safe_divide(a, b i64) (outside i64, rest i64, error?):
     if b == 0:
         return error.zero
-    return (a / b, a % b), nil
+    return a / b, a % b
 func use() (i64, error?):
     e, b = try safe_divide(9, 2)
-    return e * 10 + b, nil
+    return e * 10 + b
 func name_and_length(x str) (name str, length_ i64):
-    return (x + "!", len(x))
+    return x + "!", len(x)
 func total(zz (x i64, y i64)) i64:
     return zz.x + zz.y
 struct point:

@@ -169,6 +169,10 @@ def migrate(paths, source=None, dry=False):
         changed = write_all(files, done)
         for path, _text in files:
             print(f"{path}: " + (f"changed; the original is {path + BACKUP}" if path in changed else "nothing to change"))
+    for path, text in files:
+        if done[os.path.realpath(path)] != text.replace("\r\n", "\n"):
+            for line in migrate_0_23.parse_calls(done[os.path.realpath(path)]):
+                print(f"look at {path}, line {line}: {migrate_0_23.PARSE_NOTE}")
     for path, line in notes:
         print(f"look at {path}, line {line}: a list, a struct or an optional value there is printed with one more space beside it")
     return 0

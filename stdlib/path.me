@@ -25,7 +25,7 @@ func _last_separator(p str) i64:
 /// example: path.join("data", "log.txt")  ←  data/log.txt
 /// example: path.join("data/", "log.txt")  ←  data/log.txt
 /// example: path.join("data", "/tmp/x")  ←  /tmp/x
-pub func join(first str, second str, a allocator) str:
+pub func join(first, second str, a allocator) str:
     danger:
         if first == "" or starts_with(second, "/"):
             return concat(second, a)

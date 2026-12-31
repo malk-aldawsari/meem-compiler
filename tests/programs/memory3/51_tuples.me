@@ -2,17 +2,17 @@ struct shelf:
     best (i64, str)
     all dynlist[(i64, str)]
 func pair(n i64) (i64, str):
-    return (n, "p" + str(n))
+    return n, "p" + str(n)
 func named(n i64) (count i64, name str):
-    return (n, "x")
+    return n, "x"
 func show(t (i64, str)) str:
     return str(t[0]) + t[1]
 func dyn(n i64) (dynlist[i64], str):
-    return (dynlist(n), "d" + str(n))
+    return dynlist(n), "d" + str(n)
 func fails(n i64) (i64, str, error?):
     if n > 1:
         return error.NotFound
-    return n, "ok", nil
+    return n, "ok"
 func main():
     t = (1, "a" + str(2))
     print(t, str(t[0]) + t[1] + show(t))

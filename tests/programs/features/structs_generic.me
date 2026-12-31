@@ -33,7 +33,7 @@ errors:
 func first_aw_khta[n](q list[n]) (n, error?):
     if len(q) == 0:
         return error.list_empty
-    return q[0], nil
+    return q[0]
 
 func main():
     danger:

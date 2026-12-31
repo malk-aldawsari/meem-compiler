@@ -1,0 +1,57 @@
+nil
+a nil
+end
+end
+NotFound: one
+v2
+b2 2
+OutOfRange
+kept OutOfRange
+[4] s4
+ok 5
+ok -5
+ok 7
+ok 0
+InvalidFormat: ' 5' is not a number
+InvalidFormat: '5 ' is not a number
+InvalidFormat: '+5' is not a number
+InvalidFormat: '٥' is not a number
+InvalidFormat: '' is not a number
+InvalidFormat: '-' is not a number
+InvalidFormat: '5
+' is not a number
+InvalidFormat: '5
+ok 9223372036854775807
+ok -9223372036854775808
+OutOfRange: '9223372036854775808' is outside the range
+InvalidFormat: '1_0' is not a number
+InvalidFormat: '0x10' is not a number
+InvalidFormat: '5.0' is not a number
+ok 5.0
+ok -5.0
+ok 2.5
+ok -0.0
+InvalidFormat: '.5' is not a number
+InvalidFormat: '5.' is not a number
+InvalidFormat: '+5' is not a number
+InvalidFormat: ' 5' is not a number
+ok 1000.0
+ok 0.001
+ok 1000.0
+InvalidFormat: '1e' is not a number
+OutOfRange: '1e400' is outside the range
+OutOfRange: '-1e400' is outside the range
+ok inf
+ok -inf
+InvalidFormat: '+inf' is not a number
+ok nan
+InvalidFormat: 'infinity' is not a number
+InvalidFormat: '0x1p3' is not a number
+InvalidFormat: '٢.٥' is not a number
+InvalidFormat: '1.5.2' is not a number
+InvalidFormat: '' is not a number
+InvalidFormat: '-' is not a number
+ok 0.0
+OutOfRange: '-1' is outside the range
+0.0 0 255
+--- exit: 0 ---

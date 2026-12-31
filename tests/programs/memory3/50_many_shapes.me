@@ -11,8 +11,8 @@ func pick(n i64) dynlist[i64]?:
 func partial(n i64) (dynlist[i64], error?):
     q = dynlist(n)
     if n > 1:
-        return q, error.TooLarge
-    return q, nil
+        return error.TooLarge
+    return q
 func swap[T](a, b &dynlist[T]):
     c = copy(a)
     a = copy(b)

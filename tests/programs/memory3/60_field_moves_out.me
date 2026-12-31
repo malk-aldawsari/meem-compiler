@@ -40,14 +40,13 @@ func from_loop(n i64) (dynlist[str], error?):
     loop i in range(5):
         p = new_parser(i)
         if i == n:
-            return p.tokens, nil
+            return p.tokens
         try fail(i, 3)
     return error.NotFound("nothing at " + str(n))
 
 func fail(i, limit i64) error?:
     if i == limit:
         return error.OutOfRange("at " + str(i))
-    return nil
 
 func from_match(n i64) dynlist[str]:
     p = new_parser(n)

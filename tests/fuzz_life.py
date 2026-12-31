@@ -64,12 +64,21 @@ func fixed(n i64) list[str]:
 func maybe(n i64) (dynlist[i64], error?):
     if n % 3 == 0:
         return error.Bad("n is " + str(n))
-    return dynlist(n, n), nil
+    return dynlist(n, n)
 
 func check(n i64) error?:
     if n % 4 == 1:
         return error.NotFound
-    return nil
+    if n % 4 == 2:
+        return
+    print("checked", n)
+
+func word(n i64) (str?, error?):
+    if n % 4 == 1:
+        return error.Bad("no word " + str(n))
+    if n % 4 == 2:
+        return nil
+    return "w" + str(n)
 
 func twice(n i64) (dynlist[i64], str, error?):
     b = bag("b" + str(n), dynlist(n))
@@ -78,18 +87,18 @@ func twice(n i64) (dynlist[i64], str, error?):
     try check(n)
     append(b.items, len(q))
     if n % 2 == 0:
-        return b.items, "even" + str(n), nil
-    return q, b.name, nil
+        return b.items, "even" + str(n)
+    return q, b.name
 
 func deeper(n i64, seen &dynlist[error]) (bag, error?):
     q, t = twice(n) iferr:
         append(seen, err)
         return error.Deep("deeper " + str(n) + ": " + message(err))
     c = crate(bag(t, q), dynlist("e" + str(n)), "unused" + t)
-    return c.b, nil
+    return c.b
 
 func both(n i64) (dynlist[i64], str):
-    return (dynlist(n), "b" + str(n))
+    return dynlist(n), "b" + str(n)
 
 '''
 PRELUDE = '''import copy
@@ -121,7 +130,7 @@ def close(x):
 def D(x): return copy.deepcopy(live(x))
 def fmt(x):
     live(x)
-    if x is None: raise TypeError("no value: the call failed")
+    if x is None: return "nil"
     if isinstance(x, bool): return "true" if x else "false"
     if isinstance(x, list): return "[" + ", ".join(map(fmt, x)) + "]"
     if isinstance(x, tuple): return "(" + ", ".join(map(fmt, x)) + ")"
@@ -141,6 +150,10 @@ def maybe(n):
     return [n, n]
 def check(n):
     if n % 4 == 1: raise Fail("NotFound")
+    if n % 4 != 2: out("checked", n)
+def word(n):
+    if n % 4 == 1: raise Fail("Bad", f"no word {n}")
+    return None if n % 4 == 2 else f"w{n}"
 def twice(n):
     try:
         q = maybe(n)
@@ -207,6 +220,8 @@ class Life:
     def value(self, kind, env, depth=0):
         """قيمة جديدة لا اسم لها."""
         r = self.r
+        if kind == "O":                         # str?
+            return self.text(env) if r.random() < 0.6 else ("nil", "None")
         if kind == "S":
             return self.text(env)
         if kind == "T":
@@ -570,18 +585,18 @@ class Life:
         r = self.r
         n = self.number(env)
         seen = [v for v, k in env.items() if k[0] == "DE" and k[1] not in ("frozen", "held")]
-        what = r.choice(["DI", "DI", "none", "two"] + (["B"] * 3 if seen else []))
-        call, pcall = {"DI": ("maybe({})", "maybe({})"), "none": ("check({})", "check({})"), "two": ("twice({})", "twice({})"),
+        what = r.choice(["DI", "DI", "none", "two", "word"] + (["B"] * 3 if seen else []))
+        call, pcall = {"DI": ("maybe({})", "maybe({})"), "none": ("check({})", "check({})"), "two": ("twice({})", "twice({})"), "word": ("word({})", "word({})"),
                        "B": (f"deeper({{}}, &{seen[0]})" if seen else "", f"deeper({{}}, live({seen[0]}))" if seen else "")}[what]
         call, pcall = call.format(n[0]), pcall.format(n[1])
-        kinds = {"DI": ["DI"], "none": [], "two": ["DI", "S"], "B": ["B"]}[what]
+        kinds = {"DI": ["DI"], "none": [], "two": ["DI", "S"], "B": ["B"], "word": ["O"]}[what]
         old = [v for v, k in env.items() if kinds == [k[0]] and k[1] in ("hand", "outer")]
         again = old and r.random() < 0.3                                      # اسم له قيمة: القديمة تُحرَّر حين تأتي الجديدة
         names = [r.choice(old)] if again else [self.name(k) for k in kinds]
         left = ", ".join(names) + " = " if names else ""
         after = [Node(f"print({v})", f"out({v})") for v in names]
         if not again:
-            after += [Node(f"free({v})", f"live({v}); {v} = DEAD") for v, k in zip(names, kinds) if k != "S" and r.random() < 0.4]
+            after += [Node(f"free({v})", f"live({v}); {v} = DEAD") for v, k in zip(names, kinds) if k not in ("S", "O") and r.random() < 0.4]
         if self.fails and r.random() < 0.55:
             return [Node(f"{left}try {call}", f"{left}{pcall}")] + after
         if self.inside and what == "none":
@@ -617,7 +632,6 @@ class Life:
     def give_back(self, env):
         """return قيمة من نوع الدالة الجارية: اسماً يُنقل، أو حقلاً من اسم ينتهي هنا، أو قيمة جديدة."""
         kind, r = self.result, self.r
-        ok = ", nil" if self.fails else ""
         if self.fails and r.random() < 0.15:
             t = self.text(env)
             return [Node(f"return error.Bad({t[0]})", f'raise Fail("Bad", {t[1]})')]
@@ -626,14 +640,21 @@ class Life:
         if parts and r.random() < 0.7:
             v, f = r.choice(parts)
             env.pop(v)
-            return [Node(f"return {v}.{f}{ok}", f"GIVEN = live({v}).{f}; {v} = MOVED; return GIVEN")]
+            return [Node(f"return {v}.{f}", f"GIVEN = live({v}).{f}; {v} = MOVED; return GIVEN")]
+        whole = [v for v, x in env.items() if x[0] == "B" and x[1] in ("hand", "closure")] if kind == "TD" else []
+        if whole and r.random() < 0.7:              # حقلان من اسم واحد يخرجان معاً
+            v = r.choice(whole)
+            env.pop(v)
+            return [Node(f"return {v}.items, {v}.name", f"GIVEN = (live({v}).items, {v}.name); {v} = MOVED; return GIVEN")]
         mine = [v for v, k in env.items() if k[0] == kind and k[1] in ("hand", "closure")]
         if mine and r.random() < 0.7:
             v = r.choice(mine)
             env.pop(v)
-            return [Node(f"return {v}{ok}", f"GIVEN = live({v}); {v} = MOVED; return GIVEN")]
+            return [Node(f"return {v}", f"GIVEN = live({v}); {v} = MOVED; return GIVEN")]
         m, p = self.value(kind, env)
-        return [Node(f"return {m}{ok}", f"return {p}")]
+        if m.startswith("(") and kind == "TD":
+            m = m[1:-1]
+        return [Node(f"return {m}", f"return {p}")]
 
     def function(self):
         r = self.r
@@ -716,6 +737,8 @@ class Life:
             line, pad = lines[k], len(lines[k]) - len(lines[k].lstrip())
             def put(what, new, k=k):
                 found.append((what, "\n".join(lines[:k] + new + lines[k + 1:])))
+            if line.strip().startswith("return ") and "(" not in line:
+                put("nil after the value", [line + ", nil"])
             if " try " in line:
                 put("no try", [line.replace("try ", "", 1)])
             if line.strip().startswith("_ = ") and "iferr" not in line:

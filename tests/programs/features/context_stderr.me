@@ -7,11 +7,11 @@ func read_numbers(path str, lines list[str]) (i64, error?):
     loop f in range(0, len(lines)):
         _ = parse(lines[f], i64) iferr:
             return error.BadNumbers(path + ":" + str(f + 1) + " " + str(true) + " " + str(1.5) + ": " + message(err))
-    return len(lines), nil
+    return len(lines)
 func load_numbers() (i64, error?):
     value = read_numbers("numbers.txt", ["1", "three"]) iferr:
         return error.SettingsUnavailable(message(err))
-    return value, nil
+    return value
 
 func main():
     k = load_numbers() iferr:

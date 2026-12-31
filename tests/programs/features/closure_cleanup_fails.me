@@ -13,12 +13,10 @@ func work(path str) error?:
     try fs.write_file(path, "s")
     closure remove_quietly(path)
     print("written")
-    return nil
 
 func close_resource(succeeds bool) error?:
     if not succeeds:
         return error.fail_close
-    return nil
 
 func export(close_succeeds, work_succeeds bool) (i64, error?):
     closure print("  first closure")
@@ -26,13 +24,13 @@ func export(close_succeeds, work_succeeds bool) (i64, error?):
     if not work_succeeds:
         print("  the failure path")
         return error.fail_work
-    return 7, nil
+    return 7
 
 // بديل «closure try f()» في 0.18: فشل الإغلاق خطأ الدالة — يُكتب صريحاً قبل الإرجاع
 func export_strict(close_succeeds bool) (i64, error?):
     value = 7
     try close_resource(close_succeeds)
-    return value, nil
+    return value
 
 func main():
     work("closure_cleanup_temp.txt") iferr:

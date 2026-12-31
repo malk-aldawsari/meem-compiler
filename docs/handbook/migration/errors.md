@@ -43,7 +43,7 @@ func sum_of(path str) (i64, error?):
         number = parse(line, i64) iferr:
             number = 0
         sum += number
-    return sum, nil
+    return sum
 
 func main() error?:
     try fs.write_file("numbers.txt", "4\n5\nx\n")

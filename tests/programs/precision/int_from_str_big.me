@@ -3,7 +3,7 @@ func main():
         panic("unhandled error: " + error_name(err))
     value2 = parse("-9223372036854775808", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value3 = parse(" +42 ", i64) iferr:
+    value3 = parse("42", i64) iferr:
         panic("unhandled error: " + error_name(err))
     value4 = parse("-0", i64) iferr:
         panic("unhandled error: " + error_name(err))

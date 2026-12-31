@@ -9,6 +9,7 @@
   * x, err = f() ثم if err != nil: return err        تصير   x = try f()
     x, err = f() ثم if err != nil: كتلة              تصير   x = f() iferr: ثم الكتلة نفسها، والخطأ فيها err
     ومثلهما بلا قيمة (err = f())، ومع if err == nil: ... else:، ومع match err: الذي له case nil:. وreturn f() تصير return try f().
+  * return x, nil تصير return x، وreturn nil في دالة ترجع error? وحدها تُحذف آخرها وتصير return قبله، وreturn (a, b) تصير return a, b.
   * error.X from e with "a", b    تصير   error.X("a " + str(b) + ": " + message(e))
   * append(&q, ...) وswap(&q, ...) وأخواتهما بلا &.
 
@@ -27,7 +28,7 @@ if ROOT not in sys.path:
 from my_compiler.ast_nodes import (                                          # noqa: E402
     ASTNode, TypeExpr, AssignNode, AugAssignNode, BinaryOpNode, CallExprNode, ConstAssignNode, DestructureNode, EnumDefNode, ErrorContextNode, ErrorSetNode,
     ErrorValueNode, ExternFuncNode, FuncCallNode, FuncDefNode, GetFieldNode, IfNode, ImportNode, NoneNode, ReturnNode, StringNode, StructDefNode,
-    SwitchNode, UnsafeBlockNode, VarNode, BreakNode, ContinueNode, WhileNode, ForInNode, TryNode, IfErrNode, DeferNode, UnaryOpNode,
+    SwitchNode, UnsafeBlockNode, VarNode, BreakNode, ContinueNode, WhileNode, ForInNode, TryNode, IfErrNode, DeferNode, UnaryOpNode, TupleNode,
 )
 from my_compiler.builtin_funcs import BUILTINS                                # noqa: E402
 from my_compiler.diagnostics import CompilationFailed, CompilerError          # noqa: E402
@@ -294,7 +295,10 @@ class Converter:
             return False
         kind, node = near
         if kind == "return":                # err = f()  ثم  return err
-            if values:                      # _, err = f()  ثم  return err: القيمة لا مكان لها في الإرجاع
+            if values and isinstance(node.value_expr, VarNode):      # _, err = f()  ثم  return err: القيمة لا مكان لها في الإرجاع
+                if not (isinstance(func.return_type, TypeExpr) and str(func.return_type.args[0] if func.return_type.args else "") == "void"):
+                    self.note(s.line, "the value is dropped and the error returned: write  try  or  iferr:  by hand")
+                    return False
                 pad = self.lines[first][:self.indent(first)]
                 self.lines[node.line - 1] = pad + "return nil"
                 self.lines[first] = self.with_try(first, "_ = ")
@@ -461,7 +465,8 @@ class Converter:
         """هل كل ما في الكتلة «return err»؟"""
         if len(body) != 1 or not isinstance(body[0], ReturnNode):
             return False
-        last = body[0].error_expr if body[0].error_expr is not None else body[0].value_expr
+        value = body[0].value_expr
+        last = value.elements[-1] if isinstance(value, TupleNode) else value
         return isinstance(last, VarNode) and last.name == error
 
     def settled(self, body, keep, value_t, s):
@@ -520,8 +525,12 @@ class Converter:
             return "if", after
         if isinstance(after, SwitchNode) and isinstance(after.expr, VarNode) and after.expr.name == error:
             return "match", after
-        if isinstance(after, ReturnNode) and after.error_expr is None and isinstance(after.value_expr, VarNode) and after.value_expr.name == error:
-            return "return", after
+        if isinstance(after, ReturnNode):
+            given = after.value_expr.elements if isinstance(after.value_expr, TupleNode) else [after.value_expr]
+            taken = [t[0] for t in s.targets] if isinstance(s, DestructureNode) else [error]
+            names = [v.name if isinstance(v, VarNode) else None for v in given]
+            if names == [error] or names == taken:          # x, err = f() ثم return x, err: الناتج كما هو
+                return "return", after
         return None
 
     def covered(self, func, read, error):
@@ -543,6 +552,75 @@ class Converter:
                         or isinstance(n, DestructureNode) and any(t[0] == error for t in n.targets))
         before = [line for line in writes if line <= read.line]
         return (before[-1] if before else writes[-1]) == s.line     # وما فات من هذا لا يُترجم بعدُ: الاسم لم يعد متغيراً
+
+
+# ------------------------------------------------------------------ return
+
+def returns(text):
+    """(النص، [(سطر، ما لا يحوّله)]). القيمة وحدها نجاح، والخطأ وحده فشل، والصف بلا أقواس."""
+    toks, edits, left = base.tokens_of(text), [], []
+    starts = {(t.line, t.column): i for i, (t, _at) in enumerate(toks)}
+    lines = text.split("\n")
+    for func in parse(text):
+        if not isinstance(func, FuncDefNode):
+            continue
+        rt = func.return_type
+        fails = getattr(rt, "fallible", False)
+        inner = rt.args[0] if fails else rt
+        void = inner is None or str(inner) == "void"
+        fields = len(inner.args) if getattr(inner, "fields", None) is not None else 1
+        handled = {id(n) for x in walk(func) if isinstance(x, IfErrNode) for n in walk(x.body)}
+        for node in walk(func):
+            if not isinstance(node, ReturnNode) or node.value_expr is None or (node.line, node.column) not in starts:
+                continue
+            k, depth, spans = starts[node.line, node.column] + 1, 0, []
+            start = toks[k][1]
+            while k < len(toks):
+                t, at = toks[k]
+                symbol = t.type in ("OP", "PUNCT")
+                if depth == 0 and (t.type in ("NEWLINE", "DEDENT") or symbol and t.value == ","):
+                    spans.append((start, at))
+                    if t.type != "PUNCT" or t.value != ",":
+                        break
+                    start = toks[k + 1][1]
+                depth += (symbol and t.value in ("(", "[", "{")) - (symbol and t.value in (")", "]", "}"))
+                k += 1
+            else:
+                spans.append((start, len(text)))
+            spans = [(a, a + len(Converter.no_comment(text[a:b]))) for a, b in spans]
+            values = list(node.value_expr.elements) if node.multi else [node.value_expr]
+            if len(values) != len(spans):
+                continue
+            if fails and void and len(values) == 1 and isinstance(values[0], NoneNode):
+                line = lines[node.line - 1]
+                begin = text.rfind("\n", 0, spans[0][0]) + 1
+                if func.body[-1] is node and len(func.body) > 1 and line.strip() == "return nil":
+                    edits.append((begin, begin + len(line) + 1, ""))        # آخر الدالة: تنتهي وحدها
+                else:
+                    edits.append((spans[0][0] - 1, spans[0][1], ""))
+                continue
+            whole = len(values) == 2 and isinstance(values[0], TupleNode) and len(values[0].elements) == fields \
+                and getattr(inner.args[0], "fields", None) is None if fields > 1 else False         # return (a, b), nil
+            if fails and node.multi and (whole or len(values) == fields + 1) and not void:
+                if isinstance(values[-1], NoneNode):
+                    edits.append((spans[-2][1], spans[-1][1], ""))
+                    values, spans = values[:-1], spans[:-1]
+                elif isinstance(values[-1], ErrorValueNode) or id(node) in handled and isinstance(values[-1], VarNode) and values[-1].name == "err":
+                    if any(isinstance(n, (FuncCallNode, CallExprNode)) for v in values[:-1] for n in walk(v)):
+                        left.append((node.line, "a value is made and returned with an error: a function that fails returns its error alone"))
+                    else:
+                        edits.append((spans[0][0], spans[-1][0], ""))
+                    continue
+                else:
+                    left.append((node.line, "this returns a value and an error that may be nil: return the value when it worked, and the error when it failed"))
+                    continue
+            if len(values) == 1 and isinstance(values[0], TupleNode):       # return (a, b)
+                a, b = spans[0]
+                if text[a] == "(" and text[b - 1] == ")":
+                    edits += [(a, a + 1, ""), (b - 1, b, "")]
+    for a, b, new in sorted(edits, reverse=True):
+        text = text[:a] + new + text[b:]
+    return text, left
 
 
 # ------------------------------------------------------------------ error.X from e with ...
@@ -740,6 +818,17 @@ def plain_text(path, text):
     return text
 
 
+PARSE_NOTE = "parse is strict since 0.23.0: no spaces, no '+', and digits 0-9 alone. if this text may have spaces round it, write parse(trim(...), ...)"
+
+
+def parse_calls(text):
+    """أسطر نداء parse: تغيّر ما تقبله بلا خطأ ترجمة."""
+    toks = base.tokens_of(text)
+    lines = [t.line for i, (t, _at) in enumerate(toks[:-1]) if t.type == "IDENT" and t.value == "parse" and toks[i + 1][0].value == "("
+             and not (i and toks[i - 1][0].value in (".", "func")) and toks[min(i + 2, len(toks) - 1)][0].value != "trim"]
+    return sorted(set(lines))
+
+
 # ------------------------------------------------------------------ الملفات
 
 def convert(path, text, broken=False, spaced=True):
@@ -757,6 +846,7 @@ def convert(path, text, broken=False, spaced=True):
         parse(text)
     except (CompilationFailed, CompilerError) as e:
         return text, list(getattr(e, "errors", None) or [e]), []
+    original = text
     library = not broken and not re.search(r"^func main\(", text, re.M)
     converter = Converter(path, text)
     text, _nodes, _functions = converter.run()
@@ -767,9 +857,13 @@ def convert(path, text, broken=False, spaced=True):
         left[-1].original = original
     text, others = contexts(text, spaced)
     left += [CompilerError(why, line, 1, text) for line, why in others]
+    text, others = returns(text)
+    left += [CompilerError(why, line, 1, text) for line, why in others]
     text = grouped(in_place(text))
     text, notes = visibility(text, library and not re.search(r"^pub\s", text, re.M))
     text = plain_text(path, text)
+    if text != original:
+        notes = notes + [(line, PARSE_NOTE) for line in parse_calls(text)]
     return text, left, notes
 
 

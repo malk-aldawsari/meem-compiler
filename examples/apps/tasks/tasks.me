@@ -77,14 +77,14 @@ const week = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"
 // 2027-01-03, today, tomorrow, friday (the next one), or +5
 func read_date(word str, today i64) (i64, error?):
     if word == "today":
-        return today, nil
+        return today
     if word == "tomorrow":
-        return today + 1, nil
+        return today + 1
     if starts_with(word, "+"):
         days = parse(sub(word, 1), i64) iferr:
             days = -1
         if days >= 0:
-            return today + days, nil
+            return today + days
         return error.BadDate("'" + word + "' is not a number of days, like +5")
     weekday = find(week, lower(word))
     if weekday != nil:
@@ -92,7 +92,7 @@ func read_date(word str, today i64) (i64, error?):
         ahead = (weekday - (today + 3) % 7 + 7) % 7
         if ahead == 0:
             ahead = 7
-        return today + ahead, nil
+        return today + ahead
     parts = split(word, "-")
     if len(parts) == 3:
         year = parse(parts[0], i64) iferr:
@@ -105,7 +105,7 @@ func read_date(word str, today i64) (i64, error?):
             number = day_number(year, month, day)
             // 2027-02-30 comes back as another date
             if show_date(number) == word:
-                return number, nil
+                return number
     return error.BadDate("'" + word + "' is not a date (2027-01-03, today, tomorrow, friday, +5)")
 
 func when(due, today i64) str:
@@ -181,7 +181,7 @@ func read_line_of(line str) (task, error?):
         t.due = due
     if fields[4] != "":
         t.tags = split(fields[4], ",")
-    return t, nil
+    return t
 
 func read_tasks(path str) (dynlist[task], error?):
     lines = try fs.read_lines(path)
@@ -194,16 +194,16 @@ func read_tasks(path str) (dynlist[task], error?):
         t = read_line_of(lines[index]) iferr:
             return error.BadFile(path + ", line " + str(index + 1) + ": " + message(err))
         append(tasks, t)
-    return tasks, nil
+    return tasks
 
 func load(path str, today i64) (book, error?):
     if not fs.file_exists(path):
-        return book(path, today), nil
+        return book(path, today)
     tasks = try read_tasks(path)
     next_id = 1
     loop t in tasks:
         next_id = math.max_int(next_id, t.id + 1)
-    return book(path, today, next_id, tasks), nil
+    return book(path, today, next_id, tasks)
 
 func save(b book) error?:
     lines = dynlist(file_header)
@@ -218,7 +218,7 @@ func place_of(b book, word str) (i64, error?):
         return error.BadCommand("'" + word + "' is not a task number")
     loop index in range(len(b.tasks)):
         if b.tasks[index].id == id:
-            return index, nil
+            return index
     return error.NoTask("there is no task " + str(id))
 
 // --high, --low, --normal, --due DATE and --tag NAME go into the task; the other words are its text
@@ -252,7 +252,6 @@ func read_details(t &task, words list[str], today i64) error?:
             append(text, word)
     if len(text) > 0:
         t.text = join(text, " ")
-    return nil
 
 func add(b &book, words list[str]) error?:
     t = task(b.next_id, "")
@@ -262,7 +261,6 @@ func add(b &book, words list[str]) error?:
     print("added", str(t.id) + ":", t.text)
     b.next_id += 1
     append(b.tasks, t)
-    return nil
 
 const never = 1000000000
 
@@ -368,17 +366,17 @@ func carry_out(b &book, command str, words list[str]) (bool, error?):
     match command:
         case "add":
             try add(&b, words)
-            return true, nil
+            return true
         case "list":
             list_tasks(b, words)
-            return false, nil
+            return false
         case "stats":
             print_summary(b)
-            return false, nil
+            return false
         case "help":
             loop line in help_text:
                 print(line)
-            return false, nil
+            return false
         case "done" or "open" or "remove":
             if len(words) == 0:
                 return error.BadCommand(command + " needs a task number")
@@ -392,7 +390,7 @@ func carry_out(b &book, command str, words list[str]) (bool, error?):
                 else:
                     b.tasks[place].done = command == "done"
                     print(command + ":", b.tasks[place].text)
-            return true, nil
+            return true
         case "edit":
             if len(words) < 2:
                 return error.BadCommand("edit needs a task number and what to change")
@@ -401,7 +399,7 @@ func carry_out(b &book, command str, words list[str]) (bool, error?):
             remove(rest, 0)
             try read_details(&b.tasks[place], rest, b.today)
             print_task(b.tasks[place], b.today)
-            return true, nil
+            return true
         case "clean":
             before = len(b.tasks)
             at = 0
@@ -411,7 +409,7 @@ func carry_out(b &book, command str, words list[str]) (bool, error?):
                 else:
                     at += 1
             print("cleaned", before - len(b.tasks))
-            return true, nil
+            return true
         case _:
             return error.BadCommand("'" + command + "' is not a command; try help")
 
@@ -439,7 +437,7 @@ func words_of(line str) (list[str], error?):
         return error.BadCommand("a quote is not closed")
     if started:
         append(words, word)
-    return words, nil
+    return words
 
 func run_command(b &book, words list[str]) error?:
     rest = copy(words)
@@ -447,7 +445,6 @@ func run_command(b &book, words list[str]) error?:
     changed = try carry_out(&b, words[0], rest)
     if changed:
         return try save(b)
-    return nil
 
 func prompt(b &book):
     print_summary(b)
@@ -479,7 +476,7 @@ func start() error?:
     words = os.args()
     if len(words) == 0:
         prompt(&b)
-        return nil
+        return
     return try run_command(&b, words)
 
 func main():

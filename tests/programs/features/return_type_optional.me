@@ -40,7 +40,6 @@ func may_fail(action func(i64) error?, n i64) error?:
 func check(n i64) error?:
     if n > 5:
         return error.OutOfRange
-    return nil
 
 func main():
     danger:

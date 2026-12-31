@@ -816,7 +816,7 @@ class Gen:
         main_r, self.r = self.r, random.Random(self.seed * 15485863 + 5)
         r = self.r
         try:
-            hindi = "0123456789"
+            hindi = "0123456789"        # 0-9 وحدها تُقرأ (0.23.0)؛ وغيرها في test_parse.py
             for _ in range(r.randint(2, 5)):
                 c = r.random()
                 if c < 0.35:

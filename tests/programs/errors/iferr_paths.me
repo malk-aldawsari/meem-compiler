@@ -4,18 +4,17 @@ errors:
 func f(n i64) (i64, error?):
     if n > 5:
         return error.Bad("n=" + str(n))
-    return n, nil
+    return n
 func g() error?:
-    return nil
+    return
 func a() error?:
     closure _ = g()
     x += try f(1)
-    return nil
 func b() (i64, error?):
     x = f(1) iferr:
         loop i in range(3):
             stop
-    return x, nil
+    return x
 func c() i64:
     loop i in range(2):
         x = f(i) iferr:

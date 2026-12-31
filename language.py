@@ -73,7 +73,7 @@ FEATURES = ("check", "json", "stdin", "list-keywords", "strict", "fix", "debug-m
             # 0.20.3 (العقد 4): --symbols، و--check --library، وتواقيع المدمجات بصيغة اللغة، والأخطاء القياسية
             "symbols", "check-library", "builtin-signatures", "standard-errors",
             # 0.23.0: try وiferr، ونص الخطأ error.X("...")، وpub بدل private، ومعاملات بنوع واحد
-            "try-iferr", "error-text", "pub", "grouped-parameters")
+            "try-iferr", "error-text", "pub", "grouped-parameters", "value-or-error-return", "strict-parse")
 
 
 # عقد الأدوات (docs/tools-contract.md): رقم يزيد عند أي تغيير كاسر في خرج --json أو في معاني حقوله أو في

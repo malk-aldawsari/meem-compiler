@@ -23,7 +23,7 @@ func made(n i64) Result[i64, str]:
     return Result.ok(n)
 
 func small(n i64) (Result[u8, str], error?):
-    return Result.ok(5), nil
+    return Result.ok(5)
 
 func show(r Result[i64, str], title, end str):
     match r:
@@ -48,8 +48,8 @@ func tokens_of(n i64) (dynlist[str], error?):
     if n == 0:
         return error.NotFound("n is " + str(n))
     if n == 1:
-        return parser.program.lines, nil
-    return parser.tokens, nil
+        return parser.program.lines
+    return parser.tokens
 
 func add(q &dynlist[i64], a, b i64) i64:
     append(q, a + b)

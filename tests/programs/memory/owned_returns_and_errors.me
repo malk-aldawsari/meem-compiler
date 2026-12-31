@@ -7,7 +7,7 @@ struct item:
 const names = ["k" + str(1), "z"]
 const defaults = {"d": "x" + str(2)}
 func two(n i64) (first str, rest list[str]):
-    return ("t" + str(n), ["l" + str(n)])
+    return "t" + str(n), ["l" + str(n)]
 func maybe(n i64) list[str]?:
     if n == 0:
         return nil
@@ -15,9 +15,11 @@ func maybe(n i64) list[str]?:
 func risky(n i64) (list[str], error?):
     if n > 2:
         return error.TooBig("n is " + str(n))
-    return ["r" + str(n)], nil
+    return ["r" + str(n)]
 func partial(n i64) (str, error?):
-    return "half" + str(n), error.Partial
+    if n > 0:
+        return error.Partial("half" + str(n))
+    return "whole"
 func pick(q list[item], n i64) item:
     return copy(q[n])
 func deferred() list[i64]:

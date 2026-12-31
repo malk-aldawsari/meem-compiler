@@ -1,0 +1,25 @@
+// what waits until after the freeze takes no word: these are ordinary names today, and any use of them later is by place alone (0.23.0)
+func pad_left(text str, n i64) str:
+    return str(n) + text
+
+func upper(x i64) i64:
+    return x + 1
+
+struct view:
+    from i64
+    with i64
+
+func main():
+    pass = 1
+    private = 2
+    get = pass + private
+    then = view(get, 4)
+    when = then.from + then.with
+    where = [when]
+    yield = pad_left("x", len(where))
+    async, await = (1, 2)
+    throw = "t"
+    catch = throw + "c"
+    err_closure = 5
+    cause = 6
+    print(pass, private, get, then, when, where, yield, async, await, throw, catch, err_closure, cause, upper(1))

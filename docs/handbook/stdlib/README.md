@@ -36,7 +36,7 @@ func write_then_read(path str) (i64, error?):
             stop
         count_ += 1
     try fs.remove_file(path)
-    return count_, nil
+    return count_
 
 func main():
     value = write_then_read("handbook_example.txt") iferr:

@@ -1140,18 +1140,17 @@ class Parser:
         # أمر الإرجاع
         if tok.type == TOKEN_IDENT and tok.value == "return":
             t_ret = self.consume(TOKEN_IDENT, "return")
-            exprs = []
+            exprs, bracket = [], self.peek()
             if self.peek() and self.peek().type not in (TOKEN_NEWLINE, TOKEN_DEDENT):
                 exprs.append(self.parse_value())
-                while self.is_punct(","):       # 0.19.0: ارجع قيمة, خطأ (آخرها الخطأ)
+                while self.is_punct(","):
                     self.consume(TOKEN_PUNCT, ",")
                     exprs.append(self.parse_expression())
-            if len(exprs) > 1:
-                *values, error = exprs
-                value = values[0] if len(values) == 1 else TupleNode(
-                    values, line=values[0].line, column=values[0].column)
-                return ReturnNode(value, line=t_ret.line, column=t_ret.column,
-                                  error_expr=error, multi=True)
+            if len(exprs) > 1:                  # return a, b: قيمة واحدة هي الصف (0.23.0)
+                return ReturnNode(TupleNode(exprs, line=exprs[0].line, column=exprs[0].column), line=t_ret.line, column=t_ret.column, multi=True)
+            if exprs and isinstance(exprs[0], TupleNode) and not self.legacy:
+                raise self.error("the values of 'return' are written with no brackets", bracket,
+                                 hint="write:  return a, b")
             return ReturnNode(exprs[0] if exprs else None, line=t_ret.line, column=t_ret.column)
 
         # تعريف هيكل

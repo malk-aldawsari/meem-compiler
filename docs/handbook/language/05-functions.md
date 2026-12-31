@@ -113,7 +113,7 @@ errors:
 func double_positive(x i64) (i64, error?):
     if x < 0:
         return error.negative(str(x))
-    return x * 2, nil
+    return x * 2
 
 func main():
     handlers map[str, func(i64) (i64, error?)] = {"double": double_positive}

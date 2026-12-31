@@ -292,10 +292,10 @@ the default
 |---|---|
 | `i64(f64)` | **خطأ ترجمة** (`E0460`): الكسر إلى صحيح يحتاج تقريباً مسمّى — `math.trunc` (نحو الصفر) أو `floor` أو `ceil` أو `round`. وناتجه خارج مدى النوع، أو لا نهاية أو «ليس عدداً»: خطأ تشغيل |
 | `i64(bool)` | `true` 1، `false` 0 |
-| `parse(str, i64)` | عدد عشري صحيح بإشارة اختيارية (`"+5"`، `"-0"`، `"007"`)، وحوله فراغات، وبأرقام عربية هندية (`"٤٢"`). غير ذلك (`"12.7"`، `"abc"`، `""`، `"1 2"`) `error.InvalidFormat`؛ وما لا يتسع في النوع `error.OutOfRange` |
+| `parse(str, i64)` | أرقام `0-9`، وقبلها `-` إن كان سالباً (`"-5"`، `"-0"`، `"007"`)، ولا شيء غيرها (0.23.0): لا فراغ ولا `+` ولا أرقام عربية. ومن يقبل الفراغ حوله يكتب `parse(trim(text), i64)`. وما لا يسعه النوع `error.OutOfRange`. ومثله بقية الصحيحة، وأكبر ما يُقرأ في `u64` هو 9223372036854775807 |
 | `i64(char)` | **رقم نقطة الترميز**: `i64('م')` هو 1605؛ وفي نوع لا يسعه خطأ تشغيل (`E0462`). ولقراءة رقم مكتوب في نص: `parse(str(r), i64)` |
 | `f64(i64)` | القيمة نفسها كسراً (تقريباً فوق 2^53) |
-| `parse(str, f64)` | عدد عشري بفاصلة أو بلا (`"2.5"`، `".5"`، `"5."`)، وبصيغة أسّية (`"1e3"` تعطي 1000.0)، وحوله فراغات، وبأرقام عربية هندية؛ والنصوص `"inf"` و`"+inf"` و`"-inf"` و`"nan"` بحروفها هذه. غير ذلك `error.InvalidFormat`: نص ليس عدداً، فارغ، **ست عشري** (`"0x10"`)، `"Infinity"`. وعدد أكبر من مدى الكسر (`"1e400"`) `error.OutOfRange`. وأصغر من أن يُمثَّل (`"1e-400"`) يعطي 0.0 |
+| `parse(str, f64)` | `-` إن كان سالباً، ثم أرقام، ثم `.` وأرقام إن وُجدت، ثم `e` أو `E` وأسّ صحيح إن وُجد، وللأسّ وحده أن يسبقه `+` أو `-` (`"3"`، `"2.5"`، `"1e3"`، `"1e+20"`). ومعها `inf` و`-inf` و`nan`. وهو كل ما يطبعه `str` لكسر، ولا شيء غيره (0.23.0): `".5"` و`"5."` و`"+2.5"` و`" 2.5"` ليست أعداداً. وما فوق المدى (`"1e400"`) `error.OutOfRange` |
 | `f64(bool)`، `f64(char)` | خطأ ترجمة (`E0075`): `f64` تحوّل عدداً وحده |
 
 ```ميم
@@ -307,14 +307,14 @@ func main():
         panic("unhandled error: " + error_name(err))
     value2 = parse("007", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value3 = parse("+5", i64) iferr:
+    value3 = parse("-5", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value4 = parse("  12 ", i64) iferr:
+    value4 = parse(trim("  12 "), i64) iferr:
         panic("unhandled error: " + error_name(err))
     print((value4), (value3), (value2), (value))
     value5 = parse("3.5", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value6 = parse(".5", f64) iferr:
+    value6 = parse("0.5", f64) iferr:
         panic("unhandled error: " + error_name(err))
     value7 = parse("2.5", f64) iferr:
         panic("unhandled error: " + error_name(err))
@@ -332,7 +332,7 @@ func main():
 
 ```الناتج
 -3 3 0 1 0
-12 5 7 42
+12 -5 7 42
 1000.0 2.5 0.5 3.0 3.5
 inf -inf nan
 ```

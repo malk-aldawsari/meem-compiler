@@ -35,7 +35,7 @@ func mk(n i64) str:
     return "a long text, number " + str(n)
 
 func pair() (a str, b str):
-    return (mk(1), mk(2))
+    return mk(1), mk(2)
 
 func grow(s &str):
     s += "-grown" + str(1)

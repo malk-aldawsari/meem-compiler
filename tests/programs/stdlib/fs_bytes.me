@@ -15,7 +15,7 @@ func copy_file(mn, to str) (i64, error?):
                 stop
             try fs.write_bytes(k, chunk(block, 0, n))
             total += n
-        return total, nil
+        return total
 
 func main():
     danger:

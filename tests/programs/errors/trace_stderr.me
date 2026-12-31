@@ -5,13 +5,13 @@ errors:
 func c(n str) (i64, error?):
     if n == "":
         return error.BadNumbers("the str is empty")
-    return 1, nil
+    return 1
 func b(n str) (i64, error?):
     value = try c(n)
-    return value + 1, nil
+    return value + 1
 func a(n str) (i64, error?):
     value2 = try b(n)
-    return value2 * 2, nil
+    return value2 * 2
 
 func main() error?:
     _ = try a("")

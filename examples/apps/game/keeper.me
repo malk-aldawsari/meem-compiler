@@ -282,7 +282,7 @@ errors:
 func read_order(line str, oil i64) (lamp, error?):
     word = trim(lower(line))
     if word == "" or word == "0":
-        return lamp.dark, nil
+        return lamp.dark
     is_wide = starts_with(word, "w")
     if is_wide:
         word = trim(sub(word, 1))
@@ -295,7 +295,7 @@ func read_order(line str, oil i64) (lamp, error?):
         light = lamp.wide(row - 1)
     if cost(light) > oil:
         return error.NotUnderstood("not enough oil for that")
-    return light, nil
+    return light
 
 const rules = [
     "Each turn, say where the lamp shines:",
