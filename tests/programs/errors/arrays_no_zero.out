@@ -1,0 +1,7 @@
+--- stderr ---
+
+[semantic error E0687] line 8:5 - 'y' has no value, and 'struct W' has no zero to start at: the field 'a' of 'W' starts at another value
+   8 |     y array[W, 2]
+     |     ^
+  hint: write the 2 items:  y array[W, 2] = [...]  . or use a list:  dynlist[W]()  and append to it.
+--- exit: 2 ---

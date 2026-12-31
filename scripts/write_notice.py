@@ -113,6 +113,7 @@ def shared_libraries(bundle, licenses):
 TOOLCHAIN_PARTS = (
     ("mold (الرابط)", "MIT", ("mold-LICENSE", "mold-LICENSE.third-party"), "mold/mold"),
     ("musl (مكتبة C الساكنة التي تُربط في الملفات المبنية)", "MIT", ("musl-COPYRIGHT",), "musl/libc.a"),
+    ("mimalloc (مخصّص الذاكرة الذي يُربط في الملفات المبنية)", "MIT", ("mimalloc-LICENSE",), "native/native.o"),
     ("libatomic (من GCC، يحتاجها mold)", "GPL-3.0-or-later مع استثناء مكتبات التشغيل لـ GCC",
      ("libatomic1-copyright.txt",), "mold/lib/libatomic.so.1"),
 )
@@ -209,8 +210,10 @@ def main():
             lines.append(f"   - {title}")
             lines.append(f"     الرخصة: {license_name}؛ النص: {files(copied)}")
         lines += [
-            "   الملف التنفيذي الساكن الذي يبنيه meem build يحوي أجزاء من musl. رخصتها MIT: يكفي إبقاء",
-            "   إشعار حقوقها عند توزيع الملف. نص الإشعار: licenses/toolchain-musl-COPYRIGHT",
+            "   الملف التنفيذي الساكن الذي يبنيه meem build يحوي أجزاء من musl، ومعها مخصّص الذاكرة mimalloc (منذ 0.24.0).",
+            "   رخصتهما MIT: يكفي إبقاء إشعاري حقوقهما عند توزيع الملف: licenses/toolchain-musl-COPYRIGHT",
+            "   و licenses/toolchain-mimalloc-LICENSE",
+            "   والملف المبني بـ --dynamic ليس فيه أي منهما.",
         ]
     lines += [
         "",

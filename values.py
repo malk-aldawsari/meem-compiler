@@ -100,6 +100,24 @@ def dict_header_type(key_type, val_type):
     ])
 
 
+WIDE = 64               # عدداً: فوقها تُنسخ القيمة المركّبة وتُصفَّر بنداء، وتُرجَع في موضع يعطيه المستدعي (0.24.0). قيمةً واحدة يفكّها LLVM عنصراً
+                        # عنصراً، وزمن ذلك يكبر أسرع من حجمها: مصفوفة من 2048 عدداً كانت تأخذ نصف دقيقة
+
+
+def scalars(ty):
+    """كم قيمة مفردة في نوع LLVM."""
+    if isinstance(ty, ir.ArrayType):
+        return ty.count * scalars(ty.element)
+    if isinstance(ty, (ir.LiteralStructType, ir.IdentifiedStructType)):
+        return sum(scalars(x) for x in ty.elements or ())
+    return 1
+
+
+def is_wide(vtype):
+    """هل تُرجَع القيمة من هذا النوع في موضع يعطيه المستدعي (أول وسائط الدالة)؟"""
+    return isinstance(vtype, tuple) and vtype[0] in ("array", "struct", "fallible", "enum", "opt") and scalars(get_llvm_type(vtype)) > WIDE
+
+
 def get_llvm_type(vtype):
     """
     تحويل أنواع البيانات في المجمع إلى أنواع LLVM IR الموازية لها.
@@ -158,6 +176,8 @@ def get_llvm_type(vtype):
             # مؤشر دالة ميم: بتوقيع نسختها (الهياكل والمصفوفات والشرائح معاملاتٍ بمؤشر، كما في codegen.param_llvm_type)
             params = [get_llvm_type(p).as_pointer() if isinstance(p, tuple) and p[0] in ('array', 'struct', 'slice')
                       else get_llvm_type(p) for p in vtype[1]]
+            if is_wide(vtype[2]):
+                return ir.FunctionType(ir.VoidType(), [get_llvm_type(vtype[2]).as_pointer()] + params).as_pointer()
             return ir.FunctionType(get_llvm_type(vtype[2]), params).as_pointer()
         raise TypeError(f"an unsupported compound data type: {kind}")
 

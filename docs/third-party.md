@@ -46,13 +46,14 @@
 | mold (الرابط) | 2.34.1 | MIT | `https://github.com/rui314/mold/releases/download/v2.34.1/mold-2.34.1-x86_64-linux.tar.gz` | `licenses/toolchain-mold-LICENSE` |
 | ما في mold من أطراف أخرى | كما في mold 2.34.1 | mimalloc: MIT؛ rust-demangle: MIT؛ oneTBB: Apache-2.0؛ xxhash: BSD-2-Clause؛ zlib: Zlib؛ zstd: BSD | داخل ملف mold التنفيذي | `licenses/toolchain-mold-LICENSE.third-party` |
 | musl (مكتبة C الساكنة التي تُربط في الملفات المبنية) | 1.2.5-r4 (Alpine 3.20، `musl-dev`) | MIT | `https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/musl-dev-1.2.5-r4.apk`، ونسخة احتياطية في إصدار `toolchain-musl-1.2.5-r4` من هذا المستودع. ونص الرخصة ملف `COPYRIGHT` في `https://musl.libc.org/releases/musl-1.2.5.tar.gz` | `licenses/toolchain-musl-COPYRIGHT` |
+| mimalloc (مخصّص الذاكرة الذي يُربط في الملفات المبنية، منذ 0.24.0) | 2.5.6 | MIT | مصدره المنشور `v2.5.6` بتجزئة SHA-256 مثبتة في `scripts/build-native.sh`، ويُبنى منه `native/native.o` (ومعه دوال الذاكرة من `native/mem.c`، وهي من ميم). التجزئة في `native/native.o.sha256`، و`scripts/build-native.sh --check` يعيد البناء ويقارن | `licenses/toolchain-mimalloc-LICENSE` |
 | libatomic (يحتاجها mold) | `libatomic.so.1.2.0` | GPL-3.0-or-later مع استثناء مكتبات التشغيل لـ GCC | من نظام البناء | `licenses/toolchain-libatomic1-copyright.txt` |
 
 ## 4. ما يدخل الملف الذي يبنيه `meem build`
 
-الملف التنفيذي الساكن فيه **أجزاء من musl** وحدها من الأطراف الأخرى (ونقطة البدء يولّدها المجمّع). رخصة musl MIT: يكفي إبقاء
-إشعار حقوقها عند توزيع الملف المبني؛ نصه `licenses/toolchain-musl-COPYRIGHT`. لا شيء من بايثون ولا llvmlite ولا LLVM ولا
-mold في الملف المبني. والبناء الحركي (`--dynamic`) يربط بمكتبة C للنظام بدل musl.
+الملف التنفيذي الساكن فيه من الأطراف الأخرى **أجزاء من musl** و**mimalloc** (منذ 0.24.0) وحدهما (ونقطة البدء يولّدها المجمّع). رخصتهما MIT: يكفي إبقاء
+إشعاري حقوقهما عند توزيع الملف المبني؛ نصهما `licenses/toolchain-musl-COPYRIGHT` و`licenses/toolchain-mimalloc-LICENSE`. لا شيء من بايثون ولا llvmlite ولا LLVM ولا
+mold في الملف المبني. والبناء الحركي (`--dynamic`) يربط بمكتبة C للنظام، وليس فيه أي منهما.
 
 ## 5. ما ليس في الحزمة
 
@@ -67,4 +68,5 @@ mold في الملف المبني. والبناء الحركي (`--dynamic`) ي�
 
 1. `scripts/write_notice.py` يعيد كتابة `NOTICE` و`licenses/` من الحزم المثبتة فعلاً (يستدعيه `build-bundle.sh`).
 2. `test-bundle.py` يفشل إن ضُمّنت مكتبة بلا سطر في `NOTICE`.
-3. تغيير نسخة mold أو musl أو llvmlite أو PyInstaller يُحدَّث هنا وفي `fetch-toolchain.sh` و`build-bundle.sh`.
+3. تغيير mimalloc أو `native/mem.c` يُبنى بـ`scripts/build-native.sh`، ويُودَع الكائن وتجزئته معاً.
+4. تغيير نسخة mold أو musl أو llvmlite أو PyInstaller يُحدَّث هنا وفي `fetch-toolchain.sh` و`build-bundle.sh`.

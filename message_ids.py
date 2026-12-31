@@ -73,7 +73,6 @@ MESSAGES = (
     ('E0068', 'semantic', "'…' is a command, not a function that returns a value"),
     ('E0069', 'semantic', "'…' is a function's name, not a variable"),
     ('E0070', 'semantic', "'…' is a struct's name, not a variable"),
-    ('E0071', 'semantic', "'…' is a standard module's name, and the project has a file with the same name: …"),
     ('E0072', 'semantic', "'…' with no allocator allocates from the default one (or frees to it)"),
     ('E0073', 'semantic', "'…' takes … but the type '…' was found"),
     ('E0074', 'semantic', "'…' needs a pointer but the argument is of type '…'"),
@@ -241,7 +240,6 @@ MESSAGES = (
     ('E0256', 'semantic', "… is an allocator (of type 'allocator'), not '…'"),
     ('E0257', 'semantic', "… must be a boolean value (true/false) but it is of type '…'"),
     ('E0258', 'semantic', "…: the unit is in no_default mode (nothing allocates from the default allocator)"),
-    ('E0259', 'warning', "'…' is a standard module's name; the standard one was imported, not the file …"),
     ('E0260', 'warning', "'…' is manual memory: a double free and use after free are only caught with --debug-mem"),
     ('E0261', 'warning', "'…' is named in a 'closure' that runs after this return: it may return what you freed"),
     ('E0262', 'warning', "a new assignment to '…' after it was named in 'closure': the closure will work on the new value, not the old one"),
@@ -600,6 +598,26 @@ MESSAGES = (
     ('E0678', 'semantic', "the function '…' returns a value or an error"),
     ('E0679', 'semantic', "the value of '…' is an error here, so success and failure look the same"),
     ('E0680', 'semantic', "this error may be nil, and then there is no value to return"),
+    ('E0681', 'syntax', "a part of a list is for reading, and cannot be assigned to"),
+    ('E0682', 'runtime', "reserve: the count is negative: %lld"),
+    ('E0683', 'runtime', "the part [%lld:%lld] is outside the list: its length is %lld"),
+    ('E0684', 'semantic', "'reserve' works with a dynlist or a dynmap but the type '…' was found"),
+    ('E0685', 'semantic', "'…' changes in a statement that is reading a part of it"),
+    ('E0686', 'semantic', "'…' has no value"),
+    ('E0687', 'semantic', "'…' has no value, and '…' has no zero to start at: …"),
+    ('E0688', 'semantic', "'…' is the value in the map, for reading, and …"),
+    ('E0689', 'semantic', "[a:b] takes a part of a list or an array, not of '…'"),
+    ('E0690', 'semantic', "a part is taken from a list that has a name"),
+    ('E0691', 'semantic', "a part of a part: write one part with the two ends you want"),
+    ('E0692', 'semantic', "a part of a text is taken with sub or byte_slice, not with [a:b]"),
+    ('E0693', 'semantic', "the count in 'reserve' is an integer, not '…'"),
+    ('E0694', 'semantic', "the ends of a part are integers but '…' was found"),
+    ('E0695', 'semantic', "the ends of a part count from the start of the list, so none is negative"),
+    ('E0696', 'semantic', "the name '…' is written twice in the 'loop'"),
+    ('E0697', 'semantic', "the part … is outside the …"),
+    ('E0698', 'semantic', "two names after 'loop' are for a map: its key and its value"),
+    ('E0699', 'semantic', "… is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)"),
+    ('E0700', 'semantic', "'…' has no value, and '…' has no zero to start at"),
 )
 
 # رسائل حُذفت من المجمّع: معرّفاتها محجوزة لا تُعاد
@@ -721,6 +739,8 @@ RETIRED = (
     ('E0556', 'semantic', "the function '…' returns 'error?' alone, so there is no value before the error"),
     ('E0557', 'semantic', "the function '…' returns a value and an error"),
     ('E0558', 'semantic', "the function '…' may fail, so 'return' names the error too"),
+    ('E0071', 'semantic', "'…' is a standard module's name, and the project has a file with the same name: …"),
+    ('E0259', 'warning', "'…' is a standard module's name; the standard one was imported, not the file …"),
 )
 
 _PHASES = {}

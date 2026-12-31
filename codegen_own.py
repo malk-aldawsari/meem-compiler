@@ -31,7 +31,7 @@ from .runtime_lib import (
     FnBuilder, STR_BUF_HEAD, STR_SHARE, STR_SHARE_LIMIT, ALLOC_CTX, NO_CTX, alloc_ctx, current_allocator, box_allocator, box_owners, emit_new_list, fresh_str,
     str_cap_slot, str_used_slot, _c, _copy_bytes,
 )
-from .values import get_llvm_type
+from .values import get_llvm_type, is_wide
 
 I8 = ir.IntType(8)
 I32 = ir.IntType(32)
@@ -148,7 +148,7 @@ class OwnershipCodegen:
             self.drop_error(b, b.load(slot))
             b.store(I64(0), slot)
             return
-        if isinstance(slot, ir.AllocaInstr):
+        if isinstance(slot, ir.AllocaInstr) and not is_wide(t):
             b.call(self.drop_value_fn(t), [b.load(slot)])
             b.store(ir.Constant(slot.type.pointee, None), slot)
         else:
@@ -287,7 +287,10 @@ class OwnershipCodegen:
             return self.builder.call(self.share_fn(), [val])
         ty = get_llvm_type(t)
         src, dst = self.alloca(ty, name="own_src"), self.alloca(ty, name="own_copy")
-        self.builder.store(self.builder.load(val) if self.is_aggregate(t) else val, src)
+        if self.is_aggregate(t):
+            self.copy_whole(self.builder, val, src)
+        else:
+            self.builder.store(val, src)
         if allocator is None:
             self.alloc_call(self.builder, self.clone_fn(t), [src, dst])
         else:
@@ -378,7 +381,10 @@ class OwnershipCodegen:
         b = self.builder
         if self.loop_stack:
             self.drop_slot(b, slot, t)          # «skip» و«stop» في وسط جملة يتركانها ممتلئة
-        b.store(b.load(val) if self.is_aggregate(t) else val, slot)
+        if self.is_aggregate(t) or is_fallible(t) and is_wide(t):
+            self.copy_whole(b, val, slot)
+        else:
+            b.store(val, slot)
         if self.own_temps:
             self.own_temps[-1].append((slot, t))
 
@@ -386,6 +392,8 @@ class OwnershipCodegen:
         """قيمة في اليد لا موضع لها ولا مالك: تُحرَّر الآن."""
         if t == "error":
             return self.drop_error(self.builder, val)
+        if is_wide(t) and isinstance(val.type, ir.PointerType) and val.type.pointee == get_llvm_type(t):
+            return self.builder.call(self.drop_fn(t), [val])
         self.builder.call(self.drop_value_fn(t), [self.builder.load(val) if self.is_aggregate(t) and isinstance(val.type, ir.PointerType) else val])
 
     def drop_temps(self):
@@ -428,11 +436,10 @@ class OwnershipCodegen:
 
     def execute_owning(self, node):
         """جملة: تُعرف أتكتب في موضع يملك، وتُحرَّر عند نهايتها ما بنته ولا مالك له."""
-        hidden, loop = None, isinstance(node, ForInNode) and self.in_function
-        table = self.symbol_table.home(node.item_name) if loop else self.symbol_table
-        if loop and table.contains_locally(node.item_name):
-            # اسم الحلقة لها وحدها: لا يُكتب عنصر مستعار فوق متغير يملك
-            hidden = table.symbols.pop(node.item_name, None)
+        loop = isinstance(node, ForInNode) and self.in_function
+        names = [(self.symbol_table.home(n), n) for n in node.names()] if loop else []
+        # اسم الحلقة لها وحدها: لا يُكتب عنصر مستعار فوق متغير يملك
+        hidden = [(table, n, table.symbols.pop(n)) for table, n in names if table.contains_locally(n)]
         before = self.own_storing
         self.own_storing = isinstance(node, self.STORES) and not getattr(node, "sem_own_name", False) \
             and not getattr(node, "sem_own_manual", False)
@@ -442,10 +449,10 @@ class OwnershipCodegen:
         finally:
             self.own_storing = before
             self.drop_temps()
-            if loop:                            # وينتهي بها: w = ... بعدها متغير جديد، لا كتابة في خانة لا تملك (0.21.2)
-                table.symbols.pop(node.item_name, None)
-            if hidden is not None:
-                table.symbols[node.item_name] = hidden
+            for table, n in names:              # وينتهي بها: w = ... بعدها متغير جديد، لا كتابة في خانة لا تملك (0.21.2)
+                table.symbols.pop(n, None)
+            for table, n, symbol in hidden:
+                table.symbols[n] = symbol
 
     def eval_built(self, node):
         """قيمة حرفية يملكها من يطلبها هنا (copy([..], a)): لا تُحرَّر عند نهاية الجملة."""

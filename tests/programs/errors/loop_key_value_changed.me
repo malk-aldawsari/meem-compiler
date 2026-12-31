@@ -1,0 +1,48 @@
+func a():
+    m = dynmap("a": dynlist(1))
+    loop k, v in m:
+        m["b"] = dynlist(3)
+        print(k, v)
+func b():
+    m = dynmap("a": dynlist(1))
+    loop k, v in m:
+        print(k, v)
+        remove(m, k)
+func c():
+    m = dynmap("a": dynlist(1))
+    loop k, v in m:
+        free(m)
+        print(k, v)
+func d():
+    m = dynmap("a": dynlist(1))
+    q = dynlist[dynlist[i64]]()
+    loop k, v in m:
+        append(q, v)
+        print(k)
+    print(q)
+func e1():
+    m = dynmap("a": dynlist(1))
+    loop k, v in m:
+        w = v
+        print(k, w)
+func g(m &dynmap[str, dynlist[i64]]):
+    m["z"] = dynlist(1)
+func h():
+    m = dynmap("a": dynlist(1))
+    loop k, v in m:
+        g(&m)
+        print(k, v)
+func i() dynlist[i64]:
+    m = dynmap("a": dynlist(1))
+    loop k, v in m:
+        print(k)
+        return v
+    return dynlist(1)
+func j():
+    m = dynmap("a": dynlist(1))
+    loop k, v in m:
+        print(k, v)
+        reserve(m, 100)
+    print(v)
+func main():
+    a()

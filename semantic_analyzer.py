@@ -14,6 +14,7 @@
 """
 
 import copy
+import functools
 import re
 
 from .ownership import Link as OriginLink
@@ -39,7 +40,7 @@ from . import lowlevel              # noqa: F401  (يسجّل مدمجات ال�
 from . import std_intrinsics       # noqa: F401  (يسجّل الدوال الداخلية للمكتبة القياسية)
 from .allocators import ALLOCATOR_CONSTANTS, is_default_allocator, require_allocator
 from .ast_nodes import (ASTNode, TypeExpr, TypeArgNode, TupleNode, DestructureNode, GenericArgsNode,
-                        TryNode, IfErrNode, ReadyNode,
+                        TryNode, IfErrNode, ReadyNode, ZeroNode, ListPartNode,
 )
 from .ast_nodes import (
     NumberNode, FloatNode, StringNode, CharNode, BoolNode, NoneNode,
@@ -55,7 +56,22 @@ from .ast_nodes import (
 
 
 # 0.20.0 (البند 5): المدمجات التي تعدّل وسيطها الأول في مكانه. تعديل معامل بها يحتاج «&» في التوقيع.
-IN_PLACE_BUILTINS = frozenset({"append", "insert", "sort", "sort_by", "reverse", "remove", "free", "swap"})
+IN_PLACE_BUILTINS = frozenset({"append", "reserve", "insert", "sort", "sort_by", "reverse", "remove", "free", "swap"})
+
+
+def part_text(node):
+    """q[a:b] كما كُتب (للرسائل)."""
+    ends = [("" if x is None else str(x.value) if isinstance(x, NumberNode) else place_text(x) or "...") for x in (node.start, node.stop)]
+    return f"{place_text(node.base) or 'q'}[{ends[0]}:{ends[1]}]"
+
+
+@functools.lru_cache(None)
+def builtin_list_params(name):
+    """أرقام معاملات المدمجة التي نوعها list[T] في توقيعها (وcopy): تقبل جزءاً من قائمة."""
+    if name == "copy":
+        return frozenset({0})
+    from .builtin_signatures import SIGNATURES, parse_signature
+    return frozenset(i for form in SIGNATURES.get(name, ()) for i, p in enumerate(parse_signature(form)["params"]) if p["type"].startswith("list["))
 
 
 def place_text(node):
@@ -2442,6 +2458,52 @@ class SemanticAnalyzer:
 
         self.current_scope.define(node.var_name, Symbol(node.var_name, var_type, is_const=True))
 
+    def visit_ZeroNode(self, node):
+        return getattr(node, "sem_type", UNKNOWN)
+
+    def no_zero(self, t):
+        """None إن كان للنوع صفر (0.24.0)، وإلا (النوع الذي لا صفر له، أين هو): الأعداد وbyte وbool، ومصفوفة منها، وهيكل كل حقوله منها."""
+        if t in lang_types.NUMERIC_INFO or t in ("bool", "byte"):
+            return None
+        if isinstance(t, tuple) and t[0] == "array":
+            return self.no_zero(t[1])
+        if isinstance(t, tuple) and t[0] == "struct":
+            names, types = self.struct_table[t[1]][:2]
+            info = self.current_scope.lookup_struct(t[1]) or {}
+            defaults = {f["name"]: f.get("default") for f in info.get("fields", ())}
+            for name, ft in zip(names, types):
+                default = defaults.get(name)
+                if default is not None and not (isinstance(default, (NumberNode, FloatNode, BoolNode)) and not default.value):
+                    return t, f"the field '{name}' of '{lang_types.struct_display(t[1])}' starts at another value"
+                found = self.no_zero(ft)
+                if found is not None:
+                    return found[0], f"the field '{name}' of '{lang_types.struct_display(t[1])}'"
+            return None
+        return t, None
+
+    def check_zero_start(self, node, declared):
+        """«counts array[i64, 256]» بلا قيمة. وغير المصفوفة يحتاج قيمته: لا قيمة تُخترع له."""
+        name, value = node.var_name, node.value_expr
+        value.sem_type = declared
+        if declared in (None, UNKNOWN):
+            return
+        shown = type_to_arabic(declared)
+        if not (isinstance(declared, tuple) and declared[0] == "array"):
+            kind = declared[0] if isinstance(declared, tuple) else declared
+            example = ("0" if lang_types.is_integer(declared) else "0.0" if declared in lang_types.NUMERIC_INFO else {"str": '""', "bool": "false", "char": "'a'"}.get(declared)) \
+                or {"list": f"{type_to_source(declared)}()" if lang_types.is_dynamic(declared) else "[]", "opt": "nil",
+                    "dict": f"{type_to_source(declared)}()" if lang_types.is_dynamic(declared) else "{}"}.get(kind, "value")
+            self.raise_error(f"'{name}' has no value", value, length=len(name),
+                             hint=f"write:  {name} {type_to_source(declared)} = {example}  . only an array of numbers starts at zero with no value.")
+        found = self.no_zero(declared)
+        if found is not None:
+            what = type_to_arabic(found[0])
+            hint = f"write the {declared[2]} items:  {name} {type_to_source(declared)} = [...]  . or use a list:  dynlist[{type_to_source(declared[1])}]()  and append to it."
+            if not found[1]:
+                self.raise_error(f"'{name}' has no value, and '{what}' has no zero to start at", value, length=len(name), hint=hint)
+            where = found[1] if "starts at" in found[1] else f"{found[1]} is of that type"
+            self.raise_error(f"'{name}' has no value, and '{what}' has no zero to start at: {where}", value, length=len(name), hint=hint)
+
     def visit_AssignNode(self, node):
         if self.deferred_mention(node.var_name):
             self.warn(
@@ -2458,8 +2520,10 @@ class SemanticAnalyzer:
         except CompilerError:
             existing = None
         expected = declared if declared is not None else (existing.type if existing else None)
-        if type_error and self.is_empty_literal(node.value_expr):
+        if type_error and (self.is_empty_literal(node.value_expr) or isinstance(node.value_expr, ZeroNode)):
             raise type_error            # لا تحذير «بلا نوع عناصر» فوق خطأ في النوع المكتوب نفسه
+        if isinstance(node.value_expr, ZeroNode):
+            self.check_zero_start(node, declared)
         if isinstance(node.value_expr, (FuncCallNode, CallExprNode)):       # err = f(): تُسمّى الصيغة القديمة وبديلها
             probe = self.analyze_expected(node.value_expr, expected, allow=True)
             if is_fallible(probe):
@@ -2565,6 +2629,54 @@ class SemanticAnalyzer:
             f"the type '{type_to_arabic(container_type)}' does not support indexing", node,
             hint=hint or "indexing is available for arrays, lists and maps only.",
         )
+
+    # ---------------------------------------------------------------- q[a:b] (0.24.0)
+
+    @staticmethod
+    def takes_part(spec):
+        """هل المعامل list[T] (لا dynlist، فهو يأخذ القائمة كلها)؟"""
+        return isinstance(spec, tuple) and bool(spec) and spec[0] == "list" and not lang_types.is_dynamic(spec)
+
+    def allow_part(self, arg):
+        if isinstance(arg, ListPartNode):
+            arg.sem_part_ok = True
+
+    def visit_ListPartNode(self, node):
+        shown = part_text(node)
+        base = node.base
+        if isinstance(base, ListPartNode):
+            self.allow_part(base)
+            self.analyze_value(base)
+            self.raise_error("a part of a part: write one part with the two ends you want", node, length=1, hint=f"{place_text(base.base) or 'q'}[a:b] counts from the start of the list.")
+        t = self.analyze_value(base)
+        for end in (node.start, node.stop):
+            if end is None:
+                continue
+            et = self.analyze_value(end)
+            if et != UNKNOWN and not is_integer(et):
+                self.raise_error(f"the ends of a part are integers but '{type_to_arabic(et)}' was found", end)
+            value = self.literal_value(end)
+            if isinstance(value, int) and value < 0:
+                self.raise_error("the ends of a part count from the start of the list, so none is negative", end,
+                                 hint=f"to leave out the last items:  {place_text(base) or 'q'}[:len({place_text(base) or 'q'}) - {-value}]")
+        if t == UNKNOWN:
+            return UNKNOWN
+        kind = t[0] if isinstance(t, tuple) else t
+        if kind == "str":
+            self.raise_error("a part of a text is taken with sub or byte_slice, not with [a:b]", node, length=1, hint="sub(text, start, end) counts characters, and byte_slice counts bytes.")
+        if kind not in ("list", "array"):
+            self.raise_error(f"[a:b] takes a part of a list or an array, not of '{type_to_arabic(t)}'", node, length=1,
+                             hint="chunk(slice, start, end) takes a part of a slice." if kind == "slice" else self.optional_hint(t))
+        if place_base_name(base) is None:
+            self.raise_error("a part is taken from a list that has a name", node, length=1, hint=f"put the list in a name on the line before:  q = ...  and then  q[a:b]")
+        first, last = self.literal_value(node.start) if node.start is not None else 0, self.literal_value(node.stop) if node.stop is not None else None
+        if isinstance(first, int) and isinstance(last, int) and first > last or kind == "array" and any(isinstance(x, int) and x > t[2] for x in (first, last)):
+            self.raise_error(f"the part {shown} is outside the {'array of ' + str(t[2]) + ' items' if kind == 'array' else 'list'}", node, length=1,
+                             hint="the first end is not after the second, and neither is after the length.")
+        if not getattr(node, "sem_part_ok", False):
+            self.raise_error(f"{shown} is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)", node, length=1,
+                             hint=f"to keep it take a copy:  copy({shown})")
+        return ("list", t[1])
 
     def visit_IndexNode(self, node):
         container_type = self.container_type_of(node.var_name, node)
@@ -2986,6 +3098,7 @@ class SemanticAnalyzer:
                 self.analyze_builtin(node.iterable_expr, in_loop_header=True)
                 iter_type = UNKNOWN
             else:
+                self.allow_part(node.iterable_expr)
                 iter_type = self.analyze_value(node.iterable_expr)
         except CompilerError as e:
             self.errors.append(e)
@@ -3010,6 +3123,17 @@ class SemanticAnalyzer:
                 )
 
         self.check_loop_variable(node, elem_type)
+        map_value = UNKNOWN
+        if node.value_name is not None:             # loop k, v in m: (0.24.0)
+            at = VarNode(node.value_name, line=node.value_site[0], column=node.value_site[1])
+            if isinstance(iter_type, tuple) and iter_type[0] == "dict":
+                map_value = iter_type[2]
+            elif iter_type != UNKNOWN or is_range or enum is not None:
+                self.report("two names after 'loop' are for a map: its key and its value", at, length=len(node.value_name),
+                            hint="for the place of an item too, count it:  loop i in range(len(items)):  and then  items[i]")
+            if node.value_name == node.item_name:
+                self.report(f"the name '{node.value_name}' is written twice in the 'loop'", at, length=len(node.value_name))
+            self.check_loop_variable(node, map_value, node.value_name, node.value_site[1])
 
         old_in_loop = self.in_loop
         self.in_loop = True
@@ -3017,21 +3141,29 @@ class SemanticAnalyzer:
         self.warn_type_name(node.item_name, node, "the loop variable")
         self.current_scope.define(node.item_name, Symbol(node.item_name, elem_type))
         node.sem_item_type = elem_type          # الشجرة المنوَّعة: نوع متغير الحلقة
+        if node.value_name is not None:
+            self.warn_type_name(node.value_name, VarNode(node.value_name, line=node.value_site[0], column=node.value_site[1]), "the loop variable")
+            symbol = Symbol(node.value_name, map_value, read_only=True)
+            symbol.of_map = place_text(node.iterable_expr) or "the map"
+            self.current_scope.define(node.value_name, symbol)
+            node.sem_value_type = map_value
         before = set(self.assigned)
-        self.assigned.add(node.item_name)
+        self.assigned.update(node.names())
         try:
             self.analyze_block(node.body)
         finally:
             self.loop_depth -= 1
             self.in_loop = old_in_loop
+            if node.value_name is not None:         # للقراءة في حلقته وحدها
+                symbol.read_only = False
         # الحلقة قد لا تدور ولا مرة: ما أُسند داخلها (ومتغيرها نفسه) غير مضمون بعدها
         self.assigned = before
         return None
 
-    def check_loop_variable(self, node, elem_type):
+    def check_loop_variable(self, node, elem_type, name=None, column=None):
         """متغير الحلقة لا يتجاوز ثابتاً ولا يغيّر نوع متغير موجود في النطاق نفسه."""
-        name = node.item_name
-        column = node.column + len("loop") + 1
+        name = name or node.item_name
+        column = column or node.column + len("loop") + 1
         if not self.current_scope.contains_locally(name):
             # 0.20.0 (البند 1): الجمل كلها في دوال، فثابت المستوى الأعلى لا يحجبه متغير حلقة بصمت
             # (كما لا يحجبه إسناد: assignment_symbol يرجع الثابت)
@@ -5343,6 +5475,8 @@ class SemanticAnalyzer:
                 if i in builtin.type_args:
                     arg_types.append(("type", self.type_argument(a, node)))
                 else:
+                    if i in builtin_list_params(name):
+                        self.allow_part(a)
                     arg_types.append(self.analyze_expected(a, builtin.expected_arg(i, arg_types)))
         # --no-unsafe يمنع «خطر» وحدها: جديد وحرر ومحتوى عمليات عادية بالمخصص (docs/manual-memory.md، القسم 3)
         if builtin.special in ("new", "deref", "free") and not self.in_std_module():
@@ -5477,6 +5611,11 @@ class SemanticAnalyzer:
             return
         if through and isinstance(symbol.type, tuple) and symbol.type[0] in ("ptr", "slice"):
             return      # الكتابة عبر مؤشر أو شريحة: في الكومة لا في المعامل (الطبقة اليدوية)
+        if getattr(symbol, "of_map", None) is not None:
+            shown = symbol.of_map
+            self.raise_error(f"'{name}' is the value in the map, for reading, and {how}", node, length=length if length is not None else len(name), column=column,
+                             hint="pick another name for the loop variable." if "loop variable" in how else
+                             f"to change the map go over a copy of its keys:  loop k in keys({shown}):  and then write  {shown}[k] = ...  . or take a copy:  m = copy({name})")
         written = self.param_type_source(symbol)
         # النسخة المحلية: الحاوية تُنسخ بـcopy (إسنادها يشارك عناصرها)، وغيرها بالإسناد
         shares = isinstance(symbol.type, tuple) and symbol.type[0] in ("list", "dict", "array")
@@ -5621,6 +5760,9 @@ class SemanticAnalyzer:
         # 0.20.0 (البند 5): «&» عند النداء تطابق «&» في التوقيع، ووسيط المرجع يُحلَّل مكاناً
         self.check_ref_arguments(node, fnode, params, name)
         specs = list(info["param_specs"]) + [None] * len(node.args)
+        for a, spec in zip(node.args, specs):
+            if self.takes_part(spec) or spec == "list":
+                self.allow_part(a)
         arg_types = [self.analyze_expected(a, spec) for a, spec in zip(node.args, specs)]
 
         if len(node.args) != len(params):
@@ -5762,6 +5904,9 @@ class SemanticAnalyzer:
         """استدعاء عبر متغير من نوع داله(...)، أو عبر تعبير (CallExprNode، name نصّه للرسائل)."""
         name = name or node.name
         params, ret = ftype[1], ftype[2]
+        for a, p in zip(node.args, params):
+            if self.takes_part(p):
+                self.allow_part(a)
         arg_types = [self.analyze_expected(a, p) for a, p in zip(node.args, list(params) + [None] * len(node.args))]
         if len(node.args) != len(params):
             need = ("needs no arguments" if not params else

@@ -8,7 +8,7 @@
 [semantic error E0167] 18_errors_import.me:4:1 - the module 'library2' does not exist
    4 | import library2
      | ^~~~~~
-  note: it was looked for in: the standard library, library2.me, libraries/library2.me
+  note: it was looked for in: library2.me, libraries/library2.me, the standard library
   hint: did you mean 'library'?
 
 [semantic error E0149] 18_errors_import.me:5:1 - the imported file does not exist: tools/not_found.me

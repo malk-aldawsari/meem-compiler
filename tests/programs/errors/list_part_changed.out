@@ -1,0 +1,44 @@
+--- stderr ---
+
+[semantic error E0685] line 13:22 - 'q' changes in a statement that is reading a part of it
+  13 |     print(two(q[1:], remove(q, 0)))
+     |                      ^
+  hint: do one of the two on a line before.
+
+[semantic error E0685] line 17:17 - 'q' changes in a statement that is reading a part of it
+  17 |     print(two(q[remove(q, 0):], 1))
+     |                 ^
+  hint: do one of the two on a line before.
+
+[semantic error E0598] line 21:27 - 'q' is lent with '&' and used again in the same statement
+  21 |     print(two(q[1:], grow(&q)))
+     |                           ^
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0598] line 25:12 - 'q' is lent with '&' and used again in the same statement
+  25 |     change(&q, q[1:])
+     |            ^
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0608] line 30:9 - 'q' changes while a loop goes over it (line 29). change it after that, or go over copy(q)
+  30 |         append(q, x)
+     |         ^
+
+[semantic error E0635] line 35:9 - 'q' is freed while a loop reads it (line 34). move the free below the loop, or remove it
+  35 |         free(q)
+     |         ^~~~
+
+[semantic error E0608] line 41:9 - 'q' changes while a loop goes over it (line 40). change it after that, or go over copy(q)
+  41 |         q = dynlist(5)
+     |         ^
+
+[semantic error E0608] line 47:10 - 'z' changes while a loop goes over it (line 46). change it after that, or go over copy(z)
+  47 |         z[0] = x
+     |          ^
+
+[semantic error E0606] line 53:21 - 'x' belongs to 'q'. take a copy: copy(x)
+  53 |         append(all, x)
+     |                     ^
+
+could not finish: 9 errors found.
+--- exit: 2 ---

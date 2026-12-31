@@ -1,0 +1,41 @@
+--- stderr ---
+
+[semantic error E0608] line 4:10 - 'm' changes while a loop goes over it (line 3). change it after that, or go over copy(m)
+   4 |         m["b"] = dynlist(3)
+     |          ^
+
+[semantic error E0608] line 10:9 - 'm' changes while a loop goes over it (line 8). change it after that, or go over copy(m)
+  10 |         remove(m, k)
+     |         ^
+
+[semantic error E0635] line 14:9 - 'm' is freed while a loop reads it (line 13). move the free below the loop, or remove it
+  14 |         free(m)
+     |         ^~~~
+
+[semantic error E0606] line 20:19 - 'v' belongs to 'm'. take a copy: copy(v)
+  20 |         append(q, v)
+     |                   ^
+
+[semantic error E0606] line 26:13 - 'v' belongs to 'm'. take a copy: copy(v)
+  26 |         w = v
+     |             ^
+
+[semantic error E0608] line 33:11 - 'm' changes while a loop goes over it (line 32). change it after that, or go over copy(m)
+  33 |         g(&m)
+     |           ^
+
+[semantic error E0606] line 39:16 - 'v' belongs to 'm'. take a copy: copy(v)
+  39 |         return v
+     |                ^
+
+[semantic error E0608] line 45:9 - 'm' changes while a loop goes over it (line 43). change it after that, or go over copy(m)
+  45 |         reserve(m, 100)
+     |         ^
+
+[semantic error E0596] line 46:11 - 'v' belongs to its loop and cannot be used after it
+  46 |     print(v)
+     |           ^
+  hint: keep it in a name of your own inside the loop:  last = v
+
+could not finish: 9 errors found.
+--- exit: 2 ---

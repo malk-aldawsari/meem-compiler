@@ -1,0 +1,61 @@
+struct Row:
+    items dynlist[str]
+    n array[i64, 6]
+func total(q list[i64]) i64:
+    t = 0
+    loop v in q:
+        t += v
+    return t
+func show[T](q list[T]) i64:
+    print(q, len(q))
+    return len(q)
+func keep(q list[str]) dynlist[str]:
+    c = copy(q)
+    append(c, "end")
+    return c
+func deeper(q list[i64], n i64) i64:
+    if n == 0:
+        return len(q)
+    return total(q) + deeper(q, n - 1)
+func half(q list[i64]) i64:
+    if len(q) == 1:
+        return q[0]
+    if len(q) == 0:
+        return 0
+    m = len(q) / 2
+    return half(q[:m]) + half(q[m:])
+func main():
+    q = dynlist(1, 2, 3, 4, 5)
+    print(total(q[1:3]), total(q[2:]), total(q[:2]), total(q[5:]), total(q[0:0]), total(q[:]))
+    show(q[1:4])
+    loop x in q[3:]:
+        print("x", x)
+    loop x in q[5:]:
+        print("never", x)
+    c = copy(q[1:3])
+    append(c, 9)
+    print(c, q)
+    names = ["a" + str(1), "b" + str(2), "c"]
+    k = keep(names[1:])
+    print(k, names, show(names[:2]))
+    r = Row(dynlist("p" + str(1), "q"), [1, 2, 3, 4, 5, 6])
+    loop s in r.items[1:]:
+        print(s)
+    print(total(r.n[2:5]), copy(r.n[4:]))
+    all = dynlist(dynlist(1, 2, 3), dynlist(4))
+    print(total(all[0][1:]), deeper(q[1:], 3), half(q))
+    z array[i64, 4]
+    z[2] = 5
+    print(total(z[1:]), join(names[1:], "-"), len(names[1:]), contains(q[2:], 1), sorted(q[1:3]), find(q[2:], 4))
+    f func(list[i64]) i64 = total
+    print(f(q[1:2]))
+    loop i in range(len(q) + 1):
+        loop j in range(i, len(q) + 1):
+            if total(q[i:j]) > 11:
+                print(i, j, total(q[i:j]))
+    b array[byte, 3]
+    b[1] = 7
+    loop v in b[1:]:
+        print(v)
+    append(q, total(q[1:]))
+    print(q)

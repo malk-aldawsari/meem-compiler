@@ -365,31 +365,16 @@ class Loader:
         extra = [os.path.join(folder, file_name)
                  for folder in os.environ.get(PATH_ENV, "").split(os.pathsep) if folder]
 
-        if os.path.isfile(standard):
-            # القياسية لها الأولوية دائماً: ملف بالاسم نفسه في مكتبات/ أو MEEM_PATH لا يوصل إليه أبداً
-            for clash in [project] + extra:
-                if self.exists(clash):
-                    self.errors.append(self.error(
-                        f"'{node.target}' is a standard module's name, and the project has a file with the same name: {self.shown(clash)}",
-                        module, node,
-                        hint="rename the file; a standard module's name always wins, so this name will not reach it.",
-                        length=len("import"),
-                        related=[related_position("conflicting_file", 0, 0, file=self.shown(clash), path=clash)],
-                    ))
-                    return None
-            if self.exists(local) and os.path.realpath(local) != os.path.realpath(standard):
-                self.warn(
-                    f"'{node.target}' is a standard module's name; the standard one was imported, not the file {self.shown(local)}",
-                    module, node,
-                    hint=f"to import your file write:  import \"{node.target}\"", length=len("import"),
-                    related=[related_position("conflicting_file", 0, 0, file=self.shown(local), path=local)],
-                )
+        # 0.24.0: ملف المبرمج يغلب القياسية بالاسم نفسه، فوحدة تُضاف إلى المكتبة لاحقاً لا تكسر برنامجاً له ملف باسمها. ووحدات المكتبة تستورد
+        # بعضها دائماً، ولا ترى ملفات المبرمج. والملف نفسه ليس وحدة له: fs.me الذي يكتب import fs يريد القياسية
+        if module.is_std and os.path.isfile(standard):
             return standard, True
-
         searched = [local, project] + extra
         for path in searched:
-            if self.exists(path):
+            if self.exists(path) and os.path.realpath(path) not in (os.path.realpath(module.path), os.path.realpath(standard)):
                 return path, False
+        if os.path.isfile(standard):
+            return standard, True
         available = stdlib_names() + [
             name[:-len(EXTENSION)] for name in os.listdir(here) if name.endswith(EXTENSION)
         ] if os.path.isdir(here) else stdlib_names()
@@ -397,7 +382,7 @@ class Loader:
         self.errors.append(self.error(
             f"the module '{node.target}' does not exist", module, node,
             hint=did_you_mean(node.target, available, extra="check the file's name and that it sits beside this file."),
-            notes=[f"it was looked for in: the standard library, {places}"], length=len("import"),
+            notes=[f"it was looked for in: {places}, the standard library"], length=len("import"),
         ))
         return None
 
@@ -406,10 +391,14 @@ class Loader:
     @staticmethod
     def unique_uids(modules):
         """ملفان باسم واحد في مجلدين: بادئة الأسماء الداخلية تُميَّز برقم."""
-        used = {}
+        # الاسم بلا رقم لوحدة المكتبة وحدها (0.24.0): os.exit لا ترجع، وقد يكون للمبرمج os.me فيها exit ترجع
+        used = {name: 1 for name in stdlib_names()}
         for module in modules:
             if module.is_main:
                 module.prefixed, module.uid = len(modules) > 1, MAIN_UID
+                continue
+            if module.is_std:
+                module.uid = module.name
                 continue
             count = used.get(module.name, 0) + 1
             used[module.name] = count
@@ -934,12 +923,13 @@ def load_program(main_path, main_code, overlays=None, check_extension=False):
 def list_modules(base_dir, main_dir=None):
     """
     الوحدات التي يجدها «استورد اسم» من ملف في base_dir (للمحرر: --list-modules)، بترتيب البحث:
-    القياسية، ثم مجلد الملف، ثم مكتبات/ في جذر المشروع (main_dir)، ثم مجلدات MEEM_PATH.
+    مجلد الملف، ثم libraries/ في جذر المشروع (main_dir)، ثم مجلدات MEEM_PATH، ثم القياسية (0.24.0: كانت أولاً).
     الاسم الذي يظهر في مستوى أسبق يحجب ما بعده (shadowed).
     """
     main_dir = main_dir or base_dir
-    places = [("standard", stdlib_dir()), ("local", base_dir), ("project", os.path.join(main_dir, PROJECT_LIB_DIR))]
+    places = [("local", base_dir), ("project", os.path.join(main_dir, PROJECT_LIB_DIR))]
     places += [("path", folder) for folder in os.environ.get(PATH_ENV, "").split(os.pathsep) if folder]
+    places.append(("standard", stdlib_dir()))
     found, seen = [], set()
     for origin, folder in places:
         if not os.path.isdir(folder):

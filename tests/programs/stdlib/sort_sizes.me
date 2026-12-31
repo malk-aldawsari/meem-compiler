@@ -1,0 +1,62 @@
+struct Item:
+    key i64
+    place i64
+
+func smaller(a, b Item) bool:
+    return a.key < b.key
+
+func ordered[T](q list[T]) bool:
+    loop i in range(1, len(q)):
+        if q[i] < q[i - 1]:
+            return false
+    return true
+
+func filled(n, kind i64) dynlist[i64]:
+    q = dynlist[i64]()
+    reserve(q, n)
+    x = 7
+    loop i in range(n):
+        x = (x * 1103515245 + 12345) % 2147483648
+        if kind == 0:
+            append(q, x)
+        elif kind == 1:
+            append(q, i)
+        elif kind == 2:
+            append(q, n - i)
+        elif kind == 3:
+            append(q, x / 65536 % 3)
+        elif kind == 4:
+            append(q, i % 2 * n + i)
+        else:
+            append(q, 5)
+    return q
+
+func main():
+    loop n in [0, 1, 2, 3, 19, 20, 21, 22, 40, 100, 1000, 5000]:
+        loop kind in range(6):
+            q = filled(n, kind)
+            sum = 0
+            loop v in q:
+                sum += v
+            f = dynlist[f64]()
+            t = dynlist[str]()
+            s = dynlist[Item]()
+            loop i in range(n):
+                append(f, f64(q[i]) / 3.0)
+                append(t, "n" + str(q[i]))
+                append(s, Item(q[i] % 10, i))
+            sort(q)
+            sort(f)
+            sort(t)
+            sort_by(s, smaller)
+            loop v in q:
+                sum -= v
+            ok = ordered(q) and ordered(f) and ordered(t) and sum == 0
+            loop i in range(1, n):
+                if s[i].key < s[i - 1].key or s[i].key == s[i - 1].key and s[i].place < s[i - 1].place:
+                    ok = false
+            if not ok:
+                print("wrong", n, kind)
+    w = dynlist("b", "", "ab", "a", "aa", "b")
+    sort(w)
+    print(w, sorted([3, -1, 2]), sorted([2.5, -0.5]))

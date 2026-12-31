@@ -7,6 +7,7 @@ from .tokens import (
     TOKEN_BOOL, TOKEN_NONE, TOKEN_IDENT, TOKEN_OP, TOKEN_PUNCT,
     TOKEN_INDENT, TOKEN_DEDENT, TOKEN_NEWLINE, Token
 )
+from .lang_types import ARABIC_TYPES, TYPE_ALIASES
 from .ast_nodes import (
     TypeExpr, NumberNode, FloatNode, StringNode, CharNode, BoolNode, NoneNode,
     VarNode, IndexNode, BinaryOpNode, UnaryOpNode, ArrayNode,
@@ -16,7 +17,7 @@ from .ast_nodes import (
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, DeferNode, UnsafeBlockNode, UncheckedNode,
     NoDefaultNode, ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, ErrorContextNode, TryNode, IfErrNode,
     TypeArgNode, TupleNode, DestructureNode, TaggedUnionPatternNode, GenericArgsNode,
-    RefNode,
+    RefNode, ZeroNode, ListPartNode,
 )
 from .diagnostics import CompilerError, CompilationFailed, PHASE_SYNTAX
 from .builtin_funcs import BUILTINS, is_keyword_builtin
@@ -1314,7 +1315,7 @@ class Parser:
 
             # loop عنصر in عناصر:  — تُفرَّق عن الشرط بوجود 'in' في المستوى الأعلى قبل ':'
             if self.loop_has_in():
-                unpack = None
+                unpack, value_tok = None, None
                 if self.is_op("("):
                     # loop (س, ص) in مواضع: (0.14.0) العنصر صف يُفكّ في أول الجسم
                     self.consume(TOKEN_OP, "(")
@@ -1324,6 +1325,9 @@ class Parser:
                     item_tok = Token(TOKEN_IDENT, hidden, line=t_loop.line, column=t_loop.column)
                 else:
                     item_tok = self.binding(self.name(what="a variable name after 'loop'", hint=loop_hint))
+                    if self.is_punct(","):          # loop k, v in m: (0.24.0) المفتاح وقيمته
+                        self.consume(TOKEN_PUNCT, ",")
+                        value_tok = self.binding(self.name(what="a name for the value after ','", hint="the form is:  loop key, value in map:"))
                 self.consume(TOKEN_IDENT, "in", hint=loop_hint)
                 iterable_expr = self.parse_expression()
                 self.consume(TOKEN_PUNCT, ":", hint="did you forget the ':' at the end of the loop's line?")
@@ -1332,7 +1336,8 @@ class Parser:
                 if unpack is not None:
                     body = [DestructureNode(unpack, VarNode(item_tok.value, line=t_loop.line, column=t_loop.column),
                                             line=t_loop.line, column=t_loop.column)] + body
-                return ForInNode(item_tok.value, iterable_expr, body, line=t_loop.line, column=t_loop.column)
+                return ForInNode(item_tok.value, iterable_expr, body, line=t_loop.line, column=t_loop.column,
+                                 value_name=value_tok.value if value_tok else None, value_site=(value_tok.line, value_tok.column) if value_tok else None)
 
             # loop شرط:
             condition = self.parse_expression()
@@ -1367,8 +1372,13 @@ class Parser:
         if isinstance(expr, VarNode) and self.peek() and self.peek().type == TOKEN_IDENT:
             after = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
             fn_type = self.peek().value == "func" and after is not None and after.type == TOKEN_OP and after.value == "("
-            if fn_type or (after is not None and after.type == TOKEN_PUNCT and after.value in ("=", "[", ".", OPTIONAL_MARK)):
+            ends = after is None or after.type in (TOKEN_NEWLINE, TOKEN_DEDENT)
+            alone = ends and (self.peek().value in ARABIC_TYPES or self.peek().value in TYPE_ALIASES)      # x i64  بلا قيمة
+            if fn_type or alone or (after is not None and after.type == TOKEN_PUNCT and after.value in ("=", "[", ".", OPTIONAL_MARK)):
                 declared = self.parse_type(f"the type of the variable '{expr.name}'")
+                if self.peek() is None or self.peek().type in (TOKEN_NEWLINE, TOKEN_DEDENT):
+                    # بلا قيمة (0.24.0): مصفوفة أعداد تبدأ بأصفار، وغيرها يقول المحلل كيف تُكتب قيمته
+                    return AssignNode(expr.name, ZeroNode(line=expr.line, column=expr.column), expected_type=declared, line=expr.line, column=expr.column)
                 self.consume(TOKEN_PUNCT, "=", hint=f"the form is:  {expr.name} {declared} = value")
                 val_expr = self.parse_value()
                 return AssignNode(expr.name, val_expr, expected_type=declared, line=expr.line, column=expr.column)
@@ -1409,6 +1419,8 @@ class Parser:
                 # محتوى(مؤشر) = قيمة؛ أي استدعاء آخر يرفضه المحلل الدلالي برسالة أوضح
                 return DerefAssignNode(expr, val_expr, line=expr.line, column=expr.column)
 
+            if isinstance(expr, ListPartNode):
+                raise self.error("a part of a list is for reading, and cannot be assigned to", eq_tok, hint="go over the places with a loop:  loop i in range(a, b):  and write  q[i] = ...")
             raise self.error(
                 "the left side of '=' cannot be assigned to",
                 eq_tok,
@@ -1880,7 +1892,13 @@ class Parser:
                 if generic is not None:
                     node = generic
                     continue
-                idx_expr = self.parse_expression()
+                idx_expr = None if self.is_punct(":") else self.parse_expression()
+                if self.is_punct(":"):              # q[a:b] وq[a:] وq[:b] (0.24.0)
+                    self.consume(TOKEN_PUNCT, ":")
+                    stop = None if self.is_punct("]") else self.parse_expression()
+                    self.consume(TOKEN_PUNCT, "]", hint="the form is:  q[a:b]   or   q[a:]   or   q[:b]")
+                    node = ListPartNode(node, idx_expr, stop, line=bracket_tok.line, column=bracket_tok.column)
+                    continue
                 self.consume(TOKEN_PUNCT, "]", hint="did you forget to close the index with ']'?")
                 if isinstance(node, VarNode):
                     node = IndexNode(node.name, idx_expr, line=bracket_tok.line, column=bracket_tok.column)

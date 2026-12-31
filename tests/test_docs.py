@@ -326,14 +326,15 @@ class HandbookTruthTests(unittest.TestCase):
     def test_catalog_gives_exit_code_2_to_warnings_that_became_errors(self):
         """فهرس الرسائل: كل تحذير صار خطأ ترجمة رمز خروجه 2 لا 0."""
         sys.path.insert(0, PROJECT_ROOT)
-        from my_compiler import warning_policy
+        from my_compiler import message_ids, warning_policy
         with open(os.path.join(HANDBOOK, "errors", "catalog.md"), encoding="utf-8") as f:
             rows = [line for line in f if line.startswith("| `E0")]
         exits = {}
         for row in rows:
             cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
             exits[cells[0].strip("`")] = cells[2]
-        for ident in warning_policy.AS_ERROR:
+        retired = {ident for ident, _phase, _text in message_ids.RETIRED}      # E0259: لم تعد خطأ منذ 0.24.0، والسجل يذكرها في موضعها
+        for ident in set(warning_policy.AS_ERROR) - retired:
             with self.subTest(message=ident):
                 self.assertEqual(exits.get(ident), "2", f"{ident} صار خطأ ترجمة فرمز خروجه 2")
 

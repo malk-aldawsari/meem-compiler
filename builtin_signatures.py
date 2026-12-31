@@ -75,6 +75,7 @@ SIGNATURES = {
     "swap": ["swap[T](items dynlist[T], i i64, j i64)"],
     "sort_by": ["sort_by[T](items dynlist[T], before func(T, T) bool)"],
     "reverse": ["reverse[T](items dynlist[T])"],
+    "reserve": ["reserve[T](items dynlist[T], count i64)", "reserve[K, V](items dynmap[K, V], count i64)"],
     "keys": ["keys[K, V](table map[K, V], a allocator = _) list[K]"],
     "values": ["values[K, V](table map[K, V], a allocator = _) list[V]"],
     "byte_len": ["byte_len(text str) i64"],

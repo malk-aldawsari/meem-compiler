@@ -56,7 +56,7 @@ class ModuleTests(unittest.TestCase):
         return f'pub func from_ayn() str:\n    return "{place}"\n'
 
     def test_unquoted_name_search_order(self):
-        """stdlike أولاً، ثم مجلد الملف، ثم libraries/ في جذر المشروع، ثم MEEM_PATH."""
+        """مجلد الملف، ثم libraries/ في جذر المشروع، ثم MEEM_PATH، ثم المكتبة القياسية (0.24.0: كانت الأولى)."""
         main = self.write("project/main.me", 'import unit\nprint(unit.from_ayn())\n')
         self.write("shared/unit.me", self.source("MEEM_PATH"))
 
@@ -76,33 +76,43 @@ class ModuleTests(unittest.TestCase):
         code, out, _ = self.run_compiler("run", main, meem_path=self.shared)
         self.assertEqual((code, out), (0, "مجلد الملف\n"))
 
-    def test_standard_library_wins_and_warns_about_local_file(self):
+    def test_the_programmers_file_wins_over_a_standard_module(self):
+        """ملف المبرمج يغلب الوحدة القياسية بالاسم نفسه أينما كان، بلا تحذير (0.24.0): وحدة تُضاف إلى المكتبة لا تكسر برنامجاً مكتوباً."""
         main = self.write("project/main.me", 'import unit\nprint(unit.from_ayn())\n')
         self.write("stdlike/unit.me", self.source("stdlike"))
-        self.write("project/unit.me", self.source("مجلد الملف"))
-        code, out, err = self.run_compiler("run", main)
-        self.assertEqual((code, out), (0, "stdlike\n"))
-        self.assertIn("is a standard module's name", err)
-        self.assertIn('import "unit"', err)                 # التحذير يقترح الاستيراد المقتبس
-
-        # المقتبس يصل إلى ملف المستخدم
+        self.assertEqual(self.run_compiler("run", main), (0, "stdlike\n", ""))
+        for place in ("shared/unit.me", "project/libraries/unit.me", "project/unit.me"):
+            self.write(place, self.source(place))
+            self.assertEqual(self.run_compiler("run", main, meem_path=self.shared), (0, place + "\n", ""))
         quoted = self.write("project/quoted.me", 'import "unit"\nprint(unit.from_ayn())\n')
-        code, out, err = self.run_compiler("run", quoted)
-        self.assertEqual((code, out, err), (0, "مجلد الملف\n", ""))
+        self.assertEqual(self.run_compiler("run", quoted), (0, "project/unit.me\n", ""))
 
-    def test_standard_name_duplicated_in_project_or_path_is_an_error(self):
-        main = self.write("project/main.me", 'import unit\nprint(unit.from_ayn())\n')
-        self.write("stdlike/unit.me", self.source("stdlike"))
-        self.write("shared/unit.me", self.source("MEEM_PATH"))
-        code, _, err = self.run_compiler("run", main, meem_path=self.shared)
-        self.assertEqual(code, 2)
-        self.assertIn("is a standard module's name, and the project has a file with the same name", err)
-
-        os.remove(self.path("shared", "unit.me"))
-        self.write("project/libraries/unit.me", self.source("libraries"))
+    def test_standard_modules_import_each_other_and_never_the_programmers_files(self):
+        """outer وinner قياسيتان، والأولى تستورد الثانية؛ وعند المبرمج inner أخرى وjson: كلٌّ يصل إلى ما له."""
+        self.write("stdlike/outer.me", "import inner\npub func deep() str:\n    return inner.from_ayn() + \"/outer\"\n")
+        self.write("stdlike/inner.me", self.source("standard inner"))
+        self.write("project/inner.me", "pub struct Same:\n    n i64\n" + self.source("my inner"))
+        self.write("project/json.me", "import outer\npub func parse_it() str:\n    return outer.deep() + \"/json\"\n")
+        main = self.write("project/main.me", "import json\nimport inner\nimport outer\nprint(inner.from_ayn(), outer.deep(), json.parse_it(), inner.Same(1))\n")
+        want = "my inner standard inner/outer standard inner/outer/json Same { n: 1 }\n"
+        self.assertEqual(self.run_compiler("run", main), (0, want, ""))
+        exe = self.path("built")
+        self.assertEqual(self.run_compiler("build", main, "-o", exe)[0], 0)
+        self.assertEqual(subprocess.run([exe], capture_output=True, text=True).stdout, want)
+        # ملف قياسي غير موجود: وحدة قياسية لا تأخذ ملف المبرمج بدله
+        self.write("stdlike/outer.me", "import mine_only\npub func deep() str:\n    return mine_only.from_ayn()\n")
+        self.write("project/mine_only.me", self.source("mine"))
         code, _, err = self.run_compiler("run", main)
         self.assertEqual(code, 2)
-        self.assertIn("libraries/unit.me", err)
+        self.assertIn("the module 'mine_only' does not exist", err)
+
+    def test_a_file_named_as_a_real_standard_module_reaches_the_standard_one(self):
+        """fs.me عند المبرمج فيه import fs: القياسية، ولا يستورد نفسه؛ وos.me فيه exit لا تنهي البرنامج في نظر المجمّع."""
+        self.standard = os.path.join(PROJECT_ROOT, "my_compiler", "stdlib")
+        self.write("project/fs.me", "import fs\npub func exists(path str) str:\n    if fs.file_exists(path):\n        return \"yes\"\n    return \"no\"\n")
+        self.write("project/os.me", "pub func exit(n i64):\n    print(\"stayed\", n)\n")
+        main = self.write("project/main.me", 'import fs\nimport os\nprint(fs.exists("/no/such"))\nos.exit(3)\nprint("after")\n')
+        self.assertEqual(self.run_compiler("run", main), (0, "no\nstayed 3\nafter\n", ""))
 
     def test_library_search_is_relative_to_each_file(self):
         """ملف في مجلد sub يستورد جاره باسمه، ومكتبات/ تُحسب من جذر المشروع لا من مجلده."""

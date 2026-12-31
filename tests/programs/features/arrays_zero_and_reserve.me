@@ -1,0 +1,50 @@
+struct P:
+    x i64
+    y f64
+    on bool
+struct H:
+    counts array[i64, 8]
+    n i64
+func count(text str) H:
+    counts array[i64, 8]
+    loop i in range(byte_len(text)):
+        counts[byte_at(text, i) % 8] += 1
+    return H(counts, byte_len(text))
+func main():
+    print(count("hello"), count(""))
+    loop r in range(3):
+        c array[i64, 4]
+        c[r] += 5
+        b array[bool, 3]
+        y array[byte, 2]
+        m array[array[f64, 2], 2]
+        m[1][0] = 2.5
+        ps array[P, 2]
+        ps[r % 2].x = r
+        print(c, b, y, m, ps[0], ps[1])
+    big array[i64, 100000]
+    big[99999] = 7
+    total = 0
+    loop v in big:
+        total += v
+    print(total, len(big))
+    q = dynlist[i64]()
+    reserve(q, 1000)
+    print(len(q), q)
+    loop i in range(2000):
+        append(q, i)
+    reserve(q, 5)
+    print(len(q), q[1999])
+    mm = dynmap[str, i64]()
+    reserve(mm, 1000)
+    loop i in range(3000):
+        mm["k" + str(i)] = i
+        if i % 3 == 0:
+            remove(mm, "k" + str(i))
+    reserve(mm, 10000)
+    print(len(mm), mm["k2999"], contains(mm, "k3"))
+    d = dynmap("a": 1, "b": 2)
+    reserve(d, 9)
+    d["c"] = 3
+    print(d, d["a"])
+    reserve(d, 8)

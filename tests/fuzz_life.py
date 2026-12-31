@@ -7,6 +7,8 @@
 الأبواب الأولى فيه: النقل داخل حلقة ثم الدورة التالية، والحلقات المتداخلة، وstop وskip بعد النقل وقبل free، وclosure free داخل حلقة،
 وإسناد قيمة جديدة بعد النقل، و+= للنص، وtuple، والفروع، والخروج المبكر. و0.23.0: try وiferr على كل طريق مما سبق، ونص خطأ مبني وقت
 التشغيل يعبر عدة دوال ويُخزَّن، وإخراج حقل بـ return p.items. وbroken() نسخ يجب أن تُرفض.
+و0.24.0: loop k, v in m، وأجزاء القوائم q[a:b] (فارغة، وعند الحدود، وفي حلقة، وفي نداء قد يفشل، وفي copy)، ومصفوفات تبدأ بأصفار (في حلقة، وفي
+هيكل)، وreserve؛ ومنها نسخ تُرفض: جزء يُحفظ، وتعديل القائمة أو القاموس أو تحريره والحلقة عليه.
 
     python -m my_compiler.tests.fuzz_life 7 [--python] [--spoil 3]
 """
@@ -16,8 +18,8 @@ import sys
 
 TYPES = {"S": "str", "LS": "list[str]", "DI": "dynlist[i64]", "DS": "dynlist[str]", "DL": "dynlist[dynlist[i64]]",
          "DM": "dynmap[str, dynlist[i64]]", "DB": "dynlist[bag]", "B": "bag", "T": "(i64, str)", "TD": "(dynlist[i64], str)", "U": "cargo",
-         "C": "crate", "DE": "dynlist[error]"}
-DYNAMIC = ("DI", "DS", "DL", "DM", "DB", "B", "TD", "U", "C", "DE")
+         "C": "crate", "DE": "dynlist[error]", "Z": "array[i64, 5]", "Y": "array[spot, 3]", "R": "grid"}
+DYNAMIC = ("DI", "DS", "DL", "DM", "DB", "B", "TD", "U", "C", "DE", "R")
 HEADER = '''errors:
     Bad
     Deep
@@ -31,6 +33,15 @@ struct crate:
     extra dynlist[str]
     note str
 
+struct spot:
+    x i64
+    on bool
+
+struct grid:
+    cells array[i64, 4]
+    spots array[spot, 2]
+    rows dynlist[i64]
+
 enum cargo:
     full(items dynlist[i64])
     label(text str)
@@ -41,6 +52,48 @@ func total(q list[i64]) i64:
     loop z in q:
         sum += z
     return sum
+
+func rest(q list[i64], n i64) dynlist[i64]:
+    c = copy(q)
+    append(c, n)
+    return c
+
+func two_of[A, B](q list[A], x B) i64:
+    return len(q)
+
+func joined(q list[str]) str:
+    t = ""
+    loop z in q:
+        t += z + "."
+    return t
+
+func halves(q list[i64]) i64:
+    if len(q) < 2:
+        return total(q)
+    m = len(q) / 2
+    return halves(q[:m]) + halves(q[m:])
+
+func first(q list[i64]) (i64, error?):
+    if len(q) == 0:
+        return error.Bad("empty")
+    return q[0]
+
+func third(q list[i64]) (dynlist[i64], error?):
+    n = try first(q[len(q) / 3:])
+    return rest(q[:len(q) / 3], n)
+
+func hist(q list[i64]) array[i64, 5]:
+    h array[i64, 5]
+    loop z in q:
+        h[(z % 5 + 5) % 5] += 1
+    return h
+
+func new_grid(n i64) grid:
+    c array[i64, 4]
+    s array[spot, 2]
+    c[n % 4] = n
+    s[1].on = n % 2 == 0
+    return grid(c, s, dynlist(n))
 
 func fill(q &dynlist[i64], n i64) i64:
     loop z in range(n):
@@ -114,6 +167,10 @@ class bag:
     def __init__(s, name, items): s.name, s.items = name, live(items)
 class crate:
     def __init__(s, b, extra, note): s.b, s.extra, s.note = live(b), live(extra), note
+class spot:
+    def __init__(s, x=0, on=False): s.x, s.on = x, on
+class grid:
+    def __init__(s, cells, spots, rows): s.cells, s.spots, s.rows = cells, spots, live(rows)
 class Fail(Exception):
     def __init__(s, name, text=None): s.name, s.text = name, text
     def __deepcopy__(s, m): return s
@@ -137,11 +194,27 @@ def fmt(x):
     if isinstance(x, dict): return "{" + ", ".join(f"{k}: {fmt(v)}" for k, v in x.items()) + "}"
     if isinstance(x, bag): return f"bag {{ name: {x.name}, items: {fmt(x.items)} }}"
     if isinstance(x, crate): return f"crate {{ b: {fmt(x.b)}, extra: {fmt(x.extra)}, note: {x.note} }}"
+    if isinstance(x, spot): return f"spot {{ x: {x.x}, on: {fmt(x.on)} }}"
+    if isinstance(x, grid): return f"grid {{ cells: {fmt(x.cells)}, spots: {fmt(x.spots)}, rows: {fmt(x.rows)} }}"
     if isinstance(x, Fail): return x.name if x.text is None else f"{x.name}: {x.text}"
     if isinstance(x, cargo): return "none" if x.kind == "none" else f"{x.kind}({'items' if x.kind == 'full' else 'text'}: {fmt(x.value)})"
     return str(x)
 def out(*a): OUT.append(" ".join(map(fmt, a)))
 def total(q): return sum(q)
+def rest(q, n): return q + [n]
+def joined(q): return "".join(z + "." for z in q)
+def halves(q): return sum(q)
+def first(q):
+    if not q: raise Fail("Bad", "empty")
+    return q[0]
+def third(q): return q[:len(q) // 3] + [first(q[len(q) // 3:])]
+def hist(q):
+    h = [0] * 5
+    for z in q: h[z % 5] += 1
+    return h
+def new_grid(n):
+    c = [0] * 4; c[n % 4] = n
+    return grid(c, [spot(), spot(0, n % 2 == 0)], [n])
 def fill(q, n): q.extend(range(n)); return len(q)
 def made(n): return [n, n + 1]
 def fixed(n): return ["f" + str(n), "g"]
@@ -233,6 +306,15 @@ class Life:
                 return f"fixed({n[0]})", f"fixed({n[1]})"
             parts = [self.text(env) for _ in range(r.randint(1, 3))]
             return "[" + ", ".join(p[0] for p in parts) + "]", "[" + ", ".join(p[1] for p in parts) + "]"
+        if kind == "Z":
+            q = [v for v, k in env.items() if k[0] == "DI"]
+            if q and r.random() < 0.6:
+                part = self.part(r.choice(q))
+                return f"hist({part[0]})", f"hist({part[1]})"
+            return "hist([1, 2, 7])", "hist([1, 2, 7])"
+        if kind == "R":
+            n = self.number(env)
+            return f"new_grid({n[0]})", f"new_grid({n[1]})"
         same = [v for v, k in env.items() if k[0] == kind]
         if same and kind != "U" and r.random() < 0.25:
             v = r.choice(same)
@@ -276,6 +358,30 @@ class Life:
                 return f"cargo.label({a[0]})", f'cargo("label", {a[1]})'
             return "cargo.none", 'cargo("none")'
         return "dynlist(" + ", ".join(p[0] for p in parts) + ")", "[" + ", ".join(p[1] for p in parts) + "]"
+
+    def part(self, v):
+        """جزء من v للقراءة، صحيح لكل طول: كله، وفارغ من أوله وآخره، ونصفاه، وبلا آخره."""
+        a, b = self.r.choice([("0:0", "0:0"), (f"len({v}):", f"len({v}):"), (":", ":"), (f":len({v}) / 2", f":len({v}) // 2"), (f"len({v}) / 2:", f"len({v}) // 2:"),
+                              (f"len({v}) / 3:len({v})", f"len({v}) // 3:len({v})"), (f"len({v}) - len({v}) / 2:", f"len({v}) - len({v}) // 2:")])
+        return f"{v}[{a}]", f"live({v})[{b}]"
+
+    def read_part(self, v, kind, how, env):
+        """جملة تقرأ جزءاً من v بلا نسخ: في نداء، وفي نداءين، وفي copy، وفي حلقة، ويعود إلى v نفسه."""
+        r, (a, pa), (b, pb), n = self.r, self.part(v), self.part(v), self.number({k: x for k, x in env.items() if k != v})
+        w = self.name("w")
+        ways = [Node(f"print(copy({a}), len({b}))", f"out(D({pa}), len({pb}))"),
+                Node(f"loop {w} in {a}:", f"for {w} in {pa}:", [[Node(f"print({w}, len({b}))", f"out({w}, len({pb}))")]])]
+        if kind in ("DI", "Z"):
+            ways += [Node(f"print(total({a}), halves({b}), hist({b}))", f"out(total({pa}), halves({pb}), hist({pb}))"),
+                     Node(f"print(rest({a}, total({b})), sorted({b}))", f"out(rest({pa}, total({pb})), sorted({pb}))")]
+        if kind in ("DS", "LS"):
+            ways.append(Node(f'print(joined({a}), join({b}, "-"))', f'out(joined({pa}), "-".join({pb}))'))
+        if how not in ("frozen", "held"):
+            if kind == "DI":
+                ways += [Node(f"{v} = rest({a}, {n[0]})\nprint({v})", f"{v} = rest({pa}, {n[1]}); out({v})"), Node(f"append({v}, total({a}))", f"live({v}).append(total({pa}))")]
+            if kind in ("DI", "DS", "DL", "DB"):
+                ways.append(Node(f"{v} = copy({a})\nprint({v})", f"{v} = D({pa}); out({v})"))
+        return r.choice(ways)
 
     def given(self, kind, env, depth=0):
         """عنصر يوضع في غيره: قيمة جديدة (النقل من اسم جملته وحدها، ليُكتب DEAD بعدها)."""
@@ -322,8 +428,12 @@ class Life:
     def fresh(self, env, kind=None):
         """متغير جديد، ومن يحرّره: closure (يُغلَّف بها باقي الكتلة) أو اليد."""
         r = self.r
-        kind = kind or r.choice(["DI", "DI", "DS", "DL", "DM", "DB", "B", "TD", "U", "G", "G", "S", "LS", "T", "C", "C", "DE"])
+        kind = kind or r.choice(["DI", "DI", "DS", "DL", "DM", "DB", "B", "TD", "U", "G", "G", "S", "LS", "T", "C", "C", "DE", "Z", "Z", "Y", "R", "R"])
         v = self.name(kind)
+        if kind in ("Z", "Y"):                  # بلا قيمة: أصفار، في كل دورة (0.24.0)
+            nodes = [Node(f"{v} {TYPES[kind]}", f"{v} = [0] * 5" if kind == "Z" else f"{v} = [spot(), spot(), spot()]")]
+            env[v] = (kind, "plain")
+            return v, "plain", nodes + [self.use({v: env[v]}), Node(f"print({v})", f"out({v})")]
         m, p = self.text(env) if kind == "G" else self.value(kind, env)
         nodes = [Node(f"{v} = {m}", f"{v} = {p}")]
         if kind == "G":                         # ما ينمو يُضاف إليه مرة على الأقل
@@ -369,6 +479,10 @@ class Life:
         v = r.choice(list(env))
         kind, how = env[v]
         show = Node(f"print({v})", f"out({v})")
+        if kind in ("DI", "DS", "LS", "DL", "DB", "Z") and r.random() < 0.25:
+            return self.read_part(v, kind, how, env)
+        if kind == "R" and r.random() < 0.3:
+            return Node(f"print(total({v}.cells[1:]), total({v}.rows[len({v}.rows):]), {v}.spots[1].on)", f"out(total(live({v}).cells[1:]), 0, {v}.spots[1].on)")
         if kind in ("DS", "LS", "DB") and r.random() < 0.35:     # نص من عنصر، ثم يتغير أصله أو لا يتغير، ثم يُقرأ
             a, part = self.name("S"), f"{v}[0]" + (".name" if kind == "DB" else "")
             middle = []
@@ -386,6 +500,19 @@ class Life:
         if how in ("frozen", "held") or r.random() < 0.3:
             return show
         n, t = self.number(env), self.text(env)
+        if kind in ("DI", "DS", "DL", "DB", "DM") and r.random() < 0.08:
+            k = r.randint(0, 40)
+            return Node(f"reserve({v}, {k})\nprint(len({v}))", f"out(len(live({v})))")
+        if kind == "Z":
+            k = r.randint(0, 4)
+            return Node(f"{v}[{k}] += {n[0]}", f"{v}[{k}] += {n[1]}")
+        if kind == "Y":
+            k = r.randint(0, 2)
+            return Node(f"{v}[{k}].x += {n[0]}\n{v}[{k}].on = not {v}[{k}].on", f"{v}[{k}].x += {n[1]}\n{v}[{k}].on = not {v}[{k}].on")
+        if kind == "R" and r.random() < 0.8:
+            k = r.randint(0, 3)
+            return r.choice([Node(f"{v}.cells[{k}] += {n[0]}", f"live({v}).cells[{k}] += {n[1]}"), Node(f"append({v}.rows, total({v}.cells[{k}:]))", f"live({v}).rows.append(total({v}.cells[{k}:]))"),
+                             Node(f"{v}.spots[0].x = {n[0]}", f"live({v}).spots[0].x = {n[1]}"), Node(f"{v}.rows = rest({v}.cells[:{k}], 1)", f"live({v}).rows = rest({v}.cells[:{k}], 1)")])
         if kind in DYNAMIC and r.random() < 0.15:       # يُكتب فوقه وهو يملك: القديم يُحرَّر
             m, p = self.value(kind, env)
             return Node(f"{v} = {m}\nprint({v})", f"{v} = {p}; out({v})")
@@ -495,6 +622,20 @@ class Life:
             return [Node(f"{c} = 0", f"{c} = 0"), Node("loop:", "while True:", [body])]
         over = [v for v, k in env.items() if k[0] in ("DI", "DS", "DL", "DB", "LS")]
         inside = self.inner(env)
+        maps = [v for v, k in env.items() if k[0] == "DM"]
+        if maps and r.random() < 0.6:           # loop k, v in m: (0.24.0) القيمة مستعارة، والقاموس للقراءة
+            v, k, w, x = r.choice(maps), self.name("k"), self.name("v"), self.name("x")
+            inside[v] = ("DM", "held" if inside[v][1] in ("outer", "held") else "frozen")
+            (a, pa), n = self.part(w), self.number(inside)
+            body = [Node(f"print({k}, {w}, total({a}))", f"out({k}, {w}, total({pa}))")]
+            to = [q for q, t in inside.items() if t[0] == "DL" and t[1] not in ("frozen", "held")]
+            body.append(r.choice([Node(f"loop {x} in {w}:", f"for {x} in {w}:", [[Node(f"print({x} + {n[0]})", f"out({x} + {n[1]})")]]),
+                                  Node(f"{x} = copy({w})\nappend({x}, {n[0]})\nprint({x}, {w})", f"{x} = D({w}); {x}.append({n[1]}); out({x}, {w})"),
+                                  Node(f"loop {x}, {x}v in {v}:", f"for {x}, {x}v in list(live({v}).items()):", [[Node(f"print({x}, len({x}v), {k})", f"out({x}, len({x}v), {k})")]]),
+                                  Node(f"{x} = first({a}) iferr:\n    skip\nprint({x})", f"try: {x} = first({pa})\nexcept Fail: continue\nout({x})")]
+                                 + [Node(f"append({q}, copy({w}))", f"live({q}).append(D({w}))") for q in to[:1]]))
+            body += self.block(inside, r.randint(1, 2), depth + 1, loop=None)
+            return [Node(f"loop {k}, {w} in {v}:", f"for {k}, {w} in list(live({v}).items()):", [body])]
         if over and how < 0.7:                  # حلقة على حاوية: هي للقراءة، والعنصر كذلك
             v, w = r.choice(over), self.name("w")
             # held: عند الخارج، وهذه الحلقة تمرّ عليه، فلا return من داخلها (لا يُحرَّر وهي عليه)
@@ -508,7 +649,8 @@ class Life:
             if env[v][0] in ("LS", "DS") and r.random() < 0.4:      # والاسم بعد حلقته متغير جديد (0.21.2)
                 t = self.text(env)
                 after = [Node(f"{w} = {t[0]}\n{w} += \"!\"\nprint({w})", f"{w} = {t[1]} + '!'; out({w})")]
-            return [Node(f"loop {w} in {v}:", f"for {w} in list(live({v})):", [body])] + after
+            a, pa = self.part(v) if r.random() < 0.4 else (v, f"live({v})")
+            return [Node(f"loop {w} in {a}:", f"for {w} in list({pa}):", [body])] + after
         return [Node(head, phead, [self.block(inside, r.randint(1, 4), depth + 1, loop=i)])]
 
     def block(self, env, size, depth, loop=None):
@@ -585,11 +727,13 @@ class Life:
         r = self.r
         n = self.number(env)
         seen = [v for v, k in env.items() if k[0] == "DE" and k[1] not in ("frozen", "held")]
-        what = r.choice(["DI", "DI", "none", "two", "word"] + (["B"] * 3 if seen else []))
-        call, pcall = {"DI": ("maybe({})", "maybe({})"), "none": ("check({})", "check({})"), "two": ("twice({})", "twice({})"), "word": ("word({})", "word({})"),
+        lists = [v for v, k in env.items() if k[0] == "DI"]
+        what = r.choice(["DI", "DI", "none", "two", "word"] + (["B"] * 3 if seen else []) + (["part", "part"] if lists else []))
+        part = self.part(r.choice(lists)) if lists else ("", "")
+        call, pcall = {"DI": ("maybe({})", "maybe({})"), "none": ("check({})", "check({})"), "two": ("twice({})", "twice({})"), "word": ("word({})", "word({})"), "part": (f"third({part[0]})", f"third({part[1]})"),
                        "B": (f"deeper({{}}, &{seen[0]})" if seen else "", f"deeper({{}}, live({seen[0]}))" if seen else "")}[what]
         call, pcall = call.format(n[0]), pcall.format(n[1])
-        kinds = {"DI": ["DI"], "none": [], "two": ["DI", "S"], "B": ["B"], "word": ["O"]}[what]
+        kinds = {"DI": ["DI"], "none": [], "two": ["DI", "S"], "B": ["B"], "word": ["O"], "part": ["DI"]}[what]
         old = [v for v, k in env.items() if kinds == [k[0]] and k[1] in ("hand", "outer")]
         again = old and r.random() < 0.3                                      # اسم له قيمة: القديمة تُحرَّر حين تأتي الجديدة
         names = [r.choice(old)] if again else [self.name(k) for k in kinds]
@@ -733,8 +877,21 @@ class Life:
         """[(ما أُفسد، النص)]: كل واحد منها يجب أن يُرفض. الأصل صحيح، وفي كل نسخة موضع واحد."""
         lines, found = self.write()[0].split("\n"), []
         start = HEADER.count("\n")
+        def inserted(what, k, new):
+            found.append((what, "\n".join(lines[:k] + new + lines[k:])))
         for k in range(start, len(lines)):
             line, pad = lines[k], len(lines[k]) - len(lines[k].lstrip())
+            m = re.match(r" *loop (\w+)(, \w+)? in ([a-z]+_\d+)(\[.*\])?:$", line)
+            if m and (m[2] or m[4]):                # حلقة على قاموس بقيمته، أو على جزء: أصلها لا يتغير فيها (0.24.0)
+                at, name = " " * (pad + 4), m[3]
+                for new in [f"free({name})"] + (["{0}[\"zz\"] = dynlist(1)", "remove({0}, \"a\")", "reserve({0}, 9)", "append({1}, 1)", "{1} = dynlist(1)", "{0} = dynmap(\"q\": dynlist(1))"]
+                                                if m[2] else ["remove({0}, 0)", "reverse({0})", "{0} = copy({0})"]):
+                    inserted("changed under its loop", k + 1, [at + new.format(name, (m[2] or ", ")[2:])])
+            for m in list(re.finditer(r"([a-z]+_\d+(?:\.\w+)?)\[[^\[\]]*:[^\[\]]*\]", line))[:1]:
+                if not line.strip().startswith(("else", "case")):
+                    inserted("a kept part", k, [" " * pad + f"kept_part = {m[0]}", " " * pad + "print(len(kept_part))"])
+                    inserted("a part in a list", k, [" " * pad + f"kept_part = [{m[0]}]", " " * pad + "print(len(kept_part))"])
+                    inserted("lent and changed", k, [" " * pad + f"print(two_of({m[0]}, remove({m[1]}, 0)))"])
             def put(what, new, k=k):
                 found.append((what, "\n".join(lines[:k] + new + lines[k + 1:])))
             if line.strip().startswith("return ") and "(" not in line:

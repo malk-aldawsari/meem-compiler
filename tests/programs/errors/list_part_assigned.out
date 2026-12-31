@@ -1,0 +1,7 @@
+--- stderr ---
+
+[syntax error E0681] line 3:11 - a part of a list is for reading, and cannot be assigned to
+   3 |     q[1:] = [1]
+     |           ^
+  hint: go over the places with a loop:  loop i in range(a, b):  and write  q[i] = ...
+--- exit: 2 ---

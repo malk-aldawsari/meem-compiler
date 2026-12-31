@@ -1,0 +1,84 @@
+--- stderr ---
+
+[semantic error E0699] line 19:10 - q[1:] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  19 |     a = q[1:]
+     |          ^
+  hint: to keep it take a copy:  copy(q[1:])
+
+[semantic error E0699] line 20:20 - q[1:2] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  20 |     b list[i64] = q[1:2]
+     |                    ^
+  hint: to keep it take a copy:  copy(q[1:2])
+
+[semantic error E0699] line 21:12 - q[1:] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  21 |     h = H(q[1:])
+     |            ^
+  hint: to keep it take a copy:  copy(q[1:])
+
+[semantic error E0699] line 22:13 - q[1:] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  22 |     all = [q[1:]]
+     |             ^
+  hint: to keep it take a copy:  copy(q[1:])
+
+[semantic error E0699] line 23:16 - q[1:] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  23 |     m = {"a": q[1:]}
+     |                ^
+  hint: to keep it take a copy:  copy(q[1:])
+
+[semantic error E0699] line 24:11 - q[1:] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  24 |     take(q[1:])
+     |           ^
+  hint: to keep it take a copy:  copy(q[1:])
+
+[semantic error E0699] line 25:13 - q[1:] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  25 |     any_of(q[1:])
+     |             ^
+  hint: to keep it take a copy:  copy(q[1:])
+
+[semantic error E0571] line 26:12 - '&' is written before a variable, or before a field or an item of one
+  26 |     change(&q[1:], q)
+     |            ^
+  hint: the parameter 'q' of 'change' is written '&dynlist[i64]', so the argument is a place the function changes: &value, &value.field, &list[0], &map[key], or &deref(p) for a slot from 'new'.
+
+[semantic error E0699] line 27:12 - q[1:] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  27 |     print(q[1:])
+     |            ^
+  hint: to keep it take a copy:  copy(q[1:])
+
+[semantic error E0695] line 28:19 - the ends of a part count from the start of the list, so none is negative
+  28 |     print(total(q[-1:]), total(q[:-1]), total(q["a":]))
+     |                   ^
+  hint: to leave out the last items:  q[:len(q) - 1]
+
+[semantic error E0692] line 30:18 - a part of a text is taken with sub or byte_slice, not with [a:b]
+  30 |     print(total(s[1:]), total(m[1:]))
+     |                  ^
+  hint: sub(text, start, end) counts characters, and byte_slice counts bytes.
+
+[semantic error E0690] line 31:23 - a part is taken from a list that has a name
+  31 |     print(total([1, 2][1:]), total(q[1:][1:]))
+     |                       ^
+  hint: put the list in a name on the line before:  q = ...  and then  q[a:b]
+
+[semantic error E0697] line 33:18 - the part z[1:4] is outside the array of 3 items
+  33 |     print(total(z[1:4]), total(z[2:1]))
+     |                  ^
+  hint: the first end is not after the second, and neither is after the length.
+
+[semantic error E0699] line 35:11 - q[1:] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  35 |     sort(q[1:])
+     |           ^
+  hint: to keep it take a copy:  copy(q[1:])
+
+[semantic error E0699] line 36:13 - q[1:] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  36 |     append(q[1:], 3)
+     |             ^
+  hint: to keep it take a copy:  copy(q[1:])
+
+[semantic error E0699] line 37:10 - q[1:] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  37 |     x = q[1:] == q
+     |          ^
+  hint: to keep it take a copy:  copy(q[1:])
+
+could not finish: 16 errors found.
+--- exit: 2 ---

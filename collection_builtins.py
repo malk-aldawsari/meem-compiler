@@ -21,7 +21,7 @@ from llvmlite import ir
 from .builtin_funcs import Builtin, register, BUILTINS, emit_dict_has
 from .lang_types import UNKNOWN, type_to_arabic, is_assignable, fixed_of
 from .values import get_llvm_type, STR_TYPE
-from .runtime_lib import FnBuilder, compile_fast, emit_new_list, emit_list_push, make_str, fresh_str, _out_of_memory
+from .runtime_lib import LIST_LIMIT, box_allocator, mem_realloc, runtime_label, FnBuilder, compile_fast, emit_new_list, emit_list_push, make_str, fresh_str, _out_of_memory
 from . import dict_impl
 
 I1 = ir.IntType(1)
@@ -166,36 +166,182 @@ def _list_find_fn(cg, elem_t):
     return _shared(cg, ("find", elem_t), build)
 
 
-def _compare_fn(cg, elem_t):
-    """مقارن qsort: int (i8*, i8*). الكسر: ليس_عدداً بعد كل عدد؛ النص: بايتاته (ترتيب نقاط الترميز) ثم طوله."""
+def _before(cg, b, elem_t, x, y):
+    """هل x قبل y؟ الكسر: ليس_عدداً بعد كل عدد. النص: بايتاته (ترتيب نقاط الترميز) ثم طوله، ولاشيء قبل كل نص."""
+    if elem_t == "int":
+        return b.icmp_signed("<", x, y)
+    if elem_t == "float":
+        return b.or_(b.fcmp_ordered("<", x, y), b.and_(b.fcmp_unordered("uno", y, y), b.fcmp_ordered("ord", x, x)))
+    return b.call(_text_before_fn(cg), [x, y])
+
+
+def _text_before_fn(cg):
+    def build():
+        ty = get_llvm_type("str")
+        f = FnBuilder(cg, "_str_before", I1, [ty, ty])
+        b = f.b
+        x, y = f.args
+        null = ir.Constant(I8P, None)
+        xd, yd = b.extract_value(x, 0), b.extract_value(y, 0)
+        f.if_(b.icmp_unsigned("==", yd, null), lambda: b.ret(I1(0)))
+        f.if_(b.icmp_unsigned("==", xd, null), lambda: b.ret(I1(1)))
+        xn, yn = b.extract_value(x, 1), b.extract_value(y, 1)
+        diff = b.call(_memcmp(cg), [xd, yd, b.select(b.icmp_unsigned("<", xn, yn), xn, yn)])
+        b.ret(b.select(b.icmp_signed("==", diff, I32(0)), b.icmp_unsigned("<", xn, yn), b.icmp_signed("<", diff, I32(0))))
+        return f.fn
+    return _shared(cg, "text_before", build)
+
+
+SMALL_SORT = 20             # دونه: إدراج
+SORT_DEPTH = 62             # ضعف لوغاريتم أكبر قائمة: تقسيم أسوأ من ذلك لا يقع إلا في مدخل صُنع له، فتكمله الكومة
+
+
+def _sort_fn(cg, elem_t):
+    """
+    void(عناصر، العدد، العمق): ترتيب في المكان بلا مكتبة C (0.24.0؛ كان qsort، وهو في musl أبطأ سبع مرات منه في glibc). تقسيم Hoare حول وسيط ثلاثة
+    (وتسعة فوق 128)، ويقف على المتساوي فلا تضره المكررات؛ والأصغر بالعودية فعمق المكدس لوغاريتمي؛ وإن ساء التقسيم مرات كثيرة أكمل بكومة: n log n دائماً.
+    """
     def build():
         ty = get_llvm_type(elem_t)
-        f = FnBuilder(cg, f"_cmp_{SORTABLE.index(elem_t)}", I32, [I8P, I8P])
+        f = FnBuilder(cg, f"_sort_{SORTABLE.index(elem_t)}", VOID, [ty.as_pointer(), I64, I64])
         b = f.b
-        x = b.load(b.bitcast(f.args[0], ty.as_pointer()))
-        y = b.load(b.bitcast(f.args[1], ty.as_pointer()))
-        if elem_t == "int":
-            b.ret(b.sub(b.zext(b.icmp_signed(">", x, y), I32), b.zext(b.icmp_signed("<", x, y), I32)))
-        elif elem_t == "float":
-            f.if_(b.fcmp_ordered("<", x, y), lambda: b.ret(I32(-1)))
-            f.if_(b.fcmp_ordered(">", x, y), lambda: b.ret(I32(1)))
-            nan_x = b.zext(b.fcmp_unordered("uno", x, x), I32)
-            nan_y = b.zext(b.fcmp_unordered("uno", y, y), I32)
-            b.ret(b.sub(nan_x, nan_y))
-        else:
-            xn, yn = b.extract_value(x, 1), b.extract_value(y, 1)
-            shorter = b.select(b.icmp_unsigned("<", xn, yn), xn, yn)
-            null = ir.Constant(I8P, None)
-            xd, yd = b.extract_value(x, 0), b.extract_value(y, 0)
-            # لاشيء قبل كل نص
-            f.if_(b.icmp_unsigned("==", xd, null),
-                  lambda: b.ret(b.select(b.icmp_unsigned("==", yd, null), I32(0), I32(-1))))
-            f.if_(b.icmp_unsigned("==", yd, null), lambda: b.ret(I32(1)))
-            diff = b.call(_memcmp(cg), [xd, yd, shorter])
-            f.if_(b.icmp_signed("!=", diff, I32(0)), lambda: b.ret(diff))
-            b.ret(b.sub(b.zext(b.icmp_unsigned(">", xn, yn), I32), b.zext(b.icmp_unsigned("<", xn, yn), I32)))
+        a, n, depth = f.var(ty.as_pointer(), f.args[0]), f.var(I64, f.args[1]), f.var(I64, f.args[2])
+        i, k = f.var(I64, I64(0)), f.var(I64, I64(0))
+        held = f.var(ty, ir.Constant(ty, None))
+        at = lambda x: b.gep(b.load(a), [x])                                # noqa: E731
+        before = lambda x, y: _before(cg, b, elem_t, x, y)                  # noqa: E731
+
+        def swap(x, y):
+            vx, vy = b.load(at(x)), b.load(at(y))
+            b.store(vy, at(x))
+            b.store(vx, at(y))
+
+        def order(x, y):
+            f.if_(before(b.load(at(y)), b.load(at(x))), lambda: swap(x, y))
+
+        def median(x, y, z):                                                # وسيطها في y
+            order(x, y)
+            order(y, z)
+            order(x, y)
+
+        def round_():
+            def by_heap():
+                b.call(_heap_sort_fn(cg, elem_t), [b.load(a), b.load(n)])
+                b.ret_void()
+            f.if_(b.icmp_signed("==", b.load(depth), I64(0)), by_heap)
+            b.store(b.sub(b.load(depth), I64(1)), depth)
+            size = b.load(n)
+            mid, last = b.lshr(size, I64(1)), b.sub(size, I64(1))
+
+            def nine():
+                median(I64(1), b.sub(mid, I64(1)), b.sub(last, I64(1)))
+                median(I64(2), b.add(mid, I64(1)), b.sub(last, I64(2)))
+                median(b.sub(mid, I64(1)), mid, b.add(mid, I64(1)))
+            f.if_(b.icmp_signed(">", size, I64(128)), nine)
+            median(I64(0), mid, last)
+            swap(I64(0), mid)
+            pivot = b.load(at(I64(0)))
+            b.store(I64(-1), i)
+            b.store(size, k)
+            loop, cross, move = (f.fn.append_basic_block(x) for x in ("scan", "cross", "exchange"))
+            b.branch(loop)
+            b.position_at_end(loop)
+            b.store(b.add(b.load(i), I64(1)), i)
+            f.while_(lambda: before(b.load(at(b.load(i))), pivot), lambda: b.store(b.add(b.load(i), I64(1)), i))
+            b.store(b.sub(b.load(k), I64(1)), k)
+            f.while_(lambda: before(pivot, b.load(at(b.load(k)))), lambda: b.store(b.sub(b.load(k), I64(1)), k))
+            b.cbranch(b.icmp_signed(">=", b.load(i), b.load(k)), cross, move)
+            b.position_at_end(move)
+            swap(b.load(i), b.load(k))
+            b.branch(loop)
+            b.position_at_end(cross)
+            left = b.add(b.load(k), I64(1))
+            right = b.sub(size, left)
+            base = b.load(a)
+            smaller = b.icmp_signed("<", left, right)
+            b.call(f.fn, [b.select(smaller, base, b.gep(base, [left])), b.select(smaller, left, right), b.load(depth)])
+            b.store(b.select(smaller, b.gep(base, [left]), base), a)
+            b.store(b.select(smaller, right, left), n)
+        f.while_(lambda: b.icmp_signed(">", b.load(n), I64(SMALL_SORT)), round_)
+
+        def insert():                                                       # عنصر i إلى مكانه فيما قبله
+            b.store(b.load(at(b.load(i))), held)
+            b.store(b.load(i), k)
+
+            def shift():
+                b.store(b.load(at(b.sub(b.load(k), I64(1)))), at(b.load(k)))
+                b.store(b.sub(b.load(k), I64(1)), k)
+
+            def go():
+                here = b.load(k)
+                more = b.icmp_signed(">", here, I64(0))
+                previous = b.load(at(b.select(more, b.sub(here, I64(1)), I64(0))))
+                return b.and_(more, before(b.load(held), previous))
+            f.while_(go, shift)
+            b.store(b.load(held), at(b.load(k)))
+            b.store(b.add(b.load(i), I64(1)), i)
+        b.store(I64(1), i)
+        f.while_(lambda: b.icmp_signed("<", b.load(i), b.load(n)), insert)
+        b.ret_void()
         return f.fn
-    return _shared(cg, ("cmp", elem_t), build)
+    return _shared(cg, ("sort", elem_t), build)
+
+
+def _heap_sort_fn(cg, elem_t):
+    """void(عناصر، العدد): ترتيب بكومة، لما ساء تقسيمه."""
+    def build():
+        ty = get_llvm_type(elem_t)
+        f = FnBuilder(cg, f"_heap_sort_{SORTABLE.index(elem_t)}", VOID, [ty.as_pointer(), I64])
+        b = f.b
+        a, n = f.args
+        at = lambda x: b.gep(a, [x])                                        # noqa: E731
+        root, child, size, start = (f.var(I64, I64(0)) for _ in range(4))
+        value = f.var(ty, ir.Constant(ty, None))
+        open_ = f.var(I1, I1(0))
+
+        def sift():
+            """value تنزل من root حتى مكانها في أول size عنصراً."""
+            b.store(I1(1), open_)
+
+            def down():
+                b.store(b.add(b.mul(b.load(root), I64(2)), I64(1)), child)
+
+                def bigger():
+                    c = b.load(child)
+                    f.if_(_before(cg, b, elem_t, b.load(at(c)), b.load(at(b.add(c, I64(1))))), lambda: b.store(b.add(c, I64(1)), child))
+                f.if_(b.icmp_signed("<", b.add(b.load(child), I64(1)), b.load(size)), bigger)
+                stop, sink, after = (f.fn.append_basic_block(x) for x in ("stop", "sink", "after"))
+                b.cbranch(_before(cg, b, elem_t, b.load(value), b.load(at(b.load(child)))), sink, stop)
+                b.position_at_end(sink)
+                b.store(b.load(at(b.load(child))), at(b.load(root)))
+                b.store(b.load(child), root)
+                b.branch(after)
+                b.position_at_end(stop)
+                b.store(I1(0), open_)
+                b.branch(after)
+                b.position_at_end(after)
+            f.while_(lambda: b.and_(b.load(open_), b.icmp_signed("<", b.add(b.mul(b.load(root), I64(2)), I64(1)), b.load(size))), down)
+            b.store(b.load(value), at(b.load(root)))
+
+        def heapify():
+            b.store(b.sub(b.load(start), I64(1)), start)
+            b.store(b.load(start), root)
+            b.store(b.load(at(b.load(start))), value)
+            sift()
+        b.store(n, size)
+        b.store(b.sdiv(n, I64(2)), start)
+        f.while_(lambda: b.icmp_signed(">", b.load(start), I64(0)), heapify)
+
+        def take():
+            b.store(b.sub(b.load(size), I64(1)), size)
+            b.store(b.load(at(b.load(size))), value)
+            b.store(b.load(at(I64(0))), at(b.load(size)))
+            b.store(I64(0), root)
+            sift()
+        f.while_(lambda: b.icmp_signed(">", b.load(size), I64(1)), take)
+        b.ret_void()
+        return f.fn
+    return _shared(cg, ("heap_sort", elem_t), build)
 
 
 def _trim_fns(cg):
@@ -498,6 +644,48 @@ _extend_delete()
 
 
 @register
+class Reserve(Builtin):
+    names = ("reserve",)
+    usage = "reserve(list, count)   or   reserve(map, count)"
+    summary = ("makes room for count items in all in a dynlist or a dynmap, so adding up to that many moves nothing in memory; the length stays as it is. "
+               "A count that already fits does nothing, and a negative one is a runtime error (since 0.24.0)")
+    min_args = max_args = 2
+
+    def check(self, an, node, arg_types):
+        t = arg_types[0]
+        if t != UNKNOWN and not _is_list(t) and not _is_dict(t):
+            an.raise_error(f"'reserve' works with a dynlist or a dynmap but the type '{type_to_arabic(t)}' was found", node.args[0])
+        if arg_types[1] not in ("int", UNKNOWN):
+            an.raise_error(f"the count in 'reserve' is an integer, not '{type_to_arabic(arg_types[1])}'", node.args[1])
+
+    def emit(self, cg, node):
+        header, t = cg.eval_expr(node.args[0])
+        count, _ = cg.eval_expr(node.args[1])
+        cg.emit_runtime_error_if(cg.builder.icmp_signed("<", count, I64(0)), node, "reserve: the count is negative: %lld", [count])
+        if _is_dict(t):
+            cg.builder.call(cg.dict_runtime(t[1], t[2], node)["reserve"], [header, count])
+            return None, "void"
+
+        def build():
+            elem_ty = get_llvm_type(t[1])
+            f = FnBuilder(cg, f"_list_reserve_{len(cg.__dict__.get('_collection_fns', {}))}", VOID, [get_llvm_type(t), I64], ctx="default")
+            b = f.b
+            h, n = f.args
+            p_data, p_cap = b.gep(h, [I32(0), I32(0)]), b.gep(h, [I32(0), I32(2)])
+            cap = b.zext(b.load(p_cap), I64)
+            f.if_(b.icmp_signed("<=", n, cap), b.ret_void)
+            f.if_(b.icmp_signed(">", n, I64(LIST_LIMIT)), lambda: _out_of_memory(cg, b, runtime_label("a list holds at most 2147483647 items")))
+            size = cg.sizeof(b, elem_ty)
+            raw = mem_realloc(cg, b, box_allocator(b, h), b.load(p_data), b.mul(cap, size), b.mul(n, size))
+            b.store(b.bitcast(raw, elem_ty.as_pointer()), p_data)
+            b.store(b.trunc(n, I32), p_cap)
+            b.ret_void()
+            return f.fn
+        cg.builder.call(_shared(cg, ("reserve", t), build), [header, count])
+        return None, "void"
+
+
+@register
 class Sort(Builtin):
     names = ("sort",)
     usage = "sort(list)"
@@ -518,10 +706,7 @@ class Sort(Builtin):
     def sort_items(cg, header, elem_t):
         b = cg.builder
         p_data, p_count = _list_parts(cg, header)
-        cmp = _compare_fn(cg, elem_t)
-        qsort = _c_fn(cg, "qsort", ir.FunctionType(VOID, [I8P, I64, I64, cmp.type]))
-        b.call(qsort, [b.bitcast(b.load(p_data), I8P), b.zext(b.load(p_count), I64),
-                       cg.sizeof(b, get_llvm_type(elem_t)), cmp])
+        b.call(_sort_fn(cg, elem_t), [b.load(p_data), b.zext(b.load(p_count), I64), I64(SORT_DEPTH)])
 
 
 @register
@@ -675,7 +860,6 @@ def _build_merge_sort(cg, elem_t, cmp_ty):
     b.branch(done)
     b.position_at_end(done)
     b.ret_void()
-    compile_fast(f.fn)
     return f.fn
 
 
@@ -799,7 +983,7 @@ class Values(_DictView):
 # مدمجات أُضيفت بعد 0.7.0: تعريف المستخدم باسمها يحذَّر منه تحذيراً استشارياً لا يصير خطأً مع --strict، كي لا ينكسر
 # برنامج كان صحيحاً قبلها (برامج مرجعية تعرّف بحث وادرج ويحوي واعكس)
 for _name in ("find", "contains", "trim", "starts_with", "ends_with", "insert", "sort", "reverse", "keys", "values",
-              "c_str", "from_c_str", "sort_by", "swap", "sorted"):
+              "c_str", "from_c_str", "sort_by", "swap", "sorted", "reserve"):
     type(BUILTINS[_name]).shadow_advisory = True
 
 

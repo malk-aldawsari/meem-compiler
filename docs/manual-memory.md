@@ -385,8 +385,8 @@ func main():
     seasons["the second"] = dynlist[str]()
     append(seasons["the second"], "Aaron")
     append(seasons["the first"], "Stella")
-    loop season in seasons:
-        print(season + ":", seasons[season])
+    loop season, names in seasons:
+        print(season + ":", names)
 ```
 
 ```الناتج

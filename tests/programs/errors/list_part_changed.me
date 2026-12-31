@@ -1,0 +1,57 @@
+func two(q list[i64], n i64) i64:
+    return len(q) + n
+
+func grow(q &dynlist[i64]) i64:
+    append(q, 1)
+    return 1
+
+func change(q &dynlist[i64], w list[i64]):
+    append(q, w[0])
+
+func in_a_call():
+    q = dynlist(1, 2)
+    print(two(q[1:], remove(q, 0)))
+
+func in_its_ends():
+    q = dynlist(1, 2)
+    print(two(q[remove(q, 0):], 1))
+
+func lent():
+    q = dynlist(1, 2)
+    print(two(q[1:], grow(&q)))
+
+func lent_with_it():
+    q = dynlist(1, 2)
+    change(&q, q[1:])
+
+func in_a_loop():
+    q = dynlist(1, 2)
+    loop x in q[1:]:
+        append(q, x)
+
+func freed_in_a_loop():
+    q = dynlist(1, 2)
+    loop x in q[1:]:
+        free(q)
+        print(x)
+
+func assigned_in_a_loop():
+    q = dynlist(1, 2)
+    loop x in q[1:]:
+        q = dynlist(5)
+        print(x)
+
+func an_array():
+    z array[i64, 4]
+    loop x in z[1:]:
+        z[0] = x
+
+func an_item_kept():
+    q = dynlist(dynlist(1), dynlist(2))
+    all = dynlist[dynlist[i64]]()
+    loop x in q[1:]:
+        append(all, x)
+    print(all)
+
+func main():
+    in_a_call()

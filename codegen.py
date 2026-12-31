@@ -28,14 +28,14 @@ from .ast_nodes import (
     BreakNode, ContinueNode, ForInNode, WhileNode, IfNode,
     CaseNode, SwitchNode, StructDefNode, StructInitNode, GetFieldNode, SetFieldNode,
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, ImportNode, StructFieldNode, DeferNode,
-    ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, TryNode, IfErrNode, ReadyNode,
+    ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, TryNode, IfErrNode, ReadyNode, ZeroNode, ListPartNode,
     DefaultAllocatorNode, UnsafeBlockNode, UncheckedNode, NoDefaultNode, TupleNode, DestructureNode,
     TaggedUnionPatternNode,
 )
 from .diagnostics import (
     CompilerError, PHASE_CODEGEN, PHASE_INTERNAL, MAX_SNIPPET_WIDTH, did_you_mean, display_names,
 )
-from .values import get_llvm_type, StringPool, create_utf8_encode_func, dict_header_type, STRUCT_LLVM_TYPES, STR_TYPE
+from .values import WIDE, is_wide, scalars, get_llvm_type, StringPool, create_utf8_encode_func, dict_header_type, STRUCT_LLVM_TYPES, STR_TYPE
 from .symbol_table import SymbolTable
 from . import target_os
 from . import lowlevel              # noqa: F401  (يسجّل مدمجات الطبقة المنخفضة)
@@ -193,7 +193,7 @@ def assigned_names(node, found=None):
     elif isinstance(node, AugAssignNode):
         found.add(place_root(node.target))
     elif isinstance(node, ForInNode):
-        found.add(node.item_name)
+        found.update(node.names())
     for value in vars(node).values():
         if isinstance(value, (ASTNode, list, tuple)):
             assigned_names(value, found)
@@ -1064,8 +1064,23 @@ class CodeGenerator(OwnershipCodegen):
     def store_typed(self, val, vtype, ptr):
         """كتابة خام بلا مساس بالعدّادات: لهيكل أو مصفوفة مؤقتة (view) لا تملك ما فيها."""
         if self.is_aggregate(vtype):
-            val = self.builder.load(val)
+            return self.copy_whole(self.builder, val, ptr)
         self.builder.store(val, ptr)
+
+    def copy_whole(self, b, source, target):
+        """هيكل أو مصفوفة من موضع إلى موضع."""
+        if scalars(target.type.pointee) > WIDE:
+            memmove = self.extern("memmove", ir.FunctionType(I8P, [I8P, I8P, I64]))
+            b.call(memmove, [b.bitcast(target, I8P), b.bitcast(source, I8P), self.sizeof(b, target.type.pointee)])
+        else:
+            b.store(b.load(source), target)
+
+    def zero_slot(self, b, slot):
+        if scalars(slot.type.pointee) > WIDE:
+            memset = self.extern("memset", ir.FunctionType(I8P, [I8P, I32, I64]))
+            b.call(memset, [b.bitcast(slot, I8P), I32(0), self.sizeof(b, slot.type.pointee)])
+        else:
+            b.store(ir.Constant(slot.type.pointee, None), slot)
 
     def load_typed(self, ptr, vtype):
         """قراءة خام مقابلة لـ store_typed: الهياكل والمصفوفات قيمتها موضعها، وغيرها يُحمَّل."""
@@ -1174,7 +1189,7 @@ class CodeGenerator(OwnershipCodegen):
         if self.in_function:
             slot = self.alloca(llvm_ty, name=name)
             # تهيئة صفرية عند دخول الدالة: متغير لم يُسند له بعد لا يكشف محتوى المكدس
-            self.alloca_builder.store(ir.Constant(llvm_ty, None), slot)
+            self.zero_slot(self.alloca_builder, slot)
             return slot
         gvar = ir.GlobalVariable(self.module, llvm_ty, name=self.module.get_unique_name(f"g_{name}"))
         gvar.linkage = "internal"
@@ -1287,7 +1302,7 @@ class CodeGenerator(OwnershipCodegen):
         if not self.is_aggregate(vtype):
             return val
         tmp = self.alloca(get_llvm_type(vtype), name="arg_copy")
-        self.builder.store(self.builder.load(val), tmp)
+        self.copy_whole(self.builder, val, tmp)
         return tmp
 
     def eval_all(self, nodes):
@@ -1353,6 +1368,49 @@ class CodeGenerator(OwnershipCodegen):
         for (k_val, k_type), (v_val, v_type) in zip(flat[0::2], flat[1::2]):
             self.dict_set(hdr, dict_type, k_val, k_type, v_val, v_type, node)
         return hdr, dict_type
+
+    def eval_list_part(self, node):
+        """
+        q[a:b]: رأس قائمة على المكدس يشير إلى عناصرها في مكانها (0.24.0). مخصصه فارغ، فكل من ينسخها ينسخ عناصرها ولا يزيد عدّادها
+        (clone_fn)؛ وقبله مكان رأس الكاشف أصفاراً: كتلة لا يعرفها، فلا يقول إنها حُرّرت.
+        """
+        base, t = self.eval_expr(node.base)
+        b = self.builder
+        elem_ty = get_llvm_type(t[1])
+        if t[0] == "array":
+            count, data = I64(t[2]), b.gep(base, [I32(0), I32(0)])
+            data = b.bitcast(data, elem_ty.as_pointer())
+        else:
+            count, data = b.zext(b.load(b.gep(base, [I32(0), I32(1)])), I64), None
+        ends = [default if end is None else self.eval_expr(end)[0] for end, default in ((node.start, I64(0)), (node.stop, count))]
+        b = self.builder
+        first, last = (x if x.type == I64 else b.sext(x, I64) for x in ends)
+        wrong = b.or_(b.icmp_signed("<", first, I64(0)), b.or_(b.icmp_signed("<", last, first), b.icmp_signed(">", last, count)))
+        self.emit_runtime_error_if(wrong, node, "the part [%lld:%lld] is outside the list: its length is %lld", [first, last, count])
+        b = self.builder
+        if data is None:
+            data = b.load(b.gep(base, [I32(0), I32(0)]))
+        head = self.MEM_HEADER_BYTES + BOX_PREFIX
+        room = ir.LiteralStructType([ir.ArrayType(I64, head // 8), ir.LiteralStructType([elem_ty.as_pointer(), I32, I32])])
+        slot = self.alloca(room, name="list_part")
+        b.store(ir.Constant(room.elements[0], None), b.gep(slot, [I32(0), I32(0)]))
+        header = b.gep(slot, [I32(0), I32(1)])
+        size = b.trunc(b.sub(last, first), I32)
+        for index, value in enumerate((b.gep(data, [first]), size, size)):
+            b.store(value, b.gep(header, [I32(0), I32(index)]))
+        return header, ("list", t[1])
+
+    def zero_array(self, node):
+        """counts array[i64, 256]: أصفار في مكانها، في كل مرة تُنفَّذ فيها الجملة (لا قيمة مؤقتة بحجمها)."""
+        t = self.sem(node, "sem_var_type")
+        if self.shadow_path:
+            self.shadow_compare(node.value_expr, "sem_type", t, "type_mismatch")
+        if self.has_assign_target(node.var_name):
+            slot = self.symbol_table.get(node.var_name)["ptr"]
+        else:
+            slot = self.new_var_slot(get_llvm_type(t), node.var_name)
+            self.symbol_table.set(node.var_name, slot, t)
+        self.zero_slot(self.builder, slot)
 
     def declare_var(self, name, val, vtype, is_const=False):
         slot = self.new_var_slot(get_llvm_type(vtype), name)
@@ -2414,7 +2472,11 @@ class CodeGenerator(OwnershipCodegen):
             raise self.error("'try' in a function that does not return an error", node, kind=PHASE_INTERNAL)
         code = self.error_site(code, node)
         result_ty = get_llvm_type(ret)
-        self.builder.store(self.builder.insert_value(ir.Constant(result_ty, None), code, 0), self.frame.ret_slot)
+        if is_wide(ret):
+            self.zero_slot(self.builder, self.frame.ret_slot)
+            self.builder.store(code, self.builder.gep(self.frame.ret_slot, [I32(0), I32(0)]))
+        else:
+            self.builder.store(self.builder.insert_value(ir.Constant(result_ty, None), code, 0), self.frame.ret_slot)
         self.emit_defers(0, on_error=True)
         self.builder.branch(self.frame.exit_bb)
 
@@ -2425,12 +2487,12 @@ class CodeGenerator(OwnershipCodegen):
         """
         val, t = self.eval_expr(call)
         b = self.builder
-        code = b.extract_value(val, 0, name="error")
+        code = b.load(b.gep(val, [I32(0), I32(0)]), name="error") if is_wide(t) else b.extract_value(val, 0, name="error")
         fail_bb, ok_bb = self.current_func.append_basic_block("call_failed"), self.current_func.append_basic_block("call_ok")
         b.cbranch(b.icmp_unsigned("!=", code, I64(0)), fail_bb, ok_bb)
         b.position_at_end(fail_bb)
         if t[1] != "void" and self.heap(t[1]):          # «return value, err»: ما رُجع مع الخطأ لا يصل إلى أحد
-            self.drop_loose(b.extract_value(val, 1), t[1])
+            self.drop_loose(b.gep(val, [I32(0), I32(1)]) if is_wide(t) else b.extract_value(val, 1), t[1])
         return code, val, t, ok_bb
 
     def eval_try(self, node):
@@ -2480,6 +2542,9 @@ class CodeGenerator(OwnershipCodegen):
         if inner == "void":
             return None, "void"
         b = self.builder
+        if isinstance(val.type, ir.PointerType) and val.type.pointee == get_llvm_type(("fallible", inner)):      # في موضعه (is_wide)
+            at = b.gep(val, [I32(0), I32(1)])
+            return (at if self.is_aggregate(inner) else b.load(at)), inner
         value = b.extract_value(val, 1)
         if self.is_aggregate(inner):
             tmp = self.alloca(get_llvm_type(inner), name="ok_value")
@@ -2496,6 +2561,10 @@ class CodeGenerator(OwnershipCodegen):
 
     def call_value(self, callee, arg_vals, ret_type):
         """نداء دالة ميم (باسمها أو بمؤشرها): الهيكل والمصفوفة المرجَعان بالقيمة يُوضعان في موضع مؤقت."""
+        if is_wide(ret_type):
+            tmp = self.alloca(get_llvm_type(ret_type), name="ret_tmp")
+            self.builder.call(callee, [tmp, *arg_vals], tail="notail")
+            return (tmp if self.is_aggregate(ret_type) or is_fallible(ret_type) else self.builder.load(tmp)), ret_type
         call_res = self.builder.call(callee, arg_vals, tail="notail")
         if self.is_aggregate(ret_type):
             tmp = self.alloca(get_llvm_type(ret_type), name="ret_tmp")
@@ -2631,7 +2700,8 @@ class CodeGenerator(OwnershipCodegen):
             # الحاويات والهياكل تُرجَع بالقيمة (لا بمؤشر إلى مكدس الدالة المنتهية)
             llvm_ret_type = get_llvm_type(ret_type_info)
 
-            func_type = ir.FunctionType(llvm_ret_type, llvm_param_types)
+            wide = is_wide(ret_type_info)
+            func_type = ir.FunctionType(VOID, [llvm_ret_type.as_pointer()] + llvm_param_types) if wide else ir.FunctionType(llvm_ret_type, llvm_param_types)
             self.str_counter += 1
             unique_func_name = f"fn_{func_name}_{self.str_counter}"
 
@@ -2664,7 +2734,10 @@ class CodeGenerator(OwnershipCodegen):
             frame = self.frame = Frame()
             frame.name = display_names(func_name)
             frame.exit_bb = llvm_func.append_basic_block("exit")
-            if not isinstance(llvm_ret_type, ir.VoidType):
+            given = llvm_func.args[1:] if wide else llvm_func.args
+            if wide:
+                frame.ret_slot = llvm_func.args[0]
+            elif not isinstance(llvm_ret_type, ir.VoidType):
                 frame.ret_slot = self.alloca(llvm_ret_type, name="ret_value")
 
             # الجسم المولَّد هو النسخة التي حلّلها المحلل الدلالي لهذه الأنواع بالذات
@@ -2675,9 +2748,9 @@ class CodeGenerator(OwnershipCodegen):
             for idx, (param_name, _) in enumerate(func_def_node.params):
                 if param_name in ref_params:
                     # 0.20.0 (البند 5): خانة المعامل هي خانة المستدعي، فالقراءة والكتابة فيها معاً
-                    self.symbol_table.set(param_name, llvm_func.args[idx], arg_types[idx])
+                    self.symbol_table.set(param_name, given[idx], arg_types[idx])
                     continue
-                self.declare_var(param_name, llvm_func.args[idx], arg_types[idx])
+                self.declare_var(param_name, given[idx], arg_types[idx])
 
             if body is None:
                 raise self.error(
@@ -2699,12 +2772,12 @@ class CodeGenerator(OwnershipCodegen):
                         f"the function '{func_name}' ended without returning a value of type "
                         f"'{type_to_arabic(ret_type_info)}' (add 'return' on every path)",
                     )
-                    self.builder.ret(ir.Constant(llvm_ret_type, None))
+                    self.builder.unreachable() if wide else self.builder.ret(ir.Constant(llvm_ret_type, None))
 
             # كتلة الخروج الواحدة: التخلي عن متغيرات الدالة (ومنها معاملاتها) ثم الإرجاع
             exit_builder = self.builder = ir.IRBuilder(frame.exit_bb)
             self.drop_frame(frame)
-            if frame.ret_slot is None:
+            if frame.ret_slot is None or wide:
                 exit_builder.ret_void()
             else:
                 exit_builder.ret(exit_builder.load(frame.ret_slot))
@@ -2797,6 +2870,8 @@ class CodeGenerator(OwnershipCodegen):
         في الكاشف)؛ وفي الكاشف يُفحص رأس المقبض الذي تحمله الحلقة نفسه (حُرّر عبر اسم آخر، أو أُعيد إسناد المتغير بعد تحريره).
         """
         source = node.iterable_expr
+        if isinstance(source, ListPartNode):        # أصله لا يتغير ما دامت الحلقة تقرأ جزأه
+            source = source.base
         if isinstance(source, VarNode):
             self.eval_expr(source)
         if self.debug_mem:
@@ -3567,6 +3642,9 @@ class CodeGenerator(OwnershipCodegen):
         elif isinstance(node, TryNode):
             return self.eval_try(node)
 
+        elif isinstance(node, ListPartNode):
+            return self.eval_list_part(node)
+
         elif isinstance(node, ReadyNode):
             return self.ready_value
 
@@ -3651,7 +3729,7 @@ class CodeGenerator(OwnershipCodegen):
                     val = self.coerce(val, vtype, ft, arg)
                     field_ptr = b.gep(payload_ptr, [I32(0), I32(i)])
                     if self.is_aggregate(ft):
-                        b.store(b.load(val), field_ptr)
+                        self.copy_whole(b, val, field_ptr)
                     else:
                         b.store(val, field_ptr)
             return tu_ptr, ("enum", enum_nm)
@@ -4232,6 +4310,15 @@ class CodeGenerator(OwnershipCodegen):
         elif isinstance(node, ReturnNode) and is_fallible(self.current_ret_type):
             ret = self.current_ret_type
             result_ty = get_llvm_type(ret)
+            if is_wide(ret) and not getattr(node, "sem_error_return", False):
+                val, vtype = self.eval_expr(node.value_expr)
+                val = self.coerce(val, vtype, ret[1], node)
+                slot = self.frame.ret_slot
+                self.store_typed(val, ret[1], self.builder.gep(slot, [I32(0), I32(1)]))
+                self.builder.store(I64(0), self.builder.gep(slot, [I32(0), I32(0)]))
+                self.emit_defers(0)
+                self.builder.branch(self.frame.exit_bb)
+                return "RETURN"
             result = ir.Constant(result_ty, None)
             failing = getattr(node, "sem_error_return", False)
             if failing:
@@ -4251,7 +4338,11 @@ class CodeGenerator(OwnershipCodegen):
                     if self.is_aggregate(ret[1]):
                         val = self.builder.load(val)
                     result = self.builder.insert_value(result, val, 1)
-            self.builder.store(result, self.frame.ret_slot)
+            if is_wide(ret):
+                self.zero_slot(self.builder, self.frame.ret_slot)
+                self.builder.store(code, self.builder.gep(self.frame.ret_slot, [I32(0), I32(0)]))
+            else:
+                self.builder.store(result, self.frame.ret_slot)
             self.emit_defers(0, on_error=failing)
             self.builder.branch(self.frame.exit_bb)
             return "RETURN"
@@ -4463,6 +4554,8 @@ class CodeGenerator(OwnershipCodegen):
         elif isinstance(node, AssignNode):
             if self.append_in_place(node):
                 return None
+            if isinstance(node.value_expr, ZeroNode):
+                return self.zero_array(node)
             # نوع المتغير بعد الإسناد من تعليق المحلل: النوع المصرّح به عند التعريف، ونوع المتغير
             # القائم عند إعادة الإسناد (ومتغير بدأ بـ لاشيء يصير نصاً عند أول نص يُسند إليه)
             val, val_type = self.eval_expr(node.value_expr)
@@ -4689,6 +4782,8 @@ class CodeGenerator(OwnershipCodegen):
             elem_type = self.sem(node, "sem_item_type")
             item_alloc = self.new_var_slot(elem_llvm_ty, node.item_name)
             self.symbol_table.set(node.item_name, item_alloc, elem_type)
+            if self.shadow_path and node.value_name is not None:
+                self.shadow_compare(node, "sem_value_type", iter_type[2], "var_mismatch")
 
             loop_cond_bb = self.current_func.append_basic_block("for_cond")
             loop_body_bb = self.current_func.append_basic_block("for_body")
@@ -4725,6 +4820,10 @@ class CodeGenerator(OwnershipCodegen):
                 elem_ptr = self.builder.gep(data_ptr, [curr_idx])
 
             self.set_part(node, node.item_name, self.load_element(elem_ptr, storage_t)[0], elem_type, item_alloc)
+            if node.value_name is not None:
+                # القيمة تُقرأ من موضعها في القاموس بلا نسخ ولا بحث: هو لا يتغير أثناء الحلقة، وv للقراءة (0.24.0)
+                values = self.builder.load(self.builder.gep(iter_val, [I32(0), I32(dict_impl.F_VALS)]))
+                self.symbol_table.set(node.value_name, self.builder.gep(values, [curr_idx]), iter_type[2])
 
             self.push_loop(loop_step_bb, loop_after_bb)
 

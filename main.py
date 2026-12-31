@@ -127,8 +127,8 @@ Exit codes:
 
 Paths: the file's path is relative to the current directory, as with any command. An import inside a
 file is resolved relative to that file's directory, not the current one. Modules are looked for in:
-the standard library, the file's directory, libraries/ beside the main file, then the directories in the
-MEEM_PATH environment variable. The details are in docs/cli.md, and the tools' output contract in
+the file's directory, libraries/ beside the main file, the directories in the MEEM_PATH environment
+variable, then the standard library. The details are in docs/cli.md, and the tools' output contract in
 docs/tools-contract.md."""
 
 USAGE = ("error: please name the command and the file. For example:  meem run main.me\n"

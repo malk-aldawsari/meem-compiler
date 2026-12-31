@@ -1,0 +1,40 @@
+struct P:
+    t dynlist[str]
+func f(p &P):
+    append(p.t, "x")
+func g(q dynlist[i64]):
+    print(q)
+func main():
+    m = dynmap("a": dynlist(1))
+    loop k, v in m:
+        append(v, 1)
+        v = dynlist(2)
+        m["b"] = dynlist(3)
+        remove(m, k)
+        free(m)
+        w = v
+        print(w)
+    n = dynmap("a": 1)
+    loop k, v in n:
+        v += 1
+        n[k] = 2
+        n = dynmap("z": 1)
+    print(v)
+    loop i, x in [1, 2]:
+        print(i, x)
+    loop i, y in range(3):
+        print(i, y)
+    loop k, k in n:
+        print(k)
+    p = dynmap("a": P(dynlist("q")))
+    loop k, v in p:
+        f(&v)
+        v.t = dynlist("z")
+        g(n["a"])
+    d = dynmap("a": dynlist(1))
+    loop k, v in d:
+        print(k, v)
+        free(d)
+    all = dynlist[dynlist[i64]]()
+    loop k, v in d:
+        append(all, v)

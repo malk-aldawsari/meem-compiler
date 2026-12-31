@@ -1,0 +1,21 @@
+k0 0 k0 P { n: 0, t: [t0] }
+k0 0 k1 P { n: 1, t: [t1] }
+k1 1 k0 P { n: 0, t: [t0] }
+k1 1 k1 P { n: 1, t: [t1] }
+k2 2 k0 P { n: 0, t: [t0] }
+k2 2 k1 P { n: 1, t: [t1] }
+k4 4 k0 P { n: 0, t: [t0] }
+k4 4 k1 P { n: 1, t: [t1] }
+k6 6 k0 P { n: 0, t: [t0] }
+k6 6 k1 P { n: 1, t: [t1] }
+k7 7 k0 P { n: 0, t: [t0] }
+k7 7 k1 P { n: 1, t: [t1] }
+37 6
+P { n: 4, t: [t4, more] } P { n: 4, t: [t4] }
+NotFound: no 3
+1 x1! x1
+2 y! y
+a [1, 2, 1] [1, 2] [1, 2] 2 true
+1
+8
+--- exit: 0 ---

@@ -1,0 +1,54 @@
+struct P:
+    n i64
+    t dynlist[str]
+func total(m map[str, i64]) i64:
+    t = 0
+    loop k, v in m:
+        t += v + len(k)
+    return t
+func find(m dynmap[str, P], want i64) (P, error?):
+    loop k, v in m:
+        if v.n == want:
+            return copy(v)
+    return error.NotFound("no " + str(want))
+func main():
+    m = dynmap[str, P]()
+    loop i in range(12):
+        m["k" + str(i)] = P(i, dynlist("t" + str(i)))
+    remove(m, "k3")
+    n = 0
+    loop k, v in m:
+        n += v.n
+        if v.n == 5:
+            skip
+        loop t in v.t:
+            n += len(t)
+        loop a, b in m:
+            if b.n > 1:
+                stop
+            print(k, v.n, a, b)
+        if v.n > 6:
+            stop
+    print(n, total({"a": 1, "bb": 2}))
+    p = find(m, 4) iferr:
+        return
+    append(p.t, "more")
+    print(p, m["k4"])
+    _ = find(m, 3) iferr:
+        print(err)
+    loop k1, v1 in {1: "x" + str(1), 2: "y"}:
+        w = v1
+        w += "!"
+        print(k1, w, v1)
+    q = dynmap[(i64, str), dynlist[i64]]()
+    q[(1, "a")] = dynlist(1, 2)
+    loop k2, v2 in q:
+        c = copy(v2)
+        append(c, k2[0])
+        print(k2[1], c, v2, sorted(v2), len(v2), contains(v2, 2))
+    loop v3 in [1]:
+        print(v3)
+    loop k, v3 in dynmap[str, i64]():
+        print(k, v3)
+    v3 = 8
+    print(v3)

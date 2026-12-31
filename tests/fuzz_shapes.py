@@ -132,7 +132,16 @@ def keys_program(r, out):
         elif c < 0.88:                                        # مساواة قيمتين بُنيتا كلٌّ وحدها
             out.show(f"{key.build(n)} == {key.build(n)}, {key.build(n)} == {key.build(n + 1)}", "true false")
         elif c < 0.9:
-            out.add(f"_ = noise({r.randint(1, 60)})")
+            out.add(f"reserve({name}, {r.choice([0, 3, 9, 100])})" if r.random() < 0.5 else f"_ = noise({r.randint(1, 60)})")
+        elif c < 0.93:                                        # loop k, v: كل مفتاح مع قيمته هو، بعد الحذف والإضافة (0.24.0)
+            t = f"seen_{order}"
+            order += 1
+            out.add(f"{t} = 0")
+            out.add(f"loop k, v in {name}:")
+            out.add(f"if v != {name}[k]:" if texts else f"if v[0] != {name}[k][0]:", 2)
+            out.add('print("another value")', 3)
+            out.add(f"{t} += byte_len(v)" if texts else f"{t} += v[0]", 2)
+            out.show(t, str(sum(len(x) if texts else int(x[1:-1]) for x in now.values())))
         elif c < 0.95 and now:                                # القاموس الأول يذهب، والمفاتيح تبقى في قائمة ثم في غيره
             t = f"kept_{order}"
             order += 1

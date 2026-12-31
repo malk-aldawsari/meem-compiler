@@ -72,6 +72,8 @@ FEATURES = ("check", "json", "stdin", "list-keywords", "strict", "fix", "debug-m
             "no-void",
             # 0.20.3 (العقد 4): --symbols، و--check --library، وتواقيع المدمجات بصيغة اللغة، والأخطاء القياسية
             "symbols", "check-library", "builtin-signatures", "standard-errors",
+            # 0.24.0: loop k, v in m، وq[a:b] بلا نسخ، ومصفوفة تبدأ بأصفار، وreserve، وملف المبرمج قبل الوحدة القياسية
+            "map-loop-value", "list-part", "zero-array", "reserve", "own-file-first",
             # 0.23.0: try وiferr، ونص الخطأ error.X("...")، وpub بدل private، ومعاملات بنوع واحد
             "try-iferr", "error-text", "pub", "grouped-parameters", "value-or-error-return", "strict-parse")
 

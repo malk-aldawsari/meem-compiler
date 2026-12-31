@@ -1,0 +1,4 @@
+--- stderr ---
+[runtime error E0683] line 4:16 - the part [3:1] is outside the list: its length is 3
+      loop v in q[a:1]:
+--- exit: 3 ---

@@ -304,7 +304,7 @@ extern ["library"] func name(param type, ...) return_type [as "c_name"]
  "modules": [{"name": "math", "origin": "standard", "path": "/.../stdlib/math.me", "shadowed": false}]}
 ```
 
-- `origin`: `standard` (القياسية) · `local` (مجلد الملف) · `project` (`libraries/`) · `path` (`MEEM_PATH`)، بهذا الترتيب.
+- `origin`: `local` (مجلد الملف) · `project` (`libraries/`) · `path` (`MEEM_PATH`) · `standard` (القياسية)، بهذا الترتيب (منذ 0.24.0: كانت القياسية أولاً).
 - `shadowed`: الاسم نفسه ظهر في مستوى أسبق، فهذا الملف لا يصل إليه `import name`.
 - القائمة تضم كل ملف `.me` في تلك المجلدات، ومنها برامج ليست libraries؛ المجمّع لا يميّزها قبل استيرادها.
 

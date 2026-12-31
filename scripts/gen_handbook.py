@@ -128,6 +128,7 @@ BUILTIN_EXAMPLES = {
     "starts_with": 'print(starts_with("hello", "hel"), starts_with("hello", "lo"))',
     "ends_with": 'print(ends_with("file.txt", ".txt"), ends_with("file.txt", ".me"))',
     "insert": 'q = dynlist(1, 3)\ninsert(q, 1, 2)\ninsert(q, 3, 4)\nprint(q)',
+    "reserve": 'q = dynlist(1)\nreserve(q, 1000)\nloop n in range(999):\n    append(q, n)\nprint(len(q))',
     "sort": 'q = dynlist(3, 1, 2)\nsort(q)\nn = dynlist("b", "a")\nsort(n)\nprint(q, n)',
     "sorted": 'q = [3, 1, 2]\nprint(sorted(q), q)',
     "swap": 'q = dynlist("a", "b", "c")\nswap(q, 0, 2)\nprint(q)',

@@ -267,13 +267,14 @@ def resize_fn(cg, small):
     """
     المدخلات امتلأت: void(الرأس، حجم المفتاح، حجم القيمة). يرصّ الحيّ في مكانه إن وُجد محذوف (الترتيب محفوظ،
     والعدّادات لا تُمسّ: نقل لا نسخ)، ويضاعف السعة إن كان المحذوف أقل من ربعها، ثم يعيد بناء الفهارس إن
-    تجاوزت السعة عتبة القاموس الصغير. لا يعتمد على الأنواع: المدخلات تُنقل بايتات.
+    تجاوزت السعة عتبة القاموس الصغير. لا يعتمد على الأنواع: المدخلات تُنقل بايتات. want: السعة المطلوبة (reserve، قوة لاثنين
+    أكبر من الحالية)، أو 0: ما سبق.
     """
     def build():
-        f = FnBuilder(cg, "_meem_dict_resize", VOID, [GENERIC_HEADER.as_pointer(), I64, I64], ctx="default")
+        f = FnBuilder(cg, "_meem_dict_resize", VOID, [GENERIC_HEADER.as_pointer(), I64, I64, I64], ctx="default")
         compile_fast(f.fn)
         b = f.b
-        h, key_size, val_size = f.args
+        h, key_size, val_size, want = f.args
         memmove = cg.extern("memmove", ir.FunctionType(I8P, [I8P, I8P, I64]))
         used = b.zext(b.load(_field(b, h, F_USED)), I64)
         live = b.zext(b.load(_field(b, h, F_LIVE)), I64)
@@ -311,7 +312,7 @@ def resize_fn(cg, small):
             old_cap = b.load(cap)
             f.if_(b.icmp_unsigned(">=", old_cap, I64(DICT_LIMIT)), lambda: _out_of_memory(
                 cg, b, runtime_label("a map holds at most 1073741824 keys")))
-            new_cap = b.mul(old_cap, I64(2))
+            new_cap = b.select(b.icmp_unsigned("==", want, I64(0)), b.mul(old_cap, I64(2)), want)
             b.store(new_cap, cap)
             allocator = box_allocator(b, h)
             for index, size in ((F_KEYS, key_size), (F_VALS, val_size)):
@@ -327,7 +328,7 @@ def resize_fn(cg, small):
             f.if_(b.icmp_unsigned("!=", b.load(slot), ir.Constant(I64.as_pointer(), None)), grow_hashes)
             b.store(b.trunc(new_cap, I32), _field(b, h, F_CAP))
 
-        f.if_(b.icmp_unsigned("<", b.mul(dead, I64(COMPACT_DEAD_DIVISOR)), b.load(cap)), grow)
+        f.if_(b.or_(b.icmp_unsigned("!=", want, I64(0)), b.icmp_unsigned("<", b.mul(dead, I64(COMPACT_DEAD_DIVISOR)), b.load(cap))), grow)
 
         def reindex():
             size = b.mul(b.load(cap), I64(2))
@@ -475,6 +476,32 @@ def build_helpers(cg, key_t, val_t, tag):
         b.ret(h)
         return f.fn
 
+    def hash_entries(f, h):
+        """تجزئات مدخلات قاموس صغير قبل أن يصير جدولاً."""
+        b = f.b
+        keys = b.load(_field(b, h, F_KEYS))
+        cap64 = b.zext(b.load(_field(b, h, F_CAP)), I64)
+        hashes = b.bitcast(mem_alloc(cg, b, box_allocator(b, h), b.mul(cap64, I64(8))), hashes_p)
+        b.store(hashes, _field(b, h, F_HASHES))
+        f.count_loop(b.zext(b.load(_field(b, h, F_USED)), I64),
+                     lambda i: b.store(emit_hash(cg, b, b.load(b.gep(keys, [i])), key_t), b.gep(hashes, [i])))
+
+    # ---------------- مكان لعدد من المفاتيح (reserve، 0.24.0)
+    def build_reserve():
+        f = FnBuilder(cg, f"_dict_reserve_{tag}", VOID, [hp, I64], ctx="default")
+        compile_fast(f.fn)
+        b = f.b
+        h, n = f.args
+        cap = f.var(I64, b.zext(b.load(_field(b, h, F_CAP)), I64))
+        f.if_(b.icmp_signed("<=", n, b.load(cap)), b.ret_void)
+        f.if_(b.icmp_signed(">", n, I64(DICT_LIMIT)), lambda: _out_of_memory(cg, b, runtime_label("a map holds at most 1073741824 keys")))
+        f.while_(lambda: b.icmp_signed("<", b.load(cap), n), lambda: b.store(b.mul(b.load(cap), I64(2)), cap))
+        no_index = b.icmp_unsigned("==", b.load(_field(b, h, F_INDEX)), ir.Constant(index_p, None))
+        f.if_(b.and_(no_index, b.icmp_unsigned(">", b.load(cap), I64(small))), lambda: hash_entries(f, h))
+        b.call(resize_fn(cg, small), [b.bitcast(h, GENERIC_HEADER.as_pointer()), cg.sizeof(b, kty), cg.sizeof(b, vty), b.load(cap)])
+        b.ret_void()
+        return f.fn
+
     # ---------------- إضافة/تعديل عنصر
     def build_set():
         locate_fn = built("locate")
@@ -499,18 +526,10 @@ def build_helpers(cg, key_t, val_t, tag):
         def make_room():
             # قاموس صغير يتجاوز العتبة بهذه التوسعة: يصير جدول تجزئة. تُحسب تجزئات مدخلاته (كلها حية:
             # لا شواهد بلا جدول) قبل أن يبني resize جدول الفهارس منها.
-            def hash_entries():
-                keys = b.load(_field(b, h, F_KEYS))
-                cap64 = b.zext(b.load(_field(b, h, F_CAP)), I64)
-                hashes = b.bitcast(mem_alloc(cg, b, box_allocator(b, h), b.mul(cap64, I64(8))), hashes_p)
-                b.store(hashes, _field(b, h, F_HASHES))
-                f.count_loop(b.zext(b.load(_field(b, h, F_USED)), I64),
-                             lambda i: b.store(emit_hash(cg, b, b.load(b.gep(keys, [i])), key_t), b.gep(hashes, [i])))
-
             crossing = b.icmp_unsigned(">", b.mul(b.zext(b.load(_field(b, h, F_CAP)), I64), I64(2)), I64(small))
-            f.if_(b.and_(no_index(), crossing), hash_entries)
+            f.if_(b.and_(no_index(), crossing), lambda: hash_entries(f, h))
             generic = b.bitcast(h, GENERIC_HEADER.as_pointer())
-            b.call(resize_fn(cg, small), [generic, cg.sizeof(b, kty), cg.sizeof(b, vty)])
+            b.call(resize_fn(cg, small), [generic, cg.sizeof(b, kty), cg.sizeof(b, vty), I64(0)])
             # الفهارس أُعيد بناؤها (أو أُنشئت): خانة المدخل الجديد وتجزئته تُحسبان من جديد
             f.if_(b.not_(no_index()), lambda: b.call(locate_fn, [h, key, probe]))
 
@@ -613,7 +632,7 @@ def build_helpers(cg, key_t, val_t, tag):
         return f.fn
 
     builders = {"locate": build_locate, "find": build_find, "new": build_new, "set": build_set,
-                "lookup": build_lookup, "delete": build_delete}
+                "lookup": build_lookup, "delete": build_delete, "reserve": build_reserve}
     functions = {}
 
     def built(name):

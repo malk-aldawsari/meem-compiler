@@ -27,7 +27,7 @@ FRESH_BUILDERS = frozenset({"str", "replace", "upper", "lower", "join", "concat"
 # مدمجات تقرأ وسيطها أو تنسخه، فلا يهرب إليها (الحاوية الأولى في اضف وادرج واحذف تُعدَّل في مكانها ولا تهرب)
 READERS = frozenset({"print", "len", "contains", "find", "starts_with", "ends_with", "parse", "replace",
                      "upper", "lower", "split", "join", "concat", "copy", "keys", "values", "list_of", "sort", "sorted", "swap",
-                     "reverse", "error_name", "message", "errno"})
+                     "reverse", "reserve", "error_name", "message", "errno"})
 CONTAINER_FIRST = frozenset({"append", "insert", "remove", "sort_by"})
 HEAP_KINDS = ("list", "dict")
 NOUNS = {"str": "the str", "list": "the list", "dict": "the map"}

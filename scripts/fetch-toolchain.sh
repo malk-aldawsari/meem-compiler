@@ -4,6 +4,7 @@
 # يجلب سلسلة أدوات الربط التي يضمّنها meem build (انظر docs/build.md) إلى build/toolchain/:
 #   mold/mold            الرابط (MIT)، ومعه mold/lib/libatomic.so.1 الذي يحتاجه (من نظام البناء)
 #   musl/{crt1,crti,crtn}.o و libc.a    مكتبة C الساكنة (MIT)، من حزمة musl-dev لتوزيعة ألباين
+#   native/native.o      مخصّص الذاكرة mimalloc (MIT) ودوال الذاكرة القصيرة: من native/ في هذا المستودع (scripts/build-native.sh)
 #   licenses/            نصوص رخصها
 #
 # الإصدارات والتجزئات مثبَّتة هنا: تنزيل يخالف تجزئته يُرفض. لينكس x86-64 وحده.
@@ -51,7 +52,7 @@ fetch() {       # fetch <الملف> <التجزئة> <رابط> [رابط اح�
     echo "$sum  $file" | sha256sum -c --quiet -
 }
 
-mkdir -p "$CACHE" "$DEST/mold/lib" "$DEST/musl" "$DEST/licenses"
+mkdir -p "$CACHE" "$DEST/mold/lib" "$DEST/musl" "$DEST/native" "$DEST/licenses"
 fetch "$CACHE/mold-$MOLD_VERSION.tar.gz" "$MOLD_SHA256" "$MOLD_URL"
 fetch "$CACHE/musl-dev-$MUSL_VERSION.apk" "$MUSL_SHA256" "$MUSL_URL" "$MUSL_BACKUP/musl-dev-$MUSL_VERSION.apk"
 if [ ! -f "$CACHE/musl-COPYRIGHT" ] && fetch "$CACHE/musl-source.tar.gz" "$MUSL_SOURCE_SHA256" "$MUSL_SOURCE_URL"; then
@@ -75,6 +76,9 @@ for name in crt1.o crti.o crtn.o libc.a; do
     cp "$WORK/musl/usr/lib/$name" "$DEST/musl/$name"
 done
 cp "$CACHE/musl-COPYRIGHT" "$DEST/licenses/musl-COPYRIGHT"
+(cd "$REPO/native" && sha256sum -c --quiet native.o.sha256)
+cp "$REPO/native/native.o" "$DEST/native/native.o"
+cp "$REPO/native/mimalloc-LICENSE" "$DEST/licenses/mimalloc-LICENSE"
 
 # mold يحتاج libatomic عند التشغيل، وهي ليست على كل نظام: تؤخذ من نظام البناء بجواره (مع رخصتها)
 ATOMIC="$(ldconfig -p | awk '/libatomic\.so\.1 .*x86-64/ && !found {found = $NF} END {print found}')"
@@ -90,6 +94,7 @@ fi
 cat > "$DEST/VERSIONS" <<EOF
 mold $MOLD_VERSION
 musl $MUSL_VERSION (Alpine 3.20, musl-dev)
+mimalloc $(sed -n 's/^MIMALLOC_VERSION=//p' "$HERE/build-native.sh") ($(cut -c1-12 "$REPO/native/native.o.sha256"))
 libatomic $(basename "$(readlink -f "$ATOMIC")")
 EOF
 echo "سلسلة الأدوات: $DEST"

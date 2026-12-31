@@ -1,0 +1,4 @@
+--- stderr ---
+[runtime error E0682] line 4:5 - reserve: the count is negative: -2
+      reserve(q, n)
+--- exit: 3 ---

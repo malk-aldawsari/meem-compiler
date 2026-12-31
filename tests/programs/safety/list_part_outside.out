@@ -1,0 +1,5 @@
+0
+--- stderr ---
+[runtime error E0683] line 10:18 - the part [1:4] is outside the list: its length is 3
+      print(total(q[1:len(q) + 1]))
+--- exit: 3 ---

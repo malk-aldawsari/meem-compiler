@@ -1,0 +1,10 @@
+func total(q list[i64]) i64:
+    t = 0
+    loop v in q:
+        t += v
+    return t
+
+func main():
+    q = dynlist(1, 2, 3)
+    print(total(q[len(q):]))
+    print(total(q[1:len(q) + 1]))

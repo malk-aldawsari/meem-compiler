@@ -1,0 +1,58 @@
+struct H:
+    c array[i64, 300]
+    name str
+    q dynlist[i64]
+func make(n i64) H:
+    c array[i64, 300]
+    c[n] = n
+    return H(c, "h" + str(n), dynlist(n))
+func risky(n i64) (H, error?):
+    if n == 2:
+        return error.NotFound("n is " + str(n))
+    return make(n)
+func through(n i64) (H, error?):
+    h = try risky(n)
+    append(h.q, 9)
+    return h
+func pass(n i64) (H, error?):
+    return try through(n)
+func pair(n i64) (H, i64):
+    return make(n), n
+func maybe(n i64) H?:
+    if n == 0:
+        return nil
+    return make(n)
+func total(h H) i64:
+    t = 0
+    loop v in h.c:
+        t += v
+    return t + len(h.name)
+func big(n i64) (array[i64, 5000], error?):
+    x array[i64, 5000]
+    if n == 0:
+        return error.NotFound
+    x[4999] = n
+    return x
+func main():
+    kept = dynlist[H]()
+    loop i in range(4):
+        h = pass(i) iferr:
+            print(err)
+            skip
+        print(total(h), h.name, h.q)
+        append(kept, h)
+    _ = risky(1)
+    _ = risky(2)
+    make(3)
+    a, b = pair(7)
+    print(total(a), b, len(kept), kept[2].name)
+    m = maybe(5)
+    if m != nil:
+        print(m.name)
+    print(maybe(0) == nil)
+    f func(i64) H = make
+    print(total(f(4)), total(make(6)))
+    x = big(0) iferr:
+        y array[i64, 5000]
+        x = y
+    print(x[4999])

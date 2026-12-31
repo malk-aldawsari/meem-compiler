@@ -1,0 +1,72 @@
+--- stderr ---
+
+[semantic error E0688] line 10:16 - 'v' is the value in the map, for reading, and 'append' changes it
+  10 |         append(v, 1)
+     |                ^
+  hint: to change the map go over a copy of its keys:  loop k in keys(m):  and then write  m[k] = ...  . or take a copy:  m = copy(v)
+
+[semantic error E0688] line 11:9 - 'v' is the value in the map, for reading, and cannot be assigned to
+  11 |         v = dynlist(2)
+     |         ^
+  hint: to change the map go over a copy of its keys:  loop k in keys(m):  and then write  m[k] = ...  . or take a copy:  m = copy(v)
+
+[semantic error E0232] line 18:13 - the loop variable 'v' was defined earlier with the type 'dynlist[i64]' and cannot take items of type 'i64'
+  18 |     loop k, v in n:
+     |             ^
+  hint: pick another name for the loop variable.
+
+[semantic error E0688] line 19:9 - 'v' is the value in the map, for reading, and '+=' changes it
+  19 |         v += 1
+     |         ^
+  hint: to change the map go over a copy of its keys:  loop k in keys(n):  and then write  n[k] = ...  . or take a copy:  m = copy(v)
+
+[semantic error E0698] line 23:13 - two names after 'loop' are for a map: its key and its value
+  23 |     loop i, x in [1, 2]:
+     |             ^
+  hint: for the place of an item too, count it:  loop i in range(len(items)):  and then  items[i]
+
+[semantic error E0698] line 25:13 - two names after 'loop' are for a map: its key and its value
+  25 |     loop i, y in range(3):
+     |             ^
+  hint: for the place of an item too, count it:  loop i in range(len(items)):  and then  items[i]
+
+[semantic error E0696] line 27:13 - the name 'k' is written twice in the 'loop'
+  27 |     loop k, k in n:
+     |             ^
+
+[semantic error E0232] line 27:13 - the loop variable 'k' was defined earlier with the type 'str' and cannot take items of type 'i64'
+  27 |     loop k, k in n:
+     |             ^
+  hint: pick another name for the loop variable.
+
+[semantic error E0232] line 30:10 - the loop variable 'k' was defined earlier with the type 'i64' and cannot take items of type 'str'
+  30 |     loop k, v in p:
+     |          ^
+  hint: pick another name for the loop variable.
+
+[semantic error E0232] line 30:13 - the loop variable 'v' was defined earlier with the type 'i64' and cannot take items of type 'struct P'
+  30 |     loop k, v in p:
+     |             ^
+  hint: pick another name for the loop variable.
+
+[semantic error E0566] line 31:11 - the parameter 'v' is read-only and is not lent for changing with '&'
+  31 |         f(&v)
+     |           ^
+  hint: write it a reference in this function too: v &P, and &value at its call site.
+
+[semantic error E0688] line 32:10 - 'v' is the value in the map, for reading, and writing into its field 't' changes it
+  32 |         v.t = dynlist("z")
+     |          ^
+  hint: to change the map go over a copy of its keys:  loop k in keys(p):  and then write  p[k] = ...  . or take a copy:  m = copy(v)
+
+[semantic error E0179] line 33:12 - the argument for the parameter 'q' in the function 'g' must be of type 'dynlist[i64]' but 'i64' was passed
+  33 |         g(n["a"])
+     |            ^
+
+[semantic error E0232] line 35:13 - the loop variable 'v' was defined earlier with the type 'struct P' and cannot take items of type 'dynlist[i64]'
+  35 |     loop k, v in d:
+     |             ^
+  hint: pick another name for the loop variable.
+
+could not finish: 14 errors found.
+--- exit: 2 ---

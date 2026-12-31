@@ -20,7 +20,7 @@ from .ast_nodes import (
     ASTNode, TypeExpr, VarNode, IndexNode, GetFieldNode, RefNode, FuncCallNode, CallExprNode, ListNode, ArrayNode, TupleNode, DictNode,
     StructInitNode, AssignNode, ConstAssignNode, IndexAssignNode, SetFieldNode, AugAssignNode, DerefAssignNode, DestructureNode,
     ReturnNode, UnsafeBlockNode, IfNode, SwitchNode, WhileNode, ForInNode, DeferNode, StructDefNode, EnumDefNode, BreakNode,
-    ContinueNode, TaggedUnionPatternNode, TryNode, IfErrNode, ErrorValueNode, BoolNode, NoneNode, BinaryOpNode, UnaryOpNode,
+    ContinueNode, TaggedUnionPatternNode, TryNode, IfErrNode, ErrorValueNode, ListPartNode, BoolNode, NoneNode, BinaryOpNode, UnaryOpNode,
 )
 from .builtin_funcs import BUILTINS
 from .ownership import HIDDEN, MUTATORS, is_place, is_raw, root
@@ -504,6 +504,8 @@ class Lifetime:
     def hold(self, node, why, line, names, body):
         """يشغّل الجسم والقيمة التي يمرّ عليها ثابتة، والأسماء المأخوذة منها للقراءة."""
         owner, _whole = root(node)
+        if isinstance(node, ListPartNode):
+            node = node.base
         saved = dict(self.borrowed), dict(self.borrowed_types)
         self.read_only.append((owner, why, line))
         for n, t in names:
@@ -543,7 +545,7 @@ class Lifetime:
             inside = dict(here)
             try:
                 if isinstance(s, ForInNode):
-                    end = self.hold(s.iterable_expr, "loop", s.line, [(s.item_name, getattr(s, "sem_item_type", None))], lambda: self.block(s.body, inside))
+                    end = self.hold(s.iterable_expr, "loop", s.line, list(zip(s.names(), (getattr(s, "sem_item_type", None), getattr(s, "sem_value_type", None)))), lambda: self.block(s.body, inside))
                 else:
                     end = self.block(s.body, inside)
             finally:

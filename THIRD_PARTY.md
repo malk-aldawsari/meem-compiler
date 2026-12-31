@@ -43,15 +43,22 @@ machine that runs it (2.35 or newer).
 | mold (the linker) | MIT | `licenses/toolchain-mold-LICENSE` |
 | mold's own third-party code (mimalloc, rust-demangle, oneTBB, xxhash, zlib, zstd) | MIT, MIT, Apache-2.0, BSD-2-Clause, Zlib, BSD | `licenses/toolchain-mold-LICENSE.third-party` |
 | musl (the static C library linked into built programs) | MIT | `licenses/toolchain-musl-COPYRIGHT` |
+| mimalloc 2.5.6 (the memory allocator linked into built programs) | MIT | `licenses/toolchain-mimalloc-LICENSE` |
 | libatomic (needed by mold) | GPL-3.0-or-later with the GCC Runtime Library Exception | `licenses/toolchain-libatomic1-copyright.txt` |
 
 ## What goes into a program built by `meem build`
 
 A statically linked executable contains, of third-party code, **parts of musl**
-only. musl is MIT: keeping its copyright notice with the distributed executable
-is enough; the text is `licenses/toolchain-musl-COPYRIGHT`. Nothing from
-Python, llvmlite, LLVM or mold ends up in the built program. A dynamic build
-(`--dynamic`) links against the system C library instead of musl.
+and, since 0.24.0, **mimalloc**. Both are MIT: keeping their copyright notices
+with the distributed executable is enough; the texts are
+`licenses/toolchain-musl-COPYRIGHT` and `licenses/toolchain-mimalloc-LICENSE`.
+Nothing from Python, llvmlite, LLVM or mold ends up in the built program. A
+dynamic build (`--dynamic`) links against the system C library, and contains
+neither of the two.
+
+mimalloc is built from its published source, whose SHA-256 is pinned in
+`scripts/build-native.sh`; the object that is linked is `native/native.o`, and
+running that script again gives the same bytes.
 
 ## Not in the archive
 

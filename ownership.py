@@ -20,7 +20,7 @@ from .ast_nodes import (
     NoneNode, DictNode, StructInitNode, AssignNode, ConstAssignNode, IndexAssignNode, SetFieldNode, AugAssignNode, DerefAssignNode,
     DestructureNode, ReturnNode, UnsafeBlockNode, IfNode, SwitchNode, WhileNode, ForInNode, DeferNode, StructDefNode, EnumDefNode,
     BreakNode, ContinueNode, FuncDefNode, ExternFuncNode, TaggedUnionPatternNode, DefaultAllocatorNode, StructFieldNode,
-    TryNode, IfErrNode, ReadyNode, ErrorValueNode, BinaryOpNode,
+    TryNode, IfErrNode, ReadyNode, ErrorValueNode, BinaryOpNode, ListPartNode,
 )
 from .builtin_funcs import BUILTINS
 
@@ -28,7 +28,7 @@ HEAP = ("str", "list", "dict")
 CONTAINERS = ("list", "dict")
 # مدمجات ناتجها قد يكون عرضاً على وسيطها، فلا تستهلكه
 VIEWS = frozenset({"sub", "trim", "byte_slice", "from_c_str", "str"})
-MUTATORS = frozenset({"append", "insert", "remove", "sort", "sort_by", "reverse", "swap"})
+MUTATORS = frozenset({"append", "insert", "remove", "sort", "sort_by", "reverse", "swap", "reserve"})
 # ما لا يُضمن خارج danger: المؤشرات والكتل، والمخصصات
 RAW = frozenset({"new", "deref", "alloc", "alloc_raw", "try_alloc", "raw_slice", "slice", "convert", "c_str", "from_c_str", "bytes",
                  "chunk"})
@@ -102,12 +102,46 @@ def root(node):
             if isinstance(node.var_name, str):
                 return (node.var_name, False) if getattr(node, "sem_module", None) is None else (None, False)
             node = node.var_name
+        elif isinstance(node, ListPartNode):
+            node = node.base
         elif isinstance(node, RefNode):
             node, whole = node.place_expr, isinstance(node.place_expr, VarNode)
         elif is_deref(node):
             node = node.args[0]
         else:
             return None, False
+
+
+def inside(node):
+    """كل عقد التعبير."""
+    if isinstance(node, (list, tuple)):
+        for x in node:
+            yield from inside(x)
+    elif isinstance(node, ASTNode) and not isinstance(node, TypeExpr):
+        yield node
+        for key, value in vars(node).items():
+            if not key.startswith("sem_") and isinstance(value, (ASTNode, list, tuple)):
+                yield from inside(value)
+
+
+def changed_parts(s):
+    """
+    f(q[1:], remove(q, 0)): الجزء يشير إلى عناصر q، فلا تتغير بين أخذه ونداء من يقرؤه (0.24.0)؛ ولا وطرفاه يُحسبان: q[remove(q, 0):].
+    وما حُسب قبله، أو بعد أن رجع القارئ، لا يضره. يرجع [(موضع التغيير، الاسم)].
+    """
+    found = []
+    for call in inside(s):
+        held = set()
+        for arg in (getattr(call, "args", None) or () if isinstance(call, (FuncCallNode, CallExprNode)) else ()):
+            if isinstance(arg, ListPartNode):
+                held.add(root(arg)[0])
+            found += [(n, root(n.args[0])[0]) for n in (inside(arg) if held else ())
+                      if isinstance(n, FuncCallNode) and n.name in MUTATORS and n.args and root(n.args[0])[0] in held]
+        if isinstance(call, ForInNode) and isinstance(call.iterable_expr, ListPartNode):
+            part = call.iterable_expr
+            found += [(n, root(part)[0]) for n in inside(part)
+                      if isinstance(n, FuncCallNode) and n.name in MUTATORS and n.args and root(n.args[0])[0] == root(part)[0]]
+    return found
 
 
 def lends(node):
@@ -188,6 +222,7 @@ class Body:
         self.params = {n for n, _t in node.params}
         self.refs = set(getattr(node, "ref_params", ()) or ())
         self.events, self.stores, self.iterations, self.items, self.bindings, self.overlaps = [], [], [], [], [], []
+        self.changed_parts = []         # جزء من قائمة يُقرأ في جملة تغيّرها (0.24.0)
         self.spans, self.path, self.types = {}, [], {}
         self.by_name = {}
         self.pos = 0
@@ -466,6 +501,9 @@ class Body:
                 if isinstance(t, tuple) and t[0] in ("list", "array", "dict", "slice"):
                     self.note(s.item_name, t[1])
                 self.add("assign", s.item_name, s)
+                if s.value_name is not None:
+                    self.note(s.value_name, getattr(s, "sem_value_type", None))
+                    self.add("assign", s.value_name, s)
                 self.block(s.body)
             self.loop(s, body)
             self.items.append((s, start, self.pos))
@@ -473,6 +511,8 @@ class Body:
                 for e in read:
                     e.until = max(e.until, self.pos)        # الحلقة تقرأ ما تمرّ عليه حتى آخرها: اسم ثانٍ له يعيش مثلها (0.21.2)
             self.parts.append((s.item_name, getattr(s, "sem_item_type", None) or self.types.get(s.item_name), s, start, self.pos))
+            if s.value_name is not None:
+                self.parts.append((s.value_name, getattr(s, "sem_value_type", None), s, start, self.pos))
             if var is not None and self.heap(t):
                 self.iterations.append((var, s, start, self.pos, t))
             return
@@ -524,6 +564,8 @@ class Body:
                 return
             if isinstance(node, (FuncCallNode, CallExprNode)):
                 call = id(node)
+            if isinstance(node, ListPartNode):
+                reads.add(root(node)[0])
             if is_place(node):
                 name = root(node)[0]
                 base = node
@@ -541,6 +583,7 @@ class Body:
             reads.add(s.var_name if isinstance(s.var_name, str) else root(s.var_name)[0])
         if isinstance(s, AugAssignNode) and (self.heap(getattr(s.value_expr, "sem_type", None)) or self.heap(self.types.get(root(s.target)[0]))):
             reads.add(root(s.target)[0])            # x += f(&x): القيمة القديمة تُقرأ، وقد حُرّرت
+        self.changed_parts += changed_parts(s)
         seen = set()
         for name, node, call in lent:
             # عدد يُعار لنداءين متتابعين لا خطر فيه؛ ولنداء واحد مرتين مكان باسمين
@@ -633,6 +676,9 @@ class OwnershipCheck:
     def say_overlap(self, name, **_):
         return (f"'{name}' is lent with '&' and used again in the same statement",
                 "the function may change it before or after it is read. split the statement in two.", len(name))
+
+    def say_part_changes(self, name, **_):
+        return (f"'{name}' changes in a statement that is reading a part of it", "do one of the two on a line before.", len(name))
 
     def say_danger(self, name, what=None, more=0):
         return (f"{what} only inside 'danger'",
@@ -732,13 +778,15 @@ class OwnershipCheck:
     def check_loops(self, f):
         """متغير الحلقة لها وحدها؛ وما يُعار بـ& لا يُقرأ في جملته. (وما بقي من قواعد الحلقات والنقل في lifetime.py)"""
         for node, _start, end in f.items:
-            name = node.item_name
-            for e in f.of(name, *USES):
-                if e.pos > end and not any(end < a.pos < e.pos and f.sure(a, e.path) for a in f.of(name, "assign")):
-                    self.refuse("after_loop", e.node, name)
-                    break
+            for name in node.names():
+                for e in f.of(name, *USES):
+                    if e.pos > end and not any(end < a.pos < e.pos and f.sure(a, e.path) for a in f.of(name, "assign")):
+                        self.refuse("after_loop", e.node, name)
+                        break
         for node, var in f.overlaps:
             self.refuse("overlap", node, var)
+        for node, var in f.changed_parts:
+            self.refuse("part_changes", node, var)
 
     # ------------------------------------------------------------- ما بُني بمخصص صريح
 
@@ -845,7 +893,7 @@ class OwnershipCheck:
         قصداً (لا سلسلة أسماء، ولا danger، ولا إرجاع، ولا closure)؛ وما عداها يُعدّ.
         """
         x, owner = s.into.var_name, s.var
-        borrowed = {b[0] for b in f.bindings} | {node.item_name for node, _a, _b in f.items}
+        borrowed = {b[0] for b in f.bindings} | {n for node, _a, _b in f.items for n in node.names()}
         if f.raw_sites or f.allocator_sites or f.manual or owner in borrowed or x in borrowed or x in f.params or owner.startswith(HIDDEN) \
                 or not f.of(owner, "assign") and owner not in f.params or getattr(s.node, "sem_unwrap", False):
             return False

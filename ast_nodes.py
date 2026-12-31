@@ -93,6 +93,10 @@ class ReadyNode(ASTNode):
         self.origin = origin
 
 
+class ZeroNode(ASTNode):
+    """داخلي (0.24.0): «counts array[i64, 256]» بلا قيمة: أصفار من نوع المتغير المكتوب."""
+
+
 class TypeArgNode(ASTNode):
     """وسيط هو نوع مركّب مكتوب لمدمجة تأخذ نوعاً (حجم_النوع(مصفوفة[كسر64, 3])، 0.14.0): يُقرأ نوعاً لا تعبيراً."""
     def __init__(self, texpr, line=0, column=0):
@@ -140,6 +144,13 @@ class IndexNode(ASTNode):
         super().__init__(line, column)
         self.var_name = var_name
         self.index_expr = index_expr
+
+class ListPartNode(ASTNode):
+    """q[a:b] (0.24.0): جزء من قائمة أو مصفوفة للقراءة في مكانه، بلا نسخ. start وstop قد يكونان None (أول القائمة وآخرها)."""
+    def __init__(self, base, start, stop, line=0, column=0):
+        super().__init__(line, column)
+        self.base, self.start, self.stop = base, start, stop
+
 
 class GenericArgsNode(ASTNode):
     """
@@ -247,11 +258,18 @@ class ContinueNode(ASTNode):
         super().__init__(line, column)
 
 class ForInNode(ASTNode):
-    def __init__(self, item_name, iterable_expr, body, line=0, column=0):
+    """loop item in items:، وloop key, value in map: (value_name، 0.24.0) وvalue_site موضع اسم القيمة."""
+    def __init__(self, item_name, iterable_expr, body, line=0, column=0, value_name=None, value_site=None):
         super().__init__(line, column)
         self.item_name = item_name
+        self.value_name, self.value_site = value_name, value_site
         self.iterable_expr = iterable_expr
         self.body = body
+
+    def names(self):
+        """متغيرات الحلقة."""
+        return [self.item_name] + ([self.value_name] if self.value_name is not None else [])
+
 
 class UnsafeBlockNode(ASTNode):
     """خطر: ثم كتلة. المنطقة التي تُقبل فيها عمليات الطبقة المنخفضة (docs/low-level.md). لا تنشئ نطاقاً."""

@@ -127,8 +127,10 @@ def link_command(chosen, object_path, output, libraries, link_args):
         mold = os.path.join(linker, "mold", "mold")
         if static:
             musl = os.path.join(linker, "musl")
+            # native.o (0.24.0): mimalloc، ودوال الذاكرة القصيرة. قبل libc.a، فتأخذ أسماؤها مكان ما فيها. والرابط الحركي يستعمل ما في glibc
+            native = os.path.join(linker, "native", "native.o")
             return [mold, "-static", "--gc-sections", "-s", "-o", output, os.path.join(musl, "crt1.o"),
-                    os.path.join(musl, "crti.o"), object_path, os.path.join(musl, "libc.a"),
+                    os.path.join(musl, "crti.o"), object_path, *([native] if os.path.isfile(native) else []), os.path.join(musl, "libc.a"),
                     os.path.join(musl, "crtn.o")] + list(link_args)
         command = [mold, "-s", "-o", output, "--dynamic-linker", DYNAMIC_LOADER, object_path]
         command += [f"-L{folder}" for folder in SYSTEM_LIBRARY_DIRS if os.path.isdir(folder)]

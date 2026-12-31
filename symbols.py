@@ -558,6 +558,8 @@ class Walker:
     def visit_ForInNode(self, node):
         self.visit(node.iterable_expr)
         self.assign(node.item_name, node.line, node.column + len("loop "))
+        if node.value_name is not None:
+            self.assign(node.value_name, *node.value_site)
         self.visit(node.body)
 
     def visit_AugAssignNode(self, node):

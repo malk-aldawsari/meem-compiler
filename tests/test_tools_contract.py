@@ -113,7 +113,7 @@ USES = {
              'free(c_str("a"))'],
     "range": ["loop z in range(3):\n            print(z)", "loop z in range(0, 3, 2):\n            print(z)"],
     "reset": ["reset(arena(system))"], "insert": ["insert(q, 0, 1)"], "sort": ["sort(q)"], "sort_by": ["sort_by(q, before)"],
-    "reverse": ["reverse(q)"],
+    "reverse": ["reverse(q)"], "reserve": ["reserve(q, 9)", "reserve(d, 9)"],
 }
 for _name in ("i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f32", "f64"):
     USES[_name] = [f"n {_name} = {_name}(k)"]

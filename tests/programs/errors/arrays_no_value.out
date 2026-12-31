@@ -1,0 +1,64 @@
+--- stderr ---
+
+[semantic error E0686] line 7:5 - 'a' has no value
+   7 |     a i64
+     |     ^
+  hint: write:  a i64 = 0  . only an array of numbers starts at zero with no value.
+
+[semantic error E0686] line 8:5 - 'b' has no value
+   8 |     b str
+     |     ^
+  hint: write:  b str = ""  . only an array of numbers starts at zero with no value.
+
+[semantic error E0686] line 9:5 - 'c' has no value
+   9 |     c dynlist[i64]
+     |     ^
+  hint: write:  c dynlist[i64] = dynlist[i64]()  . only an array of numbers starts at zero with no value.
+
+[semantic error E0700] line 10:5 - 'd' has no value, and 'str' has no zero to start at
+  10 |     d array[str, 2]
+     |     ^
+  hint: write the 2 items:  d array[str, 2] = [...]  . or use a list:  dynlist[str]()  and append to it.
+
+[semantic error E0687] line 11:5 - 'e' has no value, and 'str' has no zero to start at: the field 's' of 'Q' is of that type
+  11 |     e array[Q, 2]
+     |     ^
+  hint: write the 2 items:  e array[Q, 2] = [...]  . or use a list:  dynlist[Q]()  and append to it.
+
+[semantic error E0700] line 12:5 - 'f' has no value, and 'E' has no zero to start at
+  12 |     f array[E, 2]
+     |     ^
+  hint: write the 2 items:  f array[E, 2] = [...]  . or use a list:  dynlist[E]()  and append to it.
+
+[semantic error E0686] line 13:5 - 'g' has no value
+  13 |     g list[i64]
+     |     ^
+  hint: write:  g list[i64] = []  . only an array of numbers starts at zero with no value.
+
+[semantic error E0686] line 14:5 - 'h' has no value
+  14 |     h i64?
+     |     ^
+  hint: write:  h i64? = nil  . only an array of numbers starts at zero with no value.
+
+[semantic error E0686] line 15:5 - 'i' has no value
+  15 |     i dynmap[str, i64]
+     |     ^
+  hint: write:  i dynmap[str, i64] = dynmap[str, i64]()  . only an array of numbers starts at zero with no value.
+
+[semantic error E0700] line 16:5 - 'j' has no value, and 'char' has no zero to start at
+  16 |     j array[array[char, 2], 2]
+     |     ^
+  hint: write the 2 items:  j array[array[char, 2], 2] = [...]  . or use a list:  dynlist[array[char, 2]]()  and append to it.
+
+[semantic error E0610] line 18:13 - 'k' is a list, and a list never changes: 'reserve' needs a dynlist
+  18 |     reserve(k, 5)
+     |             ^
+  hint: make it with dynlist(...), or take one from it:  d = copy(k)
+
+[semantic error E0658] line 19:13 - 'reserve' takes what it changes with no '&'
+  19 |     reserve(&c, 5)
+     |             ^
+  hint: write  reserve(c, ...)  . '&' is for your own functions, whose parameter is '&T'.
+
+could not finish: 12 errors found.
+--- exit: 2 ---
