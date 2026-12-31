@@ -11,10 +11,8 @@ func main():
     // نص() والدمج وداخل الحاويات
     print(str(123456789.123), "|", "value:", 0.1 + 0.2, "|", [1.5, 123456789.123], "|", {"t": 3.141592653589793})
     print(len(str(1.0 / 3)))
-    big, err = parse("123456789.123", f64)
-    if err != nil:
+    big = parse("123456789.123", f64) iferr:
         big = 0.0
-    sum_back, err = parse(str(0.1 + 0.2), f64)
-    if err != nil:
+    sum_back = parse(str(0.1 + 0.2), f64) iferr:
         sum_back = 0.0
     print(big == 123456789.123, sum_back == 0.1 + 0.2)

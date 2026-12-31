@@ -11,14 +11,13 @@ func pick(n i64) (i64, error?):
     return n, nil
 
 func label(n i64) str:
-    _, err = pick(n)
-    match err:
-        case nil:
-            return "ok"
-        case error.first:
-            return "first"
-        case error.second:
-            return "second"
+    _ = pick(n) iferr:
+        match err:
+            case error.first:
+                return "first"
+            case error.second:
+                return "second"
+    return "ok"
 
 // المجموعة مفتوحة (الخطأ من معامل): case _ تلزم
 func of_any(err error?) str:
@@ -31,5 +30,5 @@ func of_any(err error?) str:
 func main():
     loop z in range(0, 3):
         print(label(z))
-    _, e = pick(0)
-    print(of_any(e))
+    _ = pick(0) iferr:
+        print(of_any(err))

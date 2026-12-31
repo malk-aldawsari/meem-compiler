@@ -1,12 +1,12 @@
 // وحدة في مجلد فرعي؛ تستورد جارتها بمسار مقتبس نسبي لمجلدها هي
 import "measure"
 
-struct rect:
+pub struct rect:
     width i64
     height i64
 
-func area(m rect) i64:
+pub func area(m rect) i64:
     return measure.mul(m.width, m.height)
 
-func perimeter(m rect) i64:
+pub func perimeter(m rect) i64:
     return measure.twice(m.width + m.height)

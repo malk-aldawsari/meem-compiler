@@ -1,0 +1,14 @@
+errors:
+    Mine
+struct Hidden:
+    a str
+func g() str:
+    return "kept g"
+pub func give() error?:
+    return error.Mine("of kept")
+pub func f(n i64):
+    print(g(), Hidden("x"), n)
+    give() iferr:
+        match err:
+            case error.Mine:
+                print("kept's own", err)

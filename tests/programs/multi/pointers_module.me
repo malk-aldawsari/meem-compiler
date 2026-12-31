@@ -1,8 +1,8 @@
-struct node:
+pub struct node:
     value i64
     next pointer[node] = nil
-func node_fresh(q i64) pointer[node]:
+pub func node_fresh(q i64) pointer[node]:
     danger:
         return new(node(q))
-func release_node(z pointer[node]):
+pub func release_node(z pointer[node]):
     free(z)

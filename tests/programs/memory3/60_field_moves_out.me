@@ -1,0 +1,70 @@
+// return p.items: the field of a variable of this function moves out with no copy, and the rest goes back (0.23.0)
+struct Inner:
+    names dynlist[str]
+    note str
+
+struct Parser:
+    program Inner
+    tokens dynlist[str]
+    left Inner? = nil
+
+struct Holder:
+    p Parser
+    q (dynlist[i64], str)
+
+func new_parser(n i64) Parser:
+    return Parser(Inner(dynlist("a" + str(n)), "note" + str(n)), dynlist("t" + str(n), "u" + str(n)))
+
+func whole(n i64) Inner:
+    p = new_parser(n)
+    append(p.tokens, "more" + str(n))
+    return p.program
+
+func deep(n i64) dynlist[str]:
+    h = Holder(new_parser(n), (dynlist(n), "x" + str(n)))
+    closure print("closing", n)
+    if n == 1:
+        return h.p.program.names
+    if n == 2:
+        return h.p.tokens
+    loop i in range(3):
+        if i == n:
+            return h.p.program.names
+    return dynlist(h.p.program.note)
+
+func text(n i64) str:
+    p = new_parser(n)
+    return p.program.note
+
+func from_loop(n i64) (dynlist[str], error?):
+    loop i in range(5):
+        p = new_parser(i)
+        if i == n:
+            return p.tokens, nil
+        try fail(i, 3)
+    return error.NotFound("nothing at " + str(n))
+
+func fail(i, limit i64) error?:
+    if i == limit:
+        return error.OutOfRange("at " + str(i))
+    return nil
+
+func from_match(n i64) dynlist[str]:
+    p = new_parser(n)
+    match n:
+        case 0:
+            return p.tokens
+        case _:
+            p.tokens = dynlist("again" + str(n))
+    return p.tokens
+
+func main():
+    loop n in range(4):
+        x = whole(n)
+        append(x.names, "z")
+        print(x, deep(n), text(n), from_match(n))
+    loop n in [0, 2, 4, 9]:
+        q = from_loop(n) iferr:
+            print(err)
+            skip
+        print(q)

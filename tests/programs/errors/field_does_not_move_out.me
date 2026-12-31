@@ -1,0 +1,40 @@
+// a field moves out only from a variable of the function, at its end: what others own or still use is copied by hand
+struct Parser:
+    items dynlist[str]
+    rest dynlist[str]
+
+func of_param(p Parser) dynlist[str]:
+    return p.items
+
+func of_reference(p &Parser) dynlist[str]:
+    return p.items
+
+func with_closure() dynlist[str]:
+    p = Parser(dynlist("a"), dynlist("b"))
+    closure print(p.items)
+    return p.items
+
+func of_item() dynlist[str]:
+    q = dynlist(Parser(dynlist("a"), dynlist("b")))
+    return q[0].items
+
+func into_another() i64:
+    p = Parser(dynlist("a"), dynlist("b"))
+    q = p.items
+    append(q, "c")
+    return len(q) + len(p.items)
+
+func of_loop(all list[Parser]) dynlist[str]:
+    loop p in all:
+        return p.items
+    return dynlist[str]()
+
+func of_match(p Parser?) dynlist[str]:
+    if p != nil:
+        return p.items
+    return dynlist[str]()
+
+func main():
+    p = Parser(dynlist("a"), dynlist("b"))
+    print(of_param(p), with_closure(), of_item(), into_another(), of_loop([]), of_match(nil))
+    print(of_reference(&p))

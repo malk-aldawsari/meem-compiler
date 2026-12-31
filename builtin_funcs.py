@@ -385,7 +385,7 @@ class Parse(Builtin):
             outside = b.or_(b.icmp_signed("<", number, I64(max(low, -(1 << 63)))),
                             b.icmp_signed(">", number, I64(min(high, (1 << 63) - 1))))
             value = b.trunc(number, ir.IntType(bits)) if bits < 64 else number
-        failed_here = b.and_(b.icmp_unsigned("==", code, I32(0)), outside)
+        failed_here = b.and_(b.icmp_unsigned("==", code, I64(0)), outside)
         text, size = cg.require_str(val, node)
         b = cg.builder
         wide = error_context.runtime(cg).with_number_context(

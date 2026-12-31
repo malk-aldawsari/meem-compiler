@@ -1,12 +1,12 @@
 import init_a
 // ثابت المكتبة يُهيَّأ بنداء دالة من وحدة مستورَدة: المستورَد يُهيَّأ أولاً (منذ 0.20.0 لا متغيرات هنا)
-const stock = [init_a.result_a(), init_a.multiple]
+pub const stock = [init_a.result_a(), init_a.multiple]
 
-func stock_sum() i64:
+pub func stock_sum() i64:
     total = 0
     loop q in stock:
         total = total + q
     return total
 
-func stock_list() list[i64]:
+pub func stock_list() list[i64]:
     return copy(stock)

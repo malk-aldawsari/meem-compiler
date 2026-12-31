@@ -303,12 +303,8 @@ func main():
 import fs
 
 func main() error?:
-    err = fs.write_file("note.txt", "first line\nsecond line\n")
-    if err != nil:
-        return err
-    text_file, err = fs.read_file("note.txt")
-    if err != nil:
-        return err
+    try fs.write_file("note.txt", "first line\nsecond line\n")
+    text_file = try fs.read_file("note.txt")
     lines = split(text_file, "\n")
     print(len(lines) - 1, lines[1])
 ```

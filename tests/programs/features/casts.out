@@ -1,6 +1,7 @@
 --- stderr ---
 
-[semantic error E0130] casts.me:35:27 - the operation '*' is not supported for the types '(i64, error?)' and 'i64'
-  35 |     n i64 = parse(x, i64) * 6
-     |                           ^
+[semantic error E0670] casts.me:31:13 - 'parse(...)' may fail: write 'try' before it, or 'iferr:' after it
+  31 |     n i64 = parse(x, i64) * 6
+     |             ^~~~~
+  hint: try parse(...)   passes the error to the caller.  parse(...) iferr:   and then a block handles it here, with the error in err.  _ = parse(...)   drops it on purpose.
 --- exit: 2 ---

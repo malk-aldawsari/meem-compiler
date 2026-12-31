@@ -191,9 +191,9 @@ func read(n i64) (list[i64], error?):
     return q, nil
 
 func main():
-    q, err = read(3)
-    if err == nil:
-        print(q)
+    q = read(3) iferr:
+        return
+    print(q)
 ```
 
 ```output

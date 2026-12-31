@@ -131,15 +131,9 @@ true true true
 import fs
 
 func main() error?:
-    err = fs.write_file("notes.txt", "the first line\n")
-    if err != nil:
-        return err
-    err = fs.append_file("notes.txt", "the second line\n")
-    if err != nil:
-        return err
-    deref, err = fs.read_file("notes.txt")
-    if err != nil:
-        return err
+    try fs.write_file("notes.txt", "the first line\n")
+    try fs.append_file("notes.txt", "the second line\n")
+    deref = try fs.read_file("notes.txt")
     print(deref)
     lines = split(deref, "\n")
     print(len(lines), lines[1])
@@ -170,32 +164,19 @@ true false
 import fs
 
 func main() error?:
-    err = fs.create_dir("notebook")
-    if err != nil:
-        return err
-    err = fs.write_file("notebook/b.txt", "one\ntwo\n")
-    if err != nil:
-        return err
-    err = fs.write_file("notebook/a.txt", "")
-    if err != nil:
-        return err
-    value, err = fs.list_dir("notebook")
-    if err != nil:
+    try fs.create_dir("notebook")
+    try fs.write_file("notebook/b.txt", "one\ntwo\n")
+    try fs.write_file("notebook/a.txt", "")
+    value = fs.list_dir("notebook") iferr:
         panic("unhandled error: " + error_name(err))
     print(value)
-    value2, err = fs.read_lines("notebook/b.txt")
-    if err != nil:
+    value2 = fs.read_lines("notebook/b.txt") iferr:
         panic("unhandled error: " + error_name(err))
     loop line in value2:
         print("-", line)
-    err = fs.remove_file("notebook/a.txt")
-    if err != nil:
-        return err
-    err = fs.remove_file("notebook/b.txt")
-    if err != nil:
-        return err
-    value3, err = fs.list_dir("notebook")
-    if err != nil:
+    try fs.remove_file("notebook/a.txt")
+    try fs.remove_file("notebook/b.txt")
+    value3 = fs.list_dir("notebook") iferr:
         panic("unhandled error: " + error_name(err))
     print(value3)
 ```
@@ -213,15 +194,14 @@ func main() error?:
 import fs
 
 func main():
-    text, e = fs.read_file("no_such_file.txt")
-    if e != nil:
-        print("could not read:", e)
+    text = fs.read_file("no_such_file.txt") iferr:
+        print("could not read:", err)
         text = ""
     print("[" + text + "]")
 ```
 
 ```الناتج
-could not read: NotFound: no_such_file.txt (system number 2: no file or directory by this name)
+could not read: NotFound: no_such_file.txt (no file or directory by this name)
 []
 ```
 

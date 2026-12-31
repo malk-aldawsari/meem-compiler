@@ -57,12 +57,17 @@ BUILTIN_EXAMPLES = {
     "byte_slice": 'print(byte_slice("meem: 3", 0, 6))',
     "find_byte": 'print(find_byte("meem: 3", ":"), find_byte("meem", "x"))',
     "bytes": 'danger:\n    sh = bytes("ab")\n    print(sh)\n    free(sh)',
-    "str_from_bytes": 'danger:\n    sh = bytes("meem")\n    value, err = str_from_bytes(sh)\n    if err != nil:\n        value = "?"\n    print(value)\n    free(sh)',
+    "str_from_bytes": "danger:\n"
+                      '    sh = bytes("meem")\n'
+                      "    value = str_from_bytes(sh) iferr:\n"
+                      '        value = "?"\n'
+                      "    print(value)\n"
+                      "    free(sh)",
     "print": 'print("x =", 3, [1, 2], true)',
     "len": 'print(len("hello"), len([1, 2, 3]), len({"a": 1}))',
     "append": 'q = dynlist(1)\nappend(q, 2)\nprint(q)',
     "read_line": 'x = read_line()\nprint("[", x, "]")',
-    "parse": 'n, err = parse("42", i64)\nif err != nil:\n    n = 0\nbad, err = parse("s", i64)\nif err != nil:\n    bad = -1\nprint(n + 1, bad)',
+    "parse": 'n = parse("42", i64) iferr:\n    n = 0\nbad = parse("s", i64) iferr:\n    bad = -1\nprint(n + 1, bad)',
     "wrapping": 'print(wrapping(300, byte), wrapping(-1, u16))',
     "wrapping_add": 'print(wrapping_add(i8(127), i8(1)), wrapping_add(u8(250), 10))',
     "wrapping_sub": 'print(wrapping_sub(u8(0), 1))',
@@ -90,18 +95,20 @@ BUILTIN_EXAMPLES = {
     "fixed_buffer": 'danger:\n    raw = alloc(byte, 256)\n    m = fixed_buffer(raw)\n    e = new(7, m)\n    print(deref(e))\n    reset(m)\n    free(raw)',
     "reset": 'arena = arena(default)\nq = list_of([1, 2], arena)\nprint(len(q))\nreset(arena)',
     "alloc": 'sh = alloc(i32, 3)\nsh[0] = 7\nprint(sh, len(sh))\nfree(sh)',
-    "try_alloc": 'danger:\n    sh, e = try_alloc(i64, 4)\n    if e != nil:\n        panic("out of memory")\n    print(len(sh))\n    free(sh)',
+    "try_alloc": "danger:\n"
+                 "    sh = try_alloc(i64, 4) iferr:\n"
+                 '        panic("out of memory")\n'
+                 "    print(len(sh))\n"
+                 "    free(sh)",
     "alloc_raw": 'danger:\n    m = alloc_raw(i64, 2)\n    m[1] = 5\n    print(m[0] + m[1])\n    free(m)',
     "size_of": 'print(size_of(i64), size_of(i32), size_of(byte))',
     "c_str": 'danger:\n    e = c_str("meem")\n    print(from_c_str(e), e[0])\n    free(e)',
     "from_c_str": 'danger:\n    e = c_str("C")\n    n = from_c_str(e)\n    if n != nil:\n        print(n, len(n))\n    free(e)',
     "i64": 'print(i64(byte(200)) + 100, i64(true))',
     "f64": 'print(f64(7) / 2)',
-    "message": '_, e = parse("x", i64)\nif e != nil:\n    print(message(e))',
-    "cause": ('errors:\n    Unreadable\nfunc load() error?:\n    _, e = parse("x", i64)\n    if e != nil:\n'
-              '        return error.Unreadable from e\n    return nil\nerr = load()\nif err != nil:\n    print(cause(err))'),
-    "errno": 'import fs\n_, e = fs.read_file("missing.txt")\nif e != nil:\n    print(errno(e))',
-    "error_name": '_, e = parse("x", i64)\nif e != nil:\n    print(error_name(e))',
+    "message": '_ = parse("x", i64) iferr:\n    print(message(err))',
+    "errno": 'import fs\n_ = fs.read_file("missing.txt") iferr:\n    print(errno(err))',
+    "error_name": '_ = parse("x", i64) iferr:\n    print(error_name(err))',
     "slice": 'danger:\n    m = alloc_raw(i64, 3)\n    sh = slice(m, 3)\n    sh[2] = 9\n    print(sh)\n    free(m)',
     "raw_slice": 'extern func copy(n str) raw_pointer as "strdup"\nextern func ahrr_c(m raw_pointer) as "free"\nraw = copy("abc")\ndanger:\n    sh = raw_slice(raw, byte, 3)\n    print(sh)\nahrr_c(raw)',
     "chunk": 'sh = alloc(i64, 5)\nsh[3] = 3\nprint(chunk(sh, 2, 4))\nfree(sh)',
@@ -123,15 +130,15 @@ BUILTIN_EXAMPLES = {
     "insert": 'q = dynlist(1, 3)\ninsert(q, 1, 2)\ninsert(q, 3, 4)\nprint(q)',
     "sort": 'q = dynlist(3, 1, 2)\nsort(q)\nn = dynlist("b", "a")\nsort(n)\nprint(q, n)',
     "sorted": 'q = [3, 1, 2]\nprint(sorted(q), q)',
-    "swap": 'q = dynlist("a", "b", "c")\nswap(&q, 0, 2)\nprint(q)',
+    "swap": 'q = dynlist("a", "b", "c")\nswap(q, 0, 2)\nprint(q)',
     "char": 'print(char(65), char(0x1F600), char(-1), i64(\'A\'))',
     "reverse": 'q = dynlist(1, 2, 3)\nreverse(q)\nprint(q)',
     "sort_by": ("struct person:\n"
                 "    name str\n"
                 "    age i64\n"
-                "func min(a person, b person) bool:\n"
+                "func min(a, b person) bool:\n"
                 "    return a.age < b.age\n"
-                "n = dynlist(person(\"Alice\", 30), person(\"Mona\", 25), person(\"Sarah\", 30))\n"
+                'n = dynlist(person("Alice", 30), person("Mona", 25), person("Sarah", 30))\n'
                 "sort_by(n, min)\n"
                 "loop sh in n:\n"
                 "    print(sh.name, sh.age)"),
@@ -141,84 +148,51 @@ BUILTIN_EXAMPLES = {
 # مثال مشغَّل لكل دالة وثابت في الوحدات لا يكفيه «مثال: ← » في توثيقه (يُضاف بعد التوثيق في صفحة الوحدة)
 MODULE_EXAMPLES = {
     ("fs", "read_file"): ("import fs\n"
-                          "err = fs.write_file(\"note.txt\", \"first line\\nsecond line\\n\")\n"
-                          "if err != nil:\n"
-                          "    return err\n"
-                          "n, err = fs.read_file(\"note.txt\")\n"
-                          "if err != nil:\n"
-                          "    return err\n"
-                          "print(len(n), \"characters\")\n"
-                          "_, e = fs.read_file(\"missing.txt\")\n"
-                          "if e != nil:\n"
-                          "    print(\"could not read:\", e)"),
+                          'try fs.write_file("note.txt", "first line\\nsecond line\\n")\n'
+                          'n = try fs.read_file("note.txt")\n'
+                          'print(len(n), "characters")\n'
+                          '_ = fs.read_file("missing.txt") iferr:\n'
+                          '    print("could not read:", err)'),
     ("fs", "write_file"): ("import fs\n"
-                           "err = fs.write_file(\"out.txt\", \"hello\\n\")\n"
-                           "if err != nil:\n"
-                           "    return err\n"
-                           "err = fs.write_file(\"out.txt\", \"fallback\")\n"
-                           "if err != nil:\n"
-                           "    return err\n"
-                           "value, err = fs.read_file(\"out.txt\")\n"
-                           "if err != nil:\n"
-                           "    return err\n"
+                           'try fs.write_file("out.txt", "hello\\n")\n'
+                           'try fs.write_file("out.txt", "fallback")\n'
+                           'value = try fs.read_file("out.txt")\n'
                            "print(value)\n"
-                           "e = fs.write_file(\"no_dir/out.txt\", \"s\")\n"
-                           "if e != nil:\n"
-                           "    print(\"could not write:\", e)"),
-    ("fs", "append_file"): ('import fs\nerr = fs.append_file("log.txt", "first event\\n")\nif err != nil:\n    return err\n'
-                           'err = fs.append_file("log.txt", "second event\\n")\nif err != nil:\n    return err\nvalue, err = fs.read_file("log.txt")\nif err != nil:\n    return err\nprint(value)'),
+                           'fs.write_file("no_dir/out.txt", "s") iferr:\n'
+                           '    print("could not write:", err)'),
+    ("fs", "append_file"): ("import fs\n"
+                            'try fs.append_file("log.txt", "first event\\n")\n'
+                            'try fs.append_file("log.txt", "second event\\n")\n'
+                            'value = try fs.read_file("log.txt")\n'
+                            "print(value)"),
     ("fs", "file_exists"): ("import fs\n"
-                            "err = fs.write_file(\"here.txt\", \"\")\n"
-                            "if err != nil:\n"
-                            "    return err\n"
-                            "print(fs.file_exists(\"here.txt\"), fs.file_exists(\"missing.txt\"), fs.file_exists(\".\"))"),
+                            'try fs.write_file("here.txt", "")\n'
+                            'print(fs.file_exists("here.txt"), fs.file_exists("missing.txt"), fs.file_exists("."))'),
     ("fs", "read_lines"): ("import fs\n"
-                           "err = fs.write_file(\"list.txt\", \"bread\\nmilk\\ndates\")\n"
-                           "if err != nil:\n"
-                           "    return err\n"
-                           "value, err = fs.read_lines(\"list.txt\")\n"
-                           "if err != nil:\n"
-                           "    return err\n"
+                           'try fs.write_file("list.txt", "bread\\nmilk\\ndates")\n'
+                           'value = try fs.read_lines("list.txt")\n'
                            "loop line in value:\n"
-                           "    print(\"-\", line)"),
+                           '    print("-", line)'),
     ("fs", "list_dir"): ("import fs\n"
-                         "err = fs.create_dir(\"images\")\n"
-                         "if err != nil:\n"
-                         "    return err\n"
-                         "err = fs.write_file(\"images/b.png\", \"\")\n"
-                         "if err != nil:\n"
-                         "    return err\n"
-                         "err = fs.write_file(\"images/a.png\", \"\")\n"
-                         "if err != nil:\n"
-                         "    return err\n"
-                         "value, err = fs.list_dir(\"images\")\n"
-                         "if err != nil:\n"
-                         "    return err\n"
+                         'try fs.create_dir("images")\n'
+                         'try fs.write_file("images/b.png", "")\n'
+                         'try fs.write_file("images/a.png", "")\n'
+                         'value = try fs.list_dir("images")\n'
                          "print(value)\n"
-                         "_, e = fs.list_dir(\"images/a.png\")\n"
-                         "if e != nil:\n"
-                         "    print(\"not a directory:\", e)"),
+                         '_ = fs.list_dir("images/a.png") iferr:\n'
+                         '    print("not a directory:", err)'),
     ("fs", "create_dir"): ("import fs\n"
-                           "err = fs.create_dir(\"out\")\n"
-                           "if err != nil:\n"
-                           "    return err\n"
-                           "e = fs.create_dir(\"out\")\n"
-                           "if e != nil:\n"
-                           "    print(\"a second time:\", e)\n"
-                           "e = fs.create_dir(\"no/sub\")\n"
-                           "if e != nil:\n"
-                           "    print(\"without the parent:\", e)"),
+                           'try fs.create_dir("out")\n'
+                           'fs.create_dir("out") iferr:\n'
+                           '    print("a second time:", err)\n'
+                           'fs.create_dir("no/sub") iferr:\n'
+                           '    print("without the parent:", err)'),
     ("fs", "remove_file"): ("import fs\n"
-                            "err = fs.write_file(\"temp.txt\", \"s\")\n"
-                            "if err != nil:\n"
-                            "    return err\n"
-                            "err = fs.remove_file(\"temp.txt\")\n"
-                            "if err != nil:\n"
-                            "    return err\n"
-                            "print(fs.file_exists(\"temp.txt\"))\n"
-                            "e = fs.remove_file(\"temp.txt\")\n"
-                            "if e != nil:\n"
-                            "    print(\"a second time:\", e)"),
+                            'try fs.write_file("temp.txt", "s")\n'
+                            'try fs.remove_file("temp.txt")\n'
+                            'print(fs.file_exists("temp.txt"))\n'
+                            'fs.remove_file("temp.txt") iferr:\n'
+                            '    print("a second time:", err)'),
     ("os", "DateTime"): ("import os\n"
                          "tt = os.now()\n"
                          "print(tt.month >= 1 and tt.month <= 12, tt.day >= 1 and tt.day <= 31, tt.hour < 24, tt.minute < 60)"),
@@ -242,7 +216,7 @@ CATALOG_EXAMPLES = [
     ("A struct that is not defined", 'n = point(1, 2)'),
     ("Something else was expected (syntax)", 'print(1 2)'),
     ("An operation the types do not support", 'print(true * 2)'),
-    ("An error main does not handle", 'n, err = parse("not a number", i64)\nif err != nil:\n    return err'),
+    ("An error main does not handle", 'n = try parse("not a number", i64)'),
     ("no_default mode", 'no_default\nq = [1, 2]'),
     ("A missing key (runtime)", 'q = {"a": 1}\nprint(q["b"])'),
     # منذ 0.8.0: مثال لكل رسالة ظهرت مرتين على الأقل في مخرجات البرامج المرجعية ولا مثال لها في الكتاب؛ والعنصر الثالث
@@ -274,7 +248,7 @@ CATALOG_EXAMPLES = [
     ("An unknown type", 'x Numeric = 1', "unknown type 'Numeric'"),
     ("A type written in the wrong form", 'q list[i64, str] = []', "the form of the type 'list[i64, str]' is not correct"),
     ("A required field left out", 'struct point:\n    x i64\n    y i64\nn = point(x = 1)', "the field 'y' of the struct 'point' has no default value and its value must be passed"),
-    ("Named values for something that is not a struct", 'func add(a i64, b i64) i64:\n    return a + b\nprint(add(a = 1, b = 2))', "named values (name = value) are only for building structs, and 'add' is not a struct"),
+    ("Named values for something that is not a struct", "func add(a, b i64) i64:\n    return a + b\nprint(add(a = 1, b = 2))", "named values (name = value) are only for building structs, and 'add' is not a struct"),
     ("The result of new dropped (error)", 'new(5)\nprint("done")', "the result of 'new' is dropped: the slot cannot be reached or freed after this line"),
     ("A bitwise operation on something that is not an integer", 'print(1.5 & 1)', "the bitwise operation '&' is only for integers but the type 'f64' was found"),
     ("A builtin that allocates with no allocator in no_default", 'no_default\nn = str(5)', "'str' with no allocator allocates from the default one (or frees to it): the unit is in no_default mode (nothing allocates from the default allocator)"),

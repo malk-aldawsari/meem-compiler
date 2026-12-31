@@ -1,40 +1,53 @@
-// أخطاء الترجمة في معالجة الأخطاء: كلها تقول ما يُكتب
+// the errors of error handling (0.23.0): each message says what to write
 errors:
     NotFound
     repeated
     repeated
 
-func f() (i64, error?):
-    return 1, nil
+func f(n i64) (i64, error?):
+    return n, nil
+
+func g() error?:
+    return nil
 
 func plain() i64:
-    x, err = f()
-    if err != nil:
-        return err
+    x = try f(1)
     return x
 
-func b() i64:
-    closure print(1)
-    return 0
-
-const x = f()
-
-func main() error?:
-    print(f())
-    f()
-    n = parse("3", i64) + 1
-    z, err = 5
+func old() (i64, error?):
+    x, err = f(1)
     if err != nil:
         return err
-    y, err = 5
-    if err != nil:
-        y = 0
-    m !i64 = 3
-    k, e = f()
-    if e != nil:
-        print(e)
-    r = error.missing
-    q, err = f()
-    if err != nil:
+    return x, nil
+
+func many() error?:
+    err = g()
+    f(1)
+    print(f(2))
+    y = f(3)
+    x = f(4) iferr:
+        print(err)
+    z = f(5) iferr:
+        print(z)
+        z = 0
+    w = f(6) iferr:
+        g() iferr:
+            print(err)
+        w = 1
+    print(x, z, w, error.missing)
+    k = try len("a")
+    len("b") iferr:
+        return nil
+    return g()
+
+func main() error?:
+    err = 3
+    print(err)
+    v = f(2) iferr:
+        return nil
+    print(v)
+    q = f(2) iferr:
+        err = error.NotFound
         q = "text"
-    print(f())
+    print(q)
+    return nil

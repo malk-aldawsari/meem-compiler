@@ -9,7 +9,7 @@
      |                ^~~~
   hint: did you mean 'Shape'?
 
-[semantic error E0080] 27b_qualified_case_errors.me:11:16 - 'Hidden' is private to the module 'tagged_shapes' (defined there with 'private')
+[semantic error E0656] 27b_qualified_case_errors.me:11:16 - 'Hidden' belongs to tagged_shapes.me alone. write 'pub' before it in tagged_shapes.me
   11 |         case t.Hidden.one(n):
      |                ^~~~~~
 

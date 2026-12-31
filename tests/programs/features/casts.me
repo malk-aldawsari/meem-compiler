@@ -2,25 +2,21 @@ import math
 
 func main():
     // عدد() / نص() / كسر()
-    value, err = parse("42", i64)
-    if err != nil:
+    value = parse("42", i64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value + 1)
-    value2, err = parse("  -7 ", i64)
-    if err != nil:
+    value2 = parse("  -7 ", i64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value2)
     print(math.trunc(3.99))
     print(math.trunc(-3.99))
     print(i64(true) + i64(false))
     print(i64(5))
-    value3, err = parse("2.5", f64)
-    if err != nil:
+    value3 = parse("2.5", f64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value3 * 2)
     print(f64(3) / 2)
-    value4, err = parse("10", f64)
-    if err != nil:
+    value4 = parse("10", f64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value4)
     print(f64(1.5))
@@ -34,10 +30,8 @@ func main():
     print(x == "7")
     n i64 = parse(x, i64) * 6
     print(n)
-    value5, err = parse("9", i64)
-    if err != nil:
+    value5 = parse("9", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value6, err = parse(str(value5), i64)
-    if err != nil:
+    value6 = parse(str(value5), i64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value6 + 1)

@@ -10,7 +10,7 @@
 no_default
 
 // The position of the last "/" in the path, counted in characters, or -1
-private func _last_separator(p str) i64:
+func _last_separator(p str) i64:
     at = -1
     index = 0
     loop c in p:
@@ -25,7 +25,7 @@ private func _last_separator(p str) i64:
 /// example: path.join("data", "log.txt")  ←  data/log.txt
 /// example: path.join("data/", "log.txt")  ←  data/log.txt
 /// example: path.join("data", "/tmp/x")  ←  /tmp/x
-func join(first str, second str, a allocator) str:
+pub func join(first str, second str, a allocator) str:
     danger:
         if first == "" or starts_with(second, "/"):
             return concat(second, a)
@@ -38,7 +38,7 @@ func join(first str, second str, a allocator) str:
 /// example: path.file_name("data/2026/log.txt")  ←  log.txt
 /// example: path.file_name("log.txt")  ←  log.txt
 /// example: path.file_name("data/") == nil  ←  true
-func file_name(p str) str?:
+pub func file_name(p str) str?:
     after = _last_separator(p) + 1
     if after == len(p):
         return nil
@@ -49,7 +49,7 @@ func file_name(p str) str?:
 /// example: path.dir_name("data/2026/log.txt")  ←  data/2026
 /// example: path.dir_name("/log.txt")  ←  /
 /// example: path.dir_name("log.txt") == nil  ←  true
-func dir_name(p str) str?:
+pub func dir_name(p str) str?:
     at = _last_separator(p)
     if at == 0:
         return sub(p, 0, 1)
@@ -63,7 +63,7 @@ func dir_name(p str) str?:
 /// example: path.extension("images/trip.png")  ←  .png
 /// example: path.extension("backup.tar.gz")  ←  .gz
 /// example: path.extension(".bashrc") == nil  ←  true
-func extension(p str) str?:
+pub func extension(p str) str?:
     name = file_name(p)
     if name == nil:
         name = ""

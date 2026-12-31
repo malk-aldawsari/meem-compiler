@@ -1,5 +1,6 @@
 # my_compiler/parser.py
 
+import copy
 from .lexer import tokenize, ASSIGN_OPERATORS, OPTIONAL_MARK
 from .tokens import (
     TOKEN_STRING, TOKEN_CHAR, TOKEN_NUMBER, TOKEN_FLOAT,
@@ -13,7 +14,7 @@ from .ast_nodes import (
     ImportNode, BreakNode, ContinueNode, ForInNode, WhileNode, IfNode,
     CaseNode, SwitchNode, StructDefNode, StructFieldNode, StructInitNode, GetFieldNode, SetFieldNode,
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, DeferNode, UnsafeBlockNode, UncheckedNode,
-    NoDefaultNode, ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, ErrorContextNode,
+    NoDefaultNode, ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, ErrorContextNode, TryNode, IfErrNode,
     TypeArgNode, TupleNode, DestructureNode, TaggedUnionPatternNode, GenericArgsNode,
     RefNode,
 )
@@ -35,7 +36,7 @@ TOKEN_TYPE_DESC = {
 
 # الجمل المركبة (تنتهي بكتلة) — لا يُفحص ما بعدها على نفس السطر
 COMPOUND_STATEMENTS = (FuncDefNode, StructDefNode, IfNode, SwitchNode, WhileNode, ForInNode, UnsafeBlockNode,
-                       ErrorSetNode, EnumDefNode)
+                       ErrorSetNode, EnumDefNode, IfErrNode)
 # ما يُكتب بعد «خاتمه»: استدعاء أو إسناد (لا جملة تحكم ولا تعريف ولا خاتمه أخرى)
 DEFERRABLE_STATEMENTS = (FuncCallNode, AssignNode, AugAssignNode, IndexAssignNode, SetFieldNode, DerefAssignNode,
                          DestructureNode)   # 0.19.0: closure _ = f()  تنظيف خطؤه يُهمل صراحةً
@@ -77,6 +78,9 @@ class Parser:
         self.block_depth = 0
         self.ended_with_block = False   # جملة انتهت بكتلة «والا اسم:» (لا سطر جديد ينتظر بعدها)
         self.enclosing_function = None      # اسم الدالة التي يُحلَّل جسمها الآن
+
+    # محوّل 0.22 (scripts/migrate_0_23.py) يقرأ الصيغ القديمة: private، وfrom وwith بعد الخطأ
+    legacy = False
 
     # ---------------------------------------------------------------- أدوات
 
@@ -565,18 +569,27 @@ class Parser:
         # معاملات النوع الصريحة: داله اكبر[ن](ا ن, ب ن) ن:
         type_params, type_sites = self.parse_type_params("func max[T](a T, b T) T:")
         self.consume(TOKEN_OP, "(", hint=sig_hint)
-        params = []
+        params, waiting = [], []        # waiting: أسماء كُتبت بلا نوع، تأخذ النوع التالي كاملاً (0.23.0): folder, prefix str
         self.param_sites = []           # مواضع أسماء المعاملات، يأخذها من استدعى (0.20.3)
         if not self.is_op(")"):
             while True:
                 param_name_tok = self.binding(self.name(what="the parameter's name", hint=sig_hint))
+                if self.is_punct(","):
+                    waiting.append(param_name_tok)
+                    self.consume(TOKEN_PUNCT, ",")
+                    continue
+                if waiting and self.is_op(")"):
+                    raise self.error(f"the parameter '{param_name_tok.value}' has no type", param_name_tok,
+                                     hint="names with no type take the type of the parameter after them:  func f(folder, prefix str)")
                 param_type = self.parse_type(
                     f"the type of the parameter '{param_name_tok.value}'",
                     hint="every parameter is written like this: name type — for example:  func add(a i64, b i64) i64:",
                     allow_ref=True,
                 )
-                params.append((param_name_tok.value, param_type))
-                self.param_sites.append((param_name_tok.line, param_name_tok.column))
+                for name_tok in waiting + [param_name_tok]:
+                    params.append((name_tok.value, copy.deepcopy(param_type)))
+                    self.param_sites.append((name_tok.line, name_tok.column))
+                waiting = []
                 if self.is_punct(","):
                     self.consume(TOKEN_PUNCT, ",")
                 else:
@@ -753,6 +766,9 @@ class Parser:
             return None
         self.ended_with_block = False
         node = self._parse_statement()
+        after = self.peek()
+        if after is not None and after.type == TOKEN_IDENT and after.value == "iferr":
+            node = self.parse_iferr(node)
         if node is not None and not isinstance(node, COMPOUND_STATEMENTS) and not self.ended_with_block:
             nxt = self.peek()
             if nxt is not None and nxt.type not in (TOKEN_NEWLINE, TOKEN_DEDENT):
@@ -762,6 +778,55 @@ class Parser:
                     hint="write each statement on its own line, and check the commas ',' between items and that the brackets balance.",
                 )
         return node
+
+    # ------------------------------------------------------------- نداء قد يفشل (0.23.0)
+
+    TRY_HINT = "the form is:  x = try f()   or   try f()   or   return try f()"
+
+    def at_try(self):
+        """try قبل نداء. (و«try = 3» كلمة محجوزة اسماً، تُرفض في موضعها)"""
+        tok, nxt = self.peek(), self.peek(1)
+        return tok is not None and tok.type == TOKEN_IDENT and tok.value == "try" and nxt is not None \
+            and not (nxt.type == TOKEN_PUNCT and nxt.value in ("=", ",") or nxt.type in (TOKEN_NEWLINE, TOKEN_DEDENT))
+
+    def parse_value(self):
+        """الطرف الأيمن من إسناد، أو ما بعد return: تعبير، أو try نداء."""
+        if not self.at_try():
+            return self.parse_expression()
+        t_try = self.consume(TOKEN_IDENT, "try")
+        call = self.parse_unary()
+        if not isinstance(call, (FuncCallNode, CallExprNode)):
+            raise self.error("'try' comes before a call of a function that may fail", t_try, hint=self.TRY_HINT)
+        nxt = self.peek()
+        if nxt is not None and nxt.type == TOKEN_IDENT and nxt.value == "iferr":
+            raise self.error("'try' and 'iferr' are not written together", nxt,
+                             hint="'try' passes the error to the caller, and 'iferr:' handles it here. keep one of them.")
+        if nxt is not None and nxt.type not in (TOKEN_NEWLINE, TOKEN_DEDENT):
+            raise self.error("'try' takes one call, and nothing comes after it", nxt,
+                             hint="take the value first:  x = try f()   and use x on the next line.")
+        return TryNode(call, line=t_try.line, column=t_try.column)
+
+    def parse_iferr(self, stmt):
+        """x = f() iferr: كتلة. stmt: ما قبل iferr، جملةً."""
+        t_word = self.consume(TOKEN_IDENT, "iferr")
+        hint = "the form is:  x = f() iferr:   or   a, b = f() iferr:   or   f() iferr:   and then a block, with the error in err."
+        expected = None
+        if isinstance(stmt, (FuncCallNode, CallExprNode)):
+            targets, call = [], stmt
+        elif isinstance(stmt, AssignNode):
+            targets, call, expected = [(stmt.var_name, stmt.line, stmt.column)], stmt.value_expr, stmt.expected_type
+        elif isinstance(stmt, DestructureNode):
+            targets, call = stmt.targets, stmt.value_expr
+        elif isinstance(stmt, (SetFieldNode, IndexAssignNode, DerefAssignNode, AugAssignNode)):
+            raise self.error("'iferr' gives its value to a name", t_word,
+                             hint="take it in a name first:  x = f() iferr:   and put x in its place on the line after the block.")
+        else:
+            raise self.error("'iferr' comes after a call of a function that may fail", t_word, hint=hint)
+        if not isinstance(call, (FuncCallNode, CallExprNode)):
+            raise self.error("'iferr' comes after a call of a function that may fail", t_word, hint=hint)
+        self.consume(TOKEN_PUNCT, ":", hint=hint)
+        body = self.parse_block("the 'iferr' block")
+        return IfErrNode(targets, call, body, expected_type=expected, line=getattr(stmt, "line", t_word.line), column=getattr(stmt, "column", t_word.column))
 
     def _starts_global_decl(self):
         nxt = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
@@ -799,13 +864,16 @@ class Parser:
                 alias = self.name(what="the name after 'as'", hint=import_hint).value
             return ImportNode(target.value, quoted=quoted, alias=alias, line=t_import.line, column=t_import.column)
 
-        # خاص داله ... / خاص هيكل ... / خاص ثابت ... / خاص تعداد ...  («خاص» محجوزة منذ 0.11.0)
-        if tok.type == TOKEN_IDENT and tok.value == "private":
+        # pub func ... / pub struct ... / pub const ... / pub enum ... / pub errors: (0.23.0): يراها من يستورد الملف، وما عداها له وحده
+        if tok.type == TOKEN_IDENT and tok.value in ("pub", "private"):
             nxt = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
-            if nxt is not None and nxt.type == TOKEN_IDENT and nxt.value in ("func", "struct", "cstruct", "const", "extern", "danger", "enum"):
-                self.consume(TOKEN_IDENT, "private")
+            if nxt is not None and nxt.type == TOKEN_IDENT and nxt.value in ("func", "struct", "cstruct", "const", "extern", "danger", "enum", "errors"):
+                if tok.value == "private" and not self.legacy:
+                    raise self.error("'private' was removed in 0.23.0: every definition belongs to its file alone", tok,
+                                     hint="remove the word. 'pub' before a definition is what shows it to the files that import this one.")
+                self.consume(TOKEN_IDENT)
                 node = self._parse_statement()
-                node.private = True
+                setattr(node, tok.value, True)
                 return node
 
         # خطر:  (كتلة)   أو   خطر داله ...   — المنطقة الخطرة (docs/low-level.md). «خطر» كلمة محجوزة.
@@ -1055,8 +1123,7 @@ class Parser:
         if tok.type == TOKEN_IDENT and tok.value == "err_closure" and self.peek(1) is not None \
                 and self.peek(1).type == TOKEN_IDENT:
             raise self.error("'err_closure' was removed in 0.19.0", tok,
-                             hint="write what it did inside the error check:  if err != nil:  then free(...) "
-                                  "and  return value, err")
+                             hint="write what it did inside the block:  f() iferr:   then the cleanup, and  return err")
         if tok.type == TOKEN_IDENT and tok.value == "closure":
             t_defer = self.consume(TOKEN_IDENT, tok.value)
             defer_hint = ("the form is:  closure x = 0   or   closure cleanup(...)   or, for a cleanup that may fail, "
@@ -1075,7 +1142,7 @@ class Parser:
             t_ret = self.consume(TOKEN_IDENT, "return")
             exprs = []
             if self.peek() and self.peek().type not in (TOKEN_NEWLINE, TOKEN_DEDENT):
-                exprs.append(self.parse_expression())
+                exprs.append(self.parse_value())
                 while self.is_punct(","):       # 0.19.0: ارجع قيمة, خطأ (آخرها الخطأ)
                     self.consume(TOKEN_PUNCT, ",")
                     exprs.append(self.parse_expression())
@@ -1282,8 +1349,11 @@ class Parser:
             name_tok = self.binding(self.name())
             declared = self.parse_type(f"the type of the variable '{name_tok.value}'")
             self.consume(TOKEN_PUNCT, "=", hint=f"the form is:  {name_tok.value} {declared} = value")
-            return AssignNode(name_tok.value, self.parse_expression(), expected_type=declared,
+            return AssignNode(name_tok.value, self.parse_value(), expected_type=declared,
                               line=name_tok.line, column=name_tok.column)
+
+        if self.at_try():
+            return self.parse_value()
 
         # التعيينات والتعبير المباشر
         expr = self.parse_expression()
@@ -1293,7 +1363,7 @@ class Parser:
             # الاسم !ن = قيمة: يُقرأ تعريفاً بنوع كي يقول المحلل الدلالي إن !ن نوع إرجاع فقط
             declared = self.parse_type(f"the type of the variable '{expr.name}'")
             self.consume(TOKEN_PUNCT, "=", hint=f"the form is:  {expr.name} {declared} = value")
-            val_expr = self.parse_expression()
+            val_expr = self.parse_value()
             return AssignNode(expr.name, val_expr, expected_type=declared, line=expr.line, column=expr.column)
         if isinstance(expr, VarNode) and self.peek() and self.peek().type == TOKEN_IDENT:
             after = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
@@ -1301,12 +1371,12 @@ class Parser:
             if fn_type or (after is not None and after.type == TOKEN_PUNCT and after.value in ("=", "[", ".", OPTIONAL_MARK)):
                 declared = self.parse_type(f"the type of the variable '{expr.name}'")
                 self.consume(TOKEN_PUNCT, "=", hint=f"the form is:  {expr.name} {declared} = value")
-                val_expr = self.parse_expression()
+                val_expr = self.parse_value()
                 return AssignNode(expr.name, val_expr, expected_type=declared, line=expr.line, column=expr.column)
 
         if self.peek() and self.peek().type == TOKEN_PUNCT and self.peek().value in ASSIGN_OPERATORS:
             op_tok = self.consume(TOKEN_PUNCT)
-            val_expr = self.parse_expression()
+            val_expr = self.parse_value()
             if isinstance(expr, (VarNode, GetFieldNode, IndexNode, FuncCallNode)):
                 # الاستدعاء موضعٌ فقط إن كان محتوى(مؤشر)؛ يتحقق منه المحلل الدلالي
                 return AugAssignNode(expr, op_tok.value[0], val_expr, line=op_tok.line, column=op_tok.column)
@@ -1318,7 +1388,7 @@ class Parser:
 
         if self.peek() and self.peek().type == TOKEN_PUNCT and self.peek().value == "=":
             eq_tok = self.consume(TOKEN_PUNCT, "=")
-            val_expr = self.parse_expression()
+            val_expr = self.parse_value()
 
             if isinstance(expr, VarNode):
                 return AssignNode(expr.name, val_expr, line=expr.line, column=expr.column)
@@ -1373,8 +1443,6 @@ class Parser:
             expr = self.parse_logical_or()
             if self.peek() and self.peek().type == TOKEN_IDENT and self.peek().value in ("from", "with"):
                 expr = self.parse_error_context(expr)
-            if self.peek() and self.peek().type == TOKEN_IDENT and self.peek().value == "iferr":
-                expr = self.parse_catch(expr)
             return expr
         finally:
             self.expression_depth -= 1
@@ -1382,6 +1450,9 @@ class Parser:
     def parse_error_context(self, expr):
         """قيمة خطأ بسياق (0.11.0):  خطأ.اسم بسبب خ مع قيمة, قيمة  (بسبب أولاً إن اجتمعتا)."""
         start = self.peek()
+        if not self.legacy:
+            raise self.error(f"'{start.value}' after an error was removed in 0.23.0: an error is a name and one text", start,
+                             hint='write the text between brackets:  return error.BadLine("line " + str(n) + ": " + message(err))')
         cause, values = None, []
         if self.peek().value == "from":
             self.consume(TOKEN_IDENT, "from")
@@ -1396,13 +1467,6 @@ class Parser:
             raise self.error("'from' comes before 'with': error.name from e with values", self.peek(),
                              hint="the form is:  return error.name from e with \"detail\", value")
         return ErrorContextNode(expr, cause, values, line=start.line, column=start.column)
-
-    def parse_catch(self, expr):
-        """0.19.0: «iferr» أُزيلت — الخطأ قيمة تُفكَّك وتُفحص بـif أو match."""
-        raise self.error("'iferr' was removed in 0.19.0", self.peek(),
-                         hint="write:  value, err = f()   and then  if err != nil:  (or  match err), "
-                              "or drop the error with  value, _ = f()   "
-                              "(scripts/err2go.py converts a 0.18 program)")
 
     def parse_logical_or(self):
         left = self.parse_logical_and()
@@ -1484,12 +1548,6 @@ class Parser:
 
     def parse_unary(self):
         tok = self.peek()
-        if tok and tok.type == TOKEN_IDENT and tok.value == "try" and self.peek(1) is not None \
-                and self.peek(1).type == TOKEN_IDENT:
-            # 0.19.0: «try f()» أُزيلت — الخطأ قيمة إرجاع تُفكَّك وتُفحص
-            raise self.error("'try' was removed in 0.19.0", tok,
-                             hint="write:  value, err = f()   and then  if err != nil:  return value, err "
-                                  "(scripts/err2go.py converts a 0.18 program)")
         if tok and tok.type == TOKEN_IDENT and tok.value == "unchecked":
             nxt = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
             if nxt is not None and nxt.type == TOKEN_IDENT:
@@ -1593,7 +1651,7 @@ class Parser:
         first = self.peek()
         targets = self.destructure_targets("a name in the tuple destructuring")
         self.consume(TOKEN_PUNCT, "=", hint="the form is:  q, r = divide(7, 2)")
-        value = self.parse_expression()
+        value = self.parse_value()
         return DestructureNode(targets, value, line=first.line, column=first.column)
 
     def parse_call_argument(self, call_name, position):
@@ -1687,7 +1745,20 @@ class Parser:
             t_err = self.consume(TOKEN_IDENT, "error")
             self.consume(TOKEN_PUNCT, ".")
             name_tok = self.consume(TOKEN_IDENT, what="an error name after 'error.'", hint="for example: error.NotFound")
-            return ErrorValueNode(name_tok.value, line=t_err.line, column=t_err.column)
+            text = None
+            if self.is_op("("):
+                t_open = self.consume(TOKEN_OP, "(")
+                shape = f'the form is:  error.{name_tok.value}   or   error.{name_tok.value}("the text")'
+                if self.is_op(")"):
+                    raise self.error("the brackets after an error's name hold its text", t_open, hint=shape)
+                text = self.parse_expression()
+                if self.is_punct(","):
+                    raise self.error("an error takes one text", self.peek(), hint=shape + '. join the pieces with +:  "line " + str(n)')
+                self.consume(TOKEN_OP, ")", hint=shape)
+            return ErrorValueNode(name_tok.value, line=t_err.line, column=t_err.column, text=text)
+
+        if tok.type == TOKEN_IDENT and tok.value == "try" and after is not None and not (after.type == TOKEN_PUNCT and after.value in ("=", ",")):
+            raise self.error("'try' is only written at the start of a line, or right after '=' or 'return'", tok, hint=self.TRY_HINT)
 
         if tok.type == TOKEN_IDENT and tok.value in ("dynlist", "dynmap") and after is not None and after.value in ("(", "["):
             base_node = self.parse_dynamic(tok)

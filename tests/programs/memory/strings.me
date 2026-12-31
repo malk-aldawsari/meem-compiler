@@ -21,7 +21,7 @@ func dropped(x str) i64:
 func change(shared_name_text &str) str:
     shared_name_text = "new" + str(2)
     return "done" + str(3)
-func two(a str, b str) str:
+func two(a, b str) str:
     return a + "+" + b
 func early(n i64) str:
     loop z in range(0, 10):
@@ -52,7 +52,7 @@ func ytghyr_athnaa_almrwr() str:
         add_value = add_value + str(hh) + "/"
     return add_value + n
 // 12) '+' على النصوص: الملكية نفسها (مؤقتات، نقل، إلحاق في المكان، إرجاع)
-func add(a str, b str) str:
+func add(a, b str) str:
     return a + "+" + b
 
 func main():

@@ -14,7 +14,7 @@ CASES = {
     "write an array": ("q array[i64, 3] = [1, 2, 3]", "q[at] = 5"),
     "a list of texts": ('q = ["a", "b"]', "print(q[at])"),
     "a list in a list": ("q = [[1], [2]]", "print(q[1][at])"),
-    "swap two items": ("q = dynlist(1, 2, 3)\n    closure free(q)", "swap(&q, 0, at)"),
+    "swap two items": ("q = dynlist(1, 2, 3)\n    closure free(q)", "swap(q, 0, at)"),
     "lend an item": ("q = dynlist(1, 2, 3)\n    closure free(q)", "bump(&q[at])"),
     "remove an item": ("q = dynlist(1, 2, 3)\n    closure free(q)", "remove(q, at)"),
 }

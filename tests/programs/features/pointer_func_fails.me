@@ -3,31 +3,25 @@ errors:
     negative
 func safe_root(x i64) (i64, error?):
     if x < 0:
-        return error.negative with x
+        return error.negative(str(x))
     return x * 2, nil
 func twice(x i64) i64:
     return x * 2
 func apply(d func(i64) (i64, error?), x i64) (i64, error?):
-    value3, err = d(x)
-    if err != nil:
-        return err
+    value3 = try d(x)
     return value3 + 1, nil
 
 func main():
     f func(i64) (i64, error?) = safe_root
-    value, err = f(-3)
-    if err != nil:
+    value = f(-3) iferr:
         value = -1
-    value2, err = f(5)
-    if err != nil:
+    value2 = f(5) iferr:
         value2 = -1
     print(value2, value)
-    value4, err = apply(safe_root, 10)
-    if err != nil:
+    value4 = apply(safe_root, 10) iferr:
         value4 = -1
     print(value4)
     table map[str, func(i64) (i64, error?)] = {"root": safe_root}
-    value5, err = table["root"](7)
-    if err != nil:
+    value5 = table["root"](7) iferr:
         value5 = -1
     print(value5)

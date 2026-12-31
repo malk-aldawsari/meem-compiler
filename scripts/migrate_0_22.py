@@ -112,7 +112,7 @@ def hidden_builtins(text):
     for name in re.findall(r"^import[ \t]+([^\W\d]\w*)[ \t]*(?://.*)?$", text, re.M):
         try:
             with open(os.path.join(stdlib_dir(), name + ".me"), encoding="utf-8") as f:
-                for function in re.findall(rf"^func ({NAME})", f.read(), re.M):
+                for function in re.findall(rf"^(?:pub )?func ({NAME})", f.read(), re.M):
                     if function in BUILTINS:
                         owners[function] = name
         except OSError:
@@ -546,7 +546,7 @@ def main(argv, convert=convert, usage=__doc__):
             print(f"{path}:{line}: look at this line: a list, a struct or an optional is an argument of its own, so its output has one more space")
         for e in left:
             open_places += 1
-            print(f"{path}:{e.line}:{e.column}: {e.id} {e.message}\n    {e.hint or ''}")
+            print(f"{path}:{e.line}:{e.column}: {e.id + ' ' if e.id else ''}{e.message}\n    {e.hint or ''}")
     print(f"{written} files {'to change' if check else 'changed'}, {open_places} places left for you to decide")
     return 1 if open_places else 0
 

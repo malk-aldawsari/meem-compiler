@@ -20,7 +20,7 @@ from .ast_nodes import (
     NoneNode, DictNode, StructInitNode, AssignNode, ConstAssignNode, IndexAssignNode, SetFieldNode, AugAssignNode, DerefAssignNode,
     DestructureNode, ReturnNode, UnsafeBlockNode, IfNode, SwitchNode, WhileNode, ForInNode, DeferNode, StructDefNode, EnumDefNode,
     BreakNode, ContinueNode, FuncDefNode, ExternFuncNode, TaggedUnionPatternNode, DefaultAllocatorNode, StructFieldNode,
-    ValuePartNode, ErrorPartNode, BinaryOpNode,
+    TryNode, IfErrNode, ReadyNode, ErrorValueNode, BinaryOpNode,
 )
 from .builtin_funcs import BUILTINS
 
@@ -44,13 +44,13 @@ def layouts(analyzer):
 
 def holds(table, t, kinds, seen=()):
     """هل في قيمة من هذا النوع أحد هذه الأصناف (نص، قائمة، قاموس، مؤشر...)؟"""
-    if t == "str":
+    if t in ("str", "error"):       # والخطأ يملك نصه (0.23.0)، ويُشارَك مثله
         return "str" in kinds
     if not isinstance(t, tuple) or not t:
         return False
-    if t[0] in kinds:
+    if t[0] in kinds or t[0] == "fallible" and "str" in kinds:      # مع القيمة خطؤها، وفيه نصه
         return True
-    if t[0] in ("list", "dict", "opt", "fallible", "array"):
+    if t[0] in ("list", "dict", "opt", "array"):
         return any(holds(table, x, kinds, seen) for x in t[1:])
     if t[0] == "struct" and t[1] not in seen:
         layout = table.get(t[1])
@@ -276,6 +276,14 @@ class Body:
             return
         if isinstance(node, FuncCallNode):
             return self.call(node)
+        if isinstance(node, ErrorValueNode):
+            if node.text is not None:
+                self.store(node.text, "the text of an error", node)
+            return
+        if isinstance(node, TryNode):
+            node.call.sem_own = "copy"          # القيمة والخطأ لمن ينتظرهما هنا، لا لنهاية الجملة
+            self.expr(node.call)
+            return
         if isinstance(node, (ListNode, ArrayNode, TupleNode)):
             for e in node.elements:
                 self.store(e, "an item", node)
@@ -412,12 +420,20 @@ class Body:
         if isinstance(s, ReturnNode):
             if s.value_expr is not None:
                 self.store(s.value_expr, "the caller", s)
-            self.expr(s.error_expr)
+            if s.error_expr is not None:
+                self.store(s.error_expr, "the caller", s)       # الخطأ يخرج بنصه
             return
         if isinstance(s, UnsafeBlockNode):
             self.danger += 1
             self.block(s.body)
             self.danger -= 1
+            return
+        if isinstance(s, IfErrNode):
+            s.call.sem_own = "copy"
+            self.expr(s.call)
+            self.note("err", "error")
+            self.branch(s, 0, s.body)
+            self.branch(s, 1, [a for _part, a in s.sem_expanded if a is not None])
             return
         if isinstance(s, IfNode):
             self.expr(s.condition)
@@ -519,7 +535,7 @@ class Body:
                 if not key.startswith("sem_") and isinstance(value, (ASTNode, list, tuple)):
                     walk(value, call)
         header = {IfNode: ("condition",), WhileNode: ("condition",), ForInNode: ("iterable_expr",), SwitchNode: ("expr",),
-                  UnsafeBlockNode: (), DestructureNode: ("value_expr",)}.get(type(s))
+                  UnsafeBlockNode: (), DestructureNode: ("value_expr",), IfErrNode: ("call",)}.get(type(s))
         walk([getattr(s, k) for k in header] if header is not None else s)
         if isinstance(s, IndexAssignNode):          # الموضع يُحسب مع الفهرس: boxes[0].m[grow(&boxes)] = 9
             reads.add(s.var_name if isinstance(s.var_name, str) else root(s.var_name)[0])
@@ -569,11 +585,11 @@ class OwnershipCheck:
 
     def say_used(self, name, how=None, line=0, again=False):
         if again:
-            done, fix = ("freed", "move the free below the loop") if how == "free" else (f"moved to {how}", f"write copy({name}) there")
+            done, fix = ("freed", "move the free below the loop") if how == "free" else (f"moved to {how}", f"write copy({getattr(how, 'part', name)}) there")
             return f"'{name}' is {done} on line {line}, so the next round of this loop may find it empty. {fix}", None, len(name)
         if how == "free":
             return (f"'{name}' is used after it was freed on line {line}. move the free below this line", None, len(name))
-        return (f"'{name}' is used after it moved to {how} on line {line}. write copy({name}) on that line", None, len(name))
+        return (f"'{name}' is used after it moved to {how} on line {line}. write copy({getattr(how, 'part', name)}) on that line", None, len(name))
 
     def say_twice(self, name, how=None, line=0):
         return f"'{name}' is freed twice: also on line {line}. remove one of them", None, len("free")
@@ -728,8 +744,10 @@ class OwnershipCheck:
 
     def is_manual(self, f, node):
         """قيمة بُنيت بمخصص صريح، أو فيها ما بُني به: يديرها كاتبها (داخل danger)."""
-        if isinstance(node, (ValuePartNode, ErrorPartNode)):
-            return self.is_manual(f, node.value_expr)
+        if isinstance(node, TryNode):
+            return self.is_manual(f, node.call)
+        if isinstance(node, ReadyNode):
+            return node.origin is not None and self.is_manual(f, node.origin.node)
         if isinstance(node, FuncCallNode):
             if getattr(node, "sem_field_args", None) is not None or getattr(node, "sem_tagged_union_ctor", None):
                 return any(self.is_manual(f, a) for a in node.args)
@@ -844,7 +862,7 @@ class OwnershipCheck:
 
     def mark_manual(self, f):
         """علامات ما يديره كاتبه: لا يُسجَّل للتحرير التلقائي، ولا يُشارَك."""
-        stack = list(f.body)
+        stack, handed = list(f.body), set()
         while stack:
             n = stack.pop()
             if isinstance(n, (list, tuple)):
@@ -854,6 +872,8 @@ class OwnershipCheck:
                 continue
             if isinstance(n, StructDefNode):
                 mark_inner(n)
+            if isinstance(n, (TryNode, IfErrNode)):
+                handed.add(id(n.call))          # ما بعد فحص الخطأ (TryNode أو ReadyNode) يحمل القرار، لا النداء
             if isinstance(n, AssignNode) and n.var_name in f.manual:
                 n.sem_own_manual = True
             place = (n.args[0] if isinstance(n, FuncCallNode) and n.name in ("free", "remove", "append", "insert") and n.args else
@@ -870,7 +890,7 @@ class OwnershipCheck:
                     n.sem_own = "manual" if source else "copy" if is_place(n) else "into"
                     n.sem_own_manual_target = True
                 elif source:
-                    n.sem_own = "detach"        # يخرج إلى مالك: نسخة من الافتراضي
+                    n.sem_own = "manual" if id(n) in handed else "detach"        # يخرج إلى مالك: نسخة من الافتراضي
             stack.extend(v for k, v in vars(n).items() if isinstance(v, (ASTNode, list, tuple)) and k != "sem_own_into"
                          and (not k.startswith("sem_") or k == "sem_expanded"))
 

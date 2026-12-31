@@ -50,7 +50,7 @@ def problems(path, text, elsewhere=None):
 def wrap_function(lines, line):
     """يلفّ جسم الدالة التي فيها السطر (من 1) بـ danger:. يرجع خطأً إن لم تُعرف."""
     head = line - 1
-    while head >= 0 and not re.match(r"(private |danger |private danger )?func\b", lines[head]):
+    while head >= 0 and not re.match(r"(private |pub |danger |private danger |pub danger )?func\b", lines[head]):
         head -= 1
     if head < 0:
         return False

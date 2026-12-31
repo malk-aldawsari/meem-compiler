@@ -1,22 +1,22 @@
 // مكتبه.م — مكتبة تجريبية لاختبار الاستيراد (تعريفات وحدها: منذ 0.20.0 لا جمل ولا متغيرات خارج الدوال)
 
-const bay_tqryby = 3.14159
+pub const bay_tqryby = 3.14159
 
-struct point:
+pub struct point:
     x i64
     y i64
 
-func square(x i64) i64:
+pub func square(x i64) i64:
     return x * x
 
 // تستدعي مربع من ملفها هي، فلا يغيّر ملف مستورِد سلوكها
-func square_total(a i64, b i64) i64:
+pub func square_total(a, b i64) i64:
     return square(a) + square(b)
 
-func square_area(a point, b point) i64:
+pub func square_area(a, b point) i64:
     diff_x = a.x - b.x
     diff_y = a.y - b.y
     return diff_x * diff_x + diff_y * diff_y
 
-func welcome(name str) str:
+pub func welcome(name str) str:
     return "welcome " + name

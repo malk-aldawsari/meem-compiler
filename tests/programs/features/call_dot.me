@@ -3,7 +3,7 @@ import path
 struct point:
     x f64
     y f64
-func bad2(a point, b point) f64:
+func bad2(a, b point) f64:
     return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
 const a = point(0.0, 0.0)
 func double(x i64) i64:

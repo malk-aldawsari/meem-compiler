@@ -5,14 +5,13 @@ func check(n i64) error?:
     if n == 0:
         return error.Closed
     if n == 1:
-        return error.Closed with ""
+        return error.Closed("")
     if n == 2:
-        return error.Closed with "the shop is closed"
+        return error.Closed("the shop is closed")
     return error.TooLarge
 
 func main():
     loop n in range(0, 4):
-        err = check(n)
-        if err != nil:
+        check(n) iferr:
             text str = message(err)
             print(len(text), text + ".", "| " + message(err))

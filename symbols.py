@@ -44,6 +44,7 @@ class Entry:
         self.length = len(name)         # طول ما يُعلَّم عند التعريف
         self.owner = None               # للمتغير: سطر دالته، ليُسأل المحلل عن نوعه
         self.texpr = None               # نوعه المكتوب شجرةً، ليُعرف هيكل حقله حين لا يعرفه المحلل
+        self.pub = None                 # لتعريفات المستوى الأعلى: هل يراها من يستورد الملف؟
         self.internal = None            # للهيكل: اسمه الداخلي في المحلل
 
 
@@ -168,7 +169,7 @@ class Index:
     def __init__(self, program, types):
         self.program, self.types = program, types
         self.entries = []
-        self.errors = {}                # أسماء الأخطاء عامة في البرنامج كله
+        self.errors = {}                # (الوحدة، اسم الخطأ) -> رمزه: لكل ملف أخطاؤه (0.23.0)
         self.structs = {}               # الاسم الداخلي -> الهيكل
         self.sources = {}
         self.shared = {}                # المدمجات والأخطاء القياسية
@@ -191,9 +192,13 @@ class Index:
             self.shared[key] = self.add(Entry(name, kind, None, None, None, signature=signature))
         return self.shared[key]
 
-    def error_entry(self, name):
-        if name in self.errors:
-            return self.errors[name]
+    def error_entry(self, name, source):
+        """خطأ كُتب error.name في ملف: منه، أو pub في ملف يستورده، أو قياسي."""
+        if (source.module, name) in self.errors:
+            return self.errors[source.module, name]
+        for imported in source.imports:
+            if imported.module.errors.get(name) and (imported.module, name) in self.errors:
+                return self.errors[imported.module, name]
         return self.shared_entry(name, "error") if name in STANDARD_ERRORS else None
 
     # ------------------------------------------------------ تعريفات المستوى الأعلى
@@ -220,6 +225,15 @@ class Index:
         """يعرّف دالة أو هيكلاً أو تعداداً أو ثابتاً أو أسماء أخطاء."""
         module = source.module
         doc = doc_comment(source.lines, node.line) if getattr(node, "line", 0) else []
+        first = len(self.entries)
+        try:
+            self.declare_names(source, node, table, container, module, doc)
+        finally:
+            if container is None:                   # pub للتعريف وما فيه (حقوله وأعضاؤه وأسماء أخطائه)، 0.23.0
+                for entry in self.entries[first:]:
+                    entry.pub = bool(getattr(node, "pub", False))
+
+    def declare_names(self, source, node, table, container, module, doc):
         if isinstance(node, (FuncDefNode, ExternFuncNode)):
             line, column = node.name_site
             kind = "function" if isinstance(node, FuncDefNode) else "extern"
@@ -257,8 +271,8 @@ class Index:
                     type_=type_text(node.expected_type) if node.expected_type else None))
         elif isinstance(node, ErrorSetNode):
             for name, line, column in node.names:
-                if name not in self.errors and name not in STANDARD_ERRORS:
-                    self.errors[name] = self.add(Entry(name, "error", module, line, column,
+                if (module, name) not in self.errors and name not in STANDARD_ERRORS:
+                    self.errors[module, name] = self.add(Entry(name, "error", module, line, column,
                                                        doc=field_doc(source.lines, line)))
 
     # ------------------------------------------------------------------- الخرج
@@ -278,7 +292,7 @@ class Index:
         references = sorted(set(entry.references), key=lambda r: (r[0].path, r[1], r[2]))
         return {
             "id": number, "name": entry.name, "kind": entry.kind, "type": type_, "signature": entry.signature,
-            "container": entry.container, "doc": entry.doc,
+            "container": entry.container, "doc": entry.doc, "pub": entry.pub,
             "definition": None if entry.module is None else {
                 "file": entry.module.display, "path": entry.module.path, "standard": entry.module.is_std,
                 "line": entry.line, "column": entry.column, "length": entry.length,
@@ -446,12 +460,14 @@ class Walker:
         pass
 
     def visit_ErrorSetNode(self, node):
-        # إعادة تعريف اسم خطأ في ملف آخر (أو اسم قياسي) استعمال للاسم العام نفسه
         for name, line, column in node.names:
-            self.note(self.index.error_entry(name), name, line, column, "read")
+            if name in STANDARD_ERRORS:             # اسم قياسي أُعيد تعريفه (خطأ): استعمال له
+                self.note(self.index.error_entry(name, self.source), name, line, column, "read")
 
     def visit_ErrorValueNode(self, node):
-        self.note(self.index.error_entry(node.name), node.name, node.line, node.column + len("error."), "read")
+        self.note(self.index.error_entry(node.name, self.source), node.name, node.line, node.column + len("error."), "read")
+        if node.text is not None:
+            self.visit(node.text)
 
     def type_params(self, node, scope):
         for name, (line, column) in zip(getattr(node, "type_params", ()), getattr(node, "type_param_sites", ())):
@@ -524,6 +540,20 @@ class Walker:
         for name, line, column in node.targets:
             if name != "_":
                 self.assign(name, line, column)
+
+    def visit_IfErrNode(self, node):
+        self.type(node.expected_type)
+        self.visit(node.call)
+        for name, line, column in node.targets:
+            if name != "_":
+                entry = self.assign(name, line, column, type_text(node.expected_type) if node.expected_type else None)
+                if entry is not None:
+                    entry.texpr = node.expected_type
+        # err اسم من اللغة، يخص كتلته وحدها: لا موضع يُعرَّف فيه، فتعريفه null كالمدمج
+        scope = {"err": self.index.add(Entry("err", "variable", None, None, None, type_="error"))}
+        self.scopes.append(scope)
+        self.visit(node.body)
+        self.scopes.remove(scope)
 
     def visit_ForInNode(self, node):
         self.visit(node.iterable_expr)

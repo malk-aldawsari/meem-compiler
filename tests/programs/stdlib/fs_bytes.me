@@ -1,27 +1,19 @@
 // الملفات الثنائية (منذ 0.14.0): الملف كله بايتات، والقراءة بكتل في شريحة، والنسخ بكتل، والانتقال والموضع
 import fs
-func copy_file(mn str, to str) (i64, error?):
+func copy_file(mn, to str) (i64, error?):
     danger:
-        q, err = fs.open_read(mn)
-        if err != nil:
-            return err
+        q = try fs.open_read(mn)
         closure fs.close(q)
-        k, err = fs.open_write(to)
-        if err != nil:
-            return err
+        k = try fs.open_write(to)
         closure _ = fs.close(k)
         block = alloc(byte, 4)
         closure free(block)
         total = 0
         loop:
-            n, err = fs.read_bytes(q, block)
-            if err != nil:
-                return err
+            n = try fs.read_bytes(q, block)
             if n == 0:
                 stop
-            err = fs.write_bytes(k, chunk(block, 0, n))
-            if err != nil:
-                return err
+            try fs.write_bytes(k, chunk(block, 0, n))
             total += n
         return total, nil
 
@@ -30,38 +22,30 @@ func main():
         sh = alloc(byte, 6)
         loop f in range(6):
             sh[f] = u8(f * 50)
-        e = fs.write_file_bytes("تجربة_ثنائي.bin", sh)
-        if e != nil:
-            print(e)
+        fs.write_file_bytes("تجربة_ثنائي.bin", sh) iferr:
+            print(err)
         free(sh)
-        b, e = fs.read_file_bytes("تجربة_ثنائي.bin")
-        if e != nil:
+        b = fs.read_file_bytes("تجربة_ثنائي.bin") iferr:
             panic("؟")
         print(b, len(b))
-        value, err = copy_file("تجربة_ثنائي.bin", "تجربة_نسخة.bin")
-        if err != nil:
+        value = copy_file("تجربة_ثنائي.bin", "تجربة_نسخة.bin") iferr:
             value = -1
         print(value)
-        q, e = fs.open_read("تجربة_نسخة.bin")
-        if e != nil:
+        q = fs.open_read("تجربة_نسخة.bin") iferr:
             panic("؟")
-        e = fs.seek(q, 4)
-        if e != nil:
-            print(e)
-        value2, err = fs.position(q)
-        if err != nil:
+        fs.seek(q, 4) iferr:
+            print(err)
+        value2 = fs.position(q) iferr:
             value2 = -1
         print(value2)
         k2 = alloc(byte, 8)
-        value3, err = fs.read_bytes(q, k2)
-        if err != nil:
+        value3 = fs.read_bytes(q, k2) iferr:
             value3 = -1
         print(value3, k2)
         free(k2)
         fs.close(q)
-        missing, e = fs.open_read("/لا/يوجد")
-        if e != nil:
-            print(e)
+        missing = fs.open_read("/لا/يوجد") iferr:
+            print(err)
             missing = q
         _ = missing
         _ = fs.remove_file("تجربة_ثنائي.bin")

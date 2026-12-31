@@ -4,12 +4,8 @@ errors:
 func pop(n i64) (i64, error?):
     if n == 0:
         return error.bottom
-    value, err = pop(n - 1)
-    if err != nil:
-        return err
+    value = try pop(n - 1)
     return value, nil
 
 func main() error?:
-    _, err = pop(20)
-    if err != nil:
-        return err
+    _ = try pop(20)

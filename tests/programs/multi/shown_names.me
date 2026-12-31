@@ -1,0 +1,16 @@
+pub errors:
+    A
+errors:
+    B
+pub struct Hidden:
+    n i64
+pub struct Shown:
+    h Hidden
+pub func f(x Shown, q list[Hidden]?) Hidden:
+    return x.h
+pub enum E:
+    a(x Hidden)
+    b
+pub const c = 3
+func g():
+    print(error.B, error.A)

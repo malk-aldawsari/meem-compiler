@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0080] 25b_enum_imported_error.me:7:16 - 'secret' is private to the module 'colors1' (defined there with 'private')
+[semantic error E0656] 25b_enum_imported_error.me:7:16 - 'secret' belongs to colors1.me alone. write 'pub' before it in colors1.me
    7 |     b = colors1.secret.hidden
      |                ^~~~~~
 --- exit: 2 ---

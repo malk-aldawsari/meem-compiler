@@ -1,14 +1,14 @@
-struct P:
+pub struct P:
     id i64
     note str
 
-func ==(a P, b P) bool:
+pub func ==(a P, b P) bool:
     return a.id == b.id
 
-func same(a P, b P) bool:
+pub func same(a, b P) bool:
     return a == b
 
-func has(q list[P], x P) bool:
+pub func has(q list[P], x P) bool:
     loop p in q:
         if p == x:
             return true

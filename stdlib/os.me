@@ -8,11 +8,11 @@
 // (docs/allocators.md)
 no_default
 
-private extern "c" func getenv_c(name str) raw_pointer as "getenv"
-private extern "c" func exit_c(code i32) as "exit"
+extern "c" func getenv_c(name str) raw_pointer as "getenv"
+extern "c" func exit_c(code i32) as "exit"
 
 // struct tm in C (Linux x86-64, glibc and musl)
-private cstruct tm_c:
+cstruct tm_c:
     second i32
     minute i32
     hour i32
@@ -26,17 +26,17 @@ private cstruct tm_c:
     zone raw_pointer
 
 // struct timespec in C (Linux x86-64)
-private cstruct timespec_c:
+cstruct timespec_c:
     seconds i64
     nanoseconds i64
 
-private extern "c" func nanosleep_c(wanted pointer[timespec_c], left pointer[timespec_c]) i32 as "nanosleep"
-private extern "c" func time_c(out pointer[i64]) i64 as "time"
-private extern "c" func localtime_c(seconds pointer[i64], out pointer[tm_c]) pointer[tm_c] as "localtime_r"
+extern "c" func nanosleep_c(wanted pointer[timespec_c], left pointer[timespec_c]) i32 as "nanosleep"
+extern "c" func time_c(out pointer[i64]) i64 as "time"
+extern "c" func localtime_c(seconds pointer[i64], out pointer[tm_c]) pointer[tm_c] as "localtime_r"
 
 /// The local date and time in parts: the year (2026), the month (1 to 12), the day (1 to 31), the
 /// hour (0 to 23), the minute (0 to 59), and the second (0 to 60, sixty for a leap second).
-struct DateTime:
+pub struct DateTime:
     year i64
     month i64
     day i64
@@ -53,7 +53,7 @@ struct DateTime:
 /// An argument that is not UTF-8 text ends the program with a runtime error (since 0.22.1: a str
 /// always is UTF-8).
 /// example: len(os.args())  ←  0
-func args(a allocator) list[str]:
+pub func args(a allocator) list[str]:
     danger:
         given = _os_args(a)
         loop index in range(len(given)):
@@ -66,7 +66,7 @@ func args(a allocator) list[str]:
 /// The string is a view over the process's own environment (not copied, not freed). A value that is
 /// not UTF-8 text ends the program with a runtime error (since 0.22.1).
 /// example: os.env("NO_SUCH_VARIABLE_AT_ALL") == nil  ←  true
-func env(name str) str?:
+pub func env(name str) str?:
     danger:
         value str? = _str_view_c(getenv_c(name))
         if value != nil and not _str_is_valid(value):
@@ -77,7 +77,7 @@ func env(name str) str?:
 /// anything else is a runtime error.
 /// Everything printed before it is written out. A --debug-mem report is not printed after such an end.
 /// usage: os.exit(2)
-func exit(code i64):
+pub func exit(code i64):
     if code < 0 or code > 255:
         panic("os.exit: the exit code must be between 0 and 255")
     exit_c(i32(code))
@@ -85,20 +85,20 @@ func exit(code i64):
 /// The time now: the seconds since the start of 1970 (UTC) with their fraction. A wall clock: it may
 /// be adjusted and jump, so to measure a duration use monotonic.
 /// example: os.time() > 1700000000.0  ←  true
-func time() f64:
+pub func time() f64:
     return _os_clock(false)
 
 /// A steady clock in seconds for measuring durations: it never goes backwards and is not affected by
 /// adjusting the system clock. Its value alone means nothing; the meaning is in the difference
 /// between two readings:  start = monotonic()  then  monotonic() - start
 /// example: os.monotonic() >= 0.0  ←  true
-func monotonic() f64:
+pub func monotonic() f64:
     return _os_clock(true)
 
 /// The date now in the machine's local time (the zone from the TZ environment variable, otherwise
 /// from the system setting). The Gregorian calendar.
 /// example: os.now().year >= 2026  ←  true
-func now() DateTime:
+pub func now() DateTime:
     result = DateTime(0, 0, 0, 0, 0, 0)
     danger:
         seconds = alloc_raw(i64, 1, system)
@@ -117,7 +117,7 @@ func now() DateTime:
 /// hour:minute:second, two digits for every part after the year (since 0.8.0). The text comes from
 /// the allocator `a` if passed, otherwise from the default.
 /// example: os.format_date(os.DateTime(2026, 3, 7, 9, 5, 0))  ←  2026-03-07T09:05:00
-func format_date(d DateTime, a allocator) str:
+pub func format_date(d DateTime, a allocator) str:
     danger:
         year = str(d.year, system)
         day = concat(year, "-", _two_digits(d.month), "-", _two_digits(d.day), system)
@@ -128,8 +128,8 @@ func format_date(d DateTime, a allocator) str:
         return result
 
 // A two-digit part of the date (0 to 99): a view over a constant string, nothing is allocated
-private const two_digit_numbers = "00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899"
-private func _two_digits(n i64) str:
+const two_digit_numbers = "00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899"
+func _two_digits(n i64) str:
     if n < 0 or n > 99:
         return "??"
     return sub(two_digit_numbers, n * 2, n * 2 + 2)
@@ -138,7 +138,7 @@ private func _two_digits(n i64) str:
 /// wait; a negative duration is a runtime error. A signal that interrupts the wait does not shorten
 /// it: what is left of it is waited out.
 /// usage: os.sleep(250)
-func sleep(milliseconds i64):
+pub func sleep(milliseconds i64):
     if milliseconds < 0:
         panic("os.sleep: the duration in milliseconds cannot be negative")
     danger:
@@ -153,6 +153,6 @@ func sleep(milliseconds i64):
 /// NotFound, PermissionDenied, AlreadyExists, NotAFile, NotADirectory, OutOfMemory, and anything
 /// else is SystemFailure. Call it right after an `extern` function failed, before any print or
 /// allocation (either may overwrite errno).
-/// usage: f = fopen(path, "r")  then  if f == nil: return os.last_error() with "fopen ", path
-func last_error() error:
+/// usage: f = fopen(path, "r")  then  if f == nil: return os.last_error()
+pub func last_error() error:
     return _os_last_error()

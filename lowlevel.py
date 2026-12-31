@@ -181,13 +181,10 @@ class _ReserveBase(Builtin):
             from . import error_context
             context = error_context.runtime(cg)
 
-            def fill(errval):
-                # سياق الخطأ (0.11.0): عدد العناصر الذي تعذّر حجزه
-                context.append_text(errval, "could not allocate ")
-                context.append_value(errval, wanted, "int", node)
-                context.append_text(errval, " items")
-
-            code = context.on_failure(b.select(failed, I32(error_code("OutOfMemory")), I32(0)), fill)
+            number = I32(error_code("OutOfMemory"))
+            # عدد العناصر الذي تعذّر حجزه (0.11.0). النص من الافتراضي؛ ونفاد ذاكرته هو يوقف البرنامج
+            code = context.on_failure(b.select(failed, number, I32(0)), lambda: context.make(number, cg.emit_to_string(
+                [(cg.str_literal("could not allocate "), "str"), (wanted, "int"), (cg.str_literal(" items"), "str")], node)))
             b = cg.builder
             result = b.insert_value(ir.Constant(get_llvm_type(result_t), None), code, 0)
             return b.insert_value(result, piece, 1), result_t
@@ -471,7 +468,7 @@ class NumericConversion(Builtin):
             return          # رقم الرمز، وصواب 1 وخطاء 0، ورقم عضو التعداد (كانت عدد(...) قبل 0.12.0)
         if not lang_types.is_numeric(source):
             an.raise_error(f"'{node.name}' converts a number, not '{type_to_arabic(source)}'", node.args[0],
-                           hint="to read a str as a number:  value, err = parse(s, type)" if source == "str" else None)
+                           hint="to read a str as a number:  value = try parse(s, type)   or   value = parse(s, type) iferr:" if source == "str" else None)
         if lang_types.is_float_type(source) and lang_types.is_integer(self.target):
             line, col = getattr(node, "line", 0), getattr(node, "column", 0)
             an.report(f"'{node.name}' on a fraction needs a rounding: math.trunc, floor, ceil or round", node,

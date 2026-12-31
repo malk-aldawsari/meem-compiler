@@ -1,0 +1,14 @@
+--- stderr ---
+
+[semantic error E0449] 31d_match_a_kept_error.me:4:9 - the 'match' on the error of 'give(...)' does not name: Mine
+   4 |         match err:
+     |         ^~~~~
+  hint: add  case _:  for the errors that belong to another file
+
+[semantic error E0451] 31d_match_a_kept_error.me:5:18 - 'give(...)' does not return the error 'NotFound'
+   5 |             case error.NotFound:
+     |                  ^~~~~~~~~~~~~~
+  hint: what it returns: Mine
+
+could not finish: 2 errors found.
+--- exit: 2 ---

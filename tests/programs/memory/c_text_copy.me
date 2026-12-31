@@ -7,7 +7,9 @@ func main():
     danger:
         loop n in [1, 7, 8, 24, 40, 56]:
             print(n, length_c(sub(whole, 0, n)), length_c(sub(whole, 3, 3 + n)))
-    n, err = parse(sub("1234567890", 0, 8), i64)
-    print(n, err)
-    f, err2 = parse(sub("0.250000000000000000000000001", 0, 24), f64)
-    print(f, err2)
+    m = parse(sub("1234567890", 0, 8), i64) iferr:
+        m = -1
+    print(m)
+    f = parse(sub("0.250000000000000000000000001", 0, 24), f64) iferr:
+        f = -1.0
+    print(f)

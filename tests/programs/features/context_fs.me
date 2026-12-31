@@ -2,7 +2,6 @@
 import fs
 
 func main():
-    _, e = fs.read_file("/no/such/settings.txt")
-    if e != nil:
-        print(e)
-        print(errno(e), "[", message(e), "]")
+    _ = fs.read_file("/no/such/settings.txt") iferr:
+        print(err)
+        print(errno(err), "[", message(err), "]")

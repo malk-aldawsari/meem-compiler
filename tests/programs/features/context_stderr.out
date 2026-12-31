@@ -1,0 +1,5 @@
+SettingsUnavailable: numbers.txt:2 true 1.5: 'three' is not a number
+SettingsUnavailable [ numbers.txt:2 true 1.5: 'three' is not a number ] 0 true
+match by name
+-1 BadNumbers: text PermissionDenied
+--- exit: 0 ---

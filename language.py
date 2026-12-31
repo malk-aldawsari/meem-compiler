@@ -71,7 +71,9 @@ FEATURES = ("check", "json", "stdin", "list-keywords", "strict", "fix", "debug-m
             # 0.20.2: «void» حُذفت (E0587)، ونوع الدالة كذلك بلا نوع إرجاع: func(str)
             "no-void",
             # 0.20.3 (العقد 4): --symbols، و--check --library، وتواقيع المدمجات بصيغة اللغة، والأخطاء القياسية
-            "symbols", "check-library", "builtin-signatures", "standard-errors")
+            "symbols", "check-library", "builtin-signatures", "standard-errors",
+            # 0.23.0: try وiferr، ونص الخطأ error.X("...")، وpub بدل private، ومعاملات بنوع واحد
+            "try-iferr", "error-text", "pub", "grouped-parameters")
 
 
 # عقد الأدوات (docs/tools-contract.md): رقم يزيد عند أي تغيير كاسر في خرج --json أو في معاني حقوله أو في
@@ -86,11 +88,11 @@ KEYWORD_ROLES = {
     "danger": "unsafe", "unchecked": "unchecked", "no_default": "no_default",
     "stop": "break", "skip": "continue", "return": "return", "closure": "defer",
     "func": "function_definition", "struct": "struct_definition", "cstruct": "c_struct_definition", "packed": "packed_modifier", "const": "constant_declaration",
-    "import": "import", "as": "alias", "private": "private_modifier",
+    "import": "import", "as": "alias", "pub": "public_modifier",
     "extern": "extern_declaration", "and": "and", "or": "or", "not": "not", "dynlist": "dynamic_list", "dynmap": "dynamic_map",
     "error": "error_value", "errors": "error_set",
     "enum": "enum_definition",
-    "from": "error_cause", "with": "error_message",
+    "try": "try", "iferr": "error_handler",
 }
 COMPOUND_ROLES = {}      # 0.18.0: no compound keyword (else and elif are single words)
 
@@ -127,14 +129,14 @@ KEYWORDS = [
             "defer a call or an assignment to the exit of the block (its end, or return or stop or "
             "skip):  closure _ = fs.close(w)   . lists, maps and texts need none: they are freed by themselves"),
     Keyword("error", "declaration",
-            "an error value:  error.NotFound  (and 'error?' as the last return type of a function that may "
-            "fail:  func f() (i64, error?))"),
-    Keyword("from", "control",
-            "the error's cause (since 0.11.0):  return error.name from e   (the earlier error is kept "
-            "and printed after it)"),
-    Keyword("with", "control",
-            "the error's message (since 0.11.0):  return error.name with \"detail\", value   (the values "
-            "are print's arguments)"),
+            "an error value:  error.NotFound   or with a text:  error.NotFound(\"no user named \" + name)  . and 'error?' is the last "
+            "return type of a function that may fail:  func f() (i64, error?)"),
+    Keyword("try", "control",
+            "before a call that may fail: when it fails, this function returns the same error:  x = try f()   try f()   "
+            "return try f()   (since 0.23.0)"),
+    Keyword("iferr", "control",
+            "after a call that may fail: a block for the failure, with the error in err. it leaves, or gives every name on the "
+            "left a value:  x = f() iferr:   (since 0.23.0)", opens_block=True),
     Keyword("enum", "definition", "define an enum:  enum Color:  then one member per line; the value is Color.red",
             opens_block=True),
     Keyword("errors", "declaration", "define the program's errors:  errors:  then one error name per line",
@@ -166,9 +168,9 @@ KEYWORDS = [
             "and the function's name in C after an extern declaration", contextual=True),
     Keyword("extern", "definition",
             "declare a function from a C library:  extern \"m\" func sqrt(x f64) f64 as \"sqrt\"   (with no body)"),
-    Keyword("private", "declaration",
-            "before a function, a struct or a const: whoever imports the file does not see it:  "
-            "private func helper(...)"),
+    Keyword("pub", "declaration",
+            "before a definition: the files that import this one see it. with no pub it belongs to its file alone:  "
+            "pub func area(s Shape) f64:   pub struct   pub enum   pub const   pub errors:   (since 0.23.0)", contextual=True),
     Keyword("dynlist", "value",
             "a list that changes:  q = dynlist(1, 2)   and an empty one names its type:  dynlist[str]()  . it has one owner and is freed by itself; "
             "free(q) is optional, to give the memory back sooner   (since 0.22.0)", contextual=True),

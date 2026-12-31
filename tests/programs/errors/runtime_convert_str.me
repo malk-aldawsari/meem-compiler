@@ -1,10 +1,8 @@
 func main():
-    value, err = parse("12", i64)
-    if err != nil:
+    value = parse("12", i64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value)
     text_khaty = "12x"
-    value, err = parse(text_khaty, i64)
-    if err != nil:
+    value = parse(text_khaty, i64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value)

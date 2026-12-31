@@ -11,12 +11,10 @@ func positive(n i64) i64:
 
 func main():
     print(positive(3))
-    x, err = div(2)
-    if err != nil:
+    x = div(2) iferr:
         os.exit(4)
     print(x)
-    y, err = div(0)
-    if err != nil:
+    y = div(0) iferr:
         print("no division by zero")
         os.exit(4)
     print("not printed" + str(y))

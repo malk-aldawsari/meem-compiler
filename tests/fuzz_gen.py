@@ -102,10 +102,10 @@ def fmt(x):
     return str(x)
 def out(*a): _out.append("".join(fmt(x) for x in a) + "\n")
 class MeemErr(Exception):
-    # الخطأ بسياقه (0.11.0): الاسم، والرسالة بعد «مع»، والسبب بعد «بسبب»؛ واطبع(خ) تطبعه كله
+    # الخطأ ونصه (0.23.0): في نص الغلاف نص ما قبله، أو اسمه إن لم يكن له نص
     def __init__(self, name, msg="", cause=None): self.name, self.msg, self.cause = name, msg, cause
     def text(self):
-        return self.name + (": " + self.msg if self.msg else "") + (" ← " + self.cause.text() if self.cause else "")
+        return self.name + (": " + self.msg if self.msg else "") + (": " + (self.cause.msg or self.cause.name) if self.cause else "")
 def orelse(f, default):
     try:
         return f()
@@ -160,6 +160,7 @@ class Gen:
         "import", "as", "extern", "packed", "danger", "closure",
         "errors", "error", "from", "with", "and", "or", "match", "case", "unchecked",
         "no_default", "true", "false", "nil", "system", "default", "tzamn",
+        "try", "iferr", "pub",
         "trait", "impl",    # 0.20.0: لم تعودا محجوزتين، ويبقيان خارج الأسماء المولَّدة
     })
 
@@ -1391,8 +1392,11 @@ class Gen:
         text = wrap_low_level(pass_1_main(text))         # 0.21.0: المؤشرات والمخصصات داخل danger
         # 0.22.0: يكتب المولّد بصيغة 0.21، ومحوّل الترحيل يكتبها كما هي اليوم (فهو يُختبر معها). وما يلصقه print يفصله الآن بمسافة، فالمقارنة
         # بلا مسافات (spaceless في test_differential)
-        from ..scripts.migrate_0_22 import convert
-        text, left, _notes = convert("/tmp/example.me", text)
+        from ..scripts import migrate_0_23
+        from ..scripts.migrate_0_22 import convert, negations
+        text, left, _notes = migrate_0_23.convert("/tmp/example.me", negations(text), spaced=False)
+        if not left:
+            text, left, _notes = convert("/tmp/example.me", text)
         if left:
             raise AssertionError(f"المحوّل ترك أخطاء في البذرة {self.seed}: {left[0].line}: {left[0].message}")
         return text, PRELUDE + "\n".join(self.py) + "\n"

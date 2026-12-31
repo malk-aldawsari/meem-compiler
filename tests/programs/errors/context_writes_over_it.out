@@ -1,7 +1,0 @@
---- stderr ---
-
-[semantic error E0577] line 10:9 - the variable 'n' is assigned and never read
-  10 |         n, err = parse("s", i64)
-     |         ^
-  hint: read it, or drop the value with '_ = ...', or remove the line.
---- exit: 2 ---

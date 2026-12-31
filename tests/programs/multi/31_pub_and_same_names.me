@@ -1,0 +1,21 @@
+import "shown_names.me"
+import "kept_names.me"
+errors:
+    Mine
+func pick(n i64) error?:
+    if n == 0:
+        return error.A("from main")
+    if n == 1:
+        return try kept_names.give()
+    return error.Mine
+func main():
+    loop n in range(4):
+        pick(n) iferr:
+            match err:
+                case error.A:
+                    print("A!", err)
+                case error.Mine:
+                    print("mine", err)
+                case _:
+                    print("other", err)
+    kept_names.f(1)

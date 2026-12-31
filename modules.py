@@ -23,13 +23,14 @@ from .ast_nodes import (
     ASTNode, TypeExpr, VarNode, GetFieldNode, FuncCallNode, FuncDefNode, StructDefNode, StructFieldNode,
     AssignNode, ConstAssignNode, ImportNode, SetFieldNode, ExternFuncNode, EnumDefNode, ErrorSetNode, CallExprNode,
     NoDefaultNode, TypeArgNode, TaggedUnionPatternNode, IndexNode, GenericArgsNode, ListNode, DictNode,
+    ErrorValueNode,
 )
 from .builtin_funcs import BUILTINS
 from .diagnostics import (
     CompilerError, CompilationFailed, PHASE_SEMANTIC, SEVERITY_WARNING, did_you_mean, NAME_DISPLAY,
     related_position,
 )
-from .lang_types import ARABIC_TYPES, STRUCT_DISPLAY, TYPE_ALIASES, REMOVED_TYPE_NAMES
+from .lang_types import ARABIC_TYPES, STRUCT_DISPLAY, TYPE_ALIASES, REMOVED_TYPE_NAMES, STANDARD_ERRORS
 from .parser import parse_code, surviving_statements
 
 EXTENSION = ".me"               # 0.18.1: كان ".meem"، و".م" حتى 0.17 (".m" مأخوذ لـObjective-C وMATLAB)
@@ -91,7 +92,8 @@ class Module:
         self.enums = {}                 # اسم التعداد -> عقدته (يُعامل معاملة الهيكل في الأسماء)
         self.constants = {}             # اسم الثابت في المستوى الأعلى -> عقدته
         self.variables = {}             # متغيرات المستوى الأعلى غير الثابتة (خاصة بالوحدة)
-        self.private = set()            # ما سُبق بـ «خاص»
+        self.private = set()            # ما لم يُسبق بـ pub (0.23.0): لا يراه من يستورد الملف
+        self.errors = {}                # اسم خطأ من errors: -> هل هو pub؟
         self.local_defs = set()         # كل دالة وهيكل معرَّف في الملف، في أي مستوى
 
     def internal(self, name):
@@ -425,6 +427,9 @@ class Loader:
         label = {m.key: (m.name if stems[m.name] == 1 else m.display[:-len(EXTENSION)]) for m in modules}
         owners = {}
         for module in modules:
+            for name in module.errors:
+                if module.internal(name) != name:
+                    NAME_DISPLAY[module.internal(name)] = name
             for name in module.local_defs:
                 owners.setdefault(name, []).append(module)
         for name, mods in owners.items():
@@ -459,7 +464,7 @@ def _walk_definitions(nodes, functions, structs):
 
 def _collect_definitions(module):
     for node in module.nodes:
-        private = getattr(node, "private", False)
+        public = getattr(node, "pub", False)
         name = None
         if isinstance(node, (FuncDefNode, ExternFuncNode)):
             name = node.name
@@ -475,7 +480,10 @@ def _collect_definitions(module):
             module.constants[name] = node
         elif isinstance(node, AssignNode):
             module.variables.setdefault(node.var_name, node)
-        if private and name is not None:
+        elif isinstance(node, ErrorSetNode):
+            for error_name, _line, _column in node.names:
+                module.errors[error_name] = public
+        if not public and name is not None:
             module.private.add(name)
     functions, structs = set(), set()
     _walk_definitions(module.nodes, functions, structs)
@@ -502,6 +510,7 @@ class Resolver:
 
     def run(self):
         module = self.module
+        self.check_public()
         module.nodes = [self.visit(node) for node in module.nodes]
 
     # -------------------------------------------------------------- حلّ الأسماء
@@ -558,9 +567,7 @@ class Resolver:
         if ok:
             return imported
         if member in imported.private:
-            self.error(
-                f"'{member}' is private to the module '{imported.name}' (defined there with 'private')", node, length=len(member),
-            )
+            self.not_pub(member, imported, node)
         # 0.20.0 (البند 1): لا متغيرات في الوحدات، فلا «متغير خاص بالوحدة» (E0083 متقاعد)
         elif want == "constant" and imported.exports(member):
             self.error(
@@ -578,6 +585,72 @@ class Resolver:
             )
         return None
 
+    def not_pub(self, name, imported, node, column=None):
+        """اسم خاص بملفه (0.23.0)."""
+        self.error(f"'{name}' belongs to {imported.display} alone. write 'pub' before it in {imported.display}", node, length=len(name), column=column,
+                   related=[self.loader.at("definition", imported, self.definition(imported, name))])
+
+    def error_owner(self, name, node):
+        """الاسم الداخلي لخطأ كُتب error.name: من هذا الملف، أو pub في ملف مستورد، أو قياسي."""
+        if name in STANDARD_ERRORS or name in self.module.errors:
+            return name if name in STANDARD_ERRORS else self.module.internal(name)
+        found = [m for m, _a in self.distinct_imports() if m.errors.get(name)]
+        if len(found) == 1:
+            return found[0].internal(name)
+        if found:
+            self.error(f"the error '{name}' is 'pub' in {' and in '.join(m.display for m in found)}, and they are two errors", node,
+                       length=len("error.") + len(name), hint="give one of them another name.")
+            return found[0].internal(name)
+        hidden = next((m for m, _a in self.distinct_imports() if name in m.errors), None)
+        if hidden is not None:
+            self.error(f"the error '{name}' belongs to {hidden.display} alone. write 'pub' before 'errors:' in {hidden.display}", node,
+                       length=len("error.") + len(name))
+            return hidden.internal(name)
+        return name
+
+    def error_names(self, node):
+        """errors: اسمها الداخلي بملفها، كالدوال. واسم هو pub في ملف مستورد لا يُعرَّف ثانية: يبدو خطأً واحداً وهما اثنان."""
+        for name, line, column in node.names:
+            owner = next((m for m, _a in self.distinct_imports() if m.errors.get(name)), None)
+            if owner is not None and name not in STANDARD_ERRORS:
+                self.error(f"the error '{name}' is already 'pub' in {owner.display}, which this file imports", ErrorValueNode(name, line=line, column=column),
+                           length=len(name), hint=f"remove it here and use that one: error.{name}. or give this one another name.")
+        node.names = [(name if name in STANDARD_ERRORS else self.module.internal(name), line, column) for name, line, column in node.names]
+
+    # -------------------------------------------------------------- pub تذكر ما هو خاص
+
+    def check_public(self):
+        """ما يراه المستورد لا يذكر نوعاً لا يراه: توقيع pub func، وحقول pub struct، وحمولات pub enum، ونوع pub const المكتوب."""
+        module = self.module
+
+        def hidden(texpr):
+            if not isinstance(texpr, TypeExpr) or texpr.base in own:
+                return None
+            if getattr(texpr, "qualifier", None) is None and texpr.base in module.private and texpr.base in module.local_defs_structs:
+                return texpr
+            return next((h for h in map(hidden, texpr.args) if h is not None), None)
+
+        for node in module.nodes:
+            if not getattr(node, "pub", False):
+                continue
+            if isinstance(node, (FuncDefNode, ExternFuncNode)):
+                what, name, types = "the function", node.name, [t for _n, t in node.params] + [node.return_type]
+            elif isinstance(node, StructDefNode):
+                what, name, types = "the struct", node.struct_name, [f.type_expr for f in node.fields]
+            elif isinstance(node, EnumDefNode):
+                what, name, types = "the enum", node.name, [t for payload in node.payloads for _n, t in payload or []]
+            elif isinstance(node, ConstAssignNode):
+                what, name, types = "the constant", node.var_name, [node.expected_type]
+            else:
+                continue
+            own = set(getattr(node, "type_params", None) or ())         # func f[T](x T): T معاملها
+            found = next((h for h in map(hidden, types) if h is not None), None)
+            if found is not None:
+                self.error(f"{what} '{name}' is 'pub' and names the type '{found.base}', which belongs to this file alone",
+                           VarNode(found.base, line=found.line or node.line, column=found.column or node.column), length=len(found.base),
+                           hint=f"write 'pub' before '{found.base}' too, or remove it from '{name}'.",
+                           related=[self.loader.at("definition", module, self.definition(module, found.base))])
+
     def type_expr(self, texpr, node):
         if texpr is None or not isinstance(texpr, TypeExpr):
             return texpr
@@ -594,10 +667,7 @@ class Resolver:
             if (base in imported.structs or base in imported.enums) and base not in imported.private:
                 base = imported.internal(base)
             elif base in imported.private:
-                self.error(
-                    f"'{base}' is private to the module '{imported.name}' (defined there with 'private')", node,
-                    length=len(base), column=texpr.column,
-                )
+                self.not_pub(base, imported, node, column=texpr.column)
                 return texpr
             else:
                 self.error(
@@ -730,6 +800,15 @@ class Resolver:
 
         if isinstance(node, TaggedUnionPatternNode):
             self.tagged_pattern(node)
+            return node
+
+        if isinstance(node, ErrorSetNode):
+            self.error_names(node)
+            return node
+
+        if isinstance(node, ErrorValueNode):
+            node.name = self.error_owner(node.name, node)
+            node.text = self.visit(node.text)
             return node
 
         if isinstance(node, GetFieldNode) and isinstance(node.obj_expr, VarNode) \
@@ -951,6 +1030,20 @@ def signature_text(node):
 MODULE_INFO_VERSION = 2
 
 
+def definitions(code):
+    """تعريفات المستوى الأعلى في نص ملف سليم، بترتيب أسطرها: [{name، kind، line، pub}]."""
+    kinds = {FuncDefNode: "function", ExternFuncNode: "function", StructDefNode: "struct", EnumDefNode: "enum", ConstAssignNode: "constant"}
+    found = []
+    for node in parse_code(code):
+        public = bool(getattr(node, "pub", False))
+        if isinstance(node, ErrorSetNode):
+            found += [{"name": name, "kind": "error", "line": line, "pub": public} for name, line, _column in node.names]
+        elif type(node) in kinds:
+            name = getattr(node, "name", None) or getattr(node, "struct_name", None) or getattr(node, "var_name", None)
+            found.append({"name": name, "kind": kinds[type(node)], "line": node.line, "pub": public})
+    return found
+
+
 def describe_module(target, base_dir):
     """
     وصف وحدة للمحرر (--list-module): دوالها وهياكلها وتعداداتها وثوابتها العلنية وأسماء أخطائها، بتواقيعها وتوثيقها.
@@ -1025,7 +1118,8 @@ def describe_module(target, base_dir):
                                 fields=[{"name": n, "type": type_text(t)} for n, t in payload])
                      for (member, line, _column), value, payload in zip(node.members, values, node.payloads)]))
     errors = [documented(name, member_doc(line), line)
-              for node in written.nodes if isinstance(node, ErrorSetNode) for name, line, _column in node.names]
+              for node in written.nodes if isinstance(node, ErrorSetNode) and getattr(node, "pub", False) for name, line, _column in node.names]
+    private = [{k: v for k, v in item.items() if k != "pub"} for item in definitions(code) if not item["pub"]]
     constants = []
     for name, node in public(written.constants):
         declared = type_text(node.expected_type) if node.expected_type else constant_types.get(name)
@@ -1033,5 +1127,5 @@ def describe_module(target, base_dir):
     return {
         "version": MODULE_INFO_VERSION, "contract": TOOLS_CONTRACT_VERSION,
         "module": module.name, "file": path, "standard": is_std,
-        "functions": functions, "structs": structs, "enums": enums, "errors": errors, "constants": constants,
+        "functions": functions, "structs": structs, "enums": enums, "errors": errors, "constants": constants, "private": private,
     }

@@ -1,0 +1,18 @@
+// what 0.23.0 removed, and the places where 'try' is not written: every message says what to write
+import fs
+private const a = 1
+private func f(n i64) (i64, error?):
+    return error.NotFound with "x"
+func g(e error) error?:
+    return error.NotFound from e
+func h() (i64, error?):
+    x = 1 + try f(1)
+    y = try f(1) + 1
+    z = try f(1) iferr:
+        z = 0
+    print(try f(1))
+    return x + y + z, nil
+func k(a, b):
+    print(a, b)
+func main():
+    print("x")

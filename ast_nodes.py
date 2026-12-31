@@ -68,18 +68,29 @@ class DestructureNode(ASTNode):
         self.value_expr = value_expr
 
 
-class ErrorPartNode(ASTNode):
-    """داخلي (0.19.0): خطأ قيمةٍ قد تفشل — الحقل 0 من {رقم الخطأ، القيمة}. نوعه error?."""
-    def __init__(self, value_expr, line=0, column=0):
+class TryNode(ASTNode):
+    """try f() (0.23.0): عند الفشل ترجع الدالة الحاوية الخطأ نفسه، وإلا فقيمة النداء."""
+    def __init__(self, call, line=0, column=0):
         super().__init__(line, column)
-        self.value_expr = value_expr
+        self.call = call
 
 
-class ValuePartNode(ASTNode):
-    """داخلي (0.19.0): قيمة قيمةٍ قد تفشل — الحقل 1. نوعه النوع الداخلي."""
-    def __init__(self, value_expr, line=0, column=0):
+class IfErrNode(ASTNode):
+    """
+    x = f() iferr: كتلة (0.23.0). targets: [(الاسم أو "_"، السطر، العمود)]، وexpected_type نوع مكتوب للاسم الواحد. والمحلل يضع في
+    sem_expanded ما يُسند عند النجاح: [(رقم الحقل في الصف أو None، AssignNode أو None لـ _)].
+    """
+    def __init__(self, targets, call, body, expected_type=None, line=0, column=0):
         super().__init__(line, column)
-        self.value_expr = value_expr
+        self.targets, self.call, self.body, self.expected_type = targets, call, body, expected_type
+        self.sem_expanded = []
+
+
+class ReadyNode(ASTNode):
+    """داخلي (0.23.0): قيمة في يد المولّد (ناتج النداء الناجح في iferr)، يملكها من يُسندها."""
+    def __init__(self, origin=None, line=0, column=0):
+        super().__init__(line, column)
+        self.origin = origin
 
 
 class TypeArgNode(ASTNode):
@@ -433,10 +444,11 @@ class ErrorSetNode(ASTNode):
 
 
 class ErrorValueNode(ASTNode):
-    """خطأ.اسم: قيمة خطأ ثابتة."""
-    def __init__(self, name, line=0, column=0):
+    """error.Name، أو error.Name("النص") (0.23.0)."""
+    def __init__(self, name, line=0, column=0, text=None):
         super().__init__(line, column)
         self.name = name
+        self.text = text
 
 
 class ErrorContextNode(ASTNode):

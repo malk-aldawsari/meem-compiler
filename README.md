@@ -18,7 +18,7 @@ Linux x86-64, glibc 2.35 or newer. The release archive is self-contained: it
 needs no Python, no LLVM and no C compiler.
 
 ```sh
-V=0.22.1
+V=0.23.0
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz.sha256
 sha256sum -c meem-$V-linux-x86_64.tar.xz.sha256
@@ -51,8 +51,9 @@ A function that returns a value writes its type after the brackets, as in
 
 ## Errors are values
 
-A function that may fail returns its value and an `error?`. An error that is
-neither checked nor dropped with `_` is a compile error, so none goes unnoticed.
+A function that may fail returns its value and an `error?`. A call of it says what
+happens then: `try` returns the error to the caller, `iferr:` handles it here, and
+`_ =` drops it. A call with none of them is a compile error, so none goes unnoticed.
 
 ```
 errors:
@@ -66,20 +67,27 @@ func average(q list[i64]) (i64, error?):
         total += n
     return total / len(q), nil
 
+func percent(part i64, q list[i64]) (i64, error?):
+    whole = try average(q)
+    return part * 100 / whole, nil
+
 func main():
-    result, err = average([4, 8, 9])
-    if err != nil:
+    result = average([4, 8, 9]) iferr:
         print("failed:", err)
         return
     print("average:", result)
 
-    _, err = parse("five", i64)
-    if err != nil:
+    share = percent(5, []) iferr:
+        share = 0
+    print("share:", share)
+
+    _ = parse("five", i64) iferr:
         print(err)
 ```
 
 ```
 average: 7
+share: 0
 InvalidFormat: 'five' is not a number
 ```
 

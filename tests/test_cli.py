@@ -24,7 +24,7 @@ class CliTests(unittest.TestCase):
         os.makedirs(os.path.join(self.root, "project", "sub"))
         os.makedirs(os.path.join(self.root, "elsewhere"))
         self.write("project/main.me", 'import "sub/unit"\nprint(unit.double(21))\n')
-        self.write("project/sub/unit.me", 'func double(x i64) i64:\n    return x * 2\n')
+        self.write("project/sub/unit.me", "pub func double(x i64) i64:\n    return x * 2\n")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -107,8 +107,11 @@ class CliTests(unittest.TestCase):
 
     def test_no_system_rejects_files_and_system_modules_even_from_imports(self):
         """--no-system: استيراد ملفات أو نظام من الملف الرئيسي أو من ملف يستورده خطأ ترجمة برمز 2، فحصاً وتشغيلاً."""
-        self.write("project/sub/access.me", 'import fs\nfunc read_secret() str:\n'
-                   '    text, _ = fs.read_file("/etc/passwd")\n    return text\n')
+        self.write("project/sub/access.me", "import fs\n"
+                                            "pub func read_secret() str:\n"
+                                            '    text = fs.read_file("/etc/passwd") iferr:\n'
+                                            '        text = ""\n'
+                                            "    return text\n")
         main = self.write("project/playground.me", 'import math\nimport "sub/access"\nimport os\nprint(math.sqrt(4.0))\n')
         code, out, err = self.meem("--check", "--json", main, "--no-system")
         report = json.loads(out)
@@ -441,7 +444,7 @@ class CliTests(unittest.TestCase):
 
     def test_check_json_lists_imports_files_and_related_positions(self):
         main = self.write("project/checker.me", 'import "sub/unit" as wh\nimport "sub/shared_unit"\nprint(shared_unit.first(["text"]))\n')
-        self.write("project/sub/shared_unit.me", 'func first(q list) i64:\n    return q[0] + 1\n')
+        self.write("project/sub/shared_unit.me", "pub func first(q list) i64:\n    return q[0] + 1\n")
         code, out, _ = self.meem("--check", "--json", "project/checker.me")
         result = json.loads(out)
         self.assertEqual((code, result["version"], result["ok"]), (2, 4, False))
@@ -460,18 +463,18 @@ class CliTests(unittest.TestCase):
     def test_a_name_without_its_module_says_what_to_write(self):
         """ما يُستورد يُكتب مؤهَّلاً (0.22.0): الرسالة تقول ما يُكتب، وrelated يشير إلى تعريفه."""
         self.write("project/bare.me", 'import "sub/shared_unit"\nprint(first([1]))\n')
-        self.write("project/sub/shared_unit.me", 'func first(q list) i64:\n    return q[0] + 1\n')
+        self.write("project/sub/shared_unit.me", "pub func first(q list) i64:\n    return q[0] + 1\n")
         code, out, _ = self.meem("--check", "--json", "project/bare.me")
         diagnostic = json.loads(out)["diagnostics"][0]
         self.assertEqual((code, diagnostic["message"]), (2, "'first' belongs to the module 'shared_unit'. write shared_unit.first"))
         self.assertEqual(diagnostic["related"], [{
-            "kind": "candidate", "file": "sub/shared_unit.me", "path": self.path("project/sub/shared_unit.me"), "line": 1, "column": 1,
+            "kind": "candidate", "file": "sub/shared_unit.me", "path": self.path("project/sub/shared_unit.me"), "line": 1, "column": 5,
         }])
 
     def test_overlay_replaces_unsaved_imported_file(self):
         """--overlay مسار=ملف: محتوى الملف المستورَد يُقرأ من ملف آخر (copy المحرر غير المحفوظة)."""
         main = self.path("project/main.me")
-        unsaved = self.write("elsewhere/copy.txt", 'func double(x str) str:\n    return x + x\n')
+        unsaved = self.write("elsewhere/copy.txt", "pub func double(x str) str:\n    return x + x\n")
         code, out, _ = self.meem("--check", "--json", main)
         self.assertEqual((code, json.loads(out)["ok"]), (0, True))
         overlay = f"{self.path('project/sub/unit.me')}={unsaved}"
@@ -484,7 +487,7 @@ class CliTests(unittest.TestCase):
                                  stdin=as_program('import "sub/unit"\nprint(unit.double("a"))\n'))
         self.assertEqual((code, json.loads(out)["ok"]), (0, True))
         # ملف مستورَد لم يُنشأ على القرص بعد
-        new_file = self.write("elsewhere/new.txt", 'func fresh() i64:\n    return 7\n')
+        new_file = self.write("elsewhere/new.txt", "pub func fresh() i64:\n    return 7\n")
         code, out, _ = self.meem("--check", "--json", "--stdin", main,
                                  "--overlay", f"{self.path('project/new.me')}={new_file}",
                                  stdin=as_program('import new\nprint(new.fresh())\n'))
@@ -494,7 +497,7 @@ class CliTests(unittest.TestCase):
 
     def test_list_modules(self):
         os.makedirs(self.path("project/libraries"))
-        self.write("project/libraries/shared_unit.me", 'const x = 1\n')
+        self.write("project/libraries/shared_unit.me", "pub const x = 1\n")
         code, out, _ = self.meem("--list-modules", "--json", "project/main.me")
         result = json.loads(out)
         self.assertEqual((code, result["directory"]), (0, self.path("project")))
@@ -534,7 +537,7 @@ class CliTests(unittest.TestCase):
         self.assertTrue(all(kw["role"] for kw in info["keywords"] + info["compound_keywords"]))
         contextual = {kw["word"] for kw in info["keywords"] if kw["contextual"]}
         # عام وخاص وتعداد واخطاء محجوزة منذ 0.11.0
-        self.assertEqual(contextual, {"as", "unchecked", "no_default", "cstruct", "packed", "dynlist", "dynmap"})
+        self.assertEqual(contextual, {"as", "unchecked", "no_default", "cstruct", "packed", "dynlist", "dynmap", "pub"})
         self.assertIn("extern", roles)                                       # كلمة محجوزة
         self.assertIn("raw_pointer", [t["word"] for t in info["types"]])
         self.assertIn("i32", [t["word"] for t in info["extern_types"]])
@@ -560,7 +563,7 @@ class CliTests(unittest.TestCase):
     def test_run_checks_only_called_functions_of_imported_files(self):
         """التشغيل يفحص الملف الرئيسي كاملاً والمستدعى فقط من الوحدات؛ --check يفحص كل شيء."""
         self.write("project/sub/unit.me",
-                   'func double(x i64) i64:\n    return x * 2\nfunc no_tstdaa(x i64) i64:\n    return x + "text"\n')
+                   'pub func double(x i64) i64:\n    return x * 2\npub func no_tstdaa(x i64) i64:\n    return x + "text"\n')
         main = self.path("project/main.me")
         self.assertEqual(self.meem("run", main), (0, "42\n", ""))
         code, out, err = self.meem("--check", main)

@@ -21,9 +21,8 @@ func main():
         print(zz[1].a, zz[1].b)
         m = fixed_buffer(alloc(byte, 64))
         a = alloc(i64, 4, m)
-        b, e = try_alloc(i64, 100, m)
-        if e != nil:
-            print("try_alloc:", e)
+        b = try_alloc(i64, 100, m) iferr:
+            print("try_alloc:", err)
             b = alloc(i64, 0)
         print("the buffer:", len(a), len(b))
         t = alloc(u64, 2)

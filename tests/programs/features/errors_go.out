@@ -10,8 +10,7 @@ after the loop
 12 ← 12 1
 s ← 0 -1
 99999999999999999999 ← 0 -2
-SystemFailure | while reading
-its cause: NotFound | the file 7
+SystemFailure | while reading: the file 7
 zeroed: 0
 success
 closure b

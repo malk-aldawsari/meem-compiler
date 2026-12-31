@@ -1,17 +1,17 @@
 /// Tagged unions that another file matches on by their qualified names
-enum Shape:
+pub enum Shape:
     circle(r i64)
     rect(w i64, h i64)
     empty
 
-enum Outcome[T]:
+pub enum Outcome[T]:
     done(value T)
     failed(code i64)
 
-private enum Hidden:
+enum Hidden:
     one(n i64)
 
-func area(s Shape) i64:
+pub func area(s Shape) i64:
     match s:
         case Shape.circle(r):
             return r * r * 3

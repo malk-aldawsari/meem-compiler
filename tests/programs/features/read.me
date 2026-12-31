@@ -5,15 +5,13 @@ func main():
     answer = read_line("how old are you? ")
     if answer == nil:
         answer = ""
-    age, err = parse(answer, i64)
-    if err != nil:
+    age = parse(answer, i64) iferr:
         age = 0
     print("after a year:", age + 1)
     text = read_line()
     if text == nil:
         text = ""
-    fraction_length, err = parse(text, f64)
-    if err != nil:
+    fraction_length = parse(text, f64) iferr:
         fraction_length = 0.0
     print(fraction_length / 2)
     empty = read_line()

@@ -1,7 +1,0 @@
---- stderr ---
-
-[syntax error E0448] line 3:41 - 'from' comes before 'with': error.name from e with values
-   3 |     f = error.PermissionDenied with "s" from error.AlreadyExists
-     |                                         ^~~~
-  hint: the form is:  return error.name from e with "detail", value
---- exit: 2 ---

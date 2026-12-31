@@ -5,8 +5,8 @@ errors:
 
 func check(n i64) error?:
     if n > 1:
-        return error.BadRow with "row", n, true, 'x'
-    return error.BadRow from error.NotFound with "row " + str(n)
+        return error.BadRow("row " + str(n) + " " + str(true) + " " + str('x'))
+    return error.BadRow("row " + str(n) + ": " + message(error.NotFound))
 
 func main():
     out = fs.stdout()
@@ -18,7 +18,6 @@ func main():
     print()
     print(name)
     loop n in range(1, 3):
-        err = check(n)
-        if err != nil:
+        check(n) iferr:
             print(err)
             print(message(err))

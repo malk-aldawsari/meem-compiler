@@ -8,7 +8,7 @@ func fails(n i64) (dynlist[str], error?):
     m = dynmap("k": dynlist(n))
     append(m["k"], len(q))
     if n == 1:
-        return error.NotFound with "n is " + str(n)
+        return error.NotFound("n is " + str(n))
     if n == 2:
         return dynlist("two" + str(m["k"][0])), nil
     return q, nil
@@ -28,9 +28,8 @@ func rounds(n i64) i64:
 
 func main():
     loop n in range(4):
-        q, err = fails(n)
-        if err != nil:
+        q = fails(n) iferr:
             print(err)
-        else:
-            print(q)
+            skip
+        print(q)
     print(rounds(2), rounds(6))

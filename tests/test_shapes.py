@@ -1,15 +1,20 @@
 # my_compiler/tests/test_shapes.py
 """
-بذور الأشكال (fuzz_shapes.py): كل برنامج يُشغَّل بالكاشف وتقريره، ثم يُبنى ويُشغَّل، وناتجه ناتج نموذج بايثون.
+بذور الأشكال (fuzz_shapes.py): كل برنامج يُشغَّل بالكاشف وتقريره، ثم يُبنى ويُشغَّل، وناتجه ناتج نموذج بايثون. وبرامج الوحدات تُفسَد (broken)
+فيُحذف pub أو يُستعمل خاص: كل نسخة منها يجب أن تُرفض.
 
     SHAPE_SEEDS=0-499 LIFE_VALGRIND=1 python -m unittest my_compiler.tests.test_shapes
 """
 import os
+import random
 import tempfile
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 
-from .fuzz_shapes import program
+from ..diagnostics import CompilationFailed, CompilerError
+from ..modules import load_program
+from ..semantic_analyzer import SemanticAnalyzer
+from .fuzz_shapes import broken, program
 from .shard import mine
 from .test_lifetime import COMMAND, VALGRIND, WORKERS, run
 
@@ -19,8 +24,25 @@ def seeds():
     return range(int(lo), int(hi or lo) + 1)
 
 
+def refused(files, tmp):
+    for name, text in files.items():
+        with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+            f.write(text)
+    path, text = os.path.join(tmp, "main.me"), files["main.me"]
+    try:
+        return bool(SemanticAnalyzer(text).analyze_program(load_program(path, text))[0])
+    except (CompilationFailed, CompilerError):
+        return True
+
+
 def one(seed):
     files, want = program(seed)
+    if len(files) > 1:
+        r = random.Random(seed)
+        for what, spoiled in broken(files, r):
+            with tempfile.TemporaryDirectory(prefix="meem-shape-") as tmp:
+                if not refused(spoiled, tmp):
+                    return seed, f"it must be refused: {what}", spoiled
     with tempfile.TemporaryDirectory(prefix="meem-shape-") as tmp:
         for name, text in files.items():
             with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:

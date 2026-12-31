@@ -20,7 +20,7 @@ from .ast_nodes import (
     ASTNode, TypeExpr, VarNode, IndexNode, GetFieldNode, RefNode, FuncCallNode, CallExprNode, ListNode, ArrayNode, TupleNode, DictNode,
     StructInitNode, AssignNode, ConstAssignNode, IndexAssignNode, SetFieldNode, AugAssignNode, DerefAssignNode, DestructureNode,
     ReturnNode, UnsafeBlockNode, IfNode, SwitchNode, WhileNode, ForInNode, DeferNode, StructDefNode, EnumDefNode, BreakNode,
-    ContinueNode, TaggedUnionPatternNode, ValuePartNode, ErrorPartNode, BoolNode, NoneNode, BinaryOpNode, UnaryOpNode,
+    ContinueNode, TaggedUnionPatternNode, TryNode, IfErrNode, ErrorValueNode, BoolNode, NoneNode, BinaryOpNode, UnaryOpNode,
 )
 from .builtin_funcs import BUILTINS
 from .ownership import HIDDEN, MUTATORS, is_place, is_raw, root
@@ -39,6 +39,31 @@ def mentions(node, name):
 NOTHING = ("void", None, 0)
 
 
+class PartTo(str):
+    """إلى أين انتقل حقل من المتغير («return h.items»)؛ part نص الحقل، للرسالة."""
+
+    def __new__(cls, where, part):
+        out = super().__new__(cls, where)
+        out.part = part
+        out.paths = []                  # [(الحقول من الاسم إلى ما نُقل)]: قد تُرجع الجملة الواحدة حقلين
+        return out
+
+
+def path_of(node):
+    """حقول الموضع من متغيره حتى أول فهرس: p.a.b[0].c ← ("a", "b")."""
+    fields = []
+    while isinstance(node, (GetFieldNode, IndexNode)):
+        if isinstance(node, IndexNode):
+            fields = []
+            node = node.var_name
+            if isinstance(node, str):
+                return ()
+        else:
+            fields.insert(0, node.field_name)
+            node = node.obj_expr
+    return tuple(fields)
+
+
 class Lifetime:
     def __init__(self, check, body):
         self.check, self.body, self.an = check, body, check.an
@@ -48,10 +73,10 @@ class Lifetime:
         self.read_only = []         # (الاسم، لماذا، السطر): ما تمرّ عليه حلقة أو فكّه match، لا يتغير حتى تنتهي
         self.borrowed_types = {}
         self.borrowed = {}          # متغير حلقة أو رابط: الاسم الذي هو جزء منه
-        self.pairs = {}             # اسم الخطأ في «value, err = f()» -> أسماء القيم
         self.rounds = []            # أول سطر من كل حلقة تُمرّ مرة ثانية: ما ضاع فيها يُروى بأنه من دورة سابقة
         self.muted = set()          # بُلِّغ عنه مرة، فلا يُكرَّر أثره
         self.closing = False        # تُنفَّذ الآن closure أُجِّلت
+        self.returned = None        # قيمة return الجارية: منها وحدها تُنقل الحقول
 
     def run(self):
         self.block(self.body.body, {})
@@ -92,7 +117,7 @@ class Lifetime:
                 self.say("changes", node, name, why=why, line=line, free=free)
                 return
 
-    def give(self, state, node, where):
+    def give(self, state, node, where, parent=None):
         """القيمة تُؤخذ من هذا التعبير إلى مالك آخر: اسم كامل يُنقل، وما هو جزء من غيره يحتاج copy."""
         t = getattr(node, "sem_type", None)
         if not is_place(node):
@@ -110,12 +135,38 @@ class Lifetime:
             return self.expr(node, state)
         if not whole:
             self.expr(node, state)
+            if (where == "the caller" or parent is not None and parent is self.returned) and self.last_field(node):
+                # return p.items، وreturn p.items, p.name, nil (0.23.0): p متغير هذه الدالة وينتهي هنا، فالحقل يُنقل بلا نسخة، وبقية p تُحرَّر
+                self.change(state, name, node)
+                node.sem_own = "move_part"
+                at = state.get(name)
+                to = PartTo("the caller", self.check.text(node))
+                to.paths = (at[1].paths if at is not None and isinstance(at[1], PartTo) else []) + [path_of(node)]
+                state[name] = ("gone", to, node.line)
+                return
             self.say("part", node, name, shown=self.check.text(node))
             return
         self.use(state, name, node)
         self.change(state, name, node)
         node.sem_own = "move"           # وclosure free(name) تجد خانته فارغة على هذا الطريق، فلا تفعل شيئاً
         state[name] = ("gone", where, node.line)
+
+    def other_part(self, state, node):
+        """في جملة return نفسها: حقل من اسم نُقل منه حقل آخر، ولا يتداخلان. فهو باقٍ في مكانه."""
+        at = state.get(root(node)[0]) if self.returned is not None else None
+        if at is None or at[0] != "gone" or not isinstance(at[1], PartTo):
+            return False
+        path = path_of(node)
+        return bool(path) and all(path[:len(p)] != p and p[:len(path)] != path for p in at[1].paths)
+
+    @staticmethod
+    def last_field(node):
+        """p.items أو p.a.b: حقول وحدها حتى المتغير (لا عنصر بفهرس، ولا ما وراء مؤشر)، وليس قيمة اختيارية ضُيّقت."""
+        while isinstance(node, GetFieldNode):
+            if getattr(node, "sem_unwrap", False) or is_raw(getattr(node.obj_expr, "sem_type", None)):
+                return False
+            node = node.obj_expr
+        return isinstance(node, VarNode) and not getattr(node, "sem_unwrap", False)
 
     @staticmethod
     def container(t):
@@ -167,21 +218,28 @@ class Lifetime:
             return
         if isinstance(node, VarNode):
             return self.use(state, root(node)[0], node)
+        if isinstance(node, IndexNode) and self.other_part(state, node):
+            return self.expr(node.index_expr, state)
         if isinstance(node, IndexNode):
             if isinstance(node.var_name, str):
                 self.use(state, root(node)[0], node)
             else:
                 self.expr(node.var_name, state)
             return self.expr(node.index_expr, state)
+        if isinstance(node, GetFieldNode) and self.other_part(state, node):
+            return None
         if isinstance(node, GetFieldNode):
             return None if getattr(node, "sem_enum_value", None) is not None else self.expr(node.obj_expr, state)
         if isinstance(node, RefNode):
             return self.lend(node, state)
         if isinstance(node, FuncCallNode):
             return self.call(node, state)
+        if isinstance(node, TryNode):           # النداء، ثم قد يخرج من الدالة: ما أُجِّل يُنفَّذ بحالة الأسماء هنا
+            self.expr(node.call, state)
+            return self.undo(dict(state), 0, 0)
         if isinstance(node, (ListNode, ArrayNode, TupleNode)):
             for e in node.elements:
-                self.give(state, e, "the tuple" if isinstance(node, TupleNode) else "the list")
+                self.give(state, e, "the tuple" if isinstance(node, TupleNode) else "the list", node)
             return
         if isinstance(node, DictNode):
             for k, v in zip(node.keys, node.values):
@@ -365,11 +423,16 @@ class Lifetime:
         if isinstance(s, DestructureNode):
             for part in getattr(s, "sem_expanded", None) or []:
                 self.simple(part, state)
-            values = [p.var_name for p in s.sem_expanded or [] if isinstance(p, AssignNode) and not isinstance(p.value_expr, ErrorPartNode)]
-            for p in s.sem_expanded or []:
-                if isinstance(p, AssignNode) and isinstance(p.value_expr, ErrorPartNode):
-                    self.pairs[p.var_name] = values
+            if not getattr(s, "sem_expanded", None):
+                self.expr(s.value_expr, state)
             return state
+        if isinstance(s, IfErrNode):
+            self.expr(s.call, state)
+            failed, fine = dict(state), dict(state)
+            for _part, assign in s.sem_expanded:
+                if assign is not None:
+                    self.simple(assign, fine)
+            return self.join(self.block(s.body, failed), fine)
         if isinstance(s, UnsafeBlockNode):
             return self.block(s.body, state)
         if isinstance(s, DeferNode):
@@ -388,7 +451,9 @@ class Lifetime:
         if isinstance(s, ReturnNode):
             if s.value_expr is not None:
                 saved, self.read_only = self.read_only, []      # return q من داخل حلقة على q: لا دورة بعدها
+                self.returned = s.value_expr
                 self.give(state, s.value_expr, "the caller")
+                self.returned = None
                 self.read_only = saved
             self.expr(s.error_expr, state)
             self.undo(state, 0, 0)
@@ -415,7 +480,7 @@ class Lifetime:
         return None if self.an.is_noreturn_call(s) else state
 
     def learn(self, condition, yes, no):
-        """err != nil: القيمة التي معه لم تأت. وq == nil: لا شيء فيه."""
+        """q == nil: لا شيء فيه."""
         if isinstance(condition, UnaryOpNode) and condition.op == "not":
             return self.learn(condition.expr, no, yes)
         if not isinstance(condition, BinaryOpNode):
@@ -433,9 +498,6 @@ class Lifetime:
         if var is None or not any(isinstance(x, NoneNode) for x in sides):
             return None
         is_nil, is_set = (yes, no) if condition.op == "==" else (no, yes)
-        for name in self.pairs.get(var.name, ()):
-            if name in is_set:
-                is_set[name] = ("void", None, 0)
         if var.name in is_nil and self.tracked(var.name) and is_nil[var.name][0] == "own":
             is_nil[var.name] = ("void", None, 0)
 

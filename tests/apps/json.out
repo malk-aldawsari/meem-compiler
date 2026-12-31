@@ -59,7 +59,7 @@ json: BadOption: usage: json file.json [--indent n | --compact] [--sort] [--get 
 --- exit: 1 ---
 $ json missing.json
 --- stderr ---
-json: NotFound: missing.json (system number 2: no file or directory by this name)
+json: NotFound: missing.json (no file or directory by this name)
 --- exit: 1 ---
 $ json - --compact
 --- stderr ---

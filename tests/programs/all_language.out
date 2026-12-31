@@ -35,8 +35,8 @@ c_str: C
 [1, 2, 3] A
 main: [3, 2, 1] nil true m true true [a] [1]
 the root failed
-error: negative: x = -1 ← OutOfRange true
-negative [ x = -1 ] OutOfRange 0
+error: negative: x = -1: OutOfRange true
+negative [ x = -1: OutOfRange ] 0
 errors: 7 -1
 enum: winter 1 summer
 4 109 em 3 meem

@@ -1,0 +1,20 @@
+Box { n: 6, why: nil, names: [3] }
+Box { n: 6, why: Bad: n=9, names: [3] }
+Bad: n=9 nil
+was Bad: n=7
+1
+[s1, s1]
+InvalidFormat: 'x' is not a number
+{z: 0}
+0.5
+ok 1
+failed Bad: n=8
+-1
+Bad: opt
+2
+1?2
+OutOfRange: '99999999999999999999' is outside the range
+{a: Bad: n=10, b: Bad} true
+3
+2
+--- exit: 0 ---

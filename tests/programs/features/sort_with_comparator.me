@@ -2,11 +2,11 @@
 struct person:
     name str
     age i64
-func min(a person, b person) bool:
+func min(a, b person) bool:
     return a.age < b.age
-func tnazly(a i64, b i64) bool:
+func tnazly(a, b i64) bool:
     return a > b
-func by_length(a str, b str) bool:
+func by_length(a, b str) bool:
     return len(a) < len(b)
 
 func main():

@@ -1,4 +1,4 @@
 s!!
-fail_stage: c ← fail_stage: f!!
+fail_stage: c: f!!
 []
 --- exit: 0 ---

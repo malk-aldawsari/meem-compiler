@@ -1,0 +1,93 @@
+errors:
+    Bad
+    Worse
+
+struct Row:
+    name str
+    n i64
+
+func get(n i64) (str, error?):
+    if n == 1:
+        return error.Bad
+    if n == 2:
+        return error.Worse("text " + str(n))
+    return "v" + str(n), nil
+
+func check(n i64) error?:
+    if n > 2:
+        return error.Worse("n is " + str(n))
+    return nil
+
+func row(n i64) (Row, error?):
+    name = try get(n)
+    try check(n)
+    return Row(name, n), nil
+
+func pass(n i64) (str, error?):
+    closure print("closing", n)
+    return try get(n)
+
+func only(n i64) error?:
+    return try check(n)
+
+func pair(n i64) (str, i64, error?):
+    a = try get(n)
+    return a, n, nil
+
+func many(q list[str]) (list[i64], error?):
+    out = dynlist[i64]()
+    loop t in q:
+        append(out, try_it(t))
+        x = parse(t, i64) iferr:
+            if message(err) == "'skip' is not a number":
+                skip
+            return error.Bad(t + ": " + message(err))
+        append(out, x)
+    return out, nil
+
+func try_it(t str) i64:
+    n = parse(t, i64) iferr:
+        n = -1
+    return n
+
+func main():
+    loop n in range(5):
+        r = row(n) iferr:
+            print("failed:", err, "|", message(err), "|", error_name(err), err == error.Bad)
+            skip
+        print(r)
+    s = pass(2) iferr:
+        s = "default " + str(1)
+    print(s)
+    only(9) iferr:
+        print(err)
+    a, b = pair(1) iferr:
+        a, b = ("x" + str(2), 5)
+    print(a, b)
+    a, _ = pair(7) iferr:
+        return
+    print(a)
+    _ = pair(1)
+    q = many(["1", "skip", "2"]) iferr:
+        print("no")
+        return
+    print(q)
+    q2 = many(["1", "x"]) iferr:
+        print(err)
+        q2 = [0]
+    print(q2)
+    kept = dynlist[error?]()
+    loop i in range(3, 6):
+        check(i) iferr:
+            append(kept, err)
+    check(1) iferr:
+        return
+    print(kept)
+    last error? = nil
+    check(8) iferr:
+        last = err
+    print(last, last == nil)
+    check(4) iferr:
+        match err:
+            case error.Worse:
+                print("worse", err)

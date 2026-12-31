@@ -14,7 +14,7 @@ func maybe(n i64) list[str]?:
     return ["m" + str(n)]
 func risky(n i64) (list[str], error?):
     if n > 2:
-        return error.TooBig with "n is " + str(n)
+        return error.TooBig("n is " + str(n))
     return ["r" + str(n)], nil
 func partial(n i64) (str, error?):
     return "half" + str(n), error.Partial
@@ -45,16 +45,14 @@ func main():
         print(m)
     print(maybe(0) == nil)
     loop z in range(5):
-        r, err = risky(z)
-        if err != nil:
+        r = risky(z) iferr:
             print(err)
             skip
         more = copy(r)
         append(more, "ok")
         print(more)
-    p, e2 = partial(3)
-    if e2 != nil:
-        print(e2)
+    p = partial(3) iferr:
+        print(err)
         p = "none" + str(0)
     print(p)
     arr array[dynlist[str], 2] = [dynlist("a" + str(1)), dynlist("b")]

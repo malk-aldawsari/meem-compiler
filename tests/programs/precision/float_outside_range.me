@@ -1,22 +1,16 @@
 func main():
     // كسر(نص): العشري والأسّي و inf و nan فقط؛ الست عشري خطأ، وما يتجاوز المدى خطأ (docs/semantics.md)
-    value, err = parse("1e3", f64)
-    if err != nil:
+    value = parse("1e3", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value2, err = parse("inf", f64)
-    if err != nil:
+    value2 = parse("inf", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value3, err = parse("-inf", f64)
-    if err != nil:
+    value3 = parse("-inf", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value4, err = parse("nan", f64)
-    if err != nil:
+    value4 = parse("nan", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value5, err = parse("1e-400", f64)
-    if err != nil:
+    value5 = parse("1e-400", f64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value, value2, value3, value4, value5)
-    value, err = parse("1e400", f64)
-    if err != nil:
+    value = parse("1e400", f64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value)

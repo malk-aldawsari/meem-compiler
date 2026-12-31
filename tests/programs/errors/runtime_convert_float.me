@@ -1,9 +1,7 @@
 func main():
-    value, err = parse("1.5", f64)
-    if err != nil:
+    value = parse("1.5", f64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value)
-    value, err = parse("", f64)
-    if err != nil:
+    value = parse("", f64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value)

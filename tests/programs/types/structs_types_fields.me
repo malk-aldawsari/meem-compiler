@@ -17,7 +17,7 @@ func move(n point, by i64) point:
     m = n
     m.x += by
     return m
-func strongest(l player, k player) player:
+func strongest(l, k player) player:
     if l.health >= k.health:
         return l
     return k

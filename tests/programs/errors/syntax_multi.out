@@ -15,10 +15,10 @@
      |            ^
   hint: did you forget to close the call bracket of 'print', or a comma ',' between the arguments?
 
-[syntax error E0035] line 7:15 - expected the type of the parameter 'a' but found ','
+[syntax error E0652] line 7:17 - the parameter 'b' has no type
    7 |     func add(a, b) i64:
-     |               ^
-  hint: every parameter is written like this: name type — for example:  func add(a i64, b i64) i64:
+     |                 ^
+  hint: names with no type take the type of the parameter after them:  func f(folder, prefix str)
 
 could not finish: 4 errors found.
 --- exit: 2 ---

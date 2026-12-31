@@ -1,5 +1,5 @@
 1000.0 inf -inf nan 0.0
 --- stderr ---
-[runtime error] line 21:9 - unhandled error: OutOfRange
+[runtime error] line 15:9 - unhandled error: OutOfRange
           panic("unhandled error: " + error_name(err))
 --- exit: 3 ---

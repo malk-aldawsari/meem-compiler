@@ -1,0 +1,17 @@
+Row { name: v0, n: 0 }
+failed: Bad | Bad | Bad true
+failed: Worse: text 2 | text 2 | Worse false
+failed: Worse: n is 3 | n is 3 | Worse false
+failed: Worse: n is 4 | n is 4 | Worse false
+closing 2
+default 1
+Worse: n is 9
+x2 5
+v7
+[1, 1, -1, 2, 2]
+Bad: x: 'x' is not a number
+[0]
+[Worse: n is 3, Worse: n is 4, Worse: n is 5]
+Worse: n is 8 false
+worse Worse: n is 4
+--- exit: 0 ---

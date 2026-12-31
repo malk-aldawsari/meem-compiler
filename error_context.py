@@ -1,12 +1,15 @@
 # my_compiler/error_context.py
 """
-سياق الخطأ (0.11.0، docs/design-0.11.md القسمان 2.1 و2.2): رسالة، وسبب، ورقم النظام، وموضع المنشأ، ومسار جرّب.
+قيمة الخطأ (0.23.0): اسم، ونص اختياري هو error.X("شرح"). قيمة واحدة من 64 بتاً، و0 هو nil:
 
-قيمة الخطأ تبقى i32: الرمز في البتات الست عشرة الدنيا، ومقبض السياق في العليا (رقم الخانة 6 بتات وجيلها 10 بتات)،
-و0 «بلا سياق». فالمقارنة و«حالات» واسم الخطأ على الرمز وحده (مقنَّعاً)، و!ن وتخزين الخطأ كما كانا.
+    مفرد     (التتبّع << 17) | (رمز الاسم << 1) | 1       خطأ بلا نص: لا حجز، ولا يُحرَّر
+    صندوق    مؤشر زوجي إلى { كم مالكاً آخر، الرمز، رقم النظام، التتبّع، النص }
 
-المخزن حلقة ثابتة من 64 خانة في ذاكرة البرنامج الساكنة، لا من مخصص: لا حجز ولا تحرير. الخانة يُكتب فوقها بعد 64
-خطأً أحدث، وجيلها يكشف ذلك: السياق «لم يعد متاحاً» ويبقى الاسم سليماً، فلا نفايات ولا سقوط.
+فالخطأ يملك نصه كما تملك القيم نصوصها (codegen_own.py: يُشارَك بعدّاده، ويُحرَّر مع آخر من يحمله)، ويبقى صحيحاً مهما كثرت الأخطاء بعده. (كان في
+0.11–0.22 مقبضاً على حلقة من 64 خانة يُكتب فوقها.) والمقارنة وmatch واسم الخطأ على الرمز وحده.
+
+والتتبّع رقم يزيد مع كل خطأ يُرجَع أول مرة (46 بتاً: لا يُبلغ)، وبه يُعرف منشؤه ومساره في حلقة من آخر 64 خطأً، لرسالة «خطأ لم يُعالَج» وحدها:
+ما كُتب فوقه لا يُطبع له مسار، ونصه كما هو.
 """
 
 import llvmlite.ir as ir
@@ -14,33 +17,26 @@ import llvmlite.ir as ir
 from . import lang_types
 from .builtin_funcs import Builtin, register, I8, I32, I64, I8P
 from .lang_types import UNKNOWN, type_to_arabic
-from .runtime_lib import FnBuilder
+from .runtime_lib import FnBuilder, alloc_call, fresh_str, _copy_bytes
 from .values import STR_TYPE
 
 I1 = ir.IntType(1)
+VOID = ir.VoidType()
 
 SLOTS = 64
-SLOT_BITS = 6
-GENERATIONS = 1023              # الجيل 1..1023 (10 بتات؛ 0 لا يُستعمل)
-MESSAGE_BYTES = 256
 TRACE_DEPTH = 16
-CODE_MASK = 0xFFFF
-FORMAT_BYTES = 8192             # مخزن على المكدس لنص الخطأ كله (الاسم والرسالة والسبب...)
-CHAIN_DEPTH = 16                # أعمق سلسلة أسباب تُطبع
+TRACE_SHIFT = 17
+TRACE_BYTES = 8192              # أسطر المنشأ والمسار (17 موضعاً على الأكثر)
 
+BOX = ir.LiteralStructType([I64, I32, I32, I64, STR_TYPE])   # { مالكون آخرون، الرمز، errno، التتبّع، النص }
 TRACE_ENTRY = ir.LiteralStructType([I8P, I32, I8P])          # { الملف، السطر، الدالة }
 SLOT = ir.LiteralStructType([
-    I32,                            # 0 الجيل
-    I32,                            # 1 الرمز
-    I32,                            # 2 السبب (قيمة خطأ)
-    I32,                            # 3 رقم النظام (errno)
-    I8P, I32, I8P,                  # 4-6 المنشأ: الملف، السطر، الدالة
-    I32,                            # 7 عدد مواضع المسار
-    ir.ArrayType(TRACE_ENTRY, TRACE_DEPTH),   # 8 المسار
-    I32,                            # 9 طول الرسالة
-    I8,                             # 10 قُطعت الرسالة؟
-    ir.ArrayType(I8, MESSAGE_BYTES),          # 11 الرسالة
+    I64,                            # 0 رقم التتبّع
+    I8P, I32, I8P,                  # 1-3 المنشأ: الملف، السطر، الدالة
+    I32,                            # 4 عدد مواضع المسار
+    ir.ArrayType(TRACE_ENTRY, TRACE_DEPTH),   # 5 المسار
 ])
+NO_SLOT = ir.Constant(SLOT.as_pointer(), None)
 
 # وصف عربي لأرقام النظام الشائعة (لينكس x86-64، glibc وmusl)؛ وغيرها نص strerror
 ERRNO_TEXT = {
@@ -55,13 +51,23 @@ ERRNO_TEXT = {
 }
 
 
-def handle_of(b, errval):
-    return b.and_(b.lshr(errval, I32(16)), I32(CODE_MASK))
+def plain(code):
+    """قيمة الخطأ بلا نص، ثابتاً."""
+    return I64((code << 1) | 1)
 
 
-def code_of(b, errval):
-    """رمز الخطأ بلا مقبض سياقه: ما تُقارن به القيم وما يُطبع اسمه."""
-    return b.and_(errval, I32(CODE_MASK))
+def plain_value(b, code):
+    """الرمز (i32) قيمةَ خطأ بلا نص، و0 يبقى nil."""
+    wide = b.zext(code, I64)
+    return b.select(b.icmp_unsigned("==", wide, I64(0)), I64(0), b.or_(b.shl(wide, I64(1)), I64(1)))
+
+
+def is_box(b, errval):
+    return b.and_(b.icmp_unsigned("!=", errval, I64(0)), b.icmp_unsigned("==", b.and_(errval, I64(1)), I64(0)))
+
+
+def box_of(b, errval):
+    return b.inttoptr(errval, BOX.as_pointer())
 
 
 class ErrorContextRuntime:
@@ -70,7 +76,7 @@ class ErrorContextRuntime:
         self.functions = {}
         # لكل خيط حين يأتي التزامن (cg.thread_state)
         self.ring = cg.thread_state("_meem_error_ring", ir.ArrayType(SLOT, SLOTS))
-        self.next = cg.thread_state("_meem_error_next", I32)
+        self.next = cg.thread_state("_meem_error_next", I64)
 
     def function(self, name):
         if name not in self.functions:
@@ -80,72 +86,118 @@ class ErrorContextRuntime:
     def field(self, b, slot, index):
         return b.gep(slot, [I32(0), I32(index)])
 
-    # ------------------------------------------------------------------ الإنشاء والوصول
+    # ------------------------------------------------------------------ القيمة
 
-    def _build_make(self):
-        """i32 (رمز، سبب، رقم النظام): خانة جديدة في الحلقة، وقيمة الخطأ بمقبضها."""
-        f = FnBuilder(self.cg, "_meem_error_make", I32, [I32, I32, I32])
-        b = f.b
-        code, cause, errno = f.args
-        n = b.load(self.next)
-        b.store(b.add(n, I32(1)), self.next)
-        index = b.and_(n, I32(SLOTS - 1))
-        slot = b.gep(self.ring, [I32(0), index])
-        gen = b.add(b.urem(b.load(self.field(b, slot, 0)), I32(GENERATIONS)), I32(1))
-        b.store(gen, self.field(b, slot, 0))
-        b.store(b.and_(code, I32(CODE_MASK)), self.field(b, slot, 1))
-        b.store(cause, self.field(b, slot, 2))
-        b.store(errno, self.field(b, slot, 3))
-        b.store(ir.Constant(I8P, None), self.field(b, slot, 4))
-        b.store(I32(0), self.field(b, slot, 5))
-        b.store(ir.Constant(I8P, None), self.field(b, slot, 6))
-        b.store(I32(0), self.field(b, slot, 7))
-        b.store(I32(0), self.field(b, slot, 9))
-        b.store(I8(0), self.field(b, slot, 10))
-        handle = b.or_(b.shl(gen, I32(SLOT_BITS)), index)
-        b.ret(b.or_(b.and_(code, I32(CODE_MASK)), b.shl(handle, I32(16))))
+    def _build_code(self):
+        """i32 (قيمة الخطأ): رمز اسمها، و0 لـ nil."""
+        f = FnBuilder(self.cg, "_meem_error_code", I32, [I64])
+        f.fn.attributes.add("alwaysinline")
+        b, errval = f.b, f.args[0]
+        f.if_(is_box(b, errval), lambda: b.ret(b.load(self.field(b, box_of(b, errval), 1))))
+        b.ret(b.trunc(b.and_(b.lshr(errval, I64(1)), I64(0xFFFF)), I32))
         return f.fn
+
+    def code(self, errval):
+        return self.cg.builder.call(self.function("code"), [errval])
+
+    def _build_box(self):
+        """i64 (رمز، errno، نص يملكه الصندوق): خطأ بنص. وإن تعذّر حجز الصندوق فالخطأ بلا نص."""
+        cg = self.cg
+        f = FnBuilder(cg, "_meem_error_box", I64, [I32, I32, STR_TYPE], ctx="default")
+        b = f.b
+        code, errno, text = f.args
+        size = cg.sizeof(b, BOX)
+        if cg.debug_mem:
+            runtime, where = cg.allocators(), cg.rc_debug_globals()
+            raw = b.call(runtime.function("alloc"), [runtime.default_value(), size, b.load(where["line"]), b.load(where["file"])])
+        else:
+            raw = b.call(cg.malloc_fn, [size])
+        f.if_(b.icmp_unsigned("==", raw, ir.Constant(I8P, None)), lambda: b.ret(plain_value(b, code)))
+        box = b.bitcast(raw, BOX.as_pointer())
+        for index, value in enumerate((I64(0), code, errno, I64(0), text)):
+            b.store(value, self.field(b, box, index))
+        b.ret(b.ptrtoint(box, I64))
+        return f.fn
+
+    def _build_release(self):
+        """void (صندوق): مالك أقل، والأخير يحرّر النص والصندوق."""
+        cg = self.cg
+        f = FnBuilder(cg, "_meem_error_release", VOID, [I64], ctx="default")
+        b = f.b
+        box = box_of(b, f.args[0])
+        owners = self.field(b, box, 0)
+        held = b.load(owners)
+
+        def one_less():
+            b.store(b.sub(held, I64(1)), owners)
+            b.ret_void()
+        f.if_(b.icmp_signed(">", held, I64(0)), one_less)
+        cg.str_free_buffer(b, b.load(self.field(b, box, 4)))
+        raw = b.bitcast(box, I8P)
+        if cg.debug_mem:
+            runtime = cg.allocators()
+            b.call(runtime.function("free"), [runtime.default_value(), raw, I32(0), ir.Constant(I8P, None)])
+        else:
+            b.call(cg.extern("free", ir.FunctionType(VOID, [I8P])), [raw])
+        b.ret_void()
+        return f.fn
+
+    # ------------------------------------------------------------------ المنشأ والمسار
 
     def _build_slot(self):
-        """الخانة الحية لقيمة الخطأ، أو مؤشر فارغ (بلا سياق، أو كُتب فوقها)."""
-        f = FnBuilder(self.cg, "_meem_error_slot", SLOT.as_pointer(), [I32])
-        b = f.b
-        handle = handle_of(b, f.args[0])
-        null = ir.Constant(SLOT.as_pointer(), None)
-        f.if_(b.icmp_unsigned("==", handle, I32(0)), lambda: b.ret(null))
-        index = b.and_(handle, I32(SLOTS - 1))
-        gen = b.lshr(handle, I32(SLOT_BITS))
-        slot = b.gep(self.ring, [I32(0), index])
-        f.if_(b.icmp_unsigned("!=", b.load(self.field(b, slot, 0)), gen), lambda: b.ret(null))
-        b.ret(slot)
+        """خانة التتبّع لهذا الخطأ، أو مؤشر فارغ (لم يُرجَع بعد، أو كُتب فوقها)."""
+        f = FnBuilder(self.cg, "_meem_error_slot", SLOT.as_pointer(), [I64])
+        b, errval = f.b, f.args[0]
+        seq = f.var(I64, b.lshr(errval, I64(TRACE_SHIFT)))
+        f.if_(is_box(b, errval), lambda: b.store(b.load(self.field(b, box_of(b, errval), 3)), seq))
+        f.if_(b.icmp_unsigned("==", b.load(seq), I64(0)), lambda: b.ret(NO_SLOT))
+        slot = b.gep(self.ring, [I32(0), b.and_(b.load(seq), I64(SLOTS - 1))])
+        b.ret(b.select(b.icmp_unsigned("==", b.load(self.field(b, slot, 0)), b.load(seq)), slot, NO_SLOT))
         return f.fn
 
-    def _build_append(self):
-        """يلحق بايتات برسالة الخطأ، ويقطعها عند 256 بايتاً على حدّ حرف UTF-8."""
-        f = FnBuilder(self.cg, "_meem_error_append", ir.VoidType(), [I32, I8P, I64])
+    def _build_at(self):
+        """
+        i64 (قيمة الخطأ، الملف، السطر، الدالة، تتبّع؟): أول موضع يُرجَع منه الخطأ منشؤه، وما بعده يُضاف إلى المسار حين «تتبّع» (16 موضعاً، وما
+        زاد يُعدّ). وnil يرجع كما هو.
+        """
+        f = FnBuilder(self.cg, "_meem_error_at", I64, [I64, I8P, I32, I8P, I32])
+        f.fn.attributes.add("noinline")
         b = f.b
-        errval, data, length = f.args
-        slot = b.call(self.function("slot"), [errval])
-        f.if_(b.icmp_unsigned("==", slot, ir.Constant(SLOT.as_pointer(), None)), lambda: b.ret_void())
-        used = b.zext(b.load(self.field(b, slot, 9)), I64)
-        room = b.sub(I64(MESSAGE_BYTES), used)
-        take = f.var(I64, b.select(b.icmp_signed("<", length, room), length, room))
+        errval, file_name, line, func, trace = f.args
+        f.if_(b.icmp_unsigned("==", errval, I64(0)), lambda: b.ret(I64(0)))
+        boxed = is_box(b, errval)
+        seq = f.var(I64, b.lshr(errval, I64(TRACE_SHIFT)))
+        f.if_(boxed, lambda: b.store(b.load(self.field(b, box_of(b, errval), 3)), seq))
 
-        def cut():
-            b.store(I8(1), self.field(b, slot, 10))
+        def first():
+            fresh = b.add(b.load(self.next), I64(1))
+            b.store(fresh, self.next)
+            slot = b.gep(self.ring, [I32(0), b.and_(fresh, I64(SLOTS - 1))])
+            for index, value in enumerate((fresh, file_name, line, func, I32(0))):
+                b.store(value, self.field(b, slot, index))
 
-            # لا يُقطع حرف في وسطه: يُترك ما بدايته بايت تكملة (10xxxxxx)
-            def back():
-                b.store(b.sub(b.load(take), I64(1)), take)
+            def in_box():
+                b.store(fresh, self.field(b, box_of(b, errval), 3))
+                b.ret(errval)
+            f.if_(boxed, in_box)
+            b.ret(b.or_(errval, b.shl(fresh, I64(TRACE_SHIFT))))
+        f.if_(b.icmp_unsigned("==", b.load(seq), I64(0)), first)
 
-            f.while_(lambda: b.and_(b.icmp_signed(">", b.load(take), I64(0)), b.icmp_unsigned(
-                "==", b.and_(b.load(b.gep(data, [b.load(take)])), I8(0xC0)), I8(0x80))), back)
+        def record():
+            slot = b.gep(self.ring, [I32(0), b.and_(b.load(seq), I64(SLOTS - 1))])
 
-        f.if_(b.icmp_signed("<", b.load(take), length), cut)
-        target = b.gep(b.bitcast(self.field(b, slot, 11), I8P), [used])
-        b.call(self.cg.extern("memcpy", ir.FunctionType(I8P, [I8P, I8P, I64])), [target, data, b.load(take)])
-        b.store(b.trunc(b.add(used, b.load(take)), I32), self.field(b, slot, 9))
-        b.ret_void()
+            def known():
+                n = b.load(self.field(b, slot, 4))
+
+                def store():
+                    entry = b.gep(slot, [I32(0), I32(5), n])
+                    for index, value in enumerate((file_name, line, func)):
+                        b.store(value, b.gep(entry, [I32(0), I32(index)]))
+                f.if_(b.icmp_signed("<", n, I32(TRACE_DEPTH)), store)
+                b.store(b.add(n, I32(1)), self.field(b, slot, 4))
+            f.if_(b.icmp_unsigned("==", b.load(self.field(b, slot, 0)), b.load(seq)), known)
+        f.if_(b.icmp_unsigned("!=", trace, I32(0)), record)
+        b.ret(errval)
         return f.fn
 
     def _build_errno_text(self):
@@ -164,176 +216,10 @@ class ErrorContextRuntime:
         b.ret(b.call(cg.extern("strerror", ir.FunctionType(I8P, [I32])), [f.args[0]]))
         return f.fn
 
-    def _build_format(self):
-        """
-        i64 (قيمة الخطأ، مخزن، سعته): الخطأ كله نصاً منتهياً بصفر: «الاسم: الرسالة (رقم النظام ن: وصفه) ← السبب: ...»؛
-        وخطأ كُتب فوق سياقه: «الاسم (السياق لم يعد متاحاً)».
-        """
-        cg = self.cg
-        f = FnBuilder(cg, "_meem_error_format", I64, [I32, I8P, I64])
-        b = f.b
-        errval, buf, cap = f.args
-        at = f.var(I64, I64(0))
-        cur = f.var(I32, errval)
-        depth = f.var(I32, I32(0))
-        memcpy = cg.extern("memcpy", ir.FunctionType(I8P, [I8P, I8P, I64]))
-        strlen = cg.extern("strlen", ir.FunctionType(I64, [I8P]))
-        num = b.bitcast(b.alloca(ir.ArrayType(I8, 24)), I8P)
-
-        def put(text, length):
-            room = b.sub(b.sub(cap, I64(1)), b.load(at))
-            n = b.select(b.icmp_signed("<", length, room), length, room)
-            n = b.select(b.icmp_signed("<", n, I64(0)), I64(0), n)
-            b.call(memcpy, [b.gep(buf, [b.load(at)]), text, n])
-            b.store(b.add(b.load(at), n), at)
-
-        def put_c(text):
-            ptr = cg.string_pool.get_global_string_ptr(b, text) if isinstance(text, str) else text
-            put(ptr, b.call(strlen, [ptr]) if not isinstance(text, str) else I64(len(text.encode("utf-8"))))
-
-        loop_bb = f.fn.append_basic_block("chain")
-        done_bb = f.fn.append_basic_block("done")
-        b.branch(loop_bb)
-        b.position_at_end(loop_bb)
-        value = b.load(cur)
-        put_c(b.call(cg.error_name_fn(), [code_of(b, value)]))
-        slot = b.call(self.function("slot"), [value])
-        live_bb = f.fn.append_basic_block("live")
-        dead_bb = f.fn.append_basic_block("dead")
-        b.cbranch(b.icmp_unsigned("==", slot, ir.Constant(SLOT.as_pointer(), None)), dead_bb, live_bb)
-
-        b.position_at_end(dead_bb)
-        f.if_(b.icmp_unsigned("!=", handle_of(b, value), I32(0)), lambda: put_c(" (the context is no longer available)"))
-        b.branch(done_bb)
-
-        b.position_at_end(live_bb)
-        length = b.zext(b.load(self.field(b, slot, 9)), I64)
-
-        def message():
-            put_c(": ")
-            put(b.bitcast(self.field(b, slot, 11), I8P), length)
-            f.if_(b.icmp_unsigned("!=", b.load(self.field(b, slot, 10)), I8(0)), lambda: put_c("…"))
-
-        f.if_(b.icmp_signed(">", length, I64(0)), message)
-        errno = b.load(self.field(b, slot, 3))
-
-        def system():
-            put_c(" (system number ")
-            put(num, b.call(cg.runtime("int_text"), [b.sext(errno, I64), num]))
-            put_c(": ")
-            put_c(b.call(self.function("errno_text"), [errno]))
-            put_c(")")
-
-        f.if_(b.icmp_unsigned("!=", errno, I32(0)), system)
-        cause = b.load(self.field(b, slot, 2))
-        b.store(b.add(b.load(depth), I32(1)), depth)
-        more_bb = f.fn.append_basic_block("cause")
-        stop = b.or_(b.icmp_unsigned("==", cause, I32(0)), b.icmp_signed(">=", b.load(depth), I32(CHAIN_DEPTH)))
-        b.cbranch(stop, done_bb, more_bb)
-        b.position_at_end(more_bb)
-        put_c(" ← ")
-        b.store(cause, cur)
-        b.branch(loop_bb)
-
-        b.position_at_end(done_bb)
-        b.store(I8(0), b.gep(buf, [b.load(at)]))
-        b.ret(b.load(at))
-        return f.fn
-
-    def _build_number(self):
-        """
-        i32 (رمز، بايتات، طولها): سياق خطأ التحويل إلى عدد أو كسر: 'النص' ليس عدداً، أو 'النص' خارج المدى. النص يُقصّ
-        إلى 60 بايتاً على حدّ حرف («…» بعده)، في المخزن الثابت بلا حجز (قرار المالك 2026-11-01).
-        """
-        cg = self.cg
-        f = FnBuilder(cg, "_meem_error_number", I32, [I32, I8P, I64])
-        b = f.b
-        code, data, length = f.args
-        errval = b.call(self.function("make"), [code, I32(0), I32(0)])
-        pool = cg.string_pool
-        append = self.function("append")
-
-        def text(t):
-            b.call(append, [errval, pool.get_global_string_ptr(b, t), I64(len(t.encode("utf-8")))])
-
-        text("'")
-        take = f.var(I64, b.select(b.icmp_signed("<", length, I64(60)), length, I64(60)))
-
-        def back():
-            b.store(b.sub(b.load(take), I64(1)), take)
-
-        f.if_(b.icmp_signed("<", b.load(take), length), lambda: f.while_(
-            lambda: b.and_(b.icmp_signed(">", b.load(take), I64(0)), b.icmp_unsigned(
-                "==", b.and_(b.load(b.gep(data, [b.load(take)])), I8(0xC0)), I8(0x80))), back))
-        b.call(append, [errval, data, b.load(take)])
-        f.if_(b.icmp_signed("<", b.load(take), length), lambda: text("…"))
-        out_of_range = b.icmp_unsigned("==", code, I32(lang_types.error_code("OutOfRange")))
-        then_bb, else_bb, end_bb = (f.fn.append_basic_block(x) for x in ("range", "format", "number_end"))
-        b.cbranch(out_of_range, then_bb, else_bb)
-        b.position_at_end(then_bb)
-        text("' is outside the range")
-        b.branch(end_bb)
-        b.position_at_end(else_bb)
-        text("' is not a number")
-        b.branch(end_bb)
-        b.position_at_end(end_bb)
-        b.ret(errval)
-        return f.fn
-
-    def _build_at(self):
-        """
-        i32 (قيمة الخطأ، الملف، السطر، الدالة، تتبّع؟): الخطأ بخانة (يُنشئها إن لم تكن)؛ أول موضع منشؤه، وما بعده يُضاف
-        إلى المسار حين «تتبّع» (16 موضعاً، وما زاد يُعدّ).
-        """
-        f = FnBuilder(self.cg, "_meem_error_at", I32, [I32, I8P, I32, I8P, I32])
-        b = f.b
-        errval, file_name, line, func, trace = f.args
-        value = f.var(I32, errval)
-        null = ir.Constant(SLOT.as_pointer(), None)
-        # 0.19.0: «لاشيء» (صفر) ليس خطأً، فلا خانة له ولا موضع: يرجع كما هو
-        zero_bb, work_bb = f.fn.append_basic_block("at_nil"), f.fn.append_basic_block("at_work")
-        b.cbranch(b.icmp_unsigned("==", errval, I32(0)), zero_bb, work_bb)
-        b.position_at_end(zero_bb)
-        b.ret(I32(0))
-        b.position_at_end(work_bb)
-        slot = b.call(self.function("slot"), [errval])
-
-        def fresh():
-            b.store(b.call(self.function("make"), [errval, I32(0), I32(0)]), value)
-
-        f.if_(b.icmp_unsigned("==", slot, null), fresh)
-        slot = b.call(self.function("slot"), [b.load(value)])
-        origin_bb, step_bb, done_bb = (f.fn.append_basic_block(x) for x in ("origin", "step", "at_done"))
-        b.cbranch(b.icmp_unsigned("==", b.load(self.field(b, slot, 5)), I32(0)), origin_bb, step_bb)
-        b.position_at_end(origin_bb)
-        b.store(file_name, self.field(b, slot, 4))
-        b.store(line, self.field(b, slot, 5))
-        b.store(func, self.field(b, slot, 6))
-        b.branch(done_bb)
-        b.position_at_end(step_bb)
-
-        def record():
-            n = b.load(self.field(b, slot, 7))
-
-            def store():
-                entry = b.gep(slot, [I32(0), I32(8), n])
-                b.store(file_name, b.gep(entry, [I32(0), I32(0)]))
-                b.store(line, b.gep(entry, [I32(0), I32(1)]))
-                b.store(func, b.gep(entry, [I32(0), I32(2)]))
-
-            f.if_(b.icmp_signed("<", n, I32(TRACE_DEPTH)), store)
-            b.store(b.add(n, I32(1)), self.field(b, slot, 7))
-
-        f.if_(b.icmp_unsigned("!=", trace, I32(0)), record)
-        b.branch(done_bb)
-        b.position_at_end(done_bb)
-        b.ret(b.load(value))
-        return f.fn
-
     def _build_trace_text(self):
         """i64 (قيمة الخطأ، مخزن، سعته): أسطر «نشأ في: ...» و«ثم: ...» بعد رسالة الخطأ الذي لم يُعالَج، أو لا شيء."""
         cg = self.cg
-        f = FnBuilder(cg, "_meem_error_trace_text", I64, [I32, I8P, I64])
+        f = FnBuilder(cg, "_meem_error_trace_text", I64, [I64, I8P, I64])
         b = f.b
         errval, buf, cap = f.args
         at = f.var(I64, I64(0))
@@ -377,16 +263,15 @@ class ErrorContextRuntime:
             f.if_(b.icmp_unsigned("!=", func, null), with_func)
 
         slot = b.call(self.function("slot"), [errval])
-        f.if_(b.icmp_unsigned("==", slot, ir.Constant(SLOT.as_pointer(), None)), lambda: b.ret(I64(0)))
-        line = b.load(self.field(b, slot, 5))
-        f.if_(b.icmp_signed("==", line, I32(0)), lambda: b.ret(I64(0)))
+        f.if_(b.icmp_unsigned("==", slot, NO_SLOT), lambda: b.store(I8(0), buf))
+        f.if_(b.icmp_unsigned("==", slot, NO_SLOT), lambda: b.ret(I64(0)))
         put_c("\n  raised in: ")
-        place(b.load(self.field(b, slot, 4)), line, b.load(self.field(b, slot, 6)))
-        count = b.load(self.field(b, slot, 7))
+        place(b.load(self.field(b, slot, 1)), b.load(self.field(b, slot, 2)), b.load(self.field(b, slot, 3)))
+        count = b.load(self.field(b, slot, 4))
         shown = b.select(b.icmp_signed("<", count, I32(TRACE_DEPTH)), count, I32(TRACE_DEPTH))
 
         def step(i):
-            entry = b.gep(slot, [I32(0), I32(8), b.trunc(i, I32)])
+            entry = b.gep(slot, [I32(0), I32(5), b.trunc(i, I32)])
             put_c("\n  then:      ")
             place(b.load(b.gep(entry, [I32(0), I32(0)])), b.load(b.gep(entry, [I32(0), I32(1)])),
                   b.load(b.gep(entry, [I32(0), I32(2)])))
@@ -403,120 +288,128 @@ class ErrorContextRuntime:
         b.ret(b.load(at))
         return f.fn
 
-    # ------------------------------------------------------------------ ما يُستدعى من المولّد
+    # ------------------------------------------------------------------ ما تبنيه المدمجات عند فشلها
 
-    def format_with_trace(self, errval):
-        """الخطأ كله ثم أسطر منشئه ومساره (لرسالة «خطأ لم يُعالَج»)."""
+    def _build_number(self):
+        """
+        i64 (رمز، بايتات، طولها): خطأ التحويل إلى عدد أو كسر: 'النص' ليس عدداً، أو 'النص' خارج المدى. النص يُقصّ
+        إلى 60 بايتاً على حدّ حرف، و«…» بعده تقول ذلك.
+        """
         cg = self.cg
-        buf = cg.builder.bitcast(cg.alloca(ir.ArrayType(I8, FORMAT_BYTES * 2), name="unhandled_text"), I8P)
-        b = cg.builder
-        length = b.call(self.function("format"), [errval, buf, I64(FORMAT_BYTES)])
-        more = b.call(self.function("trace_text"), [errval, b.gep(buf, [length]), I64(FORMAT_BYTES)])
-        return buf, b.add(length, more)
+        f = FnBuilder(cg, "_meem_error_number", I64, [I32, I8P, I64], ctx="default")
+        b = f.b
+        code, data, length = f.args
+        pool = cg.string_pool
+        take = f.var(I64, b.select(b.icmp_signed("<", length, I64(60)), length, I64(60)))
+        cut = b.icmp_signed("<", b.load(take), length)
+        f.if_(cut, lambda: f.while_(
+            lambda: b.and_(b.icmp_signed(">", b.load(take), I64(0)), b.icmp_unsigned(
+                "==", b.and_(b.load(b.gep(data, [b.load(take)])), I8(0xC0)), I8(0x80))),
+            lambda: b.store(b.sub(b.load(take), I64(1)), take)))
+        far = b.icmp_unsigned("==", code, I32(lang_types.error_code("OutOfRange")))
+        dots, range_text, format_text = "…'", " is outside the range", " is not a number"
+        size = lambda t: I64(len(t.encode("utf-8")))                                    # noqa: E731
+        text = lambda t: pool.get_global_string_ptr(b, t)                               # noqa: E731
+        pieces = [(text("'"), I64(1)), (data, b.load(take)), (b.select(cut, text(dots), text("'")), b.select(cut, size(dots), I64(1))),
+                  (b.select(far, text(range_text), text(format_text)), b.select(far, size(range_text), size(format_text)))]
+        b.ret(b.call(self.function("box"), [code, I32(0), self.joined(b, pieces)]))
+        return f.fn
 
-    def on_failure(self, code, fill):
-        """عند الفشل وحده (الرمز غير 0): قيمة خطأ بسياق يملؤه fill(قيمة_الخطأ)؛ وعند النجاح 0 كما هو."""
+    def joined(self, b, pieces):
+        """نص جديد من قطع [(بايتات، طول)] في دالة تشغيل (من الافتراضي)."""
+        cg = self.cg
+        memcpy = cg.extern("memcpy", ir.FunctionType(I8P, [I8P, I8P, I64]))
+        total = I64(0)
+        for _data, n in pieces:
+            total = b.add(total, n)
+        buf = alloc_call(cg, b, cg.runtime("str_alloc"), [total])
+        at = I64(0)
+        for data, n in pieces:
+            b.call(memcpy, [b.gep(buf, [at]), data, n])
+            at = b.add(at, n)
+        return fresh_str(b, buf)
+
+    def _build_system(self):
+        """
+        i64 (رمز، errno، بايتات ما كان العمل عليه، طولها): خطأ دالة نظام، ونصه «الموضوع (وصف errno)»، أو الوصف وحده إن كان الموضوع فارغاً.
+        """
+        cg = self.cg
+        f = FnBuilder(cg, "_meem_error_system", I64, [I32, I32, I8P, I64], ctx="default")
+        b = f.b
+        code, errno, data, length = f.args
+        what = b.call(self.function("errno_text"), [errno])
+        n = b.call(cg.extern("strlen", ir.FunctionType(I64, [I8P])), [what])
+        alone = b.icmp_unsigned("==", length, I64(0))
+        text = lambda t: cg.string_pool.get_global_string_ptr(b, t)                     # noqa: E731
+        f.if_(alone, lambda: b.ret(b.call(self.function("box"), [code, errno, self.joined(b, [(what, n)])])))
+        b.ret(b.call(self.function("box"), [code, errno, self.joined(b, [(data, length), (text(" ("), I64(2)), (what, n), (text(")"), I64(1))])]))
+        return f.fn
+
+    def on_failure(self, code, build):
+        """عند الفشل وحده (الرمز i32 غير 0): قيمة الخطأ التي يبنيها build()؛ وعند النجاح 0. مسار الفشل وحده يدفع الكلفة."""
         b = self.cg.builder
         start = b.block
         fn = start.function
-        fail_bb, done_bb = fn.append_basic_block("context_fail"), fn.append_basic_block("context_done")
+        fail_bb, done_bb = fn.append_basic_block("error_made"), fn.append_basic_block("error_done")
         b.cbranch(b.icmp_unsigned("!=", code, I32(0)), fail_bb, done_bb)
         b.position_at_end(fail_bb)
-        errval = self.make(code)
-        fill(errval)
+        errval = build()
         here = self.cg.builder.block
         self.cg.builder.branch(done_bb)
         b.position_at_end(done_bb)
-        phi = b.phi(I32, name="context_code")
-        phi.add_incoming(code, start)
+        phi = b.phi(I64, name="error_value")
+        phi.add_incoming(I64(0), start)
         phi.add_incoming(errval, here)
         return phi
 
     def with_number_context(self, code, data, length):
-        """الرمز كما هو عند النجاح (0)، وعند الفشل قيمة خطأ بسياقها (مسار الفشل وحده يدفع الكلفة)."""
+        return self.on_failure(code, lambda: self.cg.builder.call(self.function("number"), [code, data, length]))
+
+    def make(self, code, text, errno=None):
+        """خطأ بنص يملكه (قيمة نص جاهزة)."""
+        return self.cg.builder.call(self.function("box"), [code, errno if errno is not None else I32(0), text])
+
+    # ------------------------------------------------------------------ قراءته
+
+    def text_view(self, errval):
+        """(هل له نص؟، نصه): عرض على ما في الصندوق."""
         b = self.cg.builder
-        start = b.block
-        fn = start.function
-        fail_bb, done_bb = fn.append_basic_block("number_error"), fn.append_basic_block("number_done")
-        b.cbranch(b.icmp_unsigned("!=", code, I32(0)), fail_bb, done_bb)
-        b.position_at_end(fail_bb)
-        errval = b.call(self.function("number"), [code, data, length])
-        b.branch(done_bb)
-        b.position_at_end(done_bb)
-        phi = b.phi(I32, name="number_code")
-        phi.add_incoming(code, start)
-        phi.add_incoming(errval, fail_bb)
-        return phi
+        slot = self.cg.alloca(STR_TYPE, name="error_view")
+        b.store(ir.Constant(STR_TYPE, None), slot)
+        with b.if_then(is_box(b, errval)):
+            b.store(b.load(self.field(b, box_of(b, errval), 4)), slot)
+        view = b.load(slot)
+        return b.icmp_unsigned("!=", b.extract_value(view, 1), I64(0)), view
 
-    def make(self, code, cause=None, errno=None):
+    def name(self, errval):
+        """(بايتات اسمه، طولها)."""
+        cg = self.cg
+        text = cg.builder.call(cg.error_name_fn(), [self.code(errval)])
+        return text, cg.builder.call(cg.extern("strlen", ir.FunctionType(I64, [I8P])), [text])
+
+    def pieces(self, errval):
+        """قطع «الاسم: النص»، أو «الاسم» وحده، لنص يُدمج أو يُطبع: [(بايتات، طول)]."""
+        name, size = self.name(errval)
+        has, view = self.text_view(errval)
         b = self.cg.builder
-        return b.call(self.function("make"), [code, cause if cause is not None else I32(0),
-                                              errno if errno is not None else I32(0)])
-
-    def append(self, errval, data, length):
-        self.cg.builder.call(self.function("append"), [errval, data, length])
-
-    def append_text(self, errval, text):
-        """نص ثابت يُلحق بالرسالة."""
-        cg = self.cg
-        self.append(errval, cg.string_pool.get_global_string_ptr(cg.builder, text), I64(len(text.encode("utf-8"))))
-
-    def append_value(self, errval, val, vtype, node):
-        """قيمة مفردة تُلحق بالرسالة كما تطبعها اطبع (مع ...)."""
-        cg = self.cg
-        b = cg.builder
-        strlen = cg.extern("strlen", ir.FunctionType(I64, [I8P]))
-        if vtype == "str":
-            data, length = cg.printable_str(val)
-            self.append(errval, data, length)
-            return
-        if vtype == "int":
-            buf = b.bitcast(cg.alloca(ir.ArrayType(I8, 24), name="err_int"), I8P)
-            self.append(errval, buf, b.call(cg.runtime("int_text"), [val, buf]))
-            return
-        if vtype == "error":
-            text = b.call(cg.error_name_fn(), [code_of(b, val)])
-        elif lang_types.is_enum(vtype):
-            text = b.call(cg.enum_name_fn(vtype[1]), [val])
-        elif vtype == "float":
-            text = cg.float_text(val)
-        elif vtype == "bool":
-            text = cg.get_bool_str_ptr(val)
-        elif vtype == "char":
-            text = cg.get_char_str_ptr(val)
-        else:
-            raise cg.error(f"the type '{type_to_arabic(vtype)}' cannot be attached to the error's message", node)
-        self.append(errval, text, b.call(strlen, [text]))
+        colon = self.cg.string_pool.get_global_string_ptr(b, ": ")
+        data = b.select(has, b.extract_value(view, 0), colon)
+        return [(name, size), (colon, b.select(has, I64(2), I64(0))), (data, b.extract_value(view, 1))]
 
     def errno_of(self, errval):
         b = self.cg.builder
-        slot = b.call(self.function("slot"), [errval])
-        null = b.icmp_unsigned("==", slot, ir.Constant(SLOT.as_pointer(), None))
-        safe = b.select(null, b.gep(self.ring, [I32(0), I32(0)]), slot)
-        return b.select(null, I32(0), b.load(self.field(b, safe, 3)))
+        slot = self.cg.alloca(I32, name="error_errno")
+        b.store(I32(0), slot)
+        with b.if_then(is_box(b, errval)):
+            b.store(b.load(self.field(b, box_of(b, errval), 2)), slot)
+        return b.load(slot)
 
-    def cause_of(self, errval):
-        b = self.cg.builder
-        slot = b.call(self.function("slot"), [errval])
-        null = b.icmp_unsigned("==", slot, ir.Constant(SLOT.as_pointer(), None))
-        safe = b.select(null, b.gep(self.ring, [I32(0), I32(0)]), slot)
-        return b.select(null, I32(0), b.load(self.field(b, safe, 2)))
-
-    def format(self, errval):
-        """(النص المنتهي بصفر، طوله) في مخزن على المكدس."""
+    def trace(self, errval):
+        """أسطر منشئه ومساره (لرسالة «خطأ لم يُعالَج»)، نص C."""
         cg = self.cg
-        buf = cg.builder.bitcast(cg.alloca(ir.ArrayType(I8, FORMAT_BYTES), name="error_text"), I8P)
-        length = cg.builder.call(self.function("format"), [errval, buf, I64(FORMAT_BYTES)])
-        return buf, length
-
-    def message_view(self, errval):
-        """(بايتات رسالة هذا الخطأ وحده، طولها): طول 0 إن لم تكن أو لم يعد السياق متاحاً."""
-        b = self.cg.builder
-        slot = b.call(self.function("slot"), [errval])
-        null = b.icmp_unsigned("==", slot, ir.Constant(SLOT.as_pointer(), None))
-        safe = b.select(null, b.gep(self.ring, [I32(0), I32(0)]), slot)
-        length = b.select(null, I64(0), b.zext(b.load(self.field(b, safe, 9)), I64))
-        return b.bitcast(self.field(b, safe, 11), I8P), length
+        buf = cg.builder.bitcast(cg.alloca(ir.ArrayType(I8, TRACE_BYTES), name="error_trace"), I8P)
+        cg.builder.call(self.function("trace_text"), [errval, buf, I64(TRACE_BYTES)])
+        return buf
 
 
 def runtime(cg):
@@ -526,58 +419,37 @@ def runtime(cg):
 
 
 # ===================================================================
-#  المدمجات: رسالة، سبب، رقم_النظام، اسم_الخطأ (منذ 0.11.0)
+#  المدمجات: رسالة، رقم_النظام، اسم_الخطأ (منذ 0.11.0)
 # ===================================================================
 
 def _require_error(an, node, t, what):
     if t not in ("error", UNKNOWN):
         an.raise_error(f"'{node.name}' takes an error value but '{type_to_arabic(t)}' was found", node.args[0],
-                       hint=f"{what}: the  err  of  value, err = f()  (a value of type error?)")
+                       hint=f"{what}: the  err  inside  f() iferr:")
 
 
 @register
 class ErrorMessage(Builtin):
     names = ("message",)
     usage = "message(e[, allocator])"
-    summary = ("a copy of the error's message (what followed 'with' when it was made) as text from the allocator; an error made with no "
-               "message, or one whose message was overwritten, gives its name, as error_name does. Always a str (since 0.22.1; it used to be str?)")
+    summary = ("the text of the error (what was between the brackets when it was made: error.BadLine(\"the text\")); an error with no text gives "
+               "its name, as error_name does. Always a str (since 0.22.1), and right however many errors were made since (0.23.0)")
     returns = "str"
     returns_label = "str"
     takes_allocator = True
 
     def check(self, an, node, arg_types):
-        _require_error(an, node, arg_types[0], "the message of an error value")
+        _require_error(an, node, arg_types[0], "the text of an error value")
 
     def emit(self, cg, node):
         errval, _ = cg.eval_expr(node.args[0])
-        data, length = runtime(cg).message_view(errval)
+        context = runtime(cg)
+        name, size = context.name(errval)
+        has, view = context.text_view(errval)
         b = cg.builder
-        name = b.call(cg.error_name_fn(), [code_of(b, errval)])
-        name_length = b.call(cg.extern("strlen", ir.FunctionType(I64, [I8P])), [name])
-        none = b.icmp_unsigned("==", length, I64(0))
-        data, length = b.select(none, name, data), b.select(none, name_length, length)
+        data = b.select(has, b.extract_value(view, 0), name)
+        length = b.select(has, b.extract_value(view, 1), size)
         return cg.with_string_allocator(node, lambda: cg.copy_to_string(data, length)), "str"
-
-
-@register
-class ErrorCause(Builtin):
-    names = ("cause",)
-    usage = "cause(e)"
-    summary = "the earlier error that caused this one (after \"from\" when it was made), or nil"
-    returns = ("opt", "error")
-    returns_label = "error?"
-    pure = True
-
-    def check(self, an, node, arg_types):
-        _require_error(an, node, arg_types[0], "the cause of an error value")
-
-    def emit(self, cg, node):
-        errval, _ = cg.eval_expr(node.args[0])
-        b = cg.builder
-        cause = runtime(cg).cause_of(errval)
-        t = ("opt", "error")
-        some = cg.opt_wrap(cause, t)
-        return b.select(b.icmp_unsigned("==", cause, I32(0)), cg.opt_none(t), some), t
 
 
 @register
@@ -600,7 +472,7 @@ class ErrorSystemNumber(Builtin):
 class ErrorName(Builtin):
     names = ("error_name",)
     usage = "error_name(e)"
-    summary = "the error's name alone as text (without its message and cause), with no allocation: for a map key or a comparison"
+    summary = "the error's name alone as text (without its text), with no allocation: for a map key or a comparison"
     returns = "str"
     pure = True
 
@@ -610,7 +482,6 @@ class ErrorName(Builtin):
     def emit(self, cg, node):
         errval, _ = cg.eval_expr(node.args[0])
         b = cg.builder
-        text = b.call(cg.error_name_fn(), [code_of(b, errval)])
-        length = b.call(cg.extern("strlen", ir.FunctionType(I64, [I8P])), [text])
+        text, length = runtime(cg).name(errval)
         view = b.insert_value(b.insert_value(ir.Constant(STR_TYPE, None), text, 0), length, 1)
         return view, "str"

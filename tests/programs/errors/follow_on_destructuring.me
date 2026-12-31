@@ -1,8 +1,7 @@
 // only the cause is reported: not n, not err. and the last line is an error of its own
 func main():
     text = "3"
-    n, err = parse_float(text)
-    if err != nil:
+    n = parse_float(text) iferr:
         print(err)
         return
     print(n + 1, n)

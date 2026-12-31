@@ -4,7 +4,7 @@ import json
 import os
 import sys
 import traceback
-from .modules import load_program, describe_module, list_modules
+from .modules import load_program, describe_module, list_modules, definitions
 from .semantic_analyzer import SemanticAnalyzer
 from .codegen import CodeGenerator
 from .diagnostics import (
@@ -61,7 +61,7 @@ Usage:
   meem run file.me [options] -- args  what follows "--" are the program's own arguments (os.args)
   meem --check file.me [options]    check the file without running it
   meem build file.me [-o out]       build a standalone executable that runs without Meem or Python
-  meem migrate file.me              rewrite a program of an older version (0.21 or 0.22.0) in this one's
+  meem migrate file.me              rewrite a program of an older version (0.21 or 0.22) in this one's
                                     syntax, with the files it imports. the original stays in file.me.bak,
                                     and nothing is written unless the result compiles.
                                     --from 0.21 says its version, and --dry-run writes nothing
@@ -622,14 +622,19 @@ def check_source(code_text, file_name, as_json, strict=False, allow_ffi=True, ov
     errors, warnings = promote_warnings(errors, warnings, strict)
     errors = dedupe_diagnostics(errors)
 
+    names = definitions(code_text) if library and not errors else []        # ما يراه المستورد وما لا يراه (0.23.0)
     if as_json:
-        print(json.dumps(diagnostics_json(file_name, errors, warnings, imports, files), ensure_ascii=False))
+        out = diagnostics_json(file_name, errors, warnings, imports, files)
+        if library:
+            out["definitions"] = names
+        print(json.dumps(out, ensure_ascii=False))
     elif errors:
         print(CompilationFailed(errors, warnings), file=sys.stderr)
     else:
         if warnings:
             print(format_warnings(warnings), file=sys.stderr)
-        print(f"no errors in {os.path.basename(file_name)}.")
+        shown = sum(1 for n in names if n["pub"])
+        print(f"no errors in {os.path.basename(file_name)}" + (f": {shown} pub, {len(names) - shown} for the file alone." if library else "."))
     return EXIT_COMPILE_ERROR if errors else EXIT_OK
 
 
@@ -843,6 +848,8 @@ def run():
             for fn in info["functions"]:
                 returns = f" {fn['returns']}" if fn["returns"] else ""
                 print(f"  func {fn['usage']}{returns}  {fn['summary']}")
+            if info["private"]:
+                print("  for the file alone (no pub): " + ", ".join(p["name"] for p in info["private"]))
         sys.exit(EXIT_OK)
 
     if "--symbols" in args:

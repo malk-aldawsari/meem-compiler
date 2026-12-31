@@ -1,7 +1,5 @@
-nil
 [200, 25, 50, 75, 100, 125, 150, 175, 200, 225, 7] 11
-10 nil
-nil
+10
 [0, 25, 50, 75, 100, 125, 150, 175, 200, 225]
-NotFound: /no/missing.bin (system number 2: no file or directory by this name)
+NotFound: /no/missing.bin (no file or directory by this name)
 --- exit: 0 ---

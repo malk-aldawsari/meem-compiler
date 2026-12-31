@@ -408,13 +408,13 @@ def pass_4_no_traits(text):
 # كلمات تبدأ بها تعريفاتُ المستوى الأعلى (وما سواها جملةٌ تُنفَّذ، فتنتقل إلى main)
 DECL_WORDS = ("import", "const", "struct", "cstruct", "enum", "errors", "extern", "func", "no_default")
 # سوابق لا تكون تعريفاً إلا بكلمة تعريف بعدها («danger:» كتلة خطرة تُنفَّذ، و«private += 1» متغيّر اسمه private)
-MODIFIER_WORDS = ("private", "danger", "packed")
+MODIFIER_WORDS = ("private", "pub", "danger", "packed")
 
 # مدمجات تعدّل وسيطها الأول في مكانه (semantic_analyzer.IN_PLACE_BUILTINS): اسمٌ تمرّ به لا يصير ثابتاً
 IN_PLACE_BUILTINS = ("append", "insert", "sort", "sort_by", "reverse", "remove", "free")
 
 RE_TOP_ASSIGN = re.compile(r"^([A-Za-z_]\w*)(\s+[A-Za-z_][\w\[\]\?,\. ]*?)?\s*=\s*[^=]")
-RE_FUNC_HEAD = re.compile(r"^\s*(private\s+|danger\s+)*func\s+([A-Za-z_]\w*)")
+RE_FUNC_HEAD = re.compile(r"^\s*(private\s+|pub\s+|danger\s+)*func\s+([A-Za-z_]\w*)")
 
 
 def bracket_delta(code):
@@ -628,13 +628,13 @@ def pass_1_main(text):
             continue
         squeezed.append(line)
     # «return err» في المستوى الأعلى كانت تُنهي البرنامج بخطأ لم يُعالَج: main ترجع error? لتبقى كذلك
-    returns_error = any(re.match(r"\s+return\s+[^\s]", code_and_comment(line)[0]) for line in body)
+    returns_error = any(re.match(r"\s+(return\s+[^\s]|([\w, ]+=\s*)?try\s)", code_and_comment(line)[0]) for line in body)
     header = "func main() error?:" if returns_error else "func main():"
     result = "\n".join(squeezed + ([""] if squeezed else []) + [header] + body)
     return result + "\n" if text.endswith("\n") else result
 
 
-RE_SIGNATURE = re.compile(r'^[ \t]*(?:(?:private|danger)[ \t]+)*(?:extern[ \t]+(?:"[^"\n]*"[ \t]+)?)?func[ \t]+[^\s(\[]+[ \t]*(?=[(\[])',
+RE_SIGNATURE = re.compile(r'^[ \t]*(?:(?:private|pub|danger)[ \t]+)*(?:extern[ \t]+(?:"[^"\n]*"[ \t]+)?)?func[ \t]+[^\s(\[]+[ \t]*(?=[(\[])',
                           re.M)
 RE_FUNCTION_TYPE = re.compile(r'(?<![\w.])func[ \t]*(?=\()')
 RE_VOID = re.compile(r'[ \t]+void\b')

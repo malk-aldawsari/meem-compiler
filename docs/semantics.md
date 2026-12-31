@@ -129,7 +129,7 @@ func main():
 func trace(name str, value i64) i64:
     print("evaluating", name)
     return value
-func three_of(a i64, b i64, c i64) i64:
+func three_of(a, b, c i64) i64:
     return a + b + c
 
 func main():
@@ -303,40 +303,29 @@ import math
 
 func main():
     print(math.trunc(-3.9), math.trunc(3.9), math.trunc(-0.5), i64(true), i64(false))
-    value, err = parse("42", i64)
-    if err != nil:
+    value = parse("42", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value2, err = parse("007", i64)
-    if err != nil:
+    value2 = parse("007", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value3, err = parse("+5", i64)
-    if err != nil:
+    value3 = parse("+5", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value4, err = parse("  12 ", i64)
-    if err != nil:
+    value4 = parse("  12 ", i64) iferr:
         panic("unhandled error: " + error_name(err))
     print((value4), (value3), (value2), (value))
-    value5, err = parse("3.5", f64)
-    if err != nil:
+    value5 = parse("3.5", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value6, err = parse(".5", f64)
-    if err != nil:
+    value6 = parse(".5", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value7, err = parse("2.5", f64)
-    if err != nil:
+    value7 = parse("2.5", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value8, err = parse("1e3", f64)
-    if err != nil:
+    value8 = parse("1e3", f64) iferr:
         panic("unhandled error: " + error_name(err))
     print((value8), (value7), (value6), f64(3), (value5))
-    value9, err = parse("nan", f64)
-    if err != nil:
+    value9 = parse("nan", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value10, err = parse("-inf", f64)
-    if err != nil:
+    value10 = parse("-inf", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value11, err = parse("inf", f64)
-    if err != nil:
+    value11 = parse("inf", f64) iferr:
         panic("unhandled error: " + error_name(err))
     print((value11), (value10), (value9))
 ```
@@ -394,7 +383,7 @@ point { x: 9, y: 5, name: m }
   شريحة (`p.field` و`p[i]` حيث `p` مؤشر) تبقى كما كانت: هي في الكومة لا في المعامل.
 
 ```ميم
-func add(a i64, b i64) i64:
+func add(a, b i64) i64:
     return a + b
 func say(message str):
     print(message)

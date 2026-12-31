@@ -11,10 +11,6 @@ func start(n i64) error?:
 
 func main() error?:
     closure print("top-level closure")
-    err = start(1)
-    if err != nil:
-        return err
-    err = start(2)
-    if err != nil:
-        return err
+    try start(1)
+    try start(2)
     print("not printed")

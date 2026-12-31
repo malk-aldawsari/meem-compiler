@@ -6,14 +6,11 @@ errors:
     fail_work
 
 func remove_quietly(path str):
-    err = fs.remove_file(path)
-    if err != nil:
+    fs.remove_file(path) iferr:
         print("could not remove:", error_name(err))
 
 func work(path str) error?:
-    err = fs.write_file(path, "s")
-    if err != nil:
-        return err
+    try fs.write_file(path, "s")
     closure remove_quietly(path)
     print("written")
     return nil
@@ -23,7 +20,7 @@ func close_resource(succeeds bool) error?:
         return error.fail_close
     return nil
 
-func export(close_succeeds bool, work_succeeds bool) (i64, error?):
+func export(close_succeeds, work_succeeds bool) (i64, error?):
     closure print("  first closure")
     closure _ = close_resource(close_succeeds)
     if not work_succeeds:
@@ -34,31 +31,24 @@ func export(close_succeeds bool, work_succeeds bool) (i64, error?):
 // بديل «closure try f()» في 0.18: فشل الإغلاق خطأ الدالة — يُكتب صريحاً قبل الإرجاع
 func export_strict(close_succeeds bool) (i64, error?):
     value = 7
-    err = close_resource(close_succeeds)
-    if err != nil:
-        return err
+    try close_resource(close_succeeds)
     return value, nil
 
 func main():
-    e = work("closure_cleanup_temp.txt")
-    if e != nil:
-        print("failed:", e)
-    value, err = export(true, true)
-    if err != nil:
+    work("closure_cleanup_temp.txt") iferr:
+        print("failed:", err)
+    value = export(true, true) iferr:
         value = -1
     print(value)
-    b, err = export(false, true)
-    if err != nil:
+    b = export(false, true) iferr:
         print("  the error:", error_name(err))
         b = -1
     print(b)
-    c, err = export(false, false)
-    if err != nil:
+    c = export(false, false) iferr:
         print("  the error:", error_name(err))
         c = -2
     print(c)
-    d, err = export_strict(false)
-    if err != nil:
+    d = export_strict(false) iferr:
         print("  closing failed:", error_name(err))
         d = -3
     print(d)

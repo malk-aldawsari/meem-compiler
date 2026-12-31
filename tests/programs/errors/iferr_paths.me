@@ -1,0 +1,44 @@
+// iferr: every path gives a value or leaves, and err belongs to its block (0.23.0)
+errors:
+    Bad
+func f(n i64) (i64, error?):
+    if n > 5:
+        return error.Bad("n=" + str(n))
+    return n, nil
+func g() error?:
+    return nil
+func a() error?:
+    closure _ = g()
+    x += try f(1)
+    return nil
+func b() (i64, error?):
+    x = f(1) iferr:
+        loop i in range(3):
+            stop
+    return x, nil
+func c() i64:
+    loop i in range(2):
+        x = f(i) iferr:
+            if i == 1:
+                skip
+    return 1
+func d():
+    x = f(1) iferr:
+        x = f(2) iferr:
+            x = 0
+    print(err)
+func e1():
+    err = f(1) iferr:
+        return
+    print(err)
+func e2():
+    err = 5
+    print(err)
+func h(err error):
+    print(err)
+    g() iferr:
+        print(1)
+func main():
+    a() iferr:
+        print(err)
+    print(1)

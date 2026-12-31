@@ -24,15 +24,12 @@ func main():
     print(q)
     colors list[color] = [color.red, color.blue]
     print(colors)
-    value, err = color(2)
-    if err != nil:
+    value = color(2) iferr:
         value = color.red
-    value2, err = color(7)
-    if err != nil:
+    value2 = color(7) iferr:
         value2 = color.red
     print(value, value2)
-    x, e = color(-1)
-    if e != nil:
-        print("error:", e)
+    x = color(-1) iferr:
+        print("error:", err)
         x = color.green
     print(x)

@@ -27,7 +27,7 @@ func ret() list[str]:
     q = ["a" + str(1)]
     closure print("end", q)
     return copy(q)
-func swap[T](a &dynlist[T], b &dynlist[T]):
+func swap[T](a, b &dynlist[T]):
     c = copy(a)
     a = copy(b)
     b = c

@@ -13,7 +13,7 @@ func partial(n i64) (dynlist[i64], error?):
     if n > 1:
         return q, error.TooLarge
     return q, nil
-func swap[T](a &dynlist[T], b &dynlist[T]):
+func swap[T](a, b &dynlist[T]):
     c = copy(a)
     a = copy(b)
     b = c
@@ -51,12 +51,11 @@ func main():
         print(p)
         free(p)
     print(pick(0) == nil)
-    x, err = partial(5)
-    if err != nil:
+    x = partial(5) iferr:
         print(err)
-    else:
-        print(x)
-        free(x)
+        x = dynlist(0)
+    print(x)
+    free(x)
     a = dynlist(1)
     closure free(a)
     b = dynlist(2, 3)

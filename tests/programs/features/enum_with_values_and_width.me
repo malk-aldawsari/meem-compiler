@@ -18,17 +18,13 @@ func main():
         print(str(l) + "=" + str(i64(l)))
     loop a in dir:
         print(str(a) + "=" + str(i64(a)))
-    value, err = state(500)
-    if err != nil:
+    value = state(500) iferr:
         value = state.done
-    value2, err = state(201)
-    if err != nil:
+    value2 = state(201) iferr:
         value2 = state.done
-    value3, err = color(5)
-    if err != nil:
+    value3 = color(5) iferr:
         value3 = color.red
-    value4, err = dir(-1)
-    if err != nil:
+    value4 = dir(-1) iferr:
         value4 = dir.right
     print(value, value2, value3, value4)
     match hh:

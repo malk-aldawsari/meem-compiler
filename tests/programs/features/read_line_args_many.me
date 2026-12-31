@@ -9,8 +9,7 @@ func main():
     value = read_line("question", str(number) + ": your age,", name + "? ")
     if value == nil:
         value = ""
-    value2, err = parse(value, i64)
-    if err != nil:
+    value2 = parse(value, i64) iferr:
         panic("unhandled error: " + error_name(err))
     age = value2
     print(age + 1)

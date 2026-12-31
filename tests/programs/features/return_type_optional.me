@@ -35,8 +35,7 @@ func pick() func(i64):                              // before ':'
     return show
 
 func may_fail(action func(i64) error?, n i64) error?:
-    err = action(n)
-    return err
+    return try action(n)
 
 func check(n i64) error?:
     if n > 5:
@@ -57,7 +56,6 @@ func main():
             g(4)
         b = button("ok", pressed)
         b.action(b.label)
-        err = may_fail(check, 9)
-        if err != nil:
+        may_fail(check, 9) iferr:
             print("failed:", err)
         release(duplicate("x"))

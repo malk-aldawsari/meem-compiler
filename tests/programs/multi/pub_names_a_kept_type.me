@@ -1,0 +1,14 @@
+struct Kept:
+    n i64
+enum Level:
+    low
+pub struct Box:
+    inside dynlist[Kept]
+pub enum Shape:
+    one(k Kept)
+pub func f(q map[str, Kept]) Level?:
+    return nil
+pub func generic[Kept](x Kept) Kept:
+    return x
+func inside(k Kept) Level:
+    return Level.low

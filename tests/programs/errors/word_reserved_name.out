@@ -15,20 +15,30 @@
      |        ^~~~
   hint: name it loop_ or a name that says what is in it.
 
+[syntax error E0433] line 10:5 - 'iferr' is a reserved word and cannot be a name
+  10 |     iferr = 3
+     |     ^~~~~
+  hint: name it iferr_ or a name that says what is in it.
+
+[syntax error E0433] line 11:5 - 'try' is a reserved word and cannot be a name
+  11 |     try = 4
+     |     ^~~
+  hint: name it try_ or a name that says what is in it.
+
+[syntax error E0433] line 12:11 - 'iferr' is a reserved word and cannot be a name
+  12 |     print(iferr + try)
+     |           ^~~~~
+  hint: name it iferr_ or a name that says what is in it.
+
 [syntax error E0433] line 13:5 - 'closure' is a reserved word and cannot be a name
   13 |     closure = 3
      |     ^~~~~~~
   hint: name it closure_ or a name that says what is in it.
-
-[syntax error E0433] line 15:5 - 'private' is a reserved word and cannot be a name
-  15 |     private += 1
-     |     ^~~~~~~
-  hint: name it private_ or a name that says what is in it.
 
 [syntax error E0433] line 16:11 - 'if' is a reserved word and cannot be a name
   16 |     print(if)
      |           ^~
   hint: name it if_ or a name that says what is in it.
 
-could not finish: 6 errors found.
+could not finish: 8 errors found.
 --- exit: 2 ---

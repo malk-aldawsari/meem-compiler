@@ -63,7 +63,7 @@ def _keyword_use(tokens, i):
     prev = tokens[i - 1] if i > 0 else None
     nxt = tokens[i + 1] if i + 1 < len(tokens) else None
     at_start = prev is None or prev.type in (TOKEN_NEWLINE, TOKEN_INDENT, TOKEN_DEDENT) or (
-        prev.type == TOKEN_IDENT and prev.value == "private")
+        prev.type == TOKEN_IDENT and prev.value == "pub")
     if not at_start or nxt is None:
         return False
     if tok.value == "danger":

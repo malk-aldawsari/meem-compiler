@@ -28,8 +28,7 @@ from .ast_nodes import (
     BreakNode, ContinueNode, ForInNode, WhileNode, IfNode,
     CaseNode, SwitchNode, StructDefNode, StructInitNode, GetFieldNode, SetFieldNode,
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, ImportNode, StructFieldNode, DeferNode,
-    ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, ErrorContextNode,
-    ErrorPartNode, ValuePartNode,
+    ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, TryNode, IfErrNode, ReadyNode,
     DefaultAllocatorNode, UnsafeBlockNode, UncheckedNode, NoDefaultNode, TupleNode, DestructureNode,
     TaggedUnionPatternNode,
 )
@@ -356,7 +355,6 @@ class CodeGenerator(OwnershipCodegen):
         self.loop_stack = []
         # خاتمه: لكل كتلة جارية في الدالة قيد التوليد (أو المستوى الأعلى) قائمة جملها المؤجَّلة
         self.defer_frames = []
-        self.yield_targets = []         # كتل «والا خ:» الجارية التي يُنتظر منها قيمة: (الموضع، النوع، العمق، كتلة الدمج)
         self.current_ret_type = None
         self.current_node = None
         self._statement_line = 0        # الكاشف: سطر الجملة الجارية كما كتبته execute_statement (0: لم تكتب)
@@ -1398,17 +1396,6 @@ class CodeGenerator(OwnershipCodegen):
         f_ptr = self.string_pool.get_global_string_ptr(self.builder, "false")
         return self.builder.select(bool_val, t_ptr, f_ptr)
 
-    def failure_zero(self, inner, llvm_type):
-        """
-        قيمة T عند الفشل (design-errors-go القرار 1د): بتات صفرية — إلا النص فالنص الفارغ، لأن
-        «النص لا يكون nil» منذ 0.11.0 (بتاتٌ صفرية تعطي مؤشراً nil فتفشل الطباعة والطول).
-        """
-        if inner == "str":
-            return self.str_literal("")
-        if isinstance(inner, tuple) and inner and inner[0] == "kind" and inner[1] == "struct":
-            pass                                # الهيكل: بتات صفرية (حقوله النصية حالة معروفة ونادرة)
-        return ir.Constant(llvm_type, None)
-
     def str_literal(self, text):
         """
         قيمة نص حرفيّة: في الصورة برأس نص خالد { الطول، عدّاد لا يبلغ الصفر } قبل البايتات.
@@ -1504,7 +1491,8 @@ class CodeGenerator(OwnershipCodegen):
                 pieces.append((text, b.call(strlen, [text])))
             elif vtype == "error":
                 from . import error_context
-                pieces.append(error_context.runtime(self).format(val))       # نص(خ) كما تطبعه اطبع (0.11.0)
+                pieces += error_context.runtime(self).pieces(val)            # نص(خ) كما تطبعه اطبع (0.11.0)
+                b = self.builder
             elif lang_types.is_enum(vtype):
                 text = b.call(self.enum_name_fn(vtype[1]), [val])
                 pieces.append((text, b.call(strlen, [text])))
@@ -2031,8 +2019,10 @@ class CodeGenerator(OwnershipCodegen):
             left_type = right_type = "error"
         if left_type == right_type == "error" and op in ("==", "!="):
             # الرمز وحده يُقارن: المقبض في البتات العليا سياق لا هوية (منذ 0.11.0)
-            mask = I32(0xFFFF)
-            return b.icmp_unsigned(op, b.and_(left_val, mask), b.and_(right_val, mask), name="err_cmp"), "bool"
+            from . import error_context
+            context = error_context.runtime(self)
+            left_code, right_code = context.code(left_val), context.code(right_val)
+            return self.builder.icmp_unsigned(op, left_code, right_code, name="err_cmp"), "bool"
         if left_type == right_type and lang_types.is_enum(left_type) and op in ("==", "!="):
             return b.icmp_unsigned(op, left_val, right_val, name="err_cmp"), "bool"
         if left_type == right_type and left_type in ("char", "bool") and op in (">", "<", ">=", "<=", "==", "!="):
@@ -2350,13 +2340,12 @@ class CodeGenerator(OwnershipCodegen):
             entry = fn.append_basic_block("entry")
             b = ir.IRBuilder(entry)
             unknown_bb = fn.append_basic_block("unknown")
-            # الرمز في البتات الدنيا؛ العليا مقبض سياق الخطأ (error_context، منذ 0.11.0)
-            switch = b.switch(b.and_(fn.args[0], I32(0xFFFF)), unknown_bb)
+            switch = b.switch(fn.args[0], unknown_bb)
             for code, name in enumerate(lang_types.ERROR_NAMES, 1):
                 bb = fn.append_basic_block(f"err_{code}")
                 switch.add_case(I32(code), bb)
                 b.position_at_end(bb)
-                b.ret(self.string_pool.get_global_string_ptr(b, name))
+                b.ret(self.string_pool.get_global_string_ptr(b, name.rsplit(".", 1)[-1]))
             b.position_at_end(unknown_bb)
             b.ret(self.string_pool.get_global_string_ptr(b, "<unknown error>"))
             self._error_name = fn
@@ -2419,8 +2408,19 @@ class CodeGenerator(OwnershipCodegen):
         from . import error_context
         name = self.frame.name
         func = self.string_pool.get_global_string_ptr(self.builder, name) if name else ir.Constant(I8P, None)
-        return self.builder.call(error_context.runtime(self).function("at"), [
-            code, self.file_ptr(), I32(getattr(node, "line", 0)), func, I32(1 if self.debug_mem else 0)])
+        b, mark = self.builder, error_context.runtime(self).function("at")
+        args = [self.file_ptr(), I32(getattr(node, "line", 0)), func, I32(1 if self.debug_mem else 0)]
+        if self.debug_mem:
+            return b.call(mark, [code] + args)
+        # بلا كاشف لا مسار: خطأ بلا نص عُرف منشؤه يمرّ كما هو، بلا نداء (0.23.0)
+        known = b.and_(b.icmp_unsigned("!=", b.and_(code, I64(1)), I64(0)), b.icmp_unsigned("!=", b.lshr(code, I64(error_context.TRACE_SHIFT)), I64(0)))
+        before = b.block
+        with b.if_then(b.not_(known)):
+            marked, inside = b.call(mark, [code] + args), b.block
+        out = b.phi(I64, name="error_at")
+        out.add_incoming(code, before)
+        out.add_incoming(marked, inside)
+        return out
 
     def fail_current(self, code, node):
         """
@@ -2429,20 +2429,70 @@ class CodeGenerator(OwnershipCodegen):
         """
         ret = self.current_ret_type
         # جرّب يمرّر الخطأ: منشؤه إن لم يكن له (خطأ من مدمجة كـ عدد())، في كل الأوضاع؛ وخطوة في مساره في وضع التطوير
-        code = self.error_site(code, node)
-        if is_fallible(ret):
-            result_ty = get_llvm_type(ret)
-            self.builder.store(self.builder.insert_value(ir.Constant(result_ty, None), code, 0), self.frame.ret_slot)
-            self.emit_defers(0, on_error=True)
-            self.builder.branch(self.frame.exit_bb)
-            return
-        if ret is not None:
+        if not is_fallible(ret):
             raise self.error("'try' in a function that does not return an error", node, kind=PHASE_INTERNAL)
+        code = self.error_site(code, node)
+        result_ty = get_llvm_type(ret)
+        self.builder.store(self.builder.insert_value(ir.Constant(result_ty, None), code, 0), self.frame.ret_slot)
         self.emit_defers(0, on_error=True)
-        from . import error_context
-        context = error_context.runtime(self)
-        self.emit_runtime_error_if(I1(1), node, "unhandled error: %s", lambda: [context.format_with_trace(code)[0]])
-        self.builder.unreachable()
+        self.builder.branch(self.frame.exit_bb)
+
+    def eval_fallible(self, call):
+        """
+        نداء قد يفشل، ثم فرع واحد على قيمة الخطأ (0.23.0): (قيمة الخطأ، الناتج كله، كتلة الفشل، كتلة النجاح)، والمولّد عند كتلة الفشل.
+        لا متغير مخفي: الناتج في المسجّلات، وكل طرف يملك ما فيه.
+        """
+        val, t = self.eval_expr(call)
+        b = self.builder
+        code = b.extract_value(val, 0, name="error")
+        fail_bb, ok_bb = self.current_func.append_basic_block("call_failed"), self.current_func.append_basic_block("call_ok")
+        b.cbranch(b.icmp_unsigned("!=", code, I64(0)), fail_bb, ok_bb)
+        b.position_at_end(fail_bb)
+        if t[1] != "void" and self.heap(t[1]):          # «return value, err»: ما رُجع مع الخطأ لا يصل إلى أحد
+            self.drop_loose(b.extract_value(val, 1), t[1])
+        return code, val, t, ok_bb
+
+    def eval_try(self, node):
+        """try f(): عند الفشل يخرج من الدالة بالخطأ نفسه (بعد closure والتحرير)، وإلا فالقيمة."""
+        code, val, t, ok_bb = self.eval_fallible(node.call)
+        self.fail_current(code, node)
+        self.builder.position_at_end(ok_bb)
+        return self.success_value(val, t[1])
+
+    def execute_iferr(self, node):
+        """x = f() iferr: كتلة. err متغير الكتلة وحدها، يُحرَّر عند آخرها أو عند الخروج منها."""
+        code, val, t, ok_bb = self.eval_fallible(node.call)
+        done_bb = self.current_func.append_basic_block("iferr_done")
+        table = self.symbol_table
+        slot = self.new_var_slot(I64, "err")
+        if self.in_function:
+            self.frame.owned.append((slot, "error"))
+        if self.loop_stack:                             # «skip» و«stop» في الدورة السابقة تركاه ممتلئاً
+            self.drop_slot(self.builder, slot, "error")
+        self.builder.store(code, slot)
+        table.set("err", slot, "error")
+        self.execute_block(node.body)
+        table.symbols.pop("err", None)
+        if not self.builder.block.is_terminated:
+            self.drop_slot(self.builder, slot, "error")
+            self.builder.branch(done_bb)
+        self.builder.position_at_end(ok_bb)
+        value, inner = self.success_value(val, t[1])
+        for part, assign in node.sem_expanded:
+            if part is None:
+                self.ready_value = (value, inner)
+            else:
+                at = self.builder.gep(value, [I32(0), I32(part)])
+                ftype = self.struct_layout(inner)[1][part]
+                self.ready_value = (at if self.is_aggregate(ftype) else self.builder.load(at), ftype)
+            if assign is None:                          # _ في مكان قيمة تُحرَّر
+                if self.heap(self.ready_value[1]):
+                    self.drop_loose(*self.ready_value)
+            else:
+                self.execute_statement(assign)
+        if not self.builder.block.is_terminated:
+            self.builder.branch(done_bb)
+        self.builder.position_at_end(done_bb)
 
     def success_value(self, val, inner):
         """الناتج الناجح من قيمة !ن (المركّب في موضع مؤقت، كما تُمثَّل المركّبات)."""
@@ -2455,20 +2505,6 @@ class CodeGenerator(OwnershipCodegen):
             b.store(value, tmp)
             return tmp, inner
         return value, inner
-
-    def eval_error_context(self, node):
-        """خطأ بسياق: خانة جديدة في الحلقة برمز الأصل وسببه ورقم نظامه، ثم القيم بعد «مع» في رسالتها."""
-        from . import error_context
-        context = error_context.runtime(self)
-        base, _ = self.eval_expr(node.expr)
-        cause = self.eval_expr(node.cause)[0] if node.cause is not None else I32(0)
-        errval = context.make(error_context.code_of(self.builder, base), cause, context.errno_of(base))
-        for i, value in enumerate(node.values):
-            if i:                               # بين كل اثنتين مسافة، كـprint (0.22.1)
-                context.append_value(errval, self.str_literal(" "), "str", value)
-            val, vtype = self.eval_expr(value)
-            context.append_value(errval, val, vtype, value)
-        return errval
 
     def copy_to_string(self, data, length):
         """نسخة من بايتات في نص جديد من المخصص الجاري (with_string_allocator)."""
@@ -3502,7 +3538,11 @@ class CodeGenerator(OwnershipCodegen):
             return self.allocators().default_value(), "allocator"
 
         elif isinstance(node, ErrorValueNode):
-            return I32(node.sem_error_code), "error"
+            from . import error_context
+            if node.text is None:
+                return error_context.plain(node.sem_error_code), "error"
+            text, _t = self.eval_expr(node.text)        # يملكه الخطأ (ownership.py: store)
+            return error_context.runtime(self).make(I32(node.sem_error_code), text), "error"
 
         elif isinstance(node, TupleNode):
             return self.eval_tuple(node)
@@ -3537,33 +3577,17 @@ class CodeGenerator(OwnershipCodegen):
                     inside = b.or_(inside, b.icmp_signed("==", val, I64(value)))
                 outside = b.not_(inside)
             result_t = ("fallible", ("enum", name))
-            code = b.select(outside, I32(lang_types.error_code("OutOfRange")), I32(0))
+            from . import error_context
+            code = b.select(outside, error_context.plain(lang_types.error_code("OutOfRange")), I64(0))
             result = b.insert_value(ir.Constant(get_llvm_type(result_t), None), code, 0)
             member = b.trunc(b.select(outside, I64(values[0]), val), get_llvm_type(("enum", name)))
             return b.insert_value(result, member, 1), result_t
 
-        elif isinstance(node, ErrorContextNode):
-            return self.eval_error_context(node), "error"
+        elif isinstance(node, TryNode):
+            return self.eval_try(node)
 
-        elif isinstance(node, ErrorPartNode):
-            # 0.19.0: خطأ قيمةٍ قد تفشل = الحقل 0 (رقم الخطأ، و0 هو nil)
-            val, _ = self.eval_expr(node.value_expr)
-            return b.extract_value(val, 0), ("opt", "error")
-
-        elif isinstance(node, ValuePartNode):
-            # 0.19.0: قيمة قيمةٍ قد تفشل = الحقل 1، وعند الفشل بتات صفرية (design-errors-go القرار 1د):
-            # فما ترجعه دالة أو مدمجة مع خطأ لا يُقرأ قيمةً ذات معنى
-            val, vtype = self.eval_expr(node.value_expr)
-            inner = vtype[1] if is_fallible(vtype) else self.sem(node)
-            inner_val = b.extract_value(val, 1)
-            no_error = b.icmp_unsigned("==", b.extract_value(val, 0), I32(0), name="ok")
-            inner_val = b.select(no_error, inner_val, self.failure_zero(inner, inner_val.type),
-                                 name="val_or_zero")
-            if self.is_aggregate(inner):
-                slot = self.alloca(get_llvm_type(inner), "val_part")
-                b.store(inner_val, slot)
-                return slot, inner
-            return inner_val, inner
+        elif isinstance(node, ReadyNode):
+            return self.ready_value
 
         elif isinstance(node, VarNode):
             constant = getattr(node, "sem_allocator_const", None)
@@ -3592,15 +3616,6 @@ class CodeGenerator(OwnershipCodegen):
                 is_null = b.icmp_unsigned("==", val, ir.Constant(val.type, None))
                 self.emit_runtime_error_if(
                     is_null, node, f"the variable '{node.name}' was used before a value was assigned to it",
-                )
-            # 0.19.0: حاوية من نداء قد يفشل — قيمتها عند الفشل بتات صفرية، فقراءتها قبل فحص الخطأ
-            # رسالة واضحة لا انهيار (design-errors-go القرار 1د)
-            elif getattr(node, "sem_failure_zero", False) and isinstance(vtype, tuple) \
-                    and vtype[0] in ("list", "dict"):
-                is_null = b.icmp_unsigned("==", val, ir.Constant(val.type, None))
-                self.emit_runtime_error_if(
-                    is_null, node,
-                    f"the container '{node.name}' came from a call that failed: check its error first",
                 )
             elif getattr(node, "sem_module", None) is None:
                 val = self.check_freed_container(val, vtype, ("var", node.name), node, node.name)
@@ -4004,8 +4019,10 @@ class CodeGenerator(OwnershipCodegen):
             pfmt(f"%s{nl}", pool.get_global_string_ptr(b, "<func>"))
         elif val_type == "error":
             from . import error_context
-            text, length = error_context.runtime(self).format(val)       # الخطأ كله: الاسم والرسالة والسبب (0.11.0)
-            pfmt(f"%.*s{nl}", b.trunc(length, I32), text)
+            pieces = error_context.runtime(self).pieces(val)             # الخطأ كله: «الاسم: النص»
+            b = self.builder
+            for index, (text, length) in enumerate(pieces):
+                self.builder.call(self.printf, [pool.get_global_string_ptr(b, "%.*s" + (nl if index == len(pieces) - 1 else "")), b.trunc(length, I32), text])
         elif lang_types.is_enum(val_type):
             if lang_types.is_tagged_union(val_type[1]):
                 b.call(self.tagged_union_print_fn(val_type[1]), [val])
@@ -4205,14 +4222,6 @@ class CodeGenerator(OwnershipCodegen):
         return cond_val
 
     def _execute_statement(self, node):
-        if getattr(node, "sem_yield", None) is not None and self.yield_targets:
-            # آخر سطر في مسار من كتلة «والا خ:»: قيمة البديل، ثم خاتمات الكتل حتى الكتلة نفسها، ثم الخروج منها
-            slot, inner, depth, merge_bb = self.yield_targets[-1]
-            val, vtype = self.eval_expr(node)
-            self.store_typed(self.coerce(val, vtype, inner, node), inner, slot)
-            self.emit_defers(depth)
-            self.builder.branch(merge_bb)
-            return "YIELD"
         if isinstance(node, BreakNode):
             if not self.loop_stack:
                 raise self.error("'stop' outside a loop", node)
@@ -4244,11 +4253,7 @@ class CodeGenerator(OwnershipCodegen):
             result_ty = get_llvm_type(ret)
             result = ir.Constant(result_ty, None)
             failing = getattr(node, "sem_error_return", False)
-            if getattr(node, "sem_passes", False):         # return f(x) (0.22.0): القيمة والخطأ كما جاءا
-                result, _ = self.eval_expr(node.value_expr)
-                code = self.error_site(self.builder.extract_value(result, 0), node)
-                result = self.builder.insert_value(result, code, 0)
-            elif failing:
+            if failing:
                 code, _ = self.eval_expr(node.error_expr)
                 code = self.error_site(code, node)     # منشأ الخطأ، أو خطوة في مساره (0.11.0)
                 result = self.builder.insert_value(result, code, 0)
@@ -4260,10 +4265,11 @@ class CodeGenerator(OwnershipCodegen):
                     result = self.builder.insert_value(result, val, 1)
             elif node.value_expr is not None:
                 val, vtype = self.eval_expr(node.value_expr)
-                val = self.coerce(val, vtype, ret[1], node)
-                if self.is_aggregate(ret[1]):
-                    val = self.builder.load(val)
-                result = self.builder.insert_value(result, val, 1)
+                if vtype != "void":                         # return try f() حيث لا قيمة: ما بقي هو النجاح
+                    val = self.coerce(val, vtype, ret[1], node)
+                    if self.is_aggregate(ret[1]):
+                        val = self.builder.load(val)
+                    result = self.builder.insert_value(result, val, 1)
             self.builder.store(result, self.frame.ret_slot)
             self.emit_defers(0, on_error=failing)
             self.builder.branch(self.frame.exit_bb)
@@ -4290,8 +4296,11 @@ class CodeGenerator(OwnershipCodegen):
             self.builder.branch(self.frame.exit_bb)
             return "RETURN"
 
-        elif isinstance(node, (FuncCallNode, StructInitNode, CallExprNode)):
+        elif isinstance(node, (FuncCallNode, StructInitNode, CallExprNode, TryNode)):
             self.eval_expr(node)
+
+        elif isinstance(node, IfErrNode):
+            self.execute_iferr(node)
 
         elif isinstance(node, DeferNode):
             self.defer_frames[-1].append(node)
@@ -4306,6 +4315,8 @@ class CodeGenerator(OwnershipCodegen):
             # خ, ب = ف() (0.14.0): ما وسّعه المحلل، الصف في متغير مخفي ثم إسناد لكل اسم
             for stmt in node.sem_expanded:
                 self.execute_statement(stmt)
+            if getattr(node, "sem_dropped", False):         # _ = f(): الخطأ والقيمة يُحرَّران عند نهاية الجملة
+                self.eval_expr(node.value_expr)
 
         elif isinstance(node, StructDefNode):
             # مع الحقول نطاق التعريف: القيم الافتراضية تُقيَّم فيه لا في نطاق موضع الإنشاء
@@ -4930,15 +4941,15 @@ class CodeGenerator(OwnershipCodegen):
         if not is_fallible(ret_type):
             return
         code = self.builder.extract_value(result, 0, name="main_error")
-        failing = self.builder.icmp_unsigned("!=", code, I32(0), name="main_failed")
+        failing = self.builder.icmp_unsigned("!=", code, I64(0), name="main_failed")
         bad = self.builder.append_basic_block("main_error_exit")
         done = self.builder.append_basic_block("main_end")
         self.builder.cbranch(failing, bad, done)
         self.builder.position_at_end(bad)
         from . import error_context
         context = error_context.runtime(self)
-        self.emit_runtime_error_if(I1(1), node, "unhandled error: %s",
-                                   lambda: [context.format_with_trace(code)[0]])
+        text = self.str_cstr(self.emit_to_string([(code, "error")], node))
+        self.emit_runtime_error_if(I1(1), node, "unhandled error: %s%s", lambda: [text, context.trace(code)])
         self.builder.unreachable()
         self.builder.position_at_end(done)
 

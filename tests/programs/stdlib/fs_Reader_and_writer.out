@@ -3,5 +3,5 @@
 [last with no newline] 20
 3 lines
 to standard output
-NotFound: no_such_file.txt (system number 2: no file or directory by this name)
+NotFound: no_such_file.txt (no file or directory by this name)
 --- exit: 0 ---

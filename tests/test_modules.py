@@ -53,7 +53,7 @@ class ModuleTests(unittest.TestCase):
 
     @staticmethod
     def source(place):
-        return f'func from_ayn() str:\n    return "{place}"\n'
+        return f'pub func from_ayn() str:\n    return "{place}"\n'
 
     def test_unquoted_name_search_order(self):
         """stdlike أولاً، ثم مجلد الملف، ثم libraries/ في جذر المشروع، ثم MEEM_PATH."""
@@ -108,9 +108,12 @@ class ModuleTests(unittest.TestCase):
         """ملف في مجلد sub يستورد جاره باسمه، ومكتبات/ تُحسب من جذر المشروع لا من مجلده."""
         main = self.write("project/main.me", 'import "sub/middle"\nprint(middle.describe())\n')
         self.write("project/sub/middle.me",
-                   'import neighbor\nimport shared_unit\nfunc describe() str:\n    return neighbor.from_neighbor() + "+" + shared_unit.from_shared_unit()\n')
-        self.write("project/sub/neighbor.me", 'func from_neighbor() str:\n    return "neighbor"\n')
-        self.write("project/libraries/shared_unit.me", 'func from_shared_unit() str:\n    return "shared_unit"\n')
+                   "import neighbor\n"
+                   "import shared_unit\n"
+                   "pub func describe() str:\n"
+                   '    return neighbor.from_neighbor() + "+" + shared_unit.from_shared_unit()\n')
+        self.write("project/sub/neighbor.me", 'pub func from_neighbor() str:\n    return "neighbor"\n')
+        self.write("project/libraries/shared_unit.me", 'pub func from_shared_unit() str:\n    return "shared_unit"\n')
         code, out, _ = self.run_compiler("run", main)
         self.assertEqual((code, out), (0, "neighbor+shared_unit\n"))
 
@@ -122,7 +125,7 @@ class ModuleTests(unittest.TestCase):
         self.assertEqual((code, result["version"], result["file"], result["ok"]), (2, 4, "main.me", False))
         self.assertEqual([d["file"] for d in result["diagnostics"]], ["unit.me"])    # الخطأ النحوي في المستورَد
 
-        self.write("project/unit.me", 'func double(x i64) i64:\n    return x * 2\n')
+        self.write("project/unit.me", "pub func double(x i64) i64:\n    return x * 2\n")
         code, out, _ = self.run_compiler(main, "--check", "--json")
         result = json.loads(out)
         # السطر 4: الجملة داخل main بعد «import» والسطر الفارغ (0.20.0، البند 1)
@@ -144,13 +147,18 @@ class ModuleTests(unittest.TestCase):
     def test_list_module_describes_public_definitions(self):
         self.write("stdlike/geometry.me", (
             "/// نسبة محيط الدائرة إلى قطرها.\n"
-            'const pi = 3.14159\n'
-            'private const sry = 1\n'
+            "pub const pi = 3.14159\n"
+            "const sry = 1\n"
             "/// a point on the plane.\n"
-            'struct point:\n    x f64\n    y f64 = 0\n'
-            "/// مساحة الدائرة.\n/// مثال: area(1.0)  ←  3.14159\n"
-            'func area(half_qtr f64) f64:\n    return pi * half_qtr * half_qtr\n'
-            'private func msaadh() i64:\n    return sry\n'
+            "pub struct point:\n"
+            "    x f64\n"
+            "    y f64 = 0\n"
+            "/// مساحة الدائرة.\n"
+            "/// مثال: area(1.0)  ←  3.14159\n"
+            "pub func area(half_qtr f64) f64:\n"
+            "    return pi * half_qtr * half_qtr\n"
+            "func msaadh() i64:\n"
+            "    return sry\n"
         ))
         code, out, _ = self.run_compiler("--list-module", "geometry", "--json", cwd=self.project)
         self.assertEqual(code, 0, out)
@@ -174,7 +182,11 @@ class ModuleTests(unittest.TestCase):
     def test_emit_ir_and_debug_mem_with_several_files(self):
         main = self.write("project/main.me", 'import unit\ndanger:\n    m = unit.slot(4)\n    print(deref(m) + unit.double(1))\n')
         self.write("project/unit.me",
-                   'func double(x i64) i64:\n    return x * 2\nfunc slot(x i64) pointer[i64]:\n    danger:\n        return new(x)\n')
+                   "pub func double(x i64) i64:\n"
+                   "    return x * 2\n"
+                   "pub func slot(x i64) pointer[i64]:\n"
+                   "    danger:\n"
+                   "        return new(x)\n")
         code, out, _ = self.run_compiler("run", main, "--emit-ir")
         self.assertEqual((code, out), (0, "6\n"))
         with open(self.path("project", "main.ll"), encoding="utf-8") as f:
@@ -196,7 +208,7 @@ class ModuleTests(unittest.TestCase):
     def test_fix_rewrites_only_the_main_file(self):
         main = self.write("project/main.me", 'import unit\nq = []\nprint(q, unit.value())\n')
         # 0.20.0 (البند 1): ملف المكتبة تعريفاتٌ وحدها (ثابت ودالة)
-        library = self.write("project/unit.me", 'const base = 7\nfunc value() i64:\n    return base\n')
+        library = self.write("project/unit.me", "pub const base = 7\npub func value() i64:\n    return base\n")
         code, out, _ = self.run_compiler(main, "--fix")
         self.assertEqual(code, 0, out)
         with open(self.path("project", "main_fixed.me"), encoding="utf-8") as f:

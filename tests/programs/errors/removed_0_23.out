@@ -1,0 +1,44 @@
+--- stderr ---
+
+[syntax error E0644] removed_0_23.me:3:1 - 'private' was removed in 0.23.0: every definition belongs to its file alone
+   3 | private const a = 1
+     | ^~~~~~~
+  hint: remove the word. 'pub' before a definition is what shows it to the files that import this one.
+
+[syntax error E0644] removed_0_23.me:4:1 - 'private' was removed in 0.23.0: every definition belongs to its file alone
+   4 | private func f(n i64) (i64, error?):
+     | ^~~~~~~
+  hint: remove the word. 'pub' before a definition is what shows it to the files that import this one.
+
+[syntax error E0649] removed_0_23.me:7:27 - 'from' after an error was removed in 0.23.0: an error is a name and one text
+   7 |     return error.NotFound from e
+     |                           ^~~~
+  hint: write the text between brackets:  return error.BadLine("line " + str(n) + ": " + message(err))
+
+[syntax error E0647] removed_0_23.me:9:13 - 'try' is only written at the start of a line, or right after '=' or 'return'
+   9 |     x = 1 + try f(1)
+     |             ^~~
+  hint: the form is:  x = try f()   or   try f()   or   return try f()
+
+[syntax error E0648] removed_0_23.me:10:18 - 'try' takes one call, and nothing comes after it
+  10 |     y = try f(1) + 1
+     |                  ^
+  hint: take the value first:  x = try f()   and use x on the next line.
+
+[syntax error E0645] removed_0_23.me:11:18 - 'try' and 'iferr' are not written together
+  11 |     z = try f(1) iferr:
+     |                  ^~~~~
+  hint: 'try' passes the error to the caller, and 'iferr:' handles it here. keep one of them.
+
+[syntax error E0647] removed_0_23.me:13:11 - 'try' is only written at the start of a line, or right after '=' or 'return'
+  13 |     print(try f(1))
+     |           ^~~
+  hint: the form is:  x = try f()   or   try f()   or   return try f()
+
+[syntax error E0652] removed_0_23.me:15:11 - the parameter 'b' has no type
+  15 | func k(a, b):
+     |           ^
+  hint: names with no type take the type of the parameter after them:  func f(folder, prefix str)
+
+could not finish: 8 errors found.
+--- exit: 2 ---

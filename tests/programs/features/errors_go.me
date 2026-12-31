@@ -13,9 +13,7 @@ func first(q list[i64]) (i64, error?):
     return q[0], nil
 
 func point_from(q list[i64]) (point, error?):
-    a, err = first(q)
-    if err != nil:
-        return err
+    a = try first(q)
     return point(a, a * 2), nil
 
 func closure_order(fail_now bool) error?:
@@ -36,17 +34,14 @@ func numbers(n i64) (list[i64], error?):
     return q, nil
 
 func to_number(n str) (i64, error?):
-    value, err = parse(n, i64)
-    if err != nil:
-        return err
+    value = try parse(n, i64)
     return value, nil
 
 func deep() error?:
-    return error.NotFound with "the file", 7
+    return error.NotFound("the file " + str(7))
 func wrapper() error?:
-    err = deep()
-    if err != nil:
-        return error.SystemFailure from err with "while reading"
+    deep() iferr:
+        return error.SystemFailure("while reading: " + message(err))
     return nil
 
 // والنص الفارغ لا nil عند الفشل
@@ -63,76 +58,63 @@ func load(x source) (str, error?):
         return error.NotFound
     return x.label, nil
 func read_label[n](r n) str:
-    value, err = load(r)
-    if err != nil:
+    value = load(r) iferr:
         return "?"
     return value
 
 // 0.20.0 (البند 1): لا متغيرات خارج الدوال، فالخطأ يُرجَع ليخزّنه المستدعي ويقرأه لاحقاً
 func remember(n i64) error?:
-    _, err = first([])
-    return err
+    _ = try first([])
+    return nil
 
 func main():
-    e = closure_order(false)
-    if e != nil:
+    closure_order(false) iferr:
         print("never reached")
-    e = closure_order(true)
-    if e != nil:
-        print("caught:", e, e == error.empty, str(e) + "!")
-    value, err = point_from([4])
-    if err != nil:
+    closure_order(true) iferr:
+        print("caught:", err, err == error.empty, str(err) + "!")
+    value = point_from([4]) iferr:
         value = point(0, 0)
-    value2, err = point_from([])
-    if err != nil:
+    value2 = point_from([]) iferr:
         value2 = point(-1, -1)
     print(value, value2)
-    q1, err = numbers(2)
-    if err != nil:
+    q1 = numbers(2) iferr:
         q1 = [9]
-    q2, err = numbers(5)
-    if err != nil:
+    q2 = numbers(5) iferr:
         q2 = [9]
     print(q1, q2)
     loop z in range(0, 5):
-        x, e2 = first([])
-        if e2 != nil:
+        x = first([]) iferr:
             if z == 2:
                 stop
             skip
         print("never reached" + str(x))
     print("after the loop")
     loop text in ["12", "s", "99999999999999999999"]:
-        number, err3 = to_number(text)
-        kind = 0
-        match err3:
-            case nil:
-                kind = 1
-            case error.InvalidFormat:
-                kind = -1
-            case error.OutOfRange:
-                kind = -2
-            case _:
-                kind = -3
+        kind = 1
+        number = to_number(text) iferr:
+            number = 0
+            match err:
+                case error.InvalidFormat:
+                    kind = -1
+                case error.OutOfRange:
+                    kind = -2
+                case _:
+                    kind = -3
         print(text, "←", number, kind)
-    err4 = wrapper()
-    if err4 != nil:
-        print(error_name(err4), "|", message(err4))
-        reason = cause(err4)
-        if reason != nil:
-            print("its cause:", error_name(reason), "|", message(reason))
-    zero, _ = first([])
+    wrapper() iferr:
+        print(error_name(err), "|", message(err))
+    zero = first([]) iferr:
+        zero = 0
     print("zeroed:", zero)
     _ = closure_order(false)
     // الحاوية من نداء قد يفشل: قراءتها قبل فحص الخطأ خطأ تشغيل لا انهيار (E0559) — هنا تُفحص فتسلم
-    list_value, err5 = numbers(2)
-    if err5 != nil:
+    list_value = numbers(2) iferr:
         list_value = [0]
     print(len(list_value))
-    t, _ = text_of(-1)
+    t = text_of(-1) iferr:
+        t = ""
     print("[" + t + "]", len(t), t == "")
     print(read_label(source("seen")), read_label(source("")))
     // الخطأ يخرج من يد الدالة (القرار 2و): يُخزَّن عند المستدعي ليُقرأ لاحقاً
-    last = remember(1)
-    if last != nil:
-        print("stored:", error_name(last))
+    remember(1) iferr:
+        print("stored:", error_name(err))

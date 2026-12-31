@@ -210,19 +210,19 @@ def feature_checks(exe, bundle, work):
 
     # --overlay: محتوى الملف المستورَد من ملف آخر
     main = write("project/main.me", 'import "unit"\nprint(unit.double(21))\n')
-    unit = write("project/unit.me", 'func double(x i64) i64:\n    return x * 2\n')
-    unsaved = write("not_saved.txt", 'func double(x str) str:\n    return x .. x\n')
+    unit = write("project/unit.me", 'pub func double(x i64) i64:\n    return x * 2\n')
+    unsaved = write("not_saved.txt", 'pub func double(x str) str:\n    return x .. x\n')
     code, out, _ = run([exe, "--check", "--json", main])
     plain_ok = code == 0 and json.loads(out)["ok"]
     code, out, _ = run([exe, "--check", "--json", main, "--overlay", f"{unit}={unsaved}"])
     report(plain_ok and code == 2 and not json.loads(out)["ok"], "--overlay يستبدل محتوى ملف مستورَد")
 
     # متغيرات البيئة
-    library = write("outside_libs/far_tools.me", 'func three() i64:\n    return 3\n')
+    library = write("outside_libs/far_tools.me", 'pub func three() i64:\n    return 3\n')
     user = write("imports.me", 'import far_tools\nprint(far_tools.three())\n')
     code, out, err = run([exe, "run", user], env=dict(CLEAN_ENV, MEEM_PATH=os.path.dirname(library)))
     report((code, out) == (0, "3\n"), "MEEM_PATH", err.strip()[-200:])
-    write("stdlike/math.me", 'func sqrt(x f64) f64:\n    return 99.0\n')
+    write("stdlike/math.me", 'pub func sqrt(x f64) f64:\n    return 99.0\n')
     math_user = write("computes.me", 'import math\nprint(math.sqrt(16.0))\n')
     code, out, _ = run([exe, "run", math_user])
     bundled = (code, out) == (0, "4.0\n")
@@ -248,13 +248,14 @@ def feature_checks(exe, bundle, work):
     code, out, _ = run([exe, "--list-module", "math", "--json"])
     report(code == 0 and json.loads(out)["functions"], "--list-module math")
     # meem migrate (0.22.1): المحوّل داخل الحزمة
-    old = 'func main():\n    q list[i64] = [1]\n    append(q, 2)\n    if !false:\n        print("n = ", len(q))\n'
+    old = ('func main():\n    q list[i64] = [1]\n    append(q, 2)\n    if !false:\n        print("n = ", len(q))\n'
+           '    n, err = parse("x", i64)\n    if err != nil:\n        n = 5\n    print(n)\n')
     moved = os.path.join(work, "of_0_21.me")
     with open(moved, "w", encoding="utf-8") as f:
         f.write(old)
     code, out, err = run([exe, "migrate", moved])
     kept = open(moved + ".bak", encoding="utf-8").read() if os.path.exists(moved + ".bak") else None
-    report(code == 0 and kept == old and run([exe, "run", moved])[:2] == (0, "n = 2\n"), "meem migrate: برنامج من 0.21 يُنقل ويعمل، والأصل محفوظ",
+    report(code == 0 and kept == old and run([exe, "run", moved])[:2] == (0, "n = 2\n5\n"), "meem migrate: برنامج من 0.21 يُنقل ويعمل، والأصل محفوظ",
            (out + err).strip()[-200:] if code else "")
     for option in ("--help", "--list-keywords", "--list-types"):
         code, out, _ = run([exe, option])

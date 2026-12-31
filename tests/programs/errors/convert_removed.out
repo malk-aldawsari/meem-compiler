@@ -30,9 +30,9 @@
      |         ^~~
   hint: did you mean 'str'?
 
-[semantic error E0125] line 13:14 - the function or struct 'ksr' is not defined
-  13 |     h, err = ksr("2.5")
-     |              ^~~
+[semantic error E0125] line 13:9 - the function or struct 'ksr' is not defined
+  13 |     h = ksr("2.5") iferr:
+     |         ^~~
   hint: did you mean 'str'?
 
 could not finish: 6 errors found, and 1 warning.

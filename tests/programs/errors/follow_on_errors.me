@@ -23,14 +23,14 @@ func main():
     p.name = "k"
     loop w in unknown_list:
         print(w, w.x)
-    r, err = fs.read_file(3)
-    match err:
-        case error.NotFound:
-            print("n")
-        case nil:
-            print(r)
-        case _:
-            print(err)
+    r = fs.read_file(3) iferr:
+        match err:
+            case error.NotFound:
+                print("n")
+            case _:
+                print(err)
+        r = "none"
+    print(r)
     match unknown_thing:
         case Box.full(v):
             print(v)
@@ -49,7 +49,7 @@ func main():
     t = "a" - 1
     t += 1
     closure _ = fs.close(rr)
-    if err != nil and t:
+    if t:
         u = bad_call(t)
         print(u)
     d = {"a": bad_value}

@@ -18,9 +18,9 @@
   note: in names_not_here.me, line 12: f = helper
   hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
 
-[semantic error E0249] names_not_here.me:4:18 - unknown type 'Point'
-   4 | func uses_type(p Point) i64:
-     |                  ^~~~~
+[semantic error E0249] names_not_here.me:4:22 - unknown type 'Point'
+   4 | pub func uses_type(p Point) i64:
+     |                      ^~~~~
   hint: did you mean 'pointer'?
 
 could not finish: 4 errors found.

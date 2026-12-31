@@ -1,7 +1,7 @@
 // n-body: خمسة أجسام، مليونا خطوة، بالكسور. بأسلوب C: مصفوفات ثابتة الحجم
 import math
 const k array[f64, 5] = [39.4784176043574320, 0.0376936748703894930, 0.0112863261319687660, 0.00172372405705971007, 0.00203368686992463042]
-func power(x array[f64, 5], y array[f64, 5], z array[f64, 5], ss array[f64, 5], ss2 array[f64, 5], sa array[f64, 5]) f64:
+func power(x, y, z, ss, ss2, sa array[f64, 5]) f64:
     t = 0.0
     loop a in range(0, 5):
         t += 0.5 * k[a] * (ss[a] * ss[a] + ss2[a] * ss2[a] + sa[a] * sa[a])

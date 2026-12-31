@@ -17,17 +17,13 @@ func main():
         if value == nil:
             value = ""
         check(value)
-    value2, err = parse("٠٫٥", f64)
-    if err != nil:
+    value2 = parse("٠٫٥", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value3, err = parse("3٫25", f64)
-    if err != nil:
+    value3 = parse("3٫25", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value4, err = parse("٣٫٥", f64)
-    if err != nil:
+    value4 = parse("٣٫٥", f64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value4 + 1, value3, value2)
-    value5, err = parse("٣٫٥", i64)
-    if err != nil:
+    value5 = parse("٣٫٥", i64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value5)

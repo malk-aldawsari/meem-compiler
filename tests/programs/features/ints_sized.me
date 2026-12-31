@@ -21,17 +21,13 @@ func main():
     // الأُسّ في الحرفيات، والكسر إلى صحيح بتقريب مسمّى
     print(1.5e10, 6.674e-11, 2E3, math.trunc(-3.9), math.round(2.5))
     // حلل: النص عدداً من النوع المكتوب
-    value, err = parse("42", i64)
-    if err != nil:
+    value = parse("42", i64) iferr:
         value = -1
-    value2, err = parse("200", byte)
-    if err != nil:
+    value2 = parse("200", byte) iferr:
         value2 = 0
-    value3, err = parse("2.5", f32)
-    if err != nil:
+    value3 = parse("2.5", f32) iferr:
         value3 = 0.0
     print(value, value2, value3)
-    _, e = parse("300", byte)
-    if e != nil:
-        print(e)
+    _ = parse("300", byte) iferr:
+        print(err)
     print(hash("a"), wrapping(300, byte), wrapping_add(i8(127), i8(1)), wrapping_sub(u8(0), 1))

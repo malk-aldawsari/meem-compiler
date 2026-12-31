@@ -16,20 +16,15 @@ func main():
     loop hh in text1:
         text1 = text1 + "!"
     print(text1)
-    value, err = parse("٤٥", i64)
-    if err != nil:
+    value = parse("٤٥", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value2, err = parse("٣.٥", f64)
-    if err != nil:
+    value2 = parse("٣.٥", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value3, err = parse("-١٢", i64)
-    if err != nil:
+    value3 = parse("-١٢", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value4, err = parse("1٢3", i64)
-    if err != nil:
+    value4 = parse("1٢3", i64) iferr:
         panic("unhandled error: " + error_name(err))
-    value5, err = parse(" ٧ ", i64)
-    if err != nil:
+    value5 = parse(" ٧ ", i64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value + 1, value2 * 2, value3, value4, value5)
     names = ["موز", "تفاح", "عنب", "برتقال"]
@@ -38,7 +33,6 @@ func main():
         if x < min:
             min = x
     print(min)
-    value, err = parse("٤ه", i64)
-    if err != nil:
+    value = parse("٤ه", i64) iferr:
         panic("unhandled error: " + error_name(err))
     print(value)

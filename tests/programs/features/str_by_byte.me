@@ -7,13 +7,11 @@ func main():
         print(find_byte(n, "abc"), find_byte(n, "م", 1), find_byte(n, "x"))
         sh = bytes(n)
         print(len(sh), sh[0])
-        m, err = str_from_bytes(sh)
-        if err != nil:
+        m = str_from_bytes(sh) iferr:
             m = "؟"
         print(m, m == n)
         sh[1] = 255
-        value, err = str_from_bytes(sh)
-        if err != nil:
+        value = str_from_bytes(sh) iferr:
             value = "فاسد"
         print(value)
         free(sh)

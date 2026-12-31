@@ -1,18 +1,18 @@
 --- stderr ---
 
-[semantic error E0080] 11b_private_error.me:5:19 - 'helper' is private to the module 'secrets' (defined there with 'private')
+[semantic error E0656] 11b_private_error.me:5:19 - 'helper' belongs to secrets.me alone. write 'pub' before it in secrets.me
    5 |     print(secrets.helper(1))
      |                   ^~~~~~
 
-[semantic error E0080] 11b_private_error.me:7:18 - 'secret_limit' is private to the module 'secrets' (defined there with 'private')
+[semantic error E0656] 11b_private_error.me:7:18 - 'secret_limit' belongs to secrets.me alone. write 'pub' before it in secrets.me
    7 |     print(secrets.secret_limit)
      |                  ^~~~~~~~~~~~
 
-[semantic error E0080] 11b_private_error.me:9:15 - 'inner' is private to the module 'secrets' (defined there with 'private')
+[semantic error E0656] 11b_private_error.me:9:15 - 'inner' belongs to secrets.me alone. write 'pub' before it in secrets.me
    9 |     x secrets.inner = secrets.inner(1)
      |               ^~~~~
 
-[semantic error E0080] 11b_private_error.me:9:31 - 'inner' is private to the module 'secrets' (defined there with 'private')
+[semantic error E0656] 11b_private_error.me:9:31 - 'inner' belongs to secrets.me alone. write 'pub' before it in secrets.me
    9 |     x secrets.inner = secrets.inner(1)
      |                               ^~~~~
 

@@ -1,36 +1,41 @@
 // ملفات كثيرة مفتوحة معاً تُغلق بأي ترتيب: لا يبقى منها شيء (0.21.1)
 import fs
+func print_three(r fs.Reader) error?:
+    a = try fs.next_line(r)
+    b = try fs.next_line(r)
+    c = try fs.next_line(r)
+    print(a, b, c)
+    return nil
+
 func main():
     loop z in range(3):
-        w, e = fs.open_write("/tmp/meem_many_" + str(z))
-        if e != nil:
-            print(e)
+        w = fs.open_write("/tmp/meem_many_" + str(z)) iferr:
+            print(err)
             return
         _ = fs.write_line(w, "line " + str(z))
         _ = fs.write(w, "last")
         _ = fs.close(w)
     readers = dynlist[fs.Reader]()
     loop z in range(9):
-        r, e = fs.open_read("/tmp/meem_many_" + str(z % 3))
-        if e == nil:
-            append(readers, r)
+        r = fs.open_read("/tmp/meem_many_" + str(z % 3)) iferr:
+            skip
+        append(readers, r)
     loop z in [4, 0, 8, 1]:
         r = readers[z]
-        line, e = fs.next_line(r)
-        if e == nil:
-            print(line)
+        line = fs.next_line(r) iferr:
+            line = "damaged"
+        print(line)
         fs.close(r)
     loop z in [2, 3, 5, 6, 7]:
-        a, _ = fs.next_line(readers[z])
-        b, _ = fs.next_line(readers[z])
-        c, _ = fs.next_line(readers[z])
-        print(a, b, c)
+        print_three(readers[z]) iferr:
+            print(err)
         fs.close(readers[z])
     loop z in range(3):
         _ = fs.remove_file("/tmp/meem_many_" + str(z))
     loop:
-        line, e = fs.next_line(fs.stdin())
-        if e != nil or line == nil:
+        line = fs.next_line(fs.stdin()) iferr:
+            stop
+        if line == nil:
             stop
         print("in", line)
     _ = fs.write_line(fs.stderr(), "err")

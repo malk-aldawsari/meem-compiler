@@ -613,8 +613,10 @@ class SystemError(Internal):
     names = ("_os_last_error",)
     # ما يترجم إليه errno (ERRNO_ERRORS) وما لا يقابله شيء
     error_set = ("NotFound", "PermissionDenied", "AlreadyExists", "NotAFile", "NotADirectory", "OutOfMemory", "SystemFailure")
-    min_args = max_args = 0
+    min_args, max_args = 0, 1           # الموضوع الذي كان العمل عليه (مسار الملف)، ويُكتب في نص الخطأ قبل الوصف
     returns = "error"
+
+    wanted = ("str",)
 
     def emit(self, cg, node):
         """الخطأ القياسي المقابل لـ errno الآن (بعد دالة نظام فشلت)؛ ما لا يقابله شيء فشل_النظام."""
@@ -624,6 +626,10 @@ class SystemError(Internal):
         code = I32(error_code("SystemFailure"))
         for number, name in ERRNO_ERRORS.items():
             code = b.select(b.icmp_signed("==", errno, I32(number)), I32(error_code(name)), code)
-        # رقم النظام يُرفق بالخطأ ووصفه يُطبع معه (0.11.0، docs/design-0.11.md القسم 2.1)
         from . import error_context
-        return error_context.runtime(cg).make(code, I32(0), errno), "error"
+        if node.args:
+            subject, _t = cg.eval_expr(node.args[0])
+            data, size = cg.require_str(subject, node)
+        else:
+            data, size = ir.Constant(I8P, None), I64(0)
+        return cg.builder.call(error_context.runtime(cg).function("system"), [code, errno, data, size]), "error"

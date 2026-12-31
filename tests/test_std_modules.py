@@ -169,8 +169,16 @@ class StdModuleTests(unittest.TestCase):
             folder = os.path.join(self.tmp.name, "odd")
             os.makedirs(folder, exist_ok=True)
             open(os.path.join(os.fsencode(folder), os.fsencode(name)), "w").close()
-        code, out, err = self.both('import fs\nnames, err = fs.list_dir("odd")\nif err != nil:\n    print(err)\n    return\nprint(names)\n'
-                                   'loop name in names:\n    if not contains(name, "\\uFFFD"):\n        print(name, fs.file_exists("odd/" + name))\n')
+        code, out, err = self.both("import fs\n"
+                                   "\n"
+                                   "func main():\n"
+                                   '    names = fs.list_dir("odd") iferr:\n'
+                                   "        print(err)\n"
+                                   "        return\n"
+                                   "    print(names)\n"
+                                   "    loop name in names:\n"
+                                   '        if not contains(name, "\\uFFFD"):\n'
+                                   '            print(name, fs.file_exists("odd/" + name))\n')
         self.assertEqual((code, out), (0, "[a\ufffd.txt, b\ufffd\ufffd\ufffdz, fine.txt, سلام]\nfine.txt true\nسلام true\n"), err)
 
     def test_exit_code_out_of_range_is_a_runtime_error(self):
@@ -212,31 +220,21 @@ class StdModuleTests(unittest.TestCase):
     # ------------------------------------------------------------ ملفات
     def test_files_round_trip(self):
         program = ("import fs\n"
-                   "print(fs.file_exists(\"new.txt\"))\n"
-                   "err = fs.write_file(\"new.txt\", \"a first line\\n\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "err = fs.append_file(\"new.txt\", \"a second line\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "err = fs.append_file(\"appended.txt\", \"\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "n, err = fs.read_file(\"new.txt\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "value, err = fs.read_file(\"appended.txt\")\n"
-                   "if err != nil:\n"
-                   "    panic(\"unhandled error: \" + error_name(err))\n"
-                   "print(len(n), fs.file_exists(\"new.txt\"), fs.file_exists(\".\"), len(value))\n"
-                   "print(n)\n"
-                   "err = fs.write_file(\"new.txt\", \"fallback\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "value2, err = fs.read_file(\"new.txt\")\n"
-                   "if err != nil:\n"
-                   "    panic(\"unhandled error: \" + error_name(err))\n"
-                   "print(value2)\n")
+                   "\n"
+                   "func main() error?:\n"
+                   '    print(fs.file_exists("new.txt"))\n'
+                   '    try fs.write_file("new.txt", "a first line\\n")\n'
+                   '    try fs.append_file("new.txt", "a second line")\n'
+                   '    try fs.append_file("appended.txt", "")\n'
+                   '    n = try fs.read_file("new.txt")\n'
+                   '    value = fs.read_file("appended.txt") iferr:\n'
+                   '        panic("unhandled error: " + error_name(err))\n'
+                   '    print(len(n), fs.file_exists("new.txt"), fs.file_exists("."), len(value))\n'
+                   "    print(n)\n"
+                   '    try fs.write_file("new.txt", "fallback")\n'
+                   '    value2 = fs.read_file("new.txt") iferr:\n'
+                   '        panic("unhandled error: " + error_name(err))\n'
+                   "    print(value2)\n")
 
         def clean():
             for name in ("new.txt", "appended.txt"):
@@ -265,14 +263,14 @@ class StdModuleTests(unittest.TestCase):
             ('fs.write_file(".", "a")', "NotAFile", False),
         )
         for call, error, gives_value in cases:
-            names = "_, e" if gives_value else "e"
+            head = "_ = " if gives_value else ""
             with self.subTest(call=call):
-                code, out, err = self.both(f'import fs\nprint("before")\n{names} = {call}\nif e != nil:\n'
-                                           f'    print("error", error_name(e))\nprint("after")\n')
+                code, out, err = self.both(f'import fs\nprint("before")\n{head}{call} iferr:\n'
+                                           f'    print("error", error_name(err))\nprint("after")\n')
                 self.assertEqual((code, out, err), (0, f"before\nerror {error}\nafter\n", ""))
                 # بـ --release: الملف المبني بلا كاشف، ومسار الخطأ («ثم») في وضع التطوير وحده (0.11.0)
-                code, out, err = self.both(f'import fs\nprint("before")\n{names} = {call}\nif e != nil:\n'
-                                           f'    return e\nprint("after")\n', "--release")
+                code, out, err = self.both(f'import fs\nprint("before")\n{head}{call} iferr:\n'
+                                           f'    return err\nprint("after")\n', "--release")
                 self.assertEqual((code, out), (3, "before\n"))
                 self.assertIn(f"unhandled error: {error}", err)
 
@@ -295,8 +293,8 @@ class StdModuleTests(unittest.TestCase):
             with self.subTest(file=name):
                 with open(os.path.join(self.tmp.name, name), "wb") as f:
                     f.write(content)
-                code, out, err = self.both(f'import fs\nn, e = fs.read_file("{name}")\nif e != nil:\n'
-                                           f'    print("error", error_name(e))\n    n = ""\nprint(len(n))\n')
+                code, out, err = self.both(f'import fs\nn = fs.read_file("{name}") iferr:\n'
+                                           f'    print("error", error_name(err))\n    n = ""\nprint(len(n))\n')
                 if message is None:
                     self.assertEqual((code, out, err), (0, f"{len(content.decode('utf-8'))}\n", ""))
                 else:
@@ -363,59 +361,42 @@ class StdModuleTests(unittest.TestCase):
         with open(os.path.join(self.tmp.name, "windows.txt"), "wb") as f:
             f.write("bread\r\nmilk\r\n\r\ndates\roil\r\nlast".encode("utf-8"))
         program = ("import fs\n"
-                   "value, err = fs.read_lines(\"windows.txt\")\n"
-                   "if err != nil:\n"
-                   "    panic(\"unhandled error: \" + error_name(err))\n"
-                   "loop line in value:\n"
-                   "    print(len(line), contains(line, \"\\r\"))\n"
-                   "x = arena(system)\n"
-                   "q, err = fs.read_lines(\"windows.txt\", x)\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "print(q[0], len(q))\n"
-                   "reset(x)\n")
+                   "\n"
+                   "func main() error?:\n"
+                   '    value = fs.read_lines("windows.txt") iferr:\n'
+                   '        panic("unhandled error: " + error_name(err))\n'
+                   "    loop line in value:\n"
+                   '        print(len(line), contains(line, "\\r"))\n'
+                   "    x = arena(system)\n"
+                   '    q = try fs.read_lines("windows.txt", x)\n'
+                   "    print(q[0], len(q))\n"
+                   "    reset(x)\n")
         code, out, err = self.both(program)
         self.assertEqual((code, out), (0, '5 false\n4 false\n0 false\n9 true\n4 false\nbread 5\n'), err)
 
     def test_lines_directories_and_deleting_files(self):
         """اقرأ_سطور، سرد_مجلد (مرتّباً بلا . و..)، انشئ_مجلد، احذف_ملف (بعد 0.7.0)."""
         program = ("import fs\n"
-                   "err = fs.write_file(\"x.txt\", \"first\\nsecond\\n\\nlast\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "err = fs.write_file(\"empty.txt\", \"\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "value, err = fs.read_lines(\"empty.txt\")\n"
-                   "if err != nil:\n"
-                   "    panic(\"unhandled error: \" + error_name(err))\n"
-                   "value2, err = fs.read_lines(\"x.txt\")\n"
-                   "if err != nil:\n"
-                   "    panic(\"unhandled error: \" + error_name(err))\n"
-                   "print(value2, value)\n"
-                   "err = fs.create_dir(\"d\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "err = fs.write_file(\"d/b.txt\", \"b\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "err = fs.write_file(\"d/a.txt\", \"a\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "err = fs.create_dir(\"d/c\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "value3, err = fs.list_dir(\"d\")\n"
-                   "if err != nil:\n"
-                   "    panic(\"unhandled error: \" + error_name(err))\n"
-                   "print(value3)\n"
-                   "err = fs.remove_file(\"d/b.txt\")\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "value4, err = fs.list_dir(\"d\")\n"
-                   "if err != nil:\n"
-                   "    panic(\"unhandled error: \" + error_name(err))\n"
-                   "print(value4, fs.file_exists(\"d/b.txt\"))\n")
+                   "\n"
+                   "func main() error?:\n"
+                   '    try fs.write_file("x.txt", "first\\nsecond\\n\\nlast")\n'
+                   '    try fs.write_file("empty.txt", "")\n'
+                   '    value = fs.read_lines("empty.txt") iferr:\n'
+                   '        panic("unhandled error: " + error_name(err))\n'
+                   '    value2 = fs.read_lines("x.txt") iferr:\n'
+                   '        panic("unhandled error: " + error_name(err))\n'
+                   "    print(value2, value)\n"
+                   '    try fs.create_dir("d")\n'
+                   '    try fs.write_file("d/b.txt", "b")\n'
+                   '    try fs.write_file("d/a.txt", "a")\n'
+                   '    try fs.create_dir("d/c")\n'
+                   '    value3 = fs.list_dir("d") iferr:\n'
+                   '        panic("unhandled error: " + error_name(err))\n'
+                   "    print(value3)\n"
+                   '    try fs.remove_file("d/b.txt")\n'
+                   '    value4 = fs.list_dir("d") iferr:\n'
+                   '        panic("unhandled error: " + error_name(err))\n'
+                   '    print(value4, fs.file_exists("d/b.txt"))\n')
         expected = (0, "[first, second, , last] []\n[a.txt, b.txt, c]\n[a.txt, c] false\n", "")
 
         def clean():
@@ -444,10 +425,10 @@ class StdModuleTests(unittest.TestCase):
             ('fs.read_lines("no_such.txt")', "NotFound", True),
         )
         for call, error, gives_value in cases:
-            names = "_, e" if gives_value else "e"
+            head = "_ = " if gives_value else ""
             with self.subTest(call=call):
-                code, out, err = self.both(f'import fs\nprint("before")\n{names} = {call}\nif e != nil:\n'
-                                           f'    print("error", error_name(e))\nprint("after")\n')
+                code, out, err = self.both(f'import fs\nprint("before")\n{head}{call} iferr:\n'
+                                           f'    print("error", error_name(err))\nprint("after")\n')
                 self.assertEqual((code, out, err), (0, f"before\nerror {error}\nafter\n", ""))
 
     def test_date_is_the_local_calendar_time(self):
@@ -471,14 +452,13 @@ class StdModuleTests(unittest.TestCase):
                    "import fs\n"
                    "import random\n"
                    "import math\n"
-                   "random.seed(1)\n"
-                   "err = fs.write_file(\"x.txt\", math.format_float(random.float(), 3) + str(len(os.args())))\n"
-                   "if err != nil:\n"
-                   "    return err\n"
-                   "value, err = fs.read_file(\"x.txt\")\n"
-                   "if err != nil:\n"
-                   "    panic(\"unhandled error: \" + error_name(err))\n"
-                   "print(len(value), os.env(\"MEEM_VARIABLE\"))\n")
+                   "\n"
+                   "func main() error?:\n"
+                   "    random.seed(1)\n"
+                   '    try fs.write_file("x.txt", math.format_float(random.float(), 3) + str(len(os.args())))\n'
+                   '    value = fs.read_file("x.txt") iferr:\n'
+                   '        panic("unhandled error: " + error_name(err))\n'
+                   '    print(len(value), os.env("MEEM_VARIABLE"))\n')
         self.env["MEEM_RC_REPORT"] = "1"
         self.env["MEEM_VARIABLE"] = "value"
         code, out, err = self.direct(program, "--no-ffi", "--debug-mem")
@@ -563,7 +543,7 @@ class StdModuleTests(unittest.TestCase):
                 void = fn["returns"] in (None, "error?")
                 # 0.20.0 (البند 3): المُسنَد يُقرأ، والقيمة هنا لا تُقرأ فتُهمَل بـ«_ =»
                 if fails:
-                    lines.append(f"{'_' if void else '_, _'} = {call}")
+                    lines.append(f"_ = {call}")
                 else:
                     lines.append(call if void else f"_ = {call}")
                 calls += 1

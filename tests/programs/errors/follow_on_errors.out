@@ -24,9 +24,9 @@
      |               ^~~~~~~~~~~~
   hint: make sure the variable is defined (by assigning a value to it) before it is used, and that its name is spelled right.
 
-[semantic error E0179] follow_on_errors.me:26:27 - the argument for the parameter 'path' in the function 'read_file' must be of type 'str' but 'i64' was passed
-  26 |     r, err = fs.read_file(3)
-     |                           ^
+[semantic error E0179] follow_on_errors.me:26:22 - the argument for the parameter 'path' in the function 'read_file' must be of type 'str' but 'i64' was passed
+  26 |     r = fs.read_file(3) iferr:
+     |                      ^
 
 [semantic error E0138] follow_on_errors.me:34:11 - the variable 'unknown_thing' is not defined in this scope
   34 |     match unknown_thing:
@@ -54,7 +54,7 @@
 [semantic error E0138] follow_on_errors.me:51:26 - the variable 'rr' is not defined in this scope
   51 |     closure _ = fs.close(rr)
      |                          ^~
-  hint: did you mean 'err'?
+  hint: did you mean 'r'?
 
 [semantic error E0125] follow_on_errors.me:53:13 - the function or struct 'bad_call' is not defined
   53 |         u = bad_call(t)

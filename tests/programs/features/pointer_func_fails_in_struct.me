@@ -6,25 +6,22 @@ struct stage:
 func grow(n str) (str, error?):
     return n + "!", nil
 func empty_yfshl(n str) (str, error?):
-    return error.fail_stage with n
+    return error.fail_stage(n)
 func start(stages list[stage], input str) (str, error?):
     n = input
     loop m in stages:
-        n, e = m.run(n)
-        if e != nil:
-            return error.fail_stage from e with m.name
+        n = m.run(n) iferr:
+            return error.fail_stage(str(m.name) + ": " + message(err))
     return n, nil
 
 func main():
     q dynlist[stage] = dynlist(stage("A", grow), stage("b", grow))
-    value, err = start(q, "s")
-    if err != nil:
+    value = start(q, "s") iferr:
         value = "?"
     print(value)
     append(q, stage("c", empty_yfshl))
-    result, e = start(q, "f")
-    if e != nil:
-        print(e)
+    result = start(q, "f") iferr:
+        print(err)
         result = ""
     print("[" + result + "]")
     free(q)

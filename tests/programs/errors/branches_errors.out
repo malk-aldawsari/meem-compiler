@@ -1,24 +1,14 @@
 --- stderr ---
 
-[semantic error E0541] line 9:9 - the error in 'err' is written over before it was checked
-   9 |         err = g(2)
-     |         ^~~
-  hint: check the first error (if err != nil) before the next call, or ignore it with _ — it was set on line 8
-
-[semantic error E0541] line 15:9 - the error in 'err' is written over before it was checked
-  15 |         err = g(2)
-     |         ^~~
-  hint: check the first error (if err != nil) before the next call, or ignore it with _ — it was set on line 13
-
-[semantic error E0440] line 26:16 - argument number 1 to 'len' is of type 'str?' and may be nil
-  26 |     return len(x)
+[semantic error E0440] line 9:16 - argument number 1 to 'len' is of type 'str?' and may be nil
+   9 |     return len(x)
      |                ^
   hint: the value may be nil: check it first with  if x != nil:  (inside the block it has its own type), or give it a value before using it
 
-[semantic error E0157] line 29:13 - the type 'list[i64]?' does not support indexing
-  29 |     return q[0]
+[semantic error E0157] line 12:13 - the type 'list[i64]?' does not support indexing
+  12 |     return q[0]
      |             ^
   hint: it may be nil. check it first:  if x != nil:  and then x[0] works inside.
 
-could not finish: 4 errors found.
+could not finish: 2 errors found.
 --- exit: 2 ---

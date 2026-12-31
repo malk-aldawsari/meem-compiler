@@ -4,20 +4,14 @@ errors:
     BadNumbers
 func c(n str) (i64, error?):
     if n == "":
-        return error.BadNumbers with "the str is empty"
+        return error.BadNumbers("the str is empty")
     return 1, nil
 func b(n str) (i64, error?):
-    value, err = c(n)
-    if err != nil:
-        return err
+    value = try c(n)
     return value + 1, nil
 func a(n str) (i64, error?):
-    value2, err = b(n)
-    if err != nil:
-        return err
+    value2 = try b(n)
     return value2 * 2, nil
 
 func main() error?:
-    _, err = a("")
-    if err != nil:
-        return err
+    _ = try a("")

@@ -24,24 +24,27 @@ struct holder:
     m dynmap[str, i64]? = nil
 
 func pick(a i64) str:
-    err error? = nil
+    kept error? = nil
     if a == 2:
-        err = g(1)
+        g(1) iferr:
+            kept = err
     else:
-        err = g(2)
-    if err != nil:
-        return error_name(err)
+        g(2) iferr:
+            kept = err
+    if kept != nil:
+        return error_name(kept)
     return "none"
 
 func chain(n i64) str:
-    err = g(n)
-    if err == nil:
+    reason error? = nil
+    g(n) iferr:
+        reason = err
+    if reason == nil:
         return "fine"
-    elif err == error.A:
-        err = g(2)
-        if err != nil:
+    elif reason == error.A:
+        g(2) iferr:
             return "A then " + error_name(err)
-    elif err == error.B:
+    elif reason == error.B:
         return "B"
     return "?"
 

@@ -1,0 +1,32 @@
+--- stderr ---
+
+[semantic error E0606] line 7:12 - 'p.items' belongs to the caller. take a copy: copy(p.items)
+   7 |     return p.items
+     |            ^
+
+[semantic error E0606] line 10:12 - 'p.items' belongs to the caller. take a copy: copy(p.items)
+  10 |     return p.items
+     |            ^
+
+[semantic error E0627] line 14:19 - 'p' is used after it moved to the caller on line 15. write copy(p.items) on that line
+  14 |     closure print(p.items)
+     |                   ^
+
+[semantic error E0618] line 19:12 - 'q[0].items' stays in 'q'. take a copy: copy(q[0].items)
+  19 |     return q[0].items
+     |            ^
+
+[semantic error E0618] line 23:9 - 'p.items' stays in 'p'. take a copy: copy(p.items)
+  23 |     q = p.items
+     |         ^
+
+[semantic error E0606] line 29:16 - 'p.items' belongs to 'all'. take a copy: copy(p.items)
+  29 |         return p.items
+     |                ^
+
+[semantic error E0606] line 34:16 - 'p.items' belongs to the caller. take a copy: copy(p.items)
+  34 |         return p.items
+     |                ^
+
+could not finish: 7 errors found.
+--- exit: 2 ---

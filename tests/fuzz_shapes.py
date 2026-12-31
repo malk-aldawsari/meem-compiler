@@ -6,6 +6,7 @@
     ومفتاح من قيمة في القاموس نفسه. (كانت fuzz_gen تولّد مفاتيح أعداداً ونصوصاً وحدها، وfuzz_life لا تولّد قواميس إلا بمفاتيح حرفية.)
   * نص مشترك: نص واحد يُحفظ في عشرات الآلاف من المواضع حول حدود العدّاد، ثم يتغير بعضها ويُحذف بعضها. (كان أكبر عدد في البذور عشرات.)
   * عدة وحدات بأسماء متطابقة: main ووحدتان، ولكل منها دالة وهيكل وتعداد وثابت ومتغير محلي بالأسماء نفسها ومعانٍ مختلفة. (كانت البذور كلها ملفاً واحداً.)
+    وبعضها pub وبعضها خاص (0.23.0)، ولكل ملف خطؤه Bad: ثلاثة أخطاء باسم واحد. وbroken() نسخ يجب أن تُرفض.
 
 program(seed) يرجع ({اسم الملف: نصه}، الناتج المنتظر). والمنتظر من نموذج بايثون يُحسب مع التوليد، لا من المجمّع.
 """
@@ -221,22 +222,27 @@ NAMES = ("step", "count", "Color", "Shape", "limit", "bigger", "total", "item", 
 
 def module_text(r, tag, k, imports=()):
     """وحدة تعرّف الأسماء كلها بمعانيها هي (k يميّزها)، ودوالّها تستعملها: دالة قيمةً، ومتغيراً محلياً باسم دالة في غيرها، وثابتاً، ونوعاً، وتعداداً."""
-    up = r.random() < 0.5
+    up, shown = r.random() < 0.5, r.random() < 0.5
+    pub = "" if tag == "main" else "pub "
     local = r.choice(["step", "count", "item", "other"])
-    lines = [f"import {i}" for i in imports] + ["", f"const limit = {k}", "", "struct Color:", f"    v i64 = {k * 3}", f"    name str = \"{tag}\"", "",
-             "enum Kind:", "    first", f"    {tag}_only", "",
-             "enum Shape:", "    empty", "    dot(color Color, n i64)", "    many(all dynlist[Color])", "",
-             "func bigger(a i64, b i64) bool:", f"    return a {'>' if up else '<'} b", "",
-             f"func {tag}_ordered(q list[i64]) list[i64]:", "    r = copy(q)", "    sort_by(r, bigger)", "    return r", "",
-             f"func {tag}_pick() func(i64, i64) bool:", "    return bigger", "",
-             f"func {tag}_sum(q list[i64]) i64:", f"    {local} = limit", "    loop x in q:", f"        {local} += x", f"    return {local}", "",
-             f"func {tag}_made(n i64) Shape:", "    if n == 0:", "        return Shape.empty", "    if n == 1:", "        return Shape.dot(Color(), n + limit)",
+    lines = [f"import {i}" for i in imports] + [
+             "", "errors:", "    Bad", f"{pub}errors:", f"    {tag}_down", "", f"const limit = {k}", "", f"{pub}struct Color:", f"    v i64 = {k * 3}",
+             f"    name str = \"{tag}\"", "", "enum Kind:", "    first", f"    {tag}_only", "",
+             f"{pub}enum Shape:", "    empty", "    dot(color Color, n i64)", "    many(all dynlist[Color])", "",
+             f"{pub if shown else ''}func bigger(a, b i64) bool:", f"    return a {'>' if up else '<'} b", "",
+             f"{pub}func {tag}_ordered(q list[i64]) list[i64]:", "    r = copy(q)", "    sort_by(r, bigger)", "    return r", "",
+             f"{pub}func {tag}_pick() func(i64, i64) bool:", "    return bigger", "",
+             f"{pub}func {tag}_sum(q list[i64]) i64:", f"    {local} = limit", "    loop x in q:", f"        {local} += x", f"    return {local}", "",
+             f"{pub}func {tag}_made(n i64) Shape:", "    if n == 0:", "        return Shape.empty", "    if n == 1:", "        return Shape.dot(Color(), n + limit)",
              "    return Shape.many(dynlist(Color(n), Color()))", "",
-             f"func {tag}_area(s Shape) i64:", "    match s:", "        case Shape.empty:", "            return limit",
+             f"{pub}func {tag}_area(s Shape) i64:", "    match s:", "        case Shape.empty:", "            return limit",
              "        case Shape.dot(c, n):", "            return c.v + n", "        case Shape.many(all):", "            return all[0].v * 100 + all[1].v", "",
-             f"func {tag}_kind() str:", "    k = Kind.first", f"    if k == Kind.{tag}_only:", "        return \"?\"", f"    return \"{tag}\" + str(Color().v)", ""]
+             "func checked(n i64) error?:", "    if n % 3 == 0:", f"        return error.Bad(\"{tag} \" + str(n))", "    if n % 3 == 1:",
+             f"        return error.{tag}_down", "    return nil", "",
+             f"{pub}func {tag}_try(n i64) (str, error?):", f"    closure print(\"{tag} left\", n)", "    try checked(n)", f"    return \"{tag}\" + str(n), nil", "",
+             f"{pub}func {tag}_kind() str:", "    k = Kind.first", f"    if k == Kind.{tag}_only:", "        return \"?\"", f"    return \"{tag}\" + str(Color().v)", ""]
     values = {"ordered": lambda q: "[" + ", ".join(map(str, sorted(q, reverse=up))) + "]", "sum": lambda q: k + sum(q),
-              "area": lambda n: k if n == 0 else k * 3 + 1 + k if n == 1 else n * 100 + k * 3, "kind": f"{tag}{k * 3}", "up": up}
+              "area": lambda n: k if n == 0 else k * 3 + 1 + k if n == 1 else n * 100 + k * 3, "kind": f"{tag}{k * 3}", "up": up, "shown": shown or tag == "main"}
     # ما ليس دالة في هذا الملف قد يكون دالة في main باسم المتغير المحلي أو المدمجة: لا يصل إليه
     return lines, values
 
@@ -248,7 +254,9 @@ def modules_program(r, out):
     for i, tag in enumerate(names):
         lines, values[tag] = module_text(r, tag, r.randint(2, 50) + 100 * i, ("two",) if chain and tag == "one" else ())
         if chain and tag == "one":
-            lines += ["func one_through() i64:", "    return two.two_area(two.two_made(1)) + limit", ""]
+            lines += ["pub func one_through() i64:", "    return two.two_area(two.two_made(1)) + limit", "",
+                      "pub func one_via(n i64) (str, error?):", "    text = two.two_try(n) iferr:", "        if err == error.Bad:", "            return error.one_down(\"never\")",
+                      "        return error.Bad(\"via one: \" + message(err))", "    return text + \"!\", nil", ""]
         out.files[f"{tag}.me"] = "\n".join(lines) + "\n"
     lines, mine = module_text(r, "main", r.randint(1000, 2000), names)
     functions = [n for n in ("step", "count", "item", "reverse", "append2", "total") if r.random() < 0.7]
@@ -268,8 +276,33 @@ def modules_program(r, out):
         out.show(f"{at}{tag}_ordered({literal}), {at}{tag}_sum({literal})", f"{v['ordered'](q)} {v['sum'](q)}")
         out.show(f"{at}{tag}_area({at}{tag}_made({n})), {at}{tag}_kind()", f"{v['area'](n)} {v['kind']}")
         f = f"f_{tag}"
-        out.add(f"{f} = {at}{tag}_pick()" if r.random() < 0.5 else f"{f} = {at}bigger")
+        out.add(f"{f} = {at}{tag}_pick()" if r.random() < 0.5 or not v["shown"] else f"{f} = {at}bigger")
         out.show(f"{f}(2, 1)", "true" if v["up"] else "false")
+    out.add("kept = dynlist[error]()")
+    stored = []
+    for tag in list(values) + ["main"] + (["via"] if chain else []):
+        call = {"main": "main_try", "via": "one.one_via"}.get(tag, f"{tag}.{tag}_try")
+        first = r.randint(0, 3)
+        out.add(f"loop n in range({first}, {first + 3}):")
+        out.add(f"text = {call}(n) iferr:", 2)
+        down = "one" if tag == "via" else tag
+        out.add(f"print(err, err == error.Bad, err == error.{down}_down)", 3)
+        out.add("append(kept, err)", 3)
+        out.add("skip", 3)
+        out.add("print(text)", 2)
+        for n in range(first, first + 3):
+            source = "two" if tag == "via" else tag
+            out.expected.append(f"{source} left {n}")
+            name, text = ("Bad", f"{source} {n}") if n % 3 == 0 else (f"{source}_down", None)
+            if n % 3 == 2:
+                out.expected.append(f"{source}{n}" + ("!" if tag == "via" else ""))
+                continue
+            if tag == "via":
+                name, text = "Bad", f"via one: {text or name}"
+            whole = name if text is None else f"{name}: {text}"
+            out.expected.append(f"{whole} {'true' if name == 'Bad' and tag == 'main' else 'false'} {'true' if name == down + '_down' else 'false'}")
+            stored.append(whole)
+    out.show("kept", "[" + ", ".join(stored) + "]")
     if chain:
         out.show("one.one_through()", str(values["two"]["area"](1) + values["one"]["sum"]([])))
     for n in called:
@@ -280,6 +313,22 @@ def modules_program(r, out):
         out.add("t = dynmap[one.Color, str]()")
         out.add('t[one.Color(1, "x" + str(1))] = "y" + str(1)')
         out.show('m[Color(1, "x1")], t[one.Color(1, "x1")]', "5 y1")
+
+
+def broken(files, r):
+    """[(ما أُفسد، الملفات)] من برنامج وحدات صحيح: كل نسخة منها يجب أن تُرفض."""
+    found, main = [], files["main.me"]
+    for name, text in files.items():
+        if name == "main.me":
+            continue
+        tag = name[:-3]
+        for what in (f"pub func {tag}_{r.choice(['ordered', 'sum', 'area', 'made', 'kind', 'try'])}", "pub struct Color", "pub enum Shape", "pub errors:"):
+            found.append((f"no {what} in {name}", {**files, name: text.replace(what, what[len("pub "):])}))
+        for use in (f"print({tag}.limit)", f"print({tag}.Kind.first)", f"_ = {tag}.checked(1)"):
+            found.append((use, {**files, "main.me": main + f"    {use}\n"}))
+        found.append((f"error.Bad is private to {name}", {**files, "main.me": main.replace("errors:\n    Bad\n", "", 1)}))
+        found.append((f"pub errors twice, {name}", {**files, name: text.replace("errors:\n    Bad", "pub errors:\n    Bad", 1)}))
+    return found
 
 
 KINDS = (keys_program, shared_program, modules_program)

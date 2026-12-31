@@ -1,0 +1,22 @@
+// where 'try' and 'iferr:' are not written (0.23.0)
+struct P:
+    n i64
+func f(n i64) (i64, error?):
+    return n, nil
+func main() error?:
+    p = P(1)
+    q = dynlist(1)
+    p.n = f(1) iferr:
+        p.n = 0
+    q[0] = f(1) iferr:
+        q[0] = 0
+    x = f(1) + 1 iferr:
+        x = 0
+    y = 5 iferr:
+        y = 0
+    z += try f(1)
+    try 5
+    w = try try f(1)
+    if f(1) iferr:
+        print(1)
+    print(x, y, z, w)

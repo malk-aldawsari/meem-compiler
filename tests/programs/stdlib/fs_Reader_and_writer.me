@@ -2,32 +2,18 @@
 // و\r\n تُزال، والسطر الأخير بلا نهاية سطر سطر عادي؛ والكاتب يُغلق بـ خاتمه جرّب، والخرج القياسي كاتب
 import fs
 func write_sample(path str) error?:
-    k, err = fs.open_write(path)
-    if err != nil:
-        return err
+    k = try fs.open_write(path)
     closure _ = fs.close(k)
-    err = fs.write(k, "number", 1, "and fraction", 2.5, "and bool", str(true) + "\n")
-    if err != nil:
-        return err
-    err = fs.write_line(k, "windows line\r")
-    if err != nil:
-        return err
-    err = fs.write(k, "last with no newline")
-    if err != nil:
-        return err
-    err = fs.flush(k)
-    if err != nil:
-        return err
+    try fs.write(k, "number", 1, "and fraction", 2.5, "and bool", str(true) + "\n")
+    try fs.write_line(k, "windows line\r")
+    try fs.write(k, "last with no newline")
+    try fs.flush(k)
 func read_sample(path str) (i64, error?):
-    q, err = fs.open_read(path)
-    if err != nil:
-        return err
+    q = try fs.open_read(path)
     closure fs.close(q)
     count_ = 0
     loop:
-        line, err = fs.next_line(q)
-        if err != nil:
-            return err
+        line = try fs.next_line(q)
         if line == nil:
             stop
         print("[" + line + "]", len(line))
@@ -36,21 +22,16 @@ func read_sample(path str) (i64, error?):
 const path = "reader_writer_test.txt"
 
 func main():
-    e = write_sample(path)
-    if e != nil:
-        print(e)
-    value, err = read_sample(path)
-    if err != nil:
+    write_sample(path) iferr:
+        print(err)
+    value = read_sample(path) iferr:
         value = -1
     print(value, "lines")
-    e = fs.write_line(fs.stdout(), "to standard output")
-    if e != nil:
-        print(e)
-    e = fs.remove_file(path)
-    if e != nil:
-        print(e)
-    fallback, e = fs.open_read("no_such_file.txt")
-    if e != nil:
-        print(e)
+    fs.write_line(fs.stdout(), "to standard output") iferr:
+        print(err)
+    fs.remove_file(path) iferr:
+        print(err)
+    fallback = fs.open_read("no_such_file.txt") iferr:
+        print(err)
         fallback = fs.stdin()
     _ = fallback

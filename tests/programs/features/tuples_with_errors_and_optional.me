@@ -1,13 +1,11 @@
 errors:
     zero
-func safe_divide(a i64, b i64) (outside i64, rest i64, error?):
+func safe_divide(a, b i64) (outside i64, rest i64, error?):
     if b == 0:
         return error.zero
     return (a / b, a % b), nil
 func use() (i64, error?):
-    e, b, err = safe_divide(9, 2)
-    if err != nil:
-        return err
+    e, b = try safe_divide(9, 2)
     return e * 10 + b, nil
 func name_and_length(x str) (name str, length_ i64):
     return (x + "!", len(x))
@@ -17,12 +15,10 @@ struct point:
     x i64
 
 func main():
-    value, err = use()
-    if err != nil:
+    value = use() iferr:
         value = -1
     print(value)
-    outside, rest, err = safe_divide(1, 0)
-    if err != nil:
+    outside, rest = safe_divide(1, 0) iferr:
         outside = 0
         rest = 0
     print(outside, rest)

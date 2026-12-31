@@ -56,8 +56,10 @@ func main():
     q list[i64] = []
     y = first(q)
     print(y == Either.none_yet)
-    v, err = fail(1)
-    print(v == Either.none_yet, err)
+    v = fail(1) iferr:
+        print(err)
+        v = Either.none_yet
+    print(v == Either.none_yet)
     m = maybe(1)
     if m != nil:
         print(m == Either.none_yet)

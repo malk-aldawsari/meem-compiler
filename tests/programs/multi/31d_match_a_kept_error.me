@@ -1,0 +1,6 @@
+import kept_names
+func main():
+    kept_names.give() iferr:
+        match err:
+            case error.NotFound:
+                print(1)

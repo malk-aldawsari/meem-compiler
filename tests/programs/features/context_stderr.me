@@ -5,28 +5,22 @@ errors:
     SettingsUnavailable
 func read_numbers(path str, lines list[str]) (i64, error?):
     loop f in range(0, len(lines)):
-        n, e = parse(lines[f], i64)
-        if e != nil:
-            return error.BadNumbers from e with path + ":" + str(f + 1), true, 1.5
+        _ = parse(lines[f], i64) iferr:
+            return error.BadNumbers(path + ":" + str(f + 1) + " " + str(true) + " " + str(1.5) + ": " + message(err))
     return len(lines), nil
 func load_numbers() (i64, error?):
-    value, e = read_numbers("numbers.txt", ["1", "three"])
-    if e != nil:
-        return error.SettingsUnavailable from e
+    value = read_numbers("numbers.txt", ["1", "three"]) iferr:
+        return error.SettingsUnavailable(message(err))
     return value, nil
 
 func main():
-    k, e = load_numbers()
-    if e != nil:
-        print(e)
-        print(error_name(e), "[", message(e), "]", errno(e), e == error.SettingsUnavailable)
-        x = cause(e)
-        if x != nil:
-            print("cause:", x, "| its message:", message(x), "| its cause:", cause(x))
-        match e:
+    k = load_numbers() iferr:
+        print(err)
+        print(error_name(err), "[", message(err), "]", errno(err), err == error.SettingsUnavailable)
+        match err:
             case error.SettingsUnavailable:
                 print("match by name")
             case _:
                 print("no")
         k = -1
-    print(k, str(error.BadNumbers with "text"), error.PermissionDenied)
+    print(k, str(error.BadNumbers("text")), error.PermissionDenied)

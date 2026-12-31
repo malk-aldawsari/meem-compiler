@@ -2,6 +2,7 @@
 """
 بذور نموذج الذاكرة 3 (tests/fuzz_life.py):
   * كل برنامج صحيح يُقبل، وناتجه ناتج المرجع في run وbuild، ولا تبقى كتلة: ما لم يُكتب له free يحرّره المجمّع على كل طريق.
+  * ونسخ منه أُفسد فيها try أو iferr (broken) يجب أن تُرفض كلها.
   * وكل نسخة مفسَدة منه يقبلها المجمّع لا تستعمل ما نُقل أو حُرّر (المرجع يرفع Dead)، ولا تترك كتلة، وناتجها ناتج المرجع.
 
     LIFE_SEEDS=0-499 LIFE_SPOILS=6 python -m unittest my_compiler.tests.test_lifetime
@@ -97,6 +98,11 @@ def one(seed):
         problem = behaves(text, want[0])
         if problem:
             bad.append(("correct", text, problem))
+    if not errors:
+        copies = program.broken()
+        for what, text in random.Random(seed).sample(copies, min(len(copies), 4)):
+            if not errors_of(text):
+                bad.append((f"not refused: {what}", text, "it must be refused"))
     for k in range(SPOILS):
         program, r = Life(seed), random.Random(seed * 1000 + k)
         for _ in range(r.randint(1, 3)):
@@ -121,7 +127,7 @@ class LifetimeSeedTests(unittest.TestCase):
         for seed, bad, _taken in results:
             for which, text, problem in bad:
                 with self.subTest(seed=seed, which=which):
-                    kept = os.path.join(tempfile.gettempdir(), f"meem-life-{seed}-{which.replace(' ', '-')}.me")
+                    kept = os.path.join(tempfile.gettempdir(), f"meem-life-{seed}-{which.replace(' ', '-').replace(':', '')}.me")
                     with open(kept, "w", encoding="utf-8") as f:
                         f.write(text)
                     self.fail(f"seed {seed}, {which} ({kept}): {problem}")

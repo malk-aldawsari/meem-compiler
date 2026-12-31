@@ -39,8 +39,55 @@ func main():
     if err != nil:
         print(err)
 """
+FOR_22_1 = """import lib
+
+errors:
+    Bad
+
+private func half(n i64) (i64, error?):
+    if n % 2 != 0:
+        return error.Bad with "odd", n
+    return n / 2, nil
+
+func twice(a i64, b i64) (i64, error?):
+    x, err = half(a)
+    if err != nil:
+        return err
+    y, err = half(b)
+    if err != nil:
+        return error.Bad from err with "the second"
+    return x + y, nil
+
+func same(n i64) (i64, error?):
+    return half(n)
+
+func main():
+    loop n in range(3):
+        value, err = twice(n, n + 1)
+        if err != nil:
+            print(err, message(err))
+            skip
+        print(value)
+    q = lib.made(3)
+    swap(&q, 0, 1)
+    print(q)
+    k, _ = same(5)
+    print(k)
+    z, e = same(8)
+    match e:
+        case nil:
+            print("fine", z)
+        case _:
+            print(e)
+            return
+"""
+LIBRARY_22_1 = """private const first = 7
+func made(n i64) dynlist[i64]:
+    return dynlist(first, n)
+"""
 BY_HAND = """func main():
-    if message(error.NotFound) == nil:
+    n, err = parse("5", i64)
+    if err != nil or n < 1:
         print("a", "b")
 """
 
@@ -80,12 +127,26 @@ class MigrateTests(unittest.TestCase):
         self.assertEqual(self.meem("run", "app.me")[:2], (0, "a,3\ntwo values\nBad: row 4:true\n"))
         self.assertEqual(self.read("app.me").count("\n"), self.read("app.me").count("\r\n"))
 
+    def test_a_program_of_0_22_1_keeps_its_output(self):
+        """الخطأ وفحصه إلى try وiferr، وprivate إلى pub، و& المدمجات، وfrom وwith إلى نص (0.23.0)."""
+        self.write("lib.me", LIBRARY_22_1)
+        self.write("app.me", FOR_22_1)
+        code, out, err = self.meem("migrate", "app.me")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("written for 0.22.1", out)
+        self.assertEqual(self.meem("run", "app.me", "--strict"), (0, "Bad: the second: odd 1 the second: odd 1\nBad: odd 1 odd 1\nBad: the second: odd 3 the second: odd 3\n"
+                                                                     "[3, 7]\n0\nfine 4\n", ""))
+        text = self.read("app.me")
+        for part in ("x = try half(a)", "y = half(b) iferr:", 'return error.Bad("the second: " + message(err))', "return try half(n)", "func twice(a, b i64)", "swap(q, 0, 1)"):
+            self.assertIn(part, text)
+        self.assertEqual(self.read("lib.me"), LIBRARY_22_1.replace("private ", "").replace("func", "pub func"))
+
     def test_nothing_is_written_when_something_is_left_to_decide(self):
         self.write("app.me", BY_HAND)
         code, out, _err = self.meem("migrate", "app.me")
         self.assertEqual(code, 2, out)
         self.assertIn("nothing was written: 1 place needs", out)
-        self.assertIn("E0437", out)
+        self.assertIn('app.me:2: n, err = parse("5", i64)', out)
         self.assertEqual((self.read("app.me"), os.listdir(self.tmp.name)), (BY_HAND, ["app.me"]))
 
     def test_a_second_time_is_refused_and_a_shared_library_is_not_changed_again(self):

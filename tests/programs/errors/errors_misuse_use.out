@@ -1,7 +1,108 @@
 --- stderr ---
 
-[syntax error E0546] line 32:7 - the '!T' return type was removed in 0.19.0
-  32 |     m !i64 = 3
-     |       ^
-  hint: write the values and a trailing error:  (i64, error?)   or  error?  for a function with no value   (scripts/err2go.py converts a 0.18 program)
+[semantic error E0113] line 3:5 - the error 'NotFound' is from the standard set: it is not defined again
+   3 |     NotFound
+     |     ^~~~~~~~
+  hint: use it directly: error.NotFound
+
+[semantic error E0112] line 5:5 - the error 'repeated' is repeated in 'errors:'
+   5 |     repeated
+     |     ^~~~~~~~
+
+[semantic warning E0400] line 14:9 - (in a function that was never called) 'try' passes the error to the caller, and 'plain' returns no error
+  14 |     x = try f(1)
+     |         ^~~
+  hint: write  error?  as the last return type of the function, or handle the error here with  iferr:
+
+[semantic warning E0400] line 18:14 - (in a function that was never called) 'f(...)' may fail: write 'try' before it, or 'iferr:' after it
+  18 |     x, err = f(1)
+     |              ^
+  hint: x = try f(...)   passes the error to the caller.  x = f(...) iferr:   and then a block handles it here, with the error in err.
+
+[semantic warning E0400] line 24:11 - (in a function that was never called) 'g(...)' may fail: write 'try' before it, or 'iferr:' after it
+  24 |     err = g()
+     |           ^
+  hint: try g(...)   passes the error to the caller.  g(...) iferr:   and then a block handles it here, with the error in err.
+
+[semantic warning E0400] line 25:5 - (in a function that was never called) 'f(...)' may fail: write 'try' before it, or 'iferr:' after it
+  25 |     f(1)
+     |     ^
+  hint: try f(...)   passes the error to the caller.  f(...) iferr:   and then a block handles it here, with the error in err.  _ = f(...)   drops it on purpose.
+
+[semantic warning E0400] line 26:11 - (in a function that was never called) 'f(...)' may fail: write 'try' before it, or 'iferr:' after it
+  26 |     print(f(2))
+     |           ^
+  hint: try f(...)   passes the error to the caller.  f(...) iferr:   and then a block handles it here, with the error in err.  _ = f(...)   drops it on purpose.
+
+[semantic warning E0400] line 27:9 - (in a function that was never called) 'f(...)' may fail: write 'try' before it, or 'iferr:' after it
+  27 |     y = f(3)
+     |         ^
+  hint: y = try f(...)   passes the error to the caller.  y = f(...) iferr:   and then a block handles it here, with the error in err.
+
+[semantic warning E0400] line 28:5 - (in a function that was never called) 'err' is a name in this function, and 'iferr' gives it to the error
+  28 |     x = f(4) iferr:
+     |     ^
+  hint: give your variable another name.
+
+[semantic warning E0400] line 28:5 - (in a function that was never called) the 'iferr' block may end with no value in 'x'
+  28 |     x = f(4) iferr:
+     |     ^
+  hint: on every path in it, give 'x' a value, or leave with return, skip or stop. to pass the error on, 'try' alone is enough.
+
+[semantic warning E0400] line 30:5 - (in a function that was never called) 'err' is a name in this function, and 'iferr' gives it to the error
+  30 |     z = f(5) iferr:
+     |     ^
+  hint: give your variable another name.
+
+[semantic warning E0400] line 31:15 - (in a function that was never called) 'z' has no value here: the call that gives it failed
+  31 |         print(z)
+     |               ^
+  hint: give it one first:  z = ...
+
+[semantic warning E0400] line 33:5 - (in a function that was never called) 'err' is a name in this function, and 'iferr' gives it to the error
+  33 |     w = f(6) iferr:
+     |     ^
+  hint: give your variable another name.
+
+[semantic warning E0400] line 34:9 - (in a function that was never called) an 'iferr' inside the block of another: 'err' would name two errors
+  34 |         g() iferr:
+     |         ^
+  hint: put the inner call in a function of its own, or pass its error on with 'try'.
+
+[semantic warning E0400] line 37:20 - (in a function that was never called) the error 'missing' is not defined
+  37 |     print(x, z, w, error.missing)
+     |                    ^~~~~~~~~~~~~
+  hint: define the program's errors in a block:  errors:  then one name per line
+
+[semantic warning E0400] line 38:9 - (in a function that was never called) len(...) does not fail, so it takes no 'try'
+  38 |     k = try len("a")
+     |         ^~~
+  hint: remove the word.
+
+[semantic warning E0400] line 39:5 - (in a function that was never called) len(...) does not fail, so it takes no 'iferr'
+  39 |     len("b") iferr:
+     |     ^
+  hint: remove the block.
+
+[semantic warning E0400] line 41:12 - (in a function that was never called) 'g(...)' may fail: write 'try' before it, or 'iferr:' after it
+  41 |     return g()
+     |            ^
+  hint: return try g(...)   passes the error to the caller.  g(...) iferr:   and then a block handles it here, with the error in err.
+
+[semantic error E0653] line 46:5 - 'err' is a name in this function, and 'iferr' gives it to the error
+  46 |     v = f(2) iferr:
+     |     ^
+  hint: give your variable another name.
+
+[semantic error E0653] line 49:5 - 'err' is a name in this function, and 'iferr' gives it to the error
+  49 |     q = f(2) iferr:
+     |     ^
+  hint: give your variable another name.
+
+[semantic error E0225] line 50:9 - the value of the constant 'err' cannot be changed
+  50 |         err = error.NotFound
+     |         ^~~
+  hint: constants do not change after they are defined; use an ordinary variable if you want to change the value.
+
+could not finish: 5 errors found, and 16 warnings.
 --- exit: 2 ---

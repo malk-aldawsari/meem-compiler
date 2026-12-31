@@ -18,7 +18,7 @@ extern func compare(a str, b str) i32 as "strcmp"
 extern func find_letter(n str, letter i32) str? as "strchr"
 extern func length_aw_zero(n str?) raw_pointer as "strdup"
 // الدالة الخارجية قيمة عادية في التعابير والدوال
-func hypot(a f64, b f64) f64:
+func hypot(a, b f64) f64:
     return sqrt(pow(a, 2) + pow(b, 2))
 
 func main():

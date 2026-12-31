@@ -4,6 +4,6 @@ top-level closure
 --- stderr ---
 [runtime error E0353] line 12:1 - unhandled error: disabled
   raised in: line 8 (start)
-  then:      line 19 (main)
+  then:      line 15 (main)
   func main() error?:
 --- exit: 3 ---

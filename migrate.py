@@ -1,8 +1,8 @@
 # my_compiler/migrate.py
 """
-meem migrate file.me ... [--from 0.21|0.22] [--dry-run]  (0.22.1): ينقل البرنامج إلى صيغة هذا الإصدار في مكانه.
+meem migrate file.me ... [--from 0.21|0.22|0.22.1] [--dry-run]  (0.22.1): ينقل البرنامج إلى صيغة هذا الإصدار في مكانه.
 
-المحوّلان نفسهما (scripts/migrate_0_22.py ثم scripts/migrate_0_22_1.py)، وفوقهما ما يلزم من يستعمل الحزمة وحدها:
+المحوّلات نفسها (scripts/migrate_0_23.py، ومعه لما قبله migrate_0_22.py وmigrate_0_22_1.py)، وفوقها ما يلزم من يستعمل الحزمة وحدها:
   * ما يستورده الملف من ملفات المستخدم يُنقل معه: كلها أو لا شيء.
   * لا يُكتب شيء إن لم يُترجم الناتج؛ يُطبع ما بقي بموضعه وتلميحه، فيُصلح في الأصل ويُعاد الأمر.
   * الأصل يُحفظ في file.me.bak قبل الكتابة. ووجوده يمنع التشغيل مرتين: محوَّلة مرتين يتغير خرجها.
@@ -13,15 +13,17 @@ import shutil
 import sys
 
 from .modules import EXTENSION, PROJECT_LIB_DIR, stdlib_dir
-from .scripts import migrate_0_22, migrate_0_22_1
+from .scripts import migrate_0_22, migrate_0_22_1, migrate_0_23
 
-FROM = ("0.21", "0.22")
+FROM = ("0.21", "0.22", "0.22.1")
 BACKUP = ".bak"
 IMPORT = re.compile(r'^import[ \t]+(?:"([^"\n]+)"|([^\W\d]\w*))', re.M)
 # ما لا يقوله هذا الإصدار إلا لبرنامج كُتب قبل 0.22: الاسم بلا وحدته، والكتابة على list أو map، وfree لما لا يُحرَّر
 OLD_MESSAGES = re.compile(r"belongs to the module|is a (?:list|map), and a (?:list|map) never changes|is freed by itself\. remove this line|"
                           r"'!' was|write 'not|does not hold 'free_(?:stack|queue|set)'")
 SPACED = re.compile(r"\bprint\([^)\n]*,")
+# ما تغيّر خرجه في 0.22.1: مسافة بين قيم fs.write وread_line وwith
+SPACED_LATER = re.compile(r"\bfs\.write(?:_line)?\([^,\n]*,[^,\n]*,|\bread_line\([^)\n]*,|\berror\.\w+ with [^\n]*,")
 
 
 class Problem(Exception):
@@ -77,23 +79,36 @@ def looks_old(files):
     for path, text in files:
         if migrate_0_22.negations(text) != text:
             return True
-        errors, _program = migrate_0_22.analyzed(path, text)
+        errors, _program = migrate_0_22.analyzed(path, migrate_0_23.convert(path, text)[0])
         if any(OLD_MESSAGES.search(e.message) for e in errors):
             return True
     return False
 
 
-def convert_all(files, old):
-    """({المسار الحقيقي: النص الجديد}، [(المسار، السطر) زادت فيه مسافة]). والمستورَد قبل مستورِده فيراه محوَّلاً."""
-    done, notes = migrate_0_22.OVERLAYS, []
+def convert_all(files, source):
+    """({المسار الحقيقي: النص الجديد}، [(المسار، السطر) زادت فيه مسافة]، [(المسار، خطأ لا يحوّله)]). والمستورَد قبل مستورِده فيراه محوَّلاً."""
+    done, notes, left = migrate_0_22.OVERLAYS, [], []
     for path, text in files:
         new = text.replace("\r\n", "\n")
-        steps = ([migrate_0_22.convert] if old else []) + [migrate_0_22_1.convert]
+        if source == "0.21":
+            new = migrate_0_22.negations(new)               # بعدها يُقرأ كبرنامج من 0.22
+        new, rest, _notes = migrate_0_23.convert(path, new, spaced=source == "0.22.1")
+        left += [(path, e) for e in rest]
+        steps = ([migrate_0_22.convert] if source == "0.21" else []) + ([migrate_0_22_1.convert] if source != "0.22.1" else [])
         for convert in steps:
             new, _left, spaces = convert(path, new)
             notes += [(path, line) for line in spaces]
+        new = migrate_0_23.in_place(new)
         done[os.path.realpath(path)] = new
-    return done, notes
+    for path, _text in files:                               # بعد أن صحّت كلها تُعرف الأنواع
+        done[os.path.realpath(path)] = migrate_0_23.plain_text(path, done[os.path.realpath(path)])
+    return done, notes, left
+
+
+def original_line(path, files, code):
+    """رقم السطر في الأصل إن كان نصه فيه مرة واحدة، وإلا None."""
+    lines = [line.strip() for line in next(text for p, text in files if p == path).split("\n")]
+    return lines.index(code) + 1 if code and lines.count(code) == 1 else None
 
 
 def write_all(files, done):
@@ -116,29 +131,35 @@ def migrate(paths, source=None, dry=False):
     if not paths:
         raise Problem("migrate needs the source file. For example: meem migrate main.me")
     if source not in (None, *FROM):
-        raise Problem(f"--from takes the version the program was written for: {' or '.join(FROM)}, not '{source}'")
+        raise Problem(f"--from takes the version the program was written for: {', '.join(FROM)}, not '{source}'")
     files = collect(paths)
     for path, _text in files:
         if os.path.exists(path + BACKUP):
             raise Problem(f"{path} was migrated before (its original is {path + BACKUP}), and a second time would change its output. "
                           f"To run it again, put the original back, or remove {path + BACKUP}")
     migrate_0_22.OVERLAYS.clear()
-    old = source == "0.21" if source else looks_old(files)
-    print(f"written for {'0.21' if old else '0.22'}" + ("" if source else " (guessed from its text; to say it yourself:  --from 0.21  or  --from 0.22)"))
-    if not old and not source and any(SPACED.search(text) for _path, text in files):
-        print("note: print puts a space between its values since 0.22.0. If this program was written for 0.21, use  --from 0.21")
-    done, notes = convert_all(files, old)
-    left = []
+    known, source = source, source or ("0.21" if looks_old(files) else "0.22.1")
+    print(f"written for {source}" + ("" if known else " (guessed from its text; to say it yourself:  --from 0.21, --from 0.22 or --from 0.22.1)"))
+    if source != "0.21" and not known:
+        if any(SPACED.search(text) for _path, text in files):
+            print("note: print puts a space between its values since 0.22.0. If this program was written for 0.21, use  --from 0.21")
+        if any(SPACED_LATER.search(text) for _path, text in files):
+            print("note: fs.write, fs.write_line, read_line and the values after 'with' put a space between them since 0.22.1. "
+                  "If this program was written for 0.22.0, use  --from 0.22")
+    done, notes, by_hand = convert_all(files, source)
+    left = [(path, done[os.path.realpath(path)].split("\n"), e) for path, e in by_hand]
     for path, _text in files:
         text = done[os.path.realpath(path)]
         errors, _program = migrate_0_22.analyzed(path, text)
-        left += [(path, text.split("\n"), e) for e in errors]
+        if not by_hand:             # ما يتبع موضعاً لم يُحوَّل ليس خبراً ثانياً
+            left += [(path, text.split("\n"), e) for e in errors]
     if left:
         print(f"\nnothing was written: {len(left)} place{'s need' if len(left) > 1 else ' needs'} a decision of yours. "
               "Change the original there, then run the command again:")
         for path, lines, e in left:
             code = lines[e.line - 1].strip() if e.line and 1 <= e.line <= len(lines) else ""
-            print(f"\n{path}: {code}\n  {'[' + e.id + '] ' if getattr(e, 'id', None) else ''}{e.message}" + (f"\n  hint: {e.hint}" if e.hint else ""))
+            number = getattr(e, "original", None) or original_line(path, files, code)
+            print(f"\n{path}{f':{number}' if number else ''}: {code}\n  {'[' + e.id + '] ' if getattr(e, 'id', None) else ''}{e.message}" + (f"\n  hint: {e.hint}" if e.hint else ""))
         return 2
     if dry:
         for path, text in files:
@@ -166,7 +187,7 @@ def main(argv):
             elif arg == "--dry-run":
                 dry = True
             elif arg.startswith("-"):
-                raise Problem(f"migrate does not take '{arg}'. It takes files, --from 0.21 (or 0.22), and --dry-run")
+                raise Problem(f"migrate does not take '{arg}'. It takes files, --from 0.21 (or 0.22, or 0.22.1), and --dry-run")
             else:
                 paths.append(arg)
             index += 1

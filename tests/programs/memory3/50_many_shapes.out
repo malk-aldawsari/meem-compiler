@@ -1,6 +1,7 @@
 [1, 5]
 true
 TooLarge
+[0]
 [2, 3] [1] 2
 3 node { name: root, kids: [node { name: k1, kids: [node { name: leaf, kids: [] }] }] }
 deep { a: {x: [node { name: n, kids: [] }, node { name: m, kids: [] }], y: []} }

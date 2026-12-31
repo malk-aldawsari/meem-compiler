@@ -12,8 +12,7 @@ func child(n i64, m allocator) (list[i64], error?):
         q = list_of([0], m)
         loop z in range(0, n):
             append(q, z)
-            err = verify(z)
-            if err != nil:
+            verify(z) iferr:
                 free(q, m)                  // ما كانت err_closure تفعله: التحرير في مسار الخطأ صريحاً
                 return err
         return q, nil
@@ -23,30 +22,24 @@ func monotonic(n i64, m allocator) (i64, error?):
     danger:
         e = new(n, m)
         closure free(e, m)
-        err = verify(n)
-        if err != nil:
-            return err
+        try verify(n)
         return deref(e) * 2, nil
 
 func main():
     danger:
         k = tracker(default)
-        passing, err = child(2, k)
-        if err != nil:
+        passing = child(2, k) iferr:
             passing = list_of([-1], k)
         print(len(passing))
         free(passing, k)
-        failing, e = child(5, k)
-        if e != nil:
-            print("failed:", e)
+        failing = child(5, k) iferr:
+            print("failed:", err)
             failing = list_of([-1], k)
         print(failing)
         free(failing, k)
-        value, err = monotonic(1, k)
-        if err != nil:
+        value = monotonic(1, k) iferr:
             value = -1
-        value2, err = monotonic(7, k)
-        if err != nil:
+        value2 = monotonic(7, k) iferr:
             value2 = -1
         print(value, value2)
         reset(k)

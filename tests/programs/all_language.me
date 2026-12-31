@@ -8,13 +8,13 @@ const t = 3.14
 const limit i64 = 100
 
 // ---- الهياكل والدوال
-struct point:
+pub struct point:
     x2 i64
     y i64 = 0
 
-func akbr_awla(a i64, b i64) bool:
+func akbr_awla(a, b i64) bool:
     return a > b
-func add(a i64, b i64) i64:
+func add(a, b i64) i64:
     return a + b
 
 func greeting(mn str):
@@ -47,7 +47,7 @@ func slot_from(value i64, m allocator) pointer[i64]:
     danger:
         return new(value, m)
 // من الوحدة المستوردة: الاسم مباشرة، والاسم المؤهَّل؛ و«خاص» تخفي التعريف عمّن يستورد هذا الملف
-private func inner() str:
+func inner() str:
     return tt.welcome("meem")
 // دالة من مكتبة C، ومؤشر خام منها
 extern "m" func root_trbyay(x2 f64) f64 as "sqrt"
@@ -76,15 +76,11 @@ errors:
 func int_root(x2 i64) (i64, error?):
     if x2 < 0:
         print("the root failed")
-        return error.negative from error.OutOfRange with "x =", x2
+        return error.negative("x = " + str(x2) + ": " + message(error.OutOfRange))
     return math.trunc(root_trbyay(f64(x2))), nil
-func two_roots(a i64, b i64) (i64, error?):
-    x2, err = int_root(a)
-    if err != nil:
-        return err
-    y, err = int_root(b)
-    if err != nil:
-        return err
+func two_roots(a, b i64) (i64, error?):
+    x2 = try int_root(a)
+    y = try int_root(b)
     return x2 + y, nil
 // التعداد (بعد 0.7.0)
 enum season:
@@ -101,7 +97,7 @@ func <(a grade, b grade) bool:
 func describe_(x2 grade) str:
     return "degree " + str(x2.value2)
 
-func asghr_[n](a n, b n) n:
+func asghr_[n](a, b n) n:
     if a < b:
         return a
     return b
@@ -182,11 +178,9 @@ func main():
         second = read_line()
         if second == nil:
             second = "0"
-        value, err = parse(second, f64)
-        if err != nil:
+        value = parse(second, f64) iferr:
             value = 0.0
-        value2, err = parse(entry, i64)
-        if err != nil:
+        value2 = parse(entry, i64) iferr:
             value2 = 0
         print((value2) + 1, (value) * 2, str(true))
         words = split("apple,banana", ",")
@@ -222,8 +216,7 @@ func main():
         block[3] = 7
         color_ = color(u8(i64(i8(100)) + i64(u32(1))))
         buffer = fixed_buffer(alloc(byte, 64))
-        attempt, err = try_alloc(i64, 1, buffer)
-        if err != nil:
+        attempt = try_alloc(i64, 1, buffer) iferr:
             attempt = alloc(i64, 1)
         print("low:", len(chunk(block, 1, 4)), size_of(i32), attempt != nil, color_)
         danger:
@@ -238,8 +231,7 @@ func main():
             print("low:", total_block(raw_, 4), word[3], len(baytat), len(raw), unchecked u8(-1))
             release_memory(from_c)
         print("cast:", i8(1) + i16(2) + i32(3) + u8(4) + u16(5) + i64(u32(6)) + i64(u64(7)) + byte(8), f32(0.5), f64(f32(0.25)))
-        value3, err = parse("7", i16)
-        if err != nil:
+        value3 = parse("7", i16) iferr:
             value3 = 0
         print("wrapping:", wrapping_add(i8(127), i8(1)), wrapping_sub(u8(0), 1), wrapping_mul(u8(16), 16), wrapping(300, byte), value3)
         arena_text = arena(system)
@@ -262,19 +254,17 @@ func main():
         insert(ranked, 0, 9)
         remove(ranked, 0)
         sort(ranked)
-        swap(&ranked, 0, 1)
+        swap(ranked, 0, 1)
         print(sorted(ranked), char(65))
         reverse(ranked)
         sort_by(ranked, akbr_awla)
         map_main = {"a": 1}
         print("main:", ranked, find("meem", "ym"), contains(ranked, 2), trim(" m "), starts_with("meem", "m"), ends_with("meem", "m"), keys(map_main), values(map_main))
-        e_result, e = two_roots(16, -1)
-        if e != nil:
-            print("error:", e, e == error.negative)
-            print(error_name(e), "[", message(e), "]", cause(e), errno(e))
+        e_result = two_roots(16, -1) iferr:
+            print("error:", err, err == error.negative)
+            print(error_name(err), "[", message(err), "]", errno(err))
             e_result = -1
-        value4, err = two_roots(16, 9)
-        if err != nil:
+        value4 = two_roots(16, 9) iferr:
             value4 = 0
         print("errors:", value4, e_result)
         f_ = season.winter
@@ -282,15 +272,13 @@ func main():
             case season.summer:
                 print("enum: hot")
             case season.winter:
-                value5, err = season(0)
-                if err != nil:
+                value5 = season(0) iferr:
                     value5 = season.winter
                 print("enum:", f_, i64(f_), value5)
         // النص بالبايت (0.14.0)
         text_bayt = "meem"
         baytat_mym = bytes(text_bayt)
-        value6, err = str_from_bytes(baytat_mym)
-        if err != nil:
+        value6 = str_from_bytes(baytat_mym) iferr:
             value6 = "?"
         print(byte_len(text_bayt), byte_at(text_bayt, 0), byte_slice(text_bayt, 2, 4), find_byte(text_bayt, "m", 1), value6)
         free(baytat_mym)

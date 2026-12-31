@@ -1,7 +1,8 @@
 func main():
-    // أخطاء ترجمة سياق الخطأ (منذ 0.11.0): مع وبسبب بعد غير خطأ، وسبب ليس خطأً، وقيمة ليست مفردة، وبسبب بعد مع
-    x = 5 with "text"
-    y = error.PermissionDenied from 3
-    z = error.PermissionDenied with [1, 2]
+    // the text of an error (0.23.0): one value of type str, after a name
+    y = error.PermissionDenied(3)
+    z = error.PermissionDenied([1, 2])
     n str? = nil
-    m = error.PermissionDenied with n
+    m = error.PermissionDenied(n)
+    k = error.PermissionDenied("a", "b")
+    print(y, z, m, k)

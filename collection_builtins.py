@@ -547,7 +547,7 @@ class Sorted(Sort):
 @register
 class Swap(Builtin):
     names = ("swap",)
-    usage = "swap(&list, i, j)"
+    usage = "swap(list, i, j)"
     summary = "exchanges two items of a dynlist in place, with no copy; an index out of bounds is a runtime error (since 0.22.0)"
     min_args = max_args = 3
 
@@ -973,6 +973,7 @@ class TextFromBytes(Builtin):
     def emit(self, cg, node):
         from .std_intrinsics import check_text_fn
         from .lang_types import error_code
+        from . import error_context
         value, _ = cg.eval_expr(node.args[0])
         b = cg.builder
         if isinstance(value.type, ir.PointerType):
@@ -988,7 +989,7 @@ class TextFromBytes(Builtin):
         done_bb = cg.current_func.append_basic_block("text_done")
         b.cbranch(bad, bad_bb, ok_bb)
         b.position_at_end(bad_bb)
-        failed = b.insert_value(ir.Constant(get_llvm_type(result_t), None), I32(error_code("NotText")), 0)
+        failed = b.insert_value(ir.Constant(get_llvm_type(result_t), None), error_context.plain(error_code("NotText")), 0)
         b.store(failed, slot)
         b.branch(done_bb)
         b.position_at_end(ok_bb)

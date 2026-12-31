@@ -1,0 +1,19 @@
+--- stderr ---
+
+[semantic error E0666] pub_names_a_kept_type.me:6:20 - the struct 'Box' is 'pub' and names the type 'Kept', which belongs to this file alone
+   6 |     inside dynlist[Kept]
+     |                    ^~~~
+  hint: write 'pub' before 'Kept' too, or remove it from 'Box'.
+
+[semantic error E0666] pub_names_a_kept_type.me:8:11 - the enum 'Shape' is 'pub' and names the type 'Kept', which belongs to this file alone
+   8 |     one(k Kept)
+     |           ^~~~
+  hint: write 'pub' before 'Kept' too, or remove it from 'Shape'.
+
+[semantic error E0666] pub_names_a_kept_type.me:9:23 - the function 'f' is 'pub' and names the type 'Kept', which belongs to this file alone
+   9 | pub func f(q map[str, Kept]) Level?:
+     |                       ^~~~
+  hint: write 'pub' before 'Kept' too, or remove it from 'f'.
+
+could not finish: 3 errors found.
+--- exit: 2 ---

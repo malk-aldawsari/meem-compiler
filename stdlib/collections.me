@@ -8,31 +8,31 @@
 // a struct whose every field is one of these.
 
 /// Stack: last in, first out. Its items are a list, and its last item is the top of the stack.
-struct Stack[T]:
+pub struct Stack[T]:
     items dynlist[T]
 
 /// Queue: first in, first out. It is taken from the front with pop_front.
-struct Queue[T]:
+pub struct Queue[T]:
     items dynlist[T]
 
 /// Set: membership without repetition, over map[T, bool], so T's hash and equality are the map's.
-struct Set[T]:
+pub struct Set[T]:
     table dynmap[T, bool]
 
 /// A stack from items (and for an empty one:  collections.stack_of(dynlist[i64]())  with its type written).
 /// The item type is inferred from the list, so it is not written explicitly. The stack holds a copy.
 /// example: collections.stack_len(collections.stack_of([1, 2, 3]))  ←  3
-func stack_of[T](items list[T]) Stack[T]:
+pub func stack_of[T](items list[T]) Stack[T]:
     return Stack(copy(items))
 
 /// A queue from a copy of items, the first of them the front of the queue.
 /// example: collections.queue_len(collections.queue_of([1, 2]))  ←  2
-func queue_of[T](items list[T]) Queue[T]:
+pub func queue_of[T](items list[T]) Queue[T]:
     return Queue(copy(items))
 
 /// A set from the items of a list (a repeat is merged). It requires that T be hashable.
 /// example: collections.set_len(collections.set_of([3, 1, 3]))  ←  2
-func set_of[T](items list[T]) Set[T]:
+pub func set_of[T](items list[T]) Set[T]:
     table = dynmap[T, bool]()
     loop item in items:
         table[item] = true
@@ -40,12 +40,12 @@ func set_of[T](items list[T]) Set[T]:
 
 /// Puts `item` on top of the stack.
 /// usage: s = collections.stack_of([1])  then  collections.push(&s, 2)  and its top becomes 2
-func push[T](s &Stack[T], item T):
+pub func push[T](s &Stack[T], item T):
     append(s.items, copy(item))
 
 /// Takes the top of the stack and returns it, or nil when the stack is empty.
 /// usage: s = collections.stack_of([1, 2])  then  collections.pop(&s)  gives 2  (nil when it is empty)
-func pop[T](s &Stack[T]) T?:
+pub func pop[T](s &Stack[T]) T?:
     last = len(s.items) - 1
     if last < 0:
         return nil
@@ -53,46 +53,46 @@ func pop[T](s &Stack[T]) T?:
 
 /// The top of the stack without taking it, or nil.
 /// example: collections.top(collections.stack_of([1, 2, 3]))  ←  3
-func top[T](s Stack[T]) T?:
+pub func top[T](s Stack[T]) T?:
     if len(s.items) == 0:
         return nil
     return copy(s.items[len(s.items) - 1])
 
 /// How many items the stack holds.
 /// example: collections.stack_len(collections.stack_of([5]))  ←  1
-func stack_len[T](s Stack[T]) i64:
+pub func stack_len[T](s Stack[T]) i64:
     return len(s.items)
 
 /// Puts `item` at the back of the queue.
 /// usage: q = collections.queue_of([1])  then  collections.push_back(&q, 2)  and its back becomes 2
-func push_back[T](q &Queue[T], item T):
+pub func push_back[T](q &Queue[T], item T):
     append(q.items, copy(item))
 
 /// Takes the front of the queue and returns it, or nil when the queue is empty.
 /// usage: q = collections.queue_of([1, 2])  then  collections.pop_front(&q)  gives 1  (nil when it is empty)
-func pop_front[T](q &Queue[T]) T?:
+pub func pop_front[T](q &Queue[T]) T?:
     if len(q.items) == 0:
         return nil
     return remove(q.items, 0)
 
 /// How many items the queue holds.
 /// example: collections.queue_len(collections.queue_of([5, 6]))  ←  2
-func queue_len[T](q Queue[T]) i64:
+pub func queue_len[T](q Queue[T]) i64:
     return len(q.items)
 
 /// Adds `item` to the set (what is already there is not repeated).
 /// usage: s = collections.set_of([1])  then  collections.set_add(&s, 2)  and its length becomes 2
-func set_add[T](s &Set[T], item T):
+pub func set_add[T](s &Set[T], item T):
     s.table[item] = true
 
 /// Is `item` in the set?
 /// example: collections.set_has(collections.set_of([1, 2]), 2)  ←  true
-func set_has[T](s Set[T], item T) bool:
+pub func set_has[T](s Set[T], item T) bool:
     return contains(s.table, item)
 
 /// Removes `item` if it is there; returns whether it was.
 /// usage: s = collections.set_of([1])  then  collections.set_remove(&s, 1)  gives true
-func set_remove[T](s &Set[T], item T) bool:
+pub func set_remove[T](s &Set[T], item T) bool:
     if contains(s.table, item):
         remove(s.table, item)
         return true
@@ -100,5 +100,5 @@ func set_remove[T](s &Set[T], item T) bool:
 
 /// How many items the set holds.
 /// example: collections.set_len(collections.set_of([1, 1]))  ←  1
-func set_len[T](s Set[T]) i64:
+pub func set_len[T](s Set[T]) i64:
     return len(s.table)

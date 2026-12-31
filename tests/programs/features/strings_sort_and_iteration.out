@@ -12,6 +12,6 @@ a
 46 7.0 -12 123 7
 برتقال
 --- stderr ---
-[runtime error] line 43:9 - unhandled error: InvalidFormat
+[runtime error] line 37:9 - unhandled error: InvalidFormat
           panic("unhandled error: " + error_name(err))
 --- exit: 3 ---

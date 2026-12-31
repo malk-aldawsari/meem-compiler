@@ -1,0 +1,39 @@
+--- stderr ---
+
+[syntax error E0643] line 9:16 - 'iferr' gives its value to a name
+   9 |     p.n = f(1) iferr:
+     |                ^~~~~
+  hint: take it in a name first:  x = f() iferr:   and put x in its place on the line after the block.
+
+[syntax error E0643] line 11:17 - 'iferr' gives its value to a name
+  11 |     q[0] = f(1) iferr:
+     |                 ^~~~~
+  hint: take it in a name first:  x = f() iferr:   and put x in its place on the line after the block.
+
+[syntax error E0642] line 13:18 - 'iferr' comes after a call of a function that may fail
+  13 |     x = f(1) + 1 iferr:
+     |                  ^~~~~
+  hint: the form is:  x = f() iferr:   or   a, b = f() iferr:   or   f() iferr:   and then a block, with the error in err.
+
+[syntax error E0642] line 15:11 - 'iferr' comes after a call of a function that may fail
+  15 |     y = 5 iferr:
+     |           ^~~~~
+  hint: the form is:  x = f() iferr:   or   a, b = f() iferr:   or   f() iferr:   and then a block, with the error in err.
+
+[syntax error E0646] line 18:5 - 'try' comes before a call of a function that may fail
+  18 |     try 5
+     |     ^~~
+  hint: the form is:  x = try f()   or   try f()   or   return try f()
+
+[syntax error E0647] line 19:13 - 'try' is only written at the start of a line, or right after '=' or 'return'
+  19 |     w = try try f(1)
+     |             ^~~
+  hint: the form is:  x = try f()   or   try f()   or   return try f()
+
+[syntax error E0035] line 20:13 - expected ':' but found 'iferr'
+  20 |     if f(1) iferr:
+     |             ^~~~~
+  hint: did you forget the ':' at the end of the condition line?
+
+could not finish: 7 errors found.
+--- exit: 2 ---

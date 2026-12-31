@@ -1,0 +1,79 @@
+enum Result[T, E]:
+    none_yet
+    ok(value T)
+    bad(why E)
+
+struct Box[T]:
+    r Result[T, str] = Result.none_yet
+    n T
+
+struct Program:
+    lines dynlist[str]
+    size i64
+
+struct Parser:
+    program Program
+    tokens dynlist[str]
+    extra dynlist[i64]
+    text str
+
+func made(n i64) Result[i64, str]:
+    if n == 0:
+        return Result.bad("zero" + str(n))
+    return Result.ok(n)
+
+func small(n i64) (Result[u8, str], error?):
+    return Result.ok(5), nil
+
+func show(r Result[i64, str], title, end str):
+    match r:
+        case Result.ok(v):
+            print(title, v, end)
+        case Result.bad(w):
+            print(title, w, end)
+        case Result.none_yet:
+            print(title, "none", end)
+
+func parse_all(n i64) Program:
+    parser = Parser(Program(dynlist("a"), 0), dynlist("t" + str(n)), dynlist(1), "x" + str(n))
+    append(parser.program.lines, parser.tokens[0])
+    parser.program.size = len(parser.program.lines)
+    if n == 1:
+        return parser.program
+    append(parser.tokens, "more")
+    return parser.program
+
+func tokens_of(n i64) (dynlist[str], error?):
+    parser = Parser(Program(dynlist("a"), 0), dynlist("t" + str(n)), dynlist(1), "x")
+    if n == 0:
+        return error.NotFound("n is " + str(n))
+    if n == 1:
+        return parser.program.lines, nil
+    return parser.tokens, nil
+
+func add(q &dynlist[i64], a, b i64) i64:
+    append(q, a + b)
+    return a + b
+
+func main():
+    show(made(0), "one", "!")
+    show(made(3), "two", "!")
+    show(Result.ok(9), "three", "!")
+    b = Box[i64](Result.none_yet, 3)
+    b.r = Result.ok(7)
+    show(b.r, "four", "")
+    r = small(1) iferr:
+        return
+    print(r)
+    print(parse_all(1), parse_all(2))
+    t = tokens_of(2) iferr:
+        t = dynlist[str]()
+    append(t, "z")
+    print(t)
+    q = dynlist(3, 1, 2)
+    swap(q, 0, 2)
+    sort(q)
+    reverse(q)
+    print(q, remove(q, 0))
+    print(add(&q, 4, 5))
+    print(q)

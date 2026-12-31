@@ -19,11 +19,9 @@ func main():
         else:
             count[z] = 1
     print(count)
-    value, err = colors1.color(2)
-    if err != nil:
+    value = colors1.color(2) iferr:
         value = colors1.color.red
-    value2, err = colors2.color(5)
-    if err != nil:
+    value2 = colors2.color(5) iferr:
         value2 = colors2.color.white
     print(value, value2)
     match c:

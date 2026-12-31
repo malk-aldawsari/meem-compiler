@@ -1,8 +1,8 @@
 --- stderr ---
-[runtime error E0353] line 20:1 - unhandled error: BadNumbers: the str is empty
+[runtime error E0353] line 16:1 - unhandled error: BadNumbers: the str is empty
   raised in: line 7 (c)
-  then:      line 12 (b)
-  then:      line 17 (a)
-  then:      line 23 (main)
+  then:      line 10 (b)
+  then:      line 13 (a)
+  then:      line 17 (main)
   func main() error?:
 --- exit: 3 ---

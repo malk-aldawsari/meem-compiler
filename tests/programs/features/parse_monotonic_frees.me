@@ -2,8 +2,7 @@ func main():
     // ناتج '+' وسيطاً لـ حلل يُعاد بعدها (0.13.0؛ كان مع عدد() قبل 0.12.0): لا يبقى منه شيء (التقرير بلا كتل)
     total = 0
     loop z in range(1000):
-        value, err = parse("1" + str(z), i64)
-        if err != nil:
+        value = parse("1" + str(z), i64) iferr:
             value = 0
         total += value
     print(total)

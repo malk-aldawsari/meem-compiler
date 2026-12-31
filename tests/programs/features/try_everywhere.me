@@ -1,0 +1,115 @@
+errors:
+    Bad
+struct Box:
+    n i64
+    why error?
+    names dynlist[str]
+enum Step:
+    ok(n i64)
+    failed(why error)
+func f(n i64) (i64, error?):
+    if n > 5:
+        return error.Bad("n=" + str(n))
+    return n, nil
+func gen[T](x T, n i64) (dynlist[T], error?):
+    _ = try f(n)
+    return dynlist(x, x), nil
+func words(s str) (map[str, i64], error?):
+    m = dynmap[str, i64]()
+    loop w in split(s, " "):
+        m[w] = try parse(w, i64)
+    return m, nil
+func half(n i64) (f64, error?):
+    if n % 2 == 1:
+        return error.Bad
+    return f64(n) / 2.0, nil
+func steps(n i64) Step:
+    x = f(n) iferr:
+        return Step.failed(err)
+    return Step.ok(x)
+func fill(b &Box, n i64) error?:
+    b.n = try f(n)
+    append(b.names, "a")
+    b.names[0] = str(try_number(n))
+    b.n += b.n
+    return nil
+func try_number(n i64) i64:
+    x = f(n) iferr:
+        x = 0
+    return x
+func opt(n i64) (str?, error?):
+    if n == 0:
+        return nil, nil
+    if n == 1:
+        return error.Bad("opt")
+    return "x" + str(n), nil
+func use_opt(n i64) (i64, error?):
+    s = try opt(n)
+    if s == nil:
+        return -1, nil
+    return len(s), nil
+func last_of(q list[str]) (str, error?):
+    last = ""
+    loop w in q:
+        v = parse(w, i64) iferr:
+            if err == error.InvalidFormat:
+                last += "?"
+                skip
+            return err
+        last += str(v)
+    return last, nil
+func main():
+    b = Box(1, nil, dynlist[str]())
+    fill(&b, 3) iferr:
+        b.why = err
+    print(b)
+    fill(&b, 9) iferr:
+        b.why = err
+    print(b)
+    c = copy(b)
+    b.why = nil
+    print(c.why, b.why)
+    x = 7
+    x = f(x) iferr:
+        print("was", err)
+        x = 1
+    print(x)
+    q = gen("s" + str(1), 2) iferr:
+        q = dynlist[str]()
+    print(q)
+    m = words("1 2 x") iferr:
+        print(err)
+        m = {"z": 0}
+    print(m)
+    h = half(3) iferr:
+        h = 0.5
+    print(h)
+    loop i in [1, 8]:
+        match steps(i):
+            case Step.ok(n):
+                print("ok", n)
+            case Step.failed(why):
+                print("failed", why)
+    loop i in range(3):
+        n = use_opt(i) iferr:
+            print(err)
+            skip
+        print(n)
+    s = last_of(["1", "q", "2"]) iferr:
+        s = "none"
+    print(s)
+    s2 = last_of(["1", "99999999999999999999", "2"]) iferr:
+        s2 = str(err)
+    print(s2)
+    kept = dynmap[str, error]()
+    _ = f(10) iferr:
+        kept["a"] = err
+        kept["b"] = error.Bad
+    print(kept, kept["a"] == kept["b"])
+    danger:
+        z = f(20) iferr:
+            z = 3
+        print(z)
+    y i64 = f(2) iferr:
+        y = 4
+    print(y)

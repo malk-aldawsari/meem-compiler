@@ -1,0 +1,13 @@
+closing 0
+Inner { names: [a0, z], note: note0 } [a0] note0 [t0, u0]
+closing 1
+Inner { names: [a1, z], note: note1 } [a1] note1 [again1]
+closing 2
+Inner { names: [a2, z], note: note2 } [t2, u2] note2 [again2]
+closing 3
+Inner { names: [a3, z], note: note3 } [note3] note3 [again3]
+[t0, u0]
+[t2, u2]
+OutOfRange: at 3
+OutOfRange: at 3
+--- exit: 0 ---

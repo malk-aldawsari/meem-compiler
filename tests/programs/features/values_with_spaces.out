@@ -4,8 +4,8 @@ a b
 ab
 question 3 > 
 sara
-BadRow: row 1 ← NotFound
-row 1
+BadRow: row 1: NotFound
+row 1: NotFound
 BadRow: row 2 true x
 row 2 true x
 --- exit: 0 ---

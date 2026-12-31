@@ -1,8 +1,7 @@
 import fs
 
 func main():
-    q, e = fs.open_read("/")
-    if e != nil:
+    q = fs.open_read("/") iferr:
         panic("no file")
     b = q
     fs.close(q)

@@ -41,8 +41,8 @@ func main():
     v = dyn(7)
     closure free(v)
     print(v[0], str((5)) + str(((6))))
-    x, y, err = fails(1)
-    if err == nil:
-        print(str(x) + y)
+    x, y = fails(1) iferr:
+        x, y = (0, "none")
+    print(str(x) + y)
     n (i64, str?) = (1, nil)
     print(n)

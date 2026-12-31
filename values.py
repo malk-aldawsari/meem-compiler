@@ -145,15 +145,15 @@ def get_llvm_type(vtype):
             # والقيم { موجود i1، القيمة } ولاشيء موجود = 0
             from .lang_types import is_pointer_like
             if vtype[1] == 'error':
-                # error? (0.19.0): رقم الخطأ وحده، و«لاشيء» هو الصفر — بلا غلاف ولا بتّ إضافي
-                return ir.IntType(32)
+                # error?: قيمة الخطأ نفسها، و«لاشيء» هو الصفر — بلا غلاف ولا بتّ إضافي (error_context.py)
+                return ir.IntType(64)
             if is_pointer_like(vtype[1]):
                 return get_llvm_type(vtype[1])
             return ir.LiteralStructType([ir.IntType(1), get_llvm_type(vtype[1])])
         if kind == 'fallible':
-            # !ن: { رقم الخطأ i32 (0 نجاح)، القيمة } بالقيمة؛ و!فراغ { رقم الخطأ } وحده
+            # !ن: { قيمة الخطأ i64 (0 نجاح)، القيمة } بالقيمة؛ و!فراغ { رقم الخطأ } وحده
             inner = [] if vtype[1] == 'void' else [get_llvm_type(vtype[1])]
-            return ir.LiteralStructType([ir.IntType(32)] + inner)
+            return ir.LiteralStructType([ir.IntType(64)] + inner)
         if kind == 'func':
             # مؤشر دالة ميم: بتوقيع نسختها (الهياكل والمصفوفات والشرائح معاملاتٍ بمؤشر، كما في codegen.param_llvm_type)
             params = [get_llvm_type(p).as_pointer() if isinstance(p, tuple) and p[0] in ('array', 'struct', 'slice')
@@ -183,7 +183,7 @@ def get_llvm_type(vtype):
     elif vtype == 'rawptr':
         return ir.PointerType(ir.IntType(8))        # مؤشر C خام (void *): معتم، لا يُفك
     elif vtype == 'error':
-        return ir.IntType(32)                       # رقم الخطأ (lang_types.ERROR_NAMES)
+        return ir.IntType(64)                       # قيمة الخطأ: اسمه، ونصه إن كان (error_context.py)
     elif vtype == 'allocator':
         return ir.PointerType(ir.IntType(8))        # مقبض مخصص: مؤشر إلى حالته (allocators.STATE)
     elif vtype == 'void':

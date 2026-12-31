@@ -16,7 +16,7 @@ func release_ha(e &pointer[box]) str:
 func change_shared_name(z &box) str:
     z = box("other" + str(5))
     return "changed"
-func show(value str, message str):
+func show(value, message str):
     print(value, "|", message)
 func show_box(value box, message str):
     print(value, "|", message)

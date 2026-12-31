@@ -6,14 +6,14 @@
   note: in arithmetic.me, line 9: return root_c(x)
   hint: define the function with 'func' before calling it (its definition must appear in the file before the first call).
 
-[semantic error E0183] arithmetic.me:2:9 - an 'extern' declaration is refused by the --no-ffi option
-   2 | private extern "m" func root_c(x f64) f64 as "sqrt"
-     |         ^~~~~~
+[semantic error E0183] arithmetic.me:2:1 - an 'extern' declaration is refused by the --no-ffi option
+   2 | extern "m" func root_c(x f64) f64 as "sqrt"
+     | ^~~~~~
   hint: extern functions are called without the compiler checking what they do; use the standard library's modules, or run without --no-ffi if you trust the program.
 
-[semantic error E0183] arithmetic.me:3:1 - an 'extern' declaration is refused by the --no-ffi option
-   3 | extern "m" func pow(base f64, power f64) f64 as "pow"
-     | ^~~~~~
+[semantic error E0183] arithmetic.me:3:5 - an 'extern' declaration is refused by the --no-ffi option
+   3 | pub extern "m" func pow(base f64, power f64) f64 as "pow"
+     |     ^~~~~~
   hint: extern functions are called without the compiler checking what they do; use the standard library's modules, or run without --no-ffi if you trust the program.
 
 could not finish: 3 errors found.

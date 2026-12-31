@@ -19,10 +19,10 @@ import os
 import llvmlite.ir as ir
 
 from . import dict_impl, lang_types
-from .lang_types import is_dynamic
+from .lang_types import is_dynamic, is_fallible
 from .ast_nodes import (
     VarNode, BinaryOpNode, ListNode, DictNode, ArrayNode, TupleNode, StructInitNode, CallExprNode, FuncCallNode, StringNode, NoneNode,
-    ValuePartNode, GetFieldNode, IndexNode, AssignNode, ConstAssignNode, IndexAssignNode, SetFieldNode, DerefAssignNode, AugAssignNode,
+    TryNode, ReadyNode, ErrorValueNode, GetFieldNode, IndexNode, AssignNode, ConstAssignNode, IndexAssignNode, SetFieldNode, DerefAssignNode, AugAssignNode,
     ForInNode,
 )
 from .builtin_funcs import resolve_builtin
@@ -41,7 +41,7 @@ VOID = ir.VoidType()
 
 # مدمجات ناتجها حجز جديد لا مالك له. وما ليس هنا يرجع عدداً، أو عرضاً على وسيطه (sub، trim، byte_slice، from_c_str)
 FRESH = frozenset({"replace", "upper", "lower", "join", "concat", "split", "keys", "values", "copy", "read_line", "list_of", "message",
-                   "remove", "sorted", "str_from_bytes", "_str_format", "_str_from_memory", "_os_args", "_byte_list", "_str_repaired"})
+                   "remove", "sorted", "str_from_bytes", "_str_format", "_str_from_memory", "_os_args", "_byte_list", "_str_repaired", "_os_last_error"})
 
 
 class OwnershipCodegen:
@@ -64,8 +64,10 @@ class OwnershipCodegen:
                     yield ft, (lambda s, i=i: b.gep(s, [I32(0), I32(i)])), None
         elif kind in ("opt", "fallible"):
             inner = t[1]
-            if self.heap(inner):
-                same = kind == "opt" and lang_types.is_pointer_like(inner)     # نص؟ وقائمة؟: لاشيء مؤشر فارغ
+            if kind == "fallible":
+                yield "error", (lambda s: b.gep(s, [I32(0), I32(0)])), None
+            if inner != "void" and self.heap(inner):
+                same = kind == "opt" and (inner == "error" or lang_types.is_pointer_like(inner))     # نص؟ وقائمة؟ وخطأ؟: لاشيء مؤشر فارغ أو صفر
                 yield inner, (lambda s: s if same else b.gep(s, [I32(0), I32(1)])), None
         elif kind == "enum" and lang_types.is_tagged_union(t[1]):
             for index, _member in enumerate(lang_types.ENUMS[t[1]]):
@@ -89,6 +91,10 @@ class OwnershipCodegen:
         drop = lambda part, at: b.call(self.drop_fn(part), [at])        # noqa: E731
         if t == "str":
             self.str_free_buffer(b, b.load(slot))
+        elif t == "error":
+            from . import error_context
+            value = b.load(slot)
+            f.if_(error_context.is_box(b, value), lambda: b.call(error_context.runtime(self).function("release"), [value]))
         elif t[0] in ("list", "dict"):
             box = b.load(slot)
 
@@ -131,7 +137,17 @@ class OwnershipCodegen:
             f.b.ret_void()
         return self._own_drop_value[t]
 
+    def drop_error(self, b, value):
+        """خطأ بلا نص (أكثر الأخطاء) عدد: يُفحص هنا بلا نداء."""
+        from . import error_context
+        with b.if_then(error_context.is_box(b, value), likely=False):
+            b.call(error_context.runtime(self).function("release"), [value])
+
     def drop_slot(self, b, slot, t):
+        if t == "error":
+            self.drop_error(b, b.load(slot))
+            b.store(I64(0), slot)
+            return
         if isinstance(slot, ir.AllocaInstr):
             b.call(self.drop_value_fn(t), [b.load(slot)])
             b.store(ir.Constant(slot.type.pointee, None), slot)
@@ -176,6 +192,14 @@ class OwnershipCodegen:
             # حرفيّ إلى الافتراضي يبقى كما هو (بايتات البرنامج)، وإلا نسخة
             f.if_(b.and_(to_default, b.icmp_unsigned("==", owner, ir.Constant(I8P, None))), b.ret_void)
             b.store(fresh_str(b, _copy_bytes(self, b, b.extract_value(value, 0), b.extract_value(value, 1))), dst)
+        elif t == "error":                      # نصه لا يتغير: مالك آخر بعدّاد الصندوق (وفي أي مخصص: الصندوق من الافتراضي)
+            from . import error_context
+            value = b.load(src)
+
+            def one_more():
+                owners = b.gep(error_context.box_of(b, value), [I32(0), I32(0)])
+                b.store(b.add(b.load(owners), I64(1)), owners)
+            f.if_(error_context.is_box(b, value), one_more)
         elif t[0] in ("list", "dict") and not is_dynamic(t):
             # ثابتة: مالك آخر لها بعدّادها. وإلى مخصص صريح (danger)، أو منه: نسخة
             box = b.load(src)
@@ -279,8 +303,10 @@ class OwnershipCodegen:
         """هل يصنع التعبير قيمة لا مالك لها (حجزاً جديداً)؟ وإلا فهو قراءة من موضع يملكها، أو عرض عليه."""
         if isinstance(node, BinaryOpNode):
             return node.op == "+" and getattr(node, "sem_type", None) == "str"
-        if isinstance(node, (ListNode, DictNode, ArrayNode, TupleNode, StructInitNode, CallExprNode)):
+        if isinstance(node, (ListNode, DictNode, ArrayNode, TupleNode, StructInitNode, CallExprNode, TryNode, ReadyNode, ErrorValueNode)):
             return True
+        if is_fallible(getattr(node, "sem_type", None)):
+            return True                         # parse(...) وأخواتها: الخطأ فيها ملك من ناداها
         if isinstance(node, FuncCallNode):
             builtin = resolve_builtin(node.name, self.symbol_table)
             if builtin is None:
@@ -314,26 +340,20 @@ class OwnershipCodegen:
             return val
         if how == "manual":
             return val
-        hidden = isinstance(node, VarNode) and node.name.startswith(("·res", "·val", "·row"))
+        hidden = isinstance(node, VarNode) and node.name.startswith(("·row",))
         if (how == "move" or hidden) and isinstance(node, VarNode) and self.in_function:
             if self.is_aggregate(t):
                 val = self.materialize(val, t)
             slot = self.symbol_table.get(node.name)["ptr"]
             self.builder.store(ir.Constant(slot.type.pointee, None), slot)
             return val
-        if isinstance(node, GetFieldNode) and isinstance(node.obj_expr, VarNode) and node.obj_expr.name.startswith("·") and self.in_function:
-            # «a, b = t»: كل جزء ينتقل من المتغير المخفي إلى اسمه
+        if isinstance(node, GetFieldNode) and self.in_function and (
+                how == "move_part" or isinstance(node.obj_expr, VarNode) and node.obj_expr.name.startswith("·")):
+            # «a, b = t»: كل جزء ينتقل من المتغير المخفي إلى اسمه. و«return p.items»: الحقل ينتقل إلى المستدعي (0.23.0)
             if self.is_aggregate(t):
                 val = self.materialize(val, t)
             part, _t = self.eval_slot(node)
             self.builder.store(ir.Constant(part.type.pointee, None), part)
-            return val
-        if isinstance(node, ValuePartNode) and isinstance(node.value_expr, VarNode) and self.in_function:
-            # «value, err = f()»: القيمة تُنقل من المتغير المخفي إن نجح النداء؛ وإن فشل بقيت فيه ليحرّرها
-            holder = self.symbol_table.get(node.value_expr.name)["ptr"]
-            b = self.builder
-            part, code = b.gep(holder, [I32(0), I32(1)]), b.load(b.gep(holder, [I32(0), I32(0)]))
-            b.store(b.select(b.icmp_unsigned("==", code, I32(0)), ir.Constant(part.type.pointee, None), b.load(part)), part)
             return val
         return self.emit_clone(val, t, self.manual_container_allocator(node))
 
@@ -361,6 +381,12 @@ class OwnershipCodegen:
         b.store(b.load(val) if self.is_aggregate(t) else val, slot)
         if self.own_temps:
             self.own_temps[-1].append((slot, t))
+
+    def drop_loose(self, val, t):
+        """قيمة في اليد لا موضع لها ولا مالك: تُحرَّر الآن."""
+        if t == "error":
+            return self.drop_error(self.builder, val)
+        self.builder.call(self.drop_value_fn(t), [self.builder.load(val) if self.is_aggregate(t) and isinstance(val.type, ir.PointerType) else val])
 
     def drop_temps(self):
         temps = self.own_temps.pop() if self.own_temps else []      # فارغة: خطأ ترجمة أوقف دالة في منتصفها

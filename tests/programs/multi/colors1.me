@@ -1,16 +1,16 @@
 // تعداد في وحدة: يُصدَّر كالهيكل، و«خاص» يخفيه
-enum color:
+pub enum color:
     red
     green
     blue
 
-private enum secret:
+enum secret:
     hidden
 
-func almfdl() color:
+pub func almfdl() color:
     return color.green
 
-func describe(l color) str:
+pub func describe(l color) str:
     match l:
         case color.red:
             return "warm"
