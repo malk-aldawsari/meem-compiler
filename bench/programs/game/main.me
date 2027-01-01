@@ -2,7 +2,6 @@
 //   game <arena.txt> [TIMES]            tells what happens, and how it ends. TIMES is 200 when it is not there
 //   game --draw <arena.txt> [TIMES]     draws the arena each time as well
 //   game --end <arena.txt> [TIMES]      only how it ends
-import collections
 import fs
 import math
 import os
@@ -55,11 +54,8 @@ func draw(arena world.World):
         append(cells, '.')
     loop shot in arena.shots:
         cells[shot.y * arena.width + shot.x] = '*'
-    loop handle in arena.order:
-        place = collections.slot_find(arena.units, handle)
-        if place != nil:
-            at = arena.units.items[place].y * arena.width + arena.units.items[place].x
-            cells[at] = letters[i64(arena.units.items[place].kind)]
+    loop unit in arena.units:
+        cells[unit.y * arena.width + unit.x] = letters[i64(unit.kind)]
     loop y in range(arena.height):
         row = ""
         loop cell in cells[y * arena.width:(y + 1) * arena.width]:
@@ -73,12 +69,8 @@ func print_end(arena world.World):
     print("time", str(arena.time) + ":", players, "players and", enemies, "enemies")
     print("born", str(arena.born) + ", fallen", str(arena.fallen) + ", shots lost", str(arena.lost_shots) + ", flying", len(arena.shots))
     print("    health     kills  unit")
-    loop handle in arena.order:
-        place = collections.slot_find(arena.units, handle)
-        if place != nil:
-            health = math.format_int(arena.units.items[place].health, 10, false)
-            kills = math.format_int(arena.units.items[place].kills, 10, false)
-            print(health + kills + "  " + arena.units.items[place].name)
+    loop unit in arena.units:
+        print(math.format_int(unit.health, 10, false) + math.format_int(unit.kills, 10, false) + "  " + unit.name)
 
 func complain(text str):
     _ = fs.write_line(fs.stderr(), text)

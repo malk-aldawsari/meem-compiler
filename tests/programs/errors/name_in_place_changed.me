@@ -1,0 +1,184 @@
+// docs/design-name-in-place.md: a name for a place is good until what it names may move or go
+import collections
+struct Unit:
+    name str
+    health i64
+    target i64? = nil
+    brood dynlist[i64] = dynlist[i64]()
+struct World:
+    units dynlist[Unit] = dynlist[Unit]()
+    other dynlist[Unit] = dynlist[Unit]()
+    lost i64 = 0
+func grow(world &World):
+    append(world.units, Unit("g", 1))
+func strike(by, on &Unit):
+    on.health -= 2
+    by.health += 1
+func start() World:
+    world = World()
+    append(world.units, Unit("a", 5, 7, dynlist(1, 2)))
+    append(world.units, Unit("b", 6))
+    return world
+
+func append_case():
+    world = start()
+    unit = &world.units[0]
+    append(world.units, Unit("c", 1))
+    unit.health = 1
+
+func aug_case():
+    world = start()
+    unit = &world.units[0]
+    unit.health += size(&world)
+
+func size(world &World) i64:
+    grow(&world)
+    return 1
+
+func branch_case():
+    world = start()
+    unit = &world.units[0]
+    if world.lost == 0:
+        _ = remove(world.units, 0)
+    print(unit.health)
+
+func brood_loop_case():
+    world = start()
+    unit = &world.units[0]
+    loop b in world.units[0].brood:
+        append(unit.brood, b)
+
+func closure_case():
+    world = start()
+    unit = &world.units[0]
+    closure unit.health = 3
+    append(world.units, Unit("c", 1))
+
+func grow_case():
+    world = start()
+    unit = &world.units[0]
+    grow(&world)
+    print(unit.name)
+
+func inside_case():
+    world = start()
+    unit = &world.units[0]
+    push2(&world.units, &unit)
+
+func push2(q &dynlist[Unit], u &Unit):
+    append(q, Unit("c", 1))
+    u.health = 2
+
+func lend_case():
+    world = start()
+    unit = &world.units[0]
+    strike(&unit, &unit)
+
+func lend2_case():
+    world = start()
+    unit = &world.units[0]
+    strike(&world.units[0], &unit)
+
+func loop_case():
+    world = start()
+    unit = &world.units[0]
+    loop i in range(3):
+        unit.health += i
+        append(world.units, Unit("c", 1))
+
+func move_case():
+    world = start()
+    unit = &world.units[0]
+    q = dynlist(unit)
+    print(q)
+
+func nested_case():
+    world = start()
+    n = &world.units[0].brood[1]
+    world.units[0].brood = dynlist[i64]()
+    print(n)
+
+func opt2_case():
+    world = start()
+    unit = &world.units[0]
+    if unit.target != nil:
+        t = &unit.target
+        unit.target = nil
+        print(t + 1)
+
+func brood_of_two():
+    world = start()
+    i = len(world.units) - 1
+    unit = &world.units[0]
+    loop b in unit.brood:
+        append(world.units[i].brood, b)
+
+func same_constant():
+    world = start()
+    strike(&world.units[1], &world.units[1])
+
+func in_a_child():
+    world = start()
+    strike_all(&world.units, &world.units[0])
+
+func strike_all(units &dynlist[Unit], by &Unit):
+    print(len(units), by.name)
+
+func map_grows():
+    m = dynmap[str, Unit]()
+    m["a"] = Unit("a", 1)
+    unit = &m["a"]
+    m["b"] = Unit("b", 1)
+    print(unit.name)
+
+func sorted_under_it(q &dynlist[i64]):
+    x = &q[0]
+    sort(q)
+    print(x)
+
+func in_iferr(world &World):
+    unit = &world.units[0]
+    n = may(1) iferr:
+        grow(&world)
+        n = 0
+    print(unit.name, n)
+
+func may(n i64) (i64, error?):
+    return n
+
+func in_ifnil(world &World):
+    unit = &world.units[0]
+    t = &world.units[1].target ifnil:
+        grow(&world)
+        unit.health = 1
+        return
+    print(t)
+
+func moved_away() dynlist[i64]:
+    q = dynlist(1, 2)
+    x = &q[0]
+    closure print(x)
+    return q
+
+func given_out(world &World) Unit:
+    unit = &world.units[0]
+    return unit
+
+func in_a_slots(units &collections.Slots[Unit], h collections.Handle[Unit]):
+    unit = &units[h]
+    remove(units, h)
+    print(unit.name)
+
+func of_a_loop(world &World):
+    loop unit in world.units:
+        x = &unit.health
+        print(x)
+
+func a_loop_by_its_name(world &World):
+    unit = &world.units[0]
+    unit.health += 1
+    loop unit in world.other:
+        print(unit.name)
+
+func main():
+    print("x")

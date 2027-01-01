@@ -568,7 +568,7 @@ class Resolver:
         else:
             self.error(
                 f"the module '{imported.name}' does not hold '{member}'", node,
-                hint=did_you_mean(member, imported.public_names(),
+                hint=SLOTS_WORDS[member] if imported.is_std and member in SLOTS_WORDS else did_you_mean(member, imported.public_names(),
                                   extra="what it holds: " + ", ".join(imported.public_names())),
                 length=len(member),
             )
@@ -889,6 +889,15 @@ class Resolver:
                 setattr(node, key, self.visit(value))
         return node
 
+
+# دوال Slots التي صارت كلمات القائمة نفسها (0.26.0)
+SLOTS_WORDS = {
+    "slot_add": "a Slots has the words of a dynlist since 0.26:  h = append(units, item)",
+    "slot_take": "a Slots has the words of a dynlist since 0.26:  item = remove(units, h)",
+    "slot_find": "a handle is the index since 0.26:  units[h]   and when it may be dead:  unit = &units[h] ifnil:   or  contains(units, h)",
+    "slot_handle": "a loop gives the handle since 0.26:  loop h, unit in units:",
+    "slot_len": "a Slots has the words of a dynlist since 0.26:  len(units)",
+}
 
 # دوال وحدات قياسية تختار المحلل تنفيذها بنوع الوسيط (لا تحميل للدوال في اللغة): الوحدة -> الاسم -> {نوع: الدالة}
 # و"*join": وسائطها بعد الأول تُدمج نصاً واحداً بـ دمج_نصوص (ملفات.اكتب(ك, "س=", 3)، design-0.11 القسم 3.3)

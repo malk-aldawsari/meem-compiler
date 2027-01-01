@@ -373,23 +373,22 @@ struct Shot:
     target collections.Handle[Unit]
 
 func land(units &collections.Slots[Unit], shot Shot):
-    place = collections.slot_find(units, shot.target)
-    if place == nil:
+    unit = &units[shot.target] ifnil:
         print("the shot is lost")
         return
-    units.items[place].health -= 5
-    print("the shot hits", units.items[place].name)
+    unit.health -= 5
+    print("the shot hits", unit.name)
 
 func main():
     units = collections.Slots[Unit]()
-    ann = collections.slot_add(&units, Unit("Ann", 5))
-    wolf = collections.slot_add(&units, Unit("wolf", 5))
+    ann = append(units, Unit("Ann", 5))
+    wolf = append(units, Unit("wolf", 5))
     shot = Shot(wolf)
-    collections.slot_take(&units, wolf)
-    _ = collections.slot_add(&units, Unit("Bilal", 5))
+    remove(units, wolf)
+    append(units, Unit("Bilal", 5))
     land(&units, shot)
     land(&units, Shot(ann))
-    loop unit in units.items:
+    loop unit in units:
         print(unit)
 ```
 
@@ -400,13 +399,14 @@ Unit { name: Ann, health: 0 }
 Unit { name: Bilal, health: 5 }
 ```
 
-1. `slot_add(&units, unit)` puts the thing in and gives its handle. Keep the handle wherever you need the link: in a field, in a list, in a map.
-2. `slot_find(units, handle)` gives the place now, or `nil` when the thing is gone. Ask each time you need it, and do not keep the place.
-3. `slot_take(&units, handle)` takes the thing out and gives it to you.
+1. The words are those of a list. `h = append(units, unit)` puts the thing in and gives its handle. Keep the handle wherever you need the link: in a field, in a list, in a map.
+2. `unit = &units[h] ifnil:` gives a name to the thing in its place, and the block runs when it is gone. It leaves with `return`, `skip` or `stop`. What you write to `unit` is written in `units`.
+3. `units[h]` alone is for a thing that you know is there: a dead handle stops the program.
+4. `remove(units, h)` takes the thing out and gives it to you, `contains(units, h)` asks, and `loop h, unit in units:` goes from the oldest to the newest.
 
 When nothing is ever taken out, or a number is never used again, a plain number is enough.
 
-**Common errors:** keeping the place in the place of the handle: after a `slot_take` another thing may be there.
+**Common errors:** `unit = units[h]` with no `&` is a copy, and a change to it does not reach `units`. And after `unit = &units[h]`, a line `unit = other` writes over the thing in `units`: to name another one write `&` again.
 
 **Reference:** [collections.md](../stdlib/collections.md), [08-memory.md](../language/08-memory.md)
 

@@ -1,0 +1,34 @@
+// append(q, q[i]): the list moves when it grows, and the item is in it. Until 0.25.0 a struct of numbers was read after that
+import collections
+struct P:
+    x i64
+    y i64
+func grow_dict(m &dynmap[i64, P]):
+    loop i in range(1, 60):
+        m[i] = m[i - 1]
+func main():
+    q = dynlist(P(1, 2))
+    loop i in range(40):
+        append(q, q[len(q) - 1])
+        u = &q[i]
+        append(q, u)
+    print(len(q), q[80].y)
+    m = dynmap[i64, P]()
+    m[0] = P(3, 4)
+    grow_dict(&m)
+    print(m[59])
+    s = collections.Slots[P]()
+    h = append(s, P(5, 6))
+    loop i in range(60):
+        unit = &s[h]
+        h = append(s, unit)
+    print(s[h], len(s))
+    w = dynlist([1, 2, 3])
+    loop i in range(20):
+        append(w, w[i])
+    print(w[20])
+    t = dynlist((1, 2))
+    loop i in range(20):
+        append(t, t[i])
+        insert(t, 0, t[i])
+    print(t[20], t[0])

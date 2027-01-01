@@ -1,0 +1,44 @@
+--- stderr ---
+
+[semantic error E0607] line 21:14 - 'p.s' changes while a match reads 'u.s' (line 19). change it after that
+  21 |             p.s = S.none
+     |              ^
+
+[semantic error E0598] line 27:20 - 'w' is lent with '&' and used again in the same statement
+  27 |     print(first(a, &w))
+     |                    ^
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0608] line 35:11 - 't' changes while a loop goes over 'q' (line 34). change it after that, or go over copy(q)
+  35 |         t += "x"
+     |           ^
+
+[semantic error E0725] line 42:15 - 'u' names a place in 'q', which changed on line 41: what was there may have moved or gone
+  42 |         print(u)
+     |               ^
+  hint: take the name again after that line:  u = &q[1]   or change 'q' after the last use of 'u'.
+
+[semantic error E0606] line 48:16 - 'a' belongs to 'all[0]'. take a copy: copy(a)
+  48 |     print(keep(a))
+     |                ^
+
+[semantic error E0606] line 54:9 - 'a' belongs to 'all[0]'. take a copy: copy(a)
+  54 |     b = a
+     |         ^
+
+[semantic error E0725] line 61:5 - 'a' names a place in 'q', which changed on line 59: what was there may have moved or gone
+  61 |     a += 1
+     |     ^
+  hint: take the name again after that line:  a = &q[0]   or change 'q' after the last use of 'a'.
+
+[semantic error E0608] line 68:9 - 'a' changes while a loop goes over 'm' (line 67). change it after that, or go over copy(m)
+  68 |         append(a, 2)
+     |         ^
+
+[semantic error E0725] line 76:9 - 'parent' names a place in 'at.kids', which changed on line 74: what was there may have moved or gone
+  76 |         parent.v += 1
+     |         ^~~~~~
+  hint: take the name again after that line:  parent = &at   or change 'at.kids' after the last use of 'parent'.
+
+could not finish: 9 errors found.
+--- exit: 2 ---

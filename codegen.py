@@ -28,15 +28,16 @@ from .ast_nodes import (
     BreakNode, ContinueNode, ForInNode, WhileNode, IfNode,
     CaseNode, SwitchNode, StructDefNode, StructInitNode, GetFieldNode, SetFieldNode,
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, ImportNode, StructFieldNode, DeferNode,
-    ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, TryNode, IfErrNode, ReadyNode, ZeroNode, ListPartNode,
+    ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, TryNode, IfErrNode, ReadyNode, ZeroNode, ListPartNode, BindNode, IfNilNode,
     DefaultAllocatorNode, UnsafeBlockNode, UncheckedNode, NoDefaultNode, TupleNode, DestructureNode,
     TaggedUnionPatternNode,
 )
 from .diagnostics import (
+    NAME_DISPLAY,
     CompilerError, PHASE_CODEGEN, PHASE_INTERNAL, MAX_SNIPPET_WIDTH, did_you_mean, display_names,
 )
 from .values import WIDE, is_wide, scalars, get_llvm_type, StringPool, create_utf8_encode_func, dict_header_type, STRUCT_LLVM_TYPES, STR_TYPE
-from .symbol_table import SymbolTable
+from .symbol_table import Symbol, SymbolTable
 from . import target_os
 from . import lowlevel              # noqa: F401  (يسجّل مدمجات الطبقة المنخفضة)
 from . import dict_impl
@@ -219,6 +220,21 @@ class CastFunction(ir.FormattedConstant):
     @property
     def function_type(self):
         return self.type.pointee
+
+
+class PlaceName(dict):
+    """
+    مدخل «unit = &units[i]» في جدول الأسماء: كمعامل &، وموضعه يُقرأ من خانة العنوان عند كل استعمال، فالاسم قد يأخذ مكاناً آخر في حلقة.
+    """
+    def __init__(self, cg, at, t):
+        super().__init__(ptr=None, type=t, is_const=False, symbol=Symbol("", t))
+        self.cg, self.at = cg, at
+
+    def __getitem__(self, key):
+        return self.cg.builder.load(self.at) if key == "ptr" else super().__getitem__(key)
+
+    def get(self, key, default=None):
+        return self[key] if key == "ptr" else super().get(key, default)
 
 
 class Frame:
@@ -1605,7 +1621,7 @@ class CodeGenerator(OwnershipCodegen):
     # إلى thread_local في الملف المبني و pthread_getspecific في التشغيل المباشر (6.2) في هذه الدالة وحدها.
     THREAD_STATE = ("_user_site", "_rc_line", "_rc_file", "_copy_depth", "_copy_line", "_copy_col", "_copy_src",
                     "_copy_file", "_print_stack", "_meem_error_ring", "_meem_error_next", "_meem_random_state",
-                    "_meem_random_seeded", "_meem_stack_low", "_mem_call_site")
+                    "_meem_random_seeded", "_meem_stack_low", "_mem_call_site", "_meem_slots_age")
 
     def thread_state(self, name, ty, initializer=None):
         """متغير من حالة وقت التشغيل (THREAD_STATE) يُصنع عند أول طلب، بقيمة أولى صفرية إن لم تُعطَ."""
@@ -2056,6 +2072,11 @@ class CodeGenerator(OwnershipCodegen):
             return self.emit_compare_op(cmp_op, left_val, right_val, left_type, node)
         if (left_type == "none" or right_type == "none") and op in ("==", "!="):
             return self.none_compare(left_val, left_type, right_val, right_type, op)
+        if getattr(node, "sem_handles", False):
+            (one, first), (two, second) = self.handle_parts(left_val, left_type), self.handle_parts(right_val, right_type)
+            same = b.and_(*(b.icmp_signed("==", b.extract_value(first, k), b.extract_value(second, k)) for k in (0, 1)))
+            same = b.and_(b.icmp_unsigned("==", one, two), b.or_(b.not_(one), same))
+            return (same if op == "==" else b.not_(same)), "bool"
 
         if ((is_pointer(left_type) or left_type == "rawptr" or (isinstance(left_type, tuple) and left_type[0] == "func"))
                 and left_type == right_type and op in ("==", "!=")):
@@ -2114,6 +2135,10 @@ class CodeGenerator(OwnershipCodegen):
         arg_types = tuple(node.sem_instance)
         arg_vals = [self.coerce(v, t, target, node)
                     for (v, t), target in zip(self.eval_all(node.args), arg_types)]
+        for i, k in sorted(getattr(node, "sem_apart", ())):        # عنصران من قائمة واحدة: الدالة تراهما شيئين، ولا يُعرف ذلك إلا هنا
+            b = self.builder
+            self.emit_runtime_error_if(b.icmp_unsigned("==", b.ptrtoint(arg_vals[i], I64), b.ptrtoint(arg_vals[k], I64)), node.args[k],
+                                       f"arguments {i + 1} and {k + 1} of '{NAME_DISPLAY.get(name, name)}' are the same thing, and it works on two")
         for i, t in enumerate(arg_types):
             if self.read_in_place(fnode, i, t) and not self.stays_as_it_is(fnode, node, i):
                 arg_vals[i] = self.materialize(arg_vals[i], t)
@@ -2588,6 +2613,52 @@ class CodeGenerator(OwnershipCodegen):
         if not self.builder.block.is_terminated:
             self.builder.branch(done_bb)
         self.builder.position_at_end(done_bb)
+
+    def execute_bind(self, node):
+        """unit = &units[i]: عنوان الموضع في خانة للاسم. ومع ifnil: لا عنوان هناك، فالكتلة."""
+        place, b = node.value_expr.place_expr, self.builder
+        if node.sem_ifnil == "optional":
+            at, t = self.ref_address(node.value_expr)
+            some = self.opt_present(self.builder.load(at), t)
+            self.leave_unless(some, node.body)
+            at, t = self.unwrap_slot(at, t)
+        elif node.sem_ifnil == "item":
+            at, t = self.item_or_null(place)
+            b = self.builder
+            self.leave_unless(b.icmp_unsigned("!=", at, ir.Constant(at.type, None)), node.body)
+        else:
+            at, t = self.ref_address(node.value_expr)
+        known = self.symbol_table.get(node.var_name) if self.has_assign_target(node.var_name) else None
+        if not isinstance(known, PlaceName):
+            slot = self.alloca(at.type, name=node.var_name)
+            known = PlaceName(self, slot, t)
+            self.symbol_table.home(node.var_name).symbols[node.var_name] = known
+        self.builder.store(at, known.at)
+
+    def item_or_null(self, place):
+        """عنوان m[key]، أو عنوان ما يعرفه مقبض، أو فارغ إن لم يكن هناك."""
+        container, t, index, index_t = self.eval_container_and_index(place)
+        if lang_types.is_slots(t):
+            return self.slots_find(container, index, index_t), lang_types.slots_item(t)
+        key_t, val_t = t[1:3]
+        return self.builder.call(self.dict_runtime(key_t, val_t, place)["lookup"], [container, self.dict_key(index, index_t, key_t, place)]), val_t
+
+    def leave_unless(self, some, body):
+        """كتلة ifnil: تُنفَّذ حين لا شيء، وتغادر. والمولّد بعدها حيث يوجد."""
+        none_bb, some_bb = self.current_func.append_basic_block("is_nil"), self.current_func.append_basic_block("is_there")
+        self.builder.cbranch(some, some_bb, none_bb)
+        self.builder.position_at_end(none_bb)
+        self.execute_block(body)
+        if not self.builder.block.is_terminated:
+            self.builder.unreachable()          # os.exit ونحوها
+        self.builder.position_at_end(some_bb)
+
+    def execute_ifnil(self, node):
+        """x = f() ifnil: كتلة."""
+        val, t = self.eval_expr(node.value_expr)
+        self.leave_unless(self.opt_present(val, t), node.body)
+        self.ready_value = (self.opt_value(val, t), t[1])
+        self.execute_statement(node.sem_assign)
 
     def success_value(self, val, inner):
         """الناتج الناجح من قيمة !ن (المركّب في موضع مؤقت، كما تُمثَّل المركّبات)."""
@@ -3380,6 +3451,8 @@ class CodeGenerator(OwnershipCodegen):
             raise self.error(f"the type '{type_to_arabic(container_type)}' does not support indexing", node)
         kind = container_type[0]
 
+        if lang_types.is_slots(container_type):
+            return self.slots_item(container_val, container_type, idx_val, node), lang_types.slots_item(container_type)
         if kind in ("ptr", "slice"):
             return self.low_level_slot(container_val, container_type, idx_val, node)
         if kind == "dict":
@@ -3410,6 +3483,71 @@ class CodeGenerator(OwnershipCodegen):
         else:
             raise self.error(f"the type '{type_to_arabic(container_type)}' does not support indexing", node)
         return elem_ptr, elem_type
+
+    # ------------------------------------------------------------- collections.Slots: الحقول بترتيبها في المكتبة
+
+    SLOTS_ITEMS, SLOTS_OWNERS, SLOTS_MARKS, SLOTS_GONE = 0, 1, 2, 4
+
+    def slots_part(self, slots, field):
+        """(بيانات القائمة التي في هذا الحقل، عددها)."""
+        b = self.builder
+        box = b.load(b.gep(slots, [I32(0), I32(field)]))
+        return b.load(b.gep(box, [I32(0), I32(0)])), b.zext(b.load(b.gep(box, [I32(0), I32(1)])), I64)
+
+    def handle_parts(self, handle, t):
+        """(أهو هناك؟، {الرقم، العمر}) لمقبض، أو لمقبض قد يكون nil."""
+        whole = self.builder.load(handle) if isinstance(handle.type, ir.PointerType) else handle
+        if lang_types.is_optional(t):
+            return self.builder.extract_value(whole, 0), self.builder.extract_value(whole, 1)
+        return I1(1), whole
+
+    def slots_find(self, slots, handle, handle_t):
+        """عنوان ما يعرفه المقبض، أو فارغ إن ذهب (أو كان المقبض nil، أو من حاوية أخرى)."""
+        b = self.builder
+        start = b.block
+        ask, same, done = (self.current_func.append_basic_block(n) for n in ("slots_ask", "slots_mark", "slots_done"))
+        items_ty = b.gep(slots, [I32(0), I32(self.SLOTS_ITEMS)]).type.pointee.pointee.elements[0]
+        null = ir.Constant(items_ty, None)
+        some, pair = self.handle_parts(handle, handle_t)
+        number, age = b.extract_value(pair, 0), b.extract_value(pair, 1)
+        marks, count = self.slots_part(slots, self.SLOTS_MARKS)
+        b.cbranch(b.and_(some, b.icmp_unsigned("<", number, count)), ask, done)
+        b.position_at_end(ask)
+        mark = b.gep(marks, [number])
+        b.cbranch(b.icmp_signed("==", b.load(b.gep(mark, [I32(0), I32(0)])), age), same, done)
+        b.position_at_end(same)
+        at = b.gep(self.slots_part(slots, self.SLOTS_ITEMS)[0], [b.load(b.gep(mark, [I32(0), I32(1)]))])
+        last = b.block
+        b.branch(done)
+        b.position_at_end(done)
+        found = b.phi(items_ty)
+        for value, block in ((null, start), (null, ask), (at, last)):
+            found.add_incoming(value, block)
+        return found
+
+    def slots_item(self, slots, slots_t, handle, node):
+        """units[h]: وما ذهب خطأ تشغيل."""
+        self._crossing = None
+        at = self.slots_find(slots, handle, None)
+        self.emit_runtime_error_if(self.builder.icmp_unsigned("==", at, ir.Constant(at.type, None)), node,
+                                   "this handle knows nothing here: its thing was removed, or is in another Slots")
+        return at
+
+    def emit_slots_word(self, node):
+        """append وremove وcontains وlen على Slots (المحلل: slots_word)."""
+        slots, slots_t = self.eval_expr(node.args[0])
+        b = self.builder
+        if node.sem_slots == "len":
+            return b.sub(self.slots_part(slots, self.SLOTS_ITEMS)[1], b.load(b.gep(slots, [I32(0), I32(self.SLOTS_GONE)]))), "int"
+        value, t = self.eval_expr(node.args[1])
+        if node.sem_slots == "contains":
+            at = self.slots_find(slots, value, t)
+            return self.builder.icmp_unsigned("!=", at, ir.Constant(at.type, None)), "bool"
+        if node.sem_slots == "remove":
+            self.slots_item(slots, slots_t, value, node)
+        call = node.sem_call
+        types = tuple(call.sem_instance)
+        return self.compile_and_call_function(call.name, [slots, self.coerce(value, t, types[1], node)], types, self.sem(call), node)
 
     TBAA_TYPES = ("list.count", "list.data", "elem.float", "elem.f32")
 
@@ -3739,7 +3877,7 @@ class CodeGenerator(OwnershipCodegen):
 
             builtin = resolve_builtin(name, self.symbol_table) if isinstance(node, FuncCallNode) else None
             if builtin is not None:
-                return builtin.emit(self, node)
+                return builtin.emit(self, node) if getattr(node, "sem_slots", None) is None else self.emit_slots_word(node)
 
             if self.symbol_table.contains_struct(name):
                 return self.build_struct(node, name, b)
@@ -3874,6 +4012,55 @@ class CodeGenerator(OwnershipCodegen):
     # ===================================================================
     #  الطباعة
     # ===================================================================
+
+    def slots_print_fn(self, slots_t):
+        """دالة تطبع Slots كما تُطبع قائمة: ما فيها وحده، بترتيبه."""
+        name = slots_t[1]
+        fn = self._struct_print_fns.get(name)
+        if fn is not None:
+            return fn
+        fn = ir.Function(self.module, ir.FunctionType(VOID, [get_llvm_type(slots_t).as_pointer()]), name=self.module.get_unique_name("_print_slots"))
+        fn.linkage = "internal"
+        self._struct_print_fns[name] = fn
+        saved = (self.builder, self.alloca_builder, self.current_func)
+        alloca_bb, body_bb, cond_bb, step_bb, live_bb, item_bb, after_bb = (fn.append_basic_block(n) for n in (
+            "allocas", "entry", "cond", "step", "live", "item", "after"))
+        self.alloca_builder, self.builder, self.current_func = ir.IRBuilder(alloca_bb), ir.IRBuilder(body_bb), fn
+        try:
+            b = self.builder
+            text = lambda t: b.call(self.printf, [self.string_pool.get_global_string_ptr(b, t)])        # noqa: E731
+            item_t = lang_types.slots_item(slots_t)
+            at, shown = self.alloca(I64, name="at"), self.alloca(I64, name="shown")
+            b.store(I64(0), at)
+            b.store(I64(0), shown)
+            text("[")
+            b.branch(cond_bb)
+            b.position_at_end(cond_bb)
+            items, count = self.slots_part(fn.args[0], self.SLOTS_ITEMS)
+            owners, _n = self.slots_part(fn.args[0], self.SLOTS_OWNERS)
+            k = b.load(at)
+            check_bb = fn.append_basic_block("check")
+            b.cbranch(b.icmp_unsigned("<", k, count), check_bb, after_bb)
+            b.position_at_end(check_bb)
+            b.cbranch(b.icmp_signed("!=", b.load(b.gep(owners, [k, I32(1)])), I64(0)), live_bb, step_bb)
+            b.position_at_end(live_bb)
+            with b.if_then(b.icmp_signed("!=", b.load(shown), I64(0))):
+                text(", ")
+            b.store(I64(1), shown)
+            b.branch(item_bb)
+            b.position_at_end(item_bb)
+            self.emit_print_single_inline(*self.load_element(b.gep(items, [k]), item_t))
+            self.builder.branch(step_bb)
+            b.position_at_end(step_bb)
+            b.store(b.add(b.load(at), I64(1)), at)
+            b.branch(cond_bb)
+            b.position_at_end(after_bb)
+            text("]")
+            b.ret_void()
+            self.alloca_builder.branch(body_bb)
+        finally:
+            self.builder, self.alloca_builder, self.current_func = saved
+        return fn
 
     def struct_print_fn(self, struct_type):
         """دالة تطبع هيكلاً من هذا النوع (بلا سطر جديد): الاسم { حقل: قيمة, ... }"""
@@ -4152,6 +4339,12 @@ class CodeGenerator(OwnershipCodegen):
         elif isinstance(val_type, tuple):
             kind = val_type[0]
 
+            if lang_types.is_slots(val_type):
+                b.call(self.slots_print_fn(val_type), [val])
+                if newline:
+                    pfmt("\n")
+                return
+
             if kind == "struct":
                 # دالة واحدة لكل نوع هيكل (لا توليد في كل موضع): تصلح لهيكل يذكر نوعه في حقوله
                 b.call(self.struct_print_fn(val_type), [val])
@@ -4428,6 +4621,12 @@ class CodeGenerator(OwnershipCodegen):
         elif isinstance(node, IfErrNode):
             self.execute_iferr(node)
 
+        elif isinstance(node, BindNode):
+            self.execute_bind(node)
+
+        elif isinstance(node, IfNilNode):
+            self.execute_ifnil(node)
+
         elif isinstance(node, DeferNode):
             self.defer_frames[-1].append(node)
 
@@ -4651,7 +4850,10 @@ class CodeGenerator(OwnershipCodegen):
                 raise self.error(f"the type '{type_to_arabic(container_type)}' does not support assigning by index", node)
             kind = container_type[0]
 
-            if kind in ("ptr", "slice"):
+            if lang_types.is_slots(container_type):
+                slot, item_t = self.index_slot(container_val, container_type, idx_val, idx_type, node)
+                self.assign(self.coerce(val, val_type, item_t, node), item_t, slot)
+            elif kind in ("ptr", "slice"):
                 unchecked = getattr(node, "unchecked", None) is not None
                 saved, self._unchecked = self._unchecked, unchecked
                 try:
@@ -4807,6 +5009,11 @@ class CodeGenerator(OwnershipCodegen):
                 return None
             if isinstance(iter_type, tuple) and iter_type[0] == "slice":
                 return self.execute_slice_loop(node, iter_val, iter_type)
+            slots = None
+            if lang_types.is_slots(iter_type):
+                # قائمة الأشياء، ومعها قائمة أصحابها: ما عمره صفر أُخذ، فيُتخطى
+                slots, iter_type = iter_val, ("list", lang_types.slots_item(iter_type))
+                iter_val = self.builder.load(self.builder.gep(slots, [I32(0), I32(self.SLOTS_ITEMS)]))
             if not (isinstance(iter_type, tuple) and iter_type[0] in ("array", "list", "dict")):
                 raise self.error(
                     f"cannot iterate over the type '{type_to_arabic(iter_type)}'", node.iterable_expr,
@@ -4836,8 +5043,9 @@ class CodeGenerator(OwnershipCodegen):
             elem_type = self.sem(node, "sem_item_type")
             counted = getattr(node, "sem_counted", False)          # loop i, x in q: (0.25.0) الموضع في اسم، والعنصر في الثاني كما في loop x in q
             if counted:
-                place_alloc, elem_type = self.new_var_slot(I64, node.item_name), self.sem(node, "sem_value_type")
-                self.symbol_table.set(node.item_name, place_alloc, "int")
+                place_t = self.sem(node, "sem_item_type")           # الموضع، أو المقبض
+                place_alloc, elem_type = self.new_var_slot(get_llvm_type(place_t), node.item_name), self.sem(node, "sem_value_type")
+                self.symbol_table.set(node.item_name, place_alloc, place_t)
             item_name = node.value_name if counted else node.item_name
             item_alloc = self.new_var_slot(elem_llvm_ty, item_name)
             self.symbol_table.set(item_name, item_alloc, elem_type)
@@ -4878,9 +5086,20 @@ class CodeGenerator(OwnershipCodegen):
                 data_ptr = self.builder.load(self.builder.gep(iter_val, [I32(0), I32(0)]))
                 elem_ptr = self.builder.gep(data_ptr, [curr_idx])
 
-            if counted:
+            if slots is not None:
+                owner = self.builder.load(self.builder.gep(self.slots_part(slots, self.SLOTS_OWNERS)[0], [curr_idx]))
+                live_bb = self.current_func.append_basic_block("for_live")
+                self.builder.cbranch(self.builder.icmp_signed("!=", self.builder.extract_value(owner, 1), I64(0)), live_bb, loop_step_bb)
+                self.builder.position_at_end(live_bb)
+                if counted:
+                    for k in (0, 1):
+                        self.builder.store(self.builder.extract_value(owner, k), self.builder.gep(place_alloc, [I32(0), I32(k)]))
+            elif counted:
                 self.builder.store(self.builder.zext(curr_idx, I64), place_alloc)
-            self.set_part(node, item_name, self.load_element(elem_ptr, storage_t)[0], elem_type, item_alloc)
+            if slots is not None and getattr(node, "sem_in_place", False):
+                self.symbol_table.set(item_name, elem_ptr, elem_type)
+            else:
+                self.set_part(node, item_name, self.load_element(elem_ptr, storage_t)[0], elem_type, item_alloc)
             if node.value_name is not None and not counted:
                 # القيمة تُقرأ من موضعها في القاموس بلا نسخ ولا بحث: هو لا يتغير أثناء الحلقة، وv للقراءة (0.24.0)
                 values = self.builder.load(self.builder.gep(iter_val, [I32(0), I32(dict_impl.F_VALS)]))

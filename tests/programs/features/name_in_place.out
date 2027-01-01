@@ -1,0 +1,16 @@
+World { units: [Unit { name: a, health: 17, target: 7, brood: [1, 2, 3] }, Unit { name: b, health: 9, target: nil, brood: [] }], other: [Unit { name: c, health: 1, target: nil, brood: [] }], lost: 1 }
+World { units: [Unit { name: a, health: 18, target: 8, brood: [1, 2, 3] }, Unit { name: b, health: 5, target: nil, brood: [] }, Unit { name: zed, health: 2, target: nil, brood: [] }], other: [Unit { name: c, health: 1, target: nil, brood: [] }], lost: 1 }
+7 Unit { name: a, health: 20, target: 8, brood: [1, 2, 3] }
+2
+Node { name: 0, children: [Node { name: 1, children: [] }, Node { name: 12, children: [Node { name: 13, children: [Node { name: 14, children: [] }] }] }] }
+true
+false
+{a: Acc { unit: usd, balance: 6 }} usd6 no z
+{a: Acc { unit: usdxxx, balance: 6 }, k0: Acc { unit: usdx, balance: 0 }, k1: Acc { unit: usdxx, balance: 1 }, k2: Acc { unit: usdxxx, balance: 2 }}
+[through the other name, xy] 2 Deep { a: Part { b: [through the other name, xy], n: 2 }, left: [] }
+[0, 200]
+[0, 200]
+[[1, 6, 1], [2, 7, 2]] 16
+3! [3!!]
+3!!3!!
+--- exit: 0 ---

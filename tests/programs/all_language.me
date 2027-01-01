@@ -31,6 +31,13 @@ func pairs(hta i64) list[i64]:
         append(result, z)
     return result
 
+// اسم لعنصر في مكانه، وifnil حين لا يكون هناك
+func raise_age(ages &dynmap[str, i64], name str) bool:
+    age = &ages[name] ifnil:
+        return false
+    age += 1
+    return true
+
 // 0.25.0: take تنقل القيمة إلى الدالة، وloop i, x موضع العنصر ثم هو
 func keep(home &dynlist[dynlist[i64]], row take dynlist[i64]):
     append(home, row)
@@ -112,6 +119,11 @@ struct pair_of_grades:
     high grade
 
 func main():
+    ages = dynmap[str, i64]()
+    ages["ann"] = 7
+    print(raise_age(&ages, "ann"))
+    print(raise_age(&ages, "bob"))
+    print(ages["ann"])
     danger:
         // ---- الأنواع والقيم الثابتة والأعداد والنصوص والرموز
         name str = "Alice"

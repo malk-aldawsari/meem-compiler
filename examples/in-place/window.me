@@ -1,0 +1,52 @@
+// A window with buttons, a list of lines, and a selected button. What a button does is a value, and 'do' does it.
+import collections
+
+enum Action:
+    add_line
+    say(text str)
+    remove_selected
+
+struct Button:
+    label str
+    action Action
+
+struct Window:
+    buttons collections.Slots[Button] = collections.Slots[Button]()
+    selected collections.Handle[Button]? = nil
+    lines dynlist[str] = dynlist[str]()
+
+func click(window &Window, pressed collections.Handle[Button]):
+    button = &window.buttons[pressed] ifnil:            // it was removed
+        return
+    action = copy(button.action)
+    window.selected = pressed
+    do(&window, action)
+
+func do(window &Window, action Action):
+    match action:
+        case Action.add_line:
+            append(window.lines, "line " + str(len(window.lines) + 1))
+        case Action.say(text):
+            append(window.lines, text)
+        case Action.remove_selected:
+            selected = window.selected ifnil:
+                return
+            remove(window.buttons, selected)
+            window.selected = nil
+
+func draw(window Window):
+    loop h, button in window.buttons:
+        mark = " "
+        if window.selected == h:
+            mark = ">"
+        print(mark + "[" + button.label + "]")
+    print(window.lines)
+
+func main():
+    window = Window()
+    more = append(window.buttons, Button("More", Action.add_line))
+    hello = append(window.buttons, Button("Hello", Action.say("hello")))
+    close = append(window.buttons, Button("Close", Action.remove_selected))
+    loop pressed in [more, hello, hello, close, close]:
+        click(&window, pressed)
+        draw(window)

@@ -1,0 +1,4 @@
+a changed false true
+false false false
+World { units: [Unit { name: changed, friend: nil }, Unit { name: here, friend: nil }] } World { units: [Unit { name: a, friend: nil }, Unit { name: b, friend: collections.Handle[struct Unit] { number: 0, age: 1 } }, Unit { name: there, friend: nil }] }
+--- exit: 0 ---

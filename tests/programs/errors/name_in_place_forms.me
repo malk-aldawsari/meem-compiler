@@ -1,0 +1,71 @@
+// docs/design-name-in-place.md: what may be named, and what the name may do
+import collections
+struct Unit:
+    name str
+    health i64
+    target i64? = nil
+    brood dynlist[i64] = dynlist[i64]()
+struct World:
+    units dynlist[Unit] = dynlist[Unit]()
+    other dynlist[Unit] = dynlist[Unit]()
+    lost i64 = 0
+func grow(world &World):
+    append(world.units, Unit("g", 1))
+func strike(by, on &Unit):
+    on.health -= 2
+    by.health += 1
+func start() World:
+    world = World()
+    append(world.units, Unit("a", 5, 7, dynlist(1, 2)))
+    append(world.units, Unit("b", 6))
+    return world
+
+func goeson_case():
+    world = start()
+    unit = &world.units[0].target ifnil:
+        print("none")
+    print(unit)
+
+func maybe_case():
+    world = start()
+    if world.lost == 0:
+        unit = &world.units[0]
+    unit.health = 2
+
+func opt_case():
+    world = start()
+    unit = &world.units[0]
+    if unit.target != nil:
+        world.units[0].target = nil
+        print(unit.target + 1)
+
+func only_read(world World):
+    unit = &world.units[0]
+    unit.health = 1
+    append(unit.brood, 1)
+    strike(&unit, &unit)
+
+func always_there(world &World):
+    unit = &world.units[0] ifnil:
+        return
+    print(unit.name)
+
+func a_value_too():
+    n = 1
+    q = dynlist(1)
+    n = &q[0]
+    print(n)
+
+func of_bytes():
+    b array[u8, 4]
+    x = &b[0]
+    x = 300
+
+func closed_later(world &dynlist[Unit]):
+    n = &world[0]
+    closure n.health = 2
+    n = &world[1]
+    n.health = 3
+
+func main():
+    print("x")

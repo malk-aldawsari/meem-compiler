@@ -3,32 +3,32 @@
 [semantic error E0701] line 2:5 - 'A' holds itself in the field 'b' through B, so it has no size
    2 |     b B?
      |     ^
-  hint: to hold several use dynlist[A]. for a link to one (a parent, the next one) keep all of them in one dynlist[A] and keep the number of its place:  b i64 = -1
+  hint: to hold several use dynlist[A]. to know one without owning it (a parent, the next one) keep all of them in one collections.Slots[A], and its handle here:  b collections.Handle[A]? = nil
 
 [semantic error E0702] line 7:5 - 'N' holds itself in the field 'parent', so it has no size
    7 |     parent N? = nil
      |     ^~~~~~
-  hint: to hold several use dynlist[N]. for a link to one (a parent, the next one) keep all of them in one dynlist[N] and keep the number of its place:  parent i64 = -1
+  hint: to hold several use dynlist[N]. to know one without owning it (a parent, the next one) keep all of them in one collections.Slots[N], and its handle here:  parent collections.Handle[N]? = nil
 
 [semantic error E0701] line 9:5 - 'T' holds itself in the field 'p' through (struct T, i64), so it has no size
    9 |     p (T, i64)?
      |     ^
-  hint: to hold several use dynlist[T]. for a link to one (a parent, the next one) keep all of them in one dynlist[T] and keep the number of its place:  p i64 = -1
+  hint: to hold several use dynlist[T]. to know one without owning it (a parent, the next one) keep all of them in one collections.Slots[T], and its handle here:  p collections.Handle[T]? = nil
 
 [semantic error E0701] line 12:5 - 'U' holds itself in the field 'q' through (i64, struct V) -> V -> (struct U, i64), so it has no size
   12 |     q (i64, V)?
      |     ^
-  hint: to hold several use dynlist[U]. for a link to one (a parent, the next one) keep all of them in one dynlist[U] and keep the number of its place:  q i64 = -1
+  hint: to hold several use dynlist[U]. to know one without owning it (a parent, the next one) keep all of them in one collections.Slots[U], and its handle here:  q collections.Handle[U]? = nil
 
 [semantic error E0701] line 15:1 - 'E' holds itself in the field 's' through S, so it has no size
   15 | enum E:
      | ^
-  hint: to hold several use dynlist[E]. for a link to one (a parent, the next one) keep all of them in one dynlist[E] and keep the number of its place:  s i64 = -1
+  hint: to hold several use dynlist[E]. to know one without owning it (a parent, the next one) keep all of them in one collections.Slots[E], and its handle here:  s collections.Handle[E]? = nil
 
 [semantic error E0701] line 23:5 - 'W' holds itself in the field 'b' through Box[struct W], so it has no size
   23 |     b Box[W]?
      |     ^
-  hint: to hold several use dynlist[W]. for a link to one (a parent, the next one) keep all of them in one dynlist[W] and keep the number of its place:  b i64 = -1
+  hint: to hold several use dynlist[W]. to know one without owning it (a parent, the next one) keep all of them in one collections.Slots[W], and its handle here:  b collections.Handle[W]? = nil
 
 [semantic error E0166] line 33:7 - the struct 'Self' holds itself by value in the field 's' (its size would be infinite)
   33 |     s Self

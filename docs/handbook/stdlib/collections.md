@@ -57,9 +57,9 @@ func main():
 
 ## `push`
 
-`func push[T](s &Stack[T], item T)`
+`func push[T](s &Stack[T], item take T)`
 
-Puts `item` on top of the stack.
+Puts `item` on top of the stack, which owns it from here on.
 usage: s = collections.stack_of([1])  then  collections.push(&s, 2)  and its top becomes 2
 
 ## `pop`
@@ -105,9 +105,9 @@ func main():
 
 ## `push_back`
 
-`func push_back[T](q &Queue[T], item T)`
+`func push_back[T](q &Queue[T], item take T)`
 
-Puts `item` at the back of the queue.
+Puts `item` at the back of the queue, which owns it from here on.
 usage: q = collections.queue_of([1])  then  collections.push_back(&q, 2)  and its back becomes 2
 
 ## `pop_front`
@@ -136,7 +136,7 @@ func main():
 
 ## `set_add`
 
-`func set_add[T](s &Set[T], item T)`
+`func set_add[T](s &Set[T], item take T)`
 
 Adds `item` to the set (what is already there is not repeated).
 usage: s = collections.set_of([1])  then  collections.set_add(&s, 2)  and its length becomes 2
@@ -182,42 +182,6 @@ func main():
 1
 ```
 
-## `slot_add`
-
-`func slot_add[T](slots &Slots[T], item take T) Handle[T]`
-
-Puts `item` in, and returns its handle. The slots own it from here on.
-usage: h = collections.slot_add(&units, Unit("a"))
-
-## `slot_find`
-
-`func slot_find[T](slots Slots[T], handle Handle[T]) i64?`
-
-The place of the thing in `items` now, or nil when it is gone. The place is good until the next slot_take: keep
-the handle, and ask again each time.
-usage: place = collections.slot_find(units, h)  then  if place != nil:  and there  units.items[place]
-
-## `slot_take`
-
-`func slot_take[T](slots &Slots[T], handle Handle[T]) T?`
-
-Takes the thing out and returns it, or nil when it is gone already. Every handle of it is dead from here on.
-usage: collections.slot_take(&units, h)
-
-## `slot_handle`
-
-`func slot_handle[T](slots Slots[T], place i64) Handle[T]`
-
-The handle of the thing at a place in `items`, for a loop over them.
-usage: loop place, unit in units.items:  and there  h = collections.slot_handle(units, place)
-
-## `slot_len`
-
-`func slot_len[T](slots Slots[T]) i64`
-
-How many things are in.
-usage: collections.slot_len(units)
-
 ## `Stack` (struct)
 
 `items dynlist[T]`
@@ -240,20 +204,27 @@ Set: membership without repetition, over map[T, bool], so T's hash and equality 
 
 `number i64`, `age i64`
 
-Handle: a link to one thing in a Slots[T]. It is two numbers, so it is copied, compared and kept anywhere. T
-says what it leads to: a handle of a shot is not taken for one of a unit. (since 0.25.0)
+Handle: what knows one thing in a Slots[T] without owning it. It is small, so it is kept in a field, copied, compared
+and used as a key. T says what it leads to: a handle of a shot is not taken for one of a unit. (since 0.25.0)
 
 ## `Mark` (struct)
 
 `age i64`, `place i64`
 
-What Slots knows about one number: where its item is now, and how many times it was given out or taken back.
+Mark: for Slots alone. For each number: where its item is now, and the age of the handle that knows it.
+
+## `Owner` (struct)
+
+`number i64`, `age i64`
+
+Owner: for Slots alone. For each item, the handle that knows it. Its age is 0 where an item was taken out.
 
 ## `Slots` (struct)
 
-`items dynlist[T]`, `owners dynlist[i64]`, `marks dynlist[Mark]`, `unused dynlist[i64]`
+`items dynlist[T]`, `owners dynlist[Owner]`, `marks dynlist[Mark]`, `unused dynlist[i64]`, `gone i64`
 
-Slots: things that come and go while others keep links to them. slot_add gives a handle, and the handle of a
-thing that was taken out is dead for ever, even after another thing sits in its place. `items` holds the living
-things and nothing else, in no order, so a loop over it meets each of them. Add and take with the functions
-here, and change a thing in its place:  units.items[place].health -= 1  (since 0.25.0)
+Slots: things that come and go while others know them. The words of a dynlist work on it: h = append(units, x) gives the
+handle of x, and then units[h], remove(units, h), contains(units, h), len(units), loop unit in units, and
+loop h, unit in units  which goes from the oldest to the newest. The handle of a thing that was removed is dead for
+ever: units[h] stops the program, and  unit = &units[h] ifnil:  asks first. A handle of another Slots is dead here
+too; only a copy of this one knows it. What is inside is not open from outside. (since 0.25.0, with these words since 0.26.0)

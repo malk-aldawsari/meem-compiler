@@ -17,7 +17,7 @@ from .ast_nodes import (
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, DeferNode, UnsafeBlockNode, UncheckedNode,
     NoDefaultNode, ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode, ErrorContextNode, TryNode, IfErrNode,
     TypeArgNode, TupleNode, DestructureNode, TaggedUnionPatternNode, GenericArgsNode,
-    RefNode, ZeroNode, ListPartNode,
+    RefNode, ZeroNode, ListPartNode, BindNode, IfNilNode,
 )
 from .diagnostics import CompilerError, CompilationFailed, PHASE_SYNTAX
 from .builtin_funcs import BUILTINS, is_keyword_builtin
@@ -37,7 +37,7 @@ TOKEN_TYPE_DESC = {
 
 # الجمل المركبة (تنتهي بكتلة) — لا يُفحص ما بعدها على نفس السطر
 COMPOUND_STATEMENTS = (FuncDefNode, StructDefNode, IfNode, SwitchNode, WhileNode, ForInNode, UnsafeBlockNode,
-                       ErrorSetNode, EnumDefNode, IfErrNode)
+                       ErrorSetNode, EnumDefNode, IfErrNode, IfNilNode)
 # ما يُكتب بعد «خاتمه»: استدعاء أو إسناد (لا جملة تحكم ولا تعريف ولا خاتمه أخرى)
 DEFERRABLE_STATEMENTS = (FuncCallNode, AssignNode, AugAssignNode, IndexAssignNode, SetFieldNode, DerefAssignNode,
                          DestructureNode)   # 0.19.0: closure _ = f()  تنظيف خطؤه يُهمل صراحةً
@@ -808,6 +808,10 @@ class Parser:
         after = self.peek()
         if after is not None and after.type == TOKEN_IDENT and after.value == "iferr":
             node = self.parse_iferr(node)
+        elif after is not None and after.type == TOKEN_IDENT and after.value == "ifnil" and isinstance(node, AssignNode):
+            node = self.parse_ifnil(node)
+        elif isinstance(node, AssignNode) and isinstance(node.value_expr, RefNode):
+            node = BindNode(node.var_name, node.value_expr, None, node.expected_type, line=node.line, column=node.column)
         if node is not None and not isinstance(node, COMPOUND_STATEMENTS) and not self.ended_with_block:
             nxt = self.peek()
             if nxt is not None and nxt.type not in (TOKEN_NEWLINE, TOKEN_DEDENT):
@@ -866,6 +870,18 @@ class Parser:
         self.consume(TOKEN_PUNCT, ":", hint=hint)
         body = self.parse_block("the 'iferr' block")
         return IfErrNode(targets, call, body, expected_type=expected, line=getattr(stmt, "line", t_word.line), column=getattr(stmt, "column", t_word.column))
+
+    def parse_ifnil(self, stmt):
+        """x = &q[h] ifnil: كتلة، أو x = f() ifnil: كتلة. ifnil كلمة هنا وحدها، واسم عادي في غيره."""
+        t_word = self.consume(TOKEN_IDENT, "ifnil")
+        self.consume(TOKEN_PUNCT, ":", hint="the form is:  x = &units[h] ifnil:   or   x = f() ifnil:   and then a block that leaves.")
+        body = self.parse_block("the 'ifnil' block")
+        if stmt.expected_type is not None:
+            raise self.error("'ifnil' gives the name its type", t_word, hint=f"write no type:  {stmt.var_name} = ... ifnil:")
+        self.ended_with_block = True
+        if isinstance(stmt.value_expr, RefNode):
+            return BindNode(stmt.var_name, stmt.value_expr, body, line=stmt.line, column=stmt.column)
+        return IfNilNode(stmt.var_name, stmt.value_expr, body, line=stmt.line, column=stmt.column)
 
     def _starts_global_decl(self):
         nxt = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None

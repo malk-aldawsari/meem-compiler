@@ -6,12 +6,12 @@ pub enum Change[T]:
     removed(key str, old T)
 
 pub func put[T](table &dynmap[str, T], key str, new take T) Change[T]:
-    if contains(table, key):
-        change = Change.replaced(key, copy(table[key]), copy(new))
-        table[key] = new
-        return change
-    table[key] = copy(new)
-    return Change.added(key, new)
+    value = &table[key] ifnil:
+        table[key] = copy(new)
+        return Change.added(key, new)
+    change = Change.replaced(key, copy(value), copy(new))
+    value = new
+    return change
 
 pub func drop[T](table &dynmap[str, T], key str) Change[T]:
     old = remove(table, key)

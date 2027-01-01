@@ -1,0 +1,59 @@
+--- stderr ---
+
+[semantic error E0734] slots_refused.me:8:18 - what is inside a 'collections.Slots[struct Unit]' is not open from outside
+   8 |     sort_by(units.items, before)
+     |                  ^~~~~
+  hint: go over it, and use its handles:  loop h, item in units:   units[h]   append(units, item)   remove(units, h)
+
+[semantic error E0716] slots_refused.me:10:5 - 'sort_by' does not work on a 'collections.Slots[struct Unit]': its things keep the order they came in, and are known by their handles
+  10 |     sort_by(units, before)
+     |     ^~~~~~~
+  hint: to go over them in another order, put the handles in a dynlist and sort that:  loop h, item in units:
+
+[semantic error E0716] slots_refused.me:12:5 - 'swap' does not work on a 'collections.Slots[struct Unit]': its things keep the order they came in, and are known by their handles
+  12 |     swap(units, 0, 1)
+     |     ^~~~
+  hint: to go over them in another order, put the handles in a dynlist and sort that:  loop h, item in units:
+
+[semantic error E0716] slots_refused.me:14:5 - 'insert' does not work on a 'collections.Slots[struct Unit]': its things keep the order they came in, and are known by their handles
+  14 |     insert(units, 0, Unit(1))
+     |     ^~~~~~
+  hint: to go over them in another order, put the handles in a dynlist and sort that:  loop h, item in units:
+
+[semantic error E0717] slots_refused.me:16:18 - 'units' gives its things by their handles, and a number was found
+  16 |     return units[0].hp
+     |                  ^
+  hint: h = append(units, item)   gives the handle, and  loop h, item in units:   gives them all
+
+[semantic error E0729] slots_refused.me:18:36 - a 'collections.Handle[struct Unit]' is not made from its parts
+  18 |     return collections.Handle[Unit](0, 1)
+     |                                    ^
+  hint: a handle comes from  h = append(units, item)
+
+[semantic error E0734] slots_refused.me:20:13 - what is inside a 'collections.Handle[struct Unit]' is not open from outside
+  20 |     return h.number
+     |             ^~~~~~
+  hint: use the handle whole:  units[h]   contains(units, h)   h == other
+
+[semantic error E0729] slots_refused.me:22:35 - a 'collections.Slots[struct Unit]' is not made from its parts
+  22 |     return collections.Slots[Unit](dynlist(Unit(1)))
+     |                                   ^
+  hint: it starts empty:  collections.Slots[Unit]()
+
+[semantic error E0717] slots_refused.me:24:18 - 'units' gives its things by their handles, and a 'collections.Handle[i64]' was found
+  24 |     return units[h].hp
+     |                  ^
+  hint: h = append(units, item)   gives the handle, and  loop h, item in units:   gives them all
+
+[semantic error E0732] slots_refused.me:26:18 - this handle may be nil, and 'units' is asked for what it knows
+  26 |     return units[h].hp
+     |                  ^
+  hint: item = &units[h] ifnil:   asks for both, or check it first:  if h != nil:
+
+[semantic error E0565] slots_refused.me:28:12 - the parameter 'units' is read-only and 'append' changes it
+  28 |     append(units, Unit(1))
+     |            ^~~~~
+  hint: if the change is meant for the caller write it a reference: units &collections.Slots[struct Unit] in the signature and &value at the call site. And if it is a working variable take a local copy: m = units.
+
+could not finish: 11 errors found.
+--- exit: 2 ---

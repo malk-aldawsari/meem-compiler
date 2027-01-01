@@ -1,0 +1,34 @@
+// No word puts a thing of a Slots where the handle of another leads, and its inside is closed
+import collections
+struct Unit:
+    hp i64
+func before(a, b Unit) bool:
+    return a.hp < b.hp
+func sorted_by_hand(units &collections.Slots[Unit]):
+    sort_by(units.items, before)
+func sorts(units &collections.Slots[Unit]):
+    sort_by(units, before)
+func swaps(units &collections.Slots[Unit]):
+    swap(units, 0, 1)
+func inserts(units &collections.Slots[Unit]):
+    insert(units, 0, Unit(1))
+func by_number(units collections.Slots[Unit]) i64:
+    return units[0].hp
+func makes() collections.Handle[Unit]:
+    return collections.Handle[Unit](0, 1)
+func reads(h collections.Handle[Unit]) i64:
+    return h.number
+func fills() collections.Slots[Unit]:
+    return collections.Slots[Unit](dynlist(Unit(1)))
+func other_kind(units collections.Slots[Unit], h collections.Handle[i64]) i64:
+    return units[h].hp
+func may_be_nil(units collections.Slots[Unit], h collections.Handle[Unit]?) i64:
+    return units[h].hp
+func read_only(units collections.Slots[Unit]):
+    append(units, Unit(1))
+func while_it_goes(units &collections.Slots[Unit]):
+    loop h, unit in units:
+        if unit.hp == 0:
+            remove(units, h)
+func main():
+    print("x")

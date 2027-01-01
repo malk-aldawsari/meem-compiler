@@ -1,0 +1,21 @@
+// The handles of a Slots work in a copy of it, and lead to what is in the copy. Those given after that are of one alone
+import collections
+struct Unit:
+    name str
+    friend collections.Handle[Unit]? = nil
+struct World:
+    units collections.Slots[Unit] = collections.Slots[Unit]()
+func main():
+    world = World()
+    a = append(world.units, Unit("a"))
+    b = append(world.units, Unit("b", a))
+    saved = copy(world)
+    world.units[a].name = "changed"
+    remove(world.units, b)
+    friend = saved.units[b].friend ifnil:
+        return
+    print(saved.units[friend].name, world.units[a].name, contains(world.units, b), contains(saved.units, b))
+    new_here = append(world.units, Unit("here"))
+    new_there = append(saved.units, Unit("there"))
+    print(contains(saved.units, new_here), contains(world.units, new_there), new_here == new_there)
+    print(world, saved)

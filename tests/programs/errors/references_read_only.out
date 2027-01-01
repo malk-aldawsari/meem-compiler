@@ -25,10 +25,10 @@
      |                 ^
   hint: remove the '&', or write the parameter a reference: p &point in the signature.
 
-[semantic error E0572] line 31:16 - '&' is only written for an argument to a parameter declared '&T'
+[semantic error E0577] line 31:5 - the variable 'borrowed' is assigned and never read
   31 |     borrowed = &pt
-     |                ^
-  hint: '&' lends a variable to a function that changes it: func move(p &point) and move(&pt). It is neither a type nor a value, so it is not written in an expression, a variable or a return.
+     |     ^~~~~~~~
+  hint: read it, or drop the value with '_ = ...', or remove the line.
 
 could not finish: 6 errors found.
 --- exit: 2 ---

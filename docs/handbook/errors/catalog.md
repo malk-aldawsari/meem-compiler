@@ -1219,6 +1219,7 @@ exit code: 2
 | `E0681` | a part of a list is for reading, and cannot be assigned to | 2 | `parser.py (_parse_statement)` | `tests/programs/errors/list_part_assigned.me` |
 | `E0704` | '&' and 'take' are not written together | 2 | `parser.py (parse_type)` | `tests/programs/errors/take_spelling.me` |
 | `E0705` | 'take T' is only written in a function parameter | 2 | `parser.py (parse_type)` | — |
+| `E0711` | 'ifnil' gives the name its type | 2 | `parser.py (parse_ifnil)` | — |
 
 ## semantic
 
@@ -1517,7 +1518,7 @@ exit code: 2
 | `E0604` | … only inside 'danger' | 2 | `ownership.py (say_danger)` | `tests/programs/memory3/17_arena_escape.me` |
 | `E0605` | '…' belongs to …, which frees it. remove this line | 2 | `ownership.py (say_free_borrowed)` | `tests/programs/memory3/11_free_through_reference.me` |
 | `E0606` | '…' belongs to …. take a copy: copy(…) | 2 | `ownership.py (say_not_yours)` | `tests/programs/errors/field_does_not_move_out.me` |
-| `E0607` | '…' changes while … (line …). change it after that | 2 | `ownership.py (say_changes)` | `tests/programs/memory3/25_match_binding.me` |
+| `E0607` | '…' changes while … (line …). change it after that | 2 | `ownership.py (say_changes)` | `tests/programs/errors/name_in_place_more.me` |
 | `E0608` | '…' changes while … (line …). change it after that, or go over copy(…) | 2 | `ownership.py (say_changes)` | `tests/programs/errors/list_part_changed.me` |
 | `E0609` | '…' is a tuple, and a tuple never changes | 2 | `semantic_analyzer.py (check_not_fixed)` | `tests/programs/errors/tuples_bad.me` |
 | `E0610` | '…' is a …, and a … never changes: '…' needs a … | 2 | `semantic_analyzer.py (check_in_place_builtin)` | `tests/programs/errors/arrays_no_value.me` |
@@ -1591,6 +1592,30 @@ exit code: 2
 | `E0706` | the function '…' cannot be taken as a value: its parameter '…' is written '……' | 2 | `semantic_analyzer.py (function_value)` | `tests/programs/errors/take_refused.me` |
 | `E0707` | the parameter '…' of '…' takes the value over, so the argument is not written '&' | 2 | `semantic_analyzer.py (check_ref_arguments)` | `tests/programs/errors/take_refused.me` |
 | `E0708` | two names after 'loop' are for a map (its key and its value), and for a list or an array (the place of an item and the item) | 2 | `semantic_analyzer.py (visit_ForInNode)` | `tests/programs/errors/loop_key_value.me` |
+| `E0712` | '&' names a place that stays: a variable, a field, or an item | 2 | `semantic_analyzer.py (visit_BindNode)` | — |
+| `E0713` | '…' always has a place here, so it takes no 'ifnil' | 2 | `semantic_analyzer.py (visit_BindNode)` | `tests/programs/errors/name_in_place_forms.me` |
+| `E0714` | '…' belongs to its loop or its match, and no name is given to a place in it | 2 | `ownership.py (say_place_of_part)` | `tests/programs/errors/name_in_place_changed.me` |
+| `E0715` | '…' cannot name a number of a fixed size in its place | 2 | `semantic_analyzer.py (visit_BindNode)` | — |
+| `E0716` | '…' does not work on a '…': its things keep the order they came in, and are known by their handles | 2 | `semantic_analyzer.py (slots_word)` | `tests/programs/errors/slots_refused.me` |
+| `E0717` | '…' gives its things by their handles, and … was found | 2 | `semantic_analyzer.py (check_handle)` | `tests/programs/errors/slots_refused.me` |
+| `E0718` | '…' has nothing in its 'ifnil' block | 2 | `semantic_analyzer.py (check_assigned)` | — |
+| `E0719` | '…' is a constant, and no name is given to a place in it | 2 | `semantic_analyzer.py (visit_BindNode)` | — |
+| `E0720` | '…' is a variable with a value of its own, and it cannot name a place too | 2 | `semantic_analyzer.py (visit_BindNode)` | `tests/programs/errors/name_in_place_forms.me` |
+| `E0721` | '…' is given twice to one call, which works on two things | 2 | `ownership.py (say_twice_lent)` | `tests/programs/errors/name_in_place_changed.me` |
+| `E0722` | '…' may name nothing here: on some way to this line it was not given a place | 2 | `semantic_analyzer.py (check_assigned)` | `tests/programs/errors/name_in_place_forms.me` |
+| `E0723` | '…' names a '…', and this place holds a '…' | 2 | `semantic_analyzer.py (visit_BindNode)` | — |
+| `E0724` | '…' names a place in '…', which is only read here, and … | 2 | `semantic_analyzer.py (check_place_writable)` | `tests/programs/errors/name_in_place_forms.me` |
+| `E0725` | '…' names a place in '…', which …: what was there may have moved or gone | 2 | `ownership.py (say_stale)` | `tests/programs/errors/name_in_place_changed.me` |
+| `E0726` | '…' names a place, and the place has its type already | 2 | `semantic_analyzer.py (visit_BindNode)` | `tests/programs/errors/name_in_place_refused.me` |
+| `E0727` | '…' of a '…' takes … | 2 | `semantic_analyzer.py (slots_word)` | — |
+| `E0728` | a 'closure' gives no name to a place | 2 | `semantic_analyzer.py (visit_DeferNode)` | — |
+| `E0729` | a '…' is not made from its parts | 2 | `semantic_analyzer.py (analyze_struct_init)` | `tests/programs/errors/slots_refused.me` |
+| `E0730` | the 'ifnil' block goes on to the lines below, where '…' has nothing | 2 | `semantic_analyzer.py (ifnil_body)` | `tests/programs/errors/name_in_place_forms.me` |
+| `E0731` | the value's type '…' does not match '…', which is what '…' holds | 2 | `semantic_analyzer.py (slots_word)` | — |
+| `E0732` | this handle may be nil, and '…' is asked for what it knows | 2 | `semantic_analyzer.py (check_handle)` | `tests/programs/errors/slots_refused.me` |
+| `E0733` | this value is never nil, so it takes no 'ifnil': it is '…' | 2 | `semantic_analyzer.py (visit_IfNilNode)` | — |
+| `E0734` | what is inside a '…' is not open from outside | 2 | `semantic_analyzer.py (_struct_field)` | `tests/programs/errors/slots_refused.me` |
+| `E0735` | '…' is also the name of a loop or a match in this function, and here it names a place | 2 | `ownership.py (say_place_and_part)` | `tests/programs/errors/name_in_place_changed.me` |
 
 ## warning
 
@@ -1598,7 +1623,7 @@ exit code: 2
 |---|---|---|---|---|
 | `E0260` | '…' is manual memory: a double free and use after free are only caught with --debug-mem | 0 | `semantic_analyzer.py (analyze_builtin)` | — |
 | `E0261` | '…' is named in a 'closure' that runs after this return: it may return what you freed | 0 | `semantic_analyzer.py (visit_ReturnNode)` | — |
-| `E0262` | a new assignment to '…' after it was named in 'closure': the closure will work on the new value, not the old one | 2 | `semantic_analyzer.py (visit_AssignNode)` | `tests/programs/errors/closure_warnings.me` |
+| `E0262` | a new assignment to '…' after it was named in 'closure': the closure will work on the new value, not the old one | 2 | `semantic_analyzer.py (warn_deferred)` | `tests/programs/errors/closure_warnings.me` |
 | `E0263` | the name '…' is reserved for a builtin | 2 | `semantic_analyzer.py (warn_builtin_name)` | `tests/programs/errors/warning_name_reserved.me` |
 | `E0264` | the declared size (…) differs from how many items there are (…) | 2 | `semantic_analyzer.py (visit_ArrayNode)` | — |
 | `E0265` | the function '…' was defined again | 2 | `semantic_analyzer.py (visit_FuncDefNode)` | — |
@@ -1754,5 +1779,7 @@ exit code: 2
 | `E0641` | os.env: the value of the variable is not UTF-8 text | 3 | `stdlib/os.me` | — |
 | `E0682` | reserve: the count is negative: %lld | 3 | `collection_builtins.py (emit)` | `tests/programs/safety/reserve_negative.me` |
 | `E0683` | the part [%lld:%lld] is outside the list: its length is %lld | 3 | `codegen.py (eval_list_part)` | `tests/programs/safety/array_part_negative.me` |
+| `E0709` | arguments … and … of '…' are the same thing, and it works on two | 3 | `codegen.py (call_function)` | `tests/programs/safety/name_in_place_same.me` |
+| `E0710` | this handle knows nothing here: its thing was removed, or is in another Slots | 3 | `codegen.py (slots_item)` | `tests/programs/stdlib/collections_slots_dead.me` |
 
-Messages: 597; with an example in the reference programs: 327.
+Messages: 624; with an example in the reference programs: 344.

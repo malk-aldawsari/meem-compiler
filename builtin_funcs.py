@@ -256,6 +256,8 @@ class Append(Builtin):
         elem_type = list_type[1]
         v_val, v_type = cg.eval_expr(node.args[1])
         v_val = cg.coerce(v_val, v_type, elem_type, node)
+        if cg.is_aggregate(elem_type) and isinstance(node.args[1], (VarNode, GetFieldNode, IndexNode)):
+            v_val = cg.materialize(v_val, elem_type)        # append(q, q[0]): النمو ينقل القائمة، والعنصر فيها (كان يُقرأ بعد تحريره حتى 0.25.0)
         elem_llvm_ty = get_llvm_type(elem_type)
         b = cg.builder
 

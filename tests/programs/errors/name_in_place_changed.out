@@ -1,0 +1,125 @@
+--- stderr ---
+
+[semantic error E0725] name_in_place_changed.me:27:5 - 'unit' names a place in 'world.units', which changed on line 26: what was there may have moved or gone
+  27 |     unit.health = 1
+     |     ^~~~
+  hint: take the name again after that line:  unit = &world.units[0]   or change 'world.units' after the last use of 'unit'.
+
+[semantic error E0598] name_in_place_changed.me:32:25 - 'world' is lent with '&' and used again in the same statement
+  32 |     unit.health += size(&world)
+     |                         ^~~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0725] name_in_place_changed.me:43:11 - 'unit' names a place in 'world.units', which changed on line 42: what was there may have moved or gone
+  43 |     print(unit.health)
+     |           ^~~~
+  hint: take the name again after that line:  unit = &world.units[0]   or change 'world.units' after the last use of 'unit'.
+
+[semantic error E0608] name_in_place_changed.me:49:9 - 'unit.brood' changes while a loop goes over 'world.units[0].brood' (line 48). change it after that, or go over copy(world.units[0].brood)
+  49 |         append(unit.brood, b)
+     |         ^~~~
+
+[semantic error E0725] name_in_place_changed.me:54:13 - 'unit' names a place in 'world.units', which changed on line 55: what was there may have moved or gone
+  54 |     closure unit.health = 3
+     |             ^~~~
+  hint: take the name again after that line:  unit = &world.units[0]   or change 'world.units' after the last use of 'unit'.
+
+[semantic error E0725] name_in_place_changed.me:61:11 - 'unit' names a place in 'world', which changed on line 60: what was there may have moved or gone
+  61 |     print(unit.name)
+     |           ^~~~
+  hint: take the name again after that line:  unit = &world.units[0]   or change 'world' after the last use of 'unit'.
+
+[semantic error E0598] name_in_place_changed.me:66:25 - 'unit' is lent with '&' and used again in the same statement
+  66 |     push2(&world.units, &unit)
+     |                         ^~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0721] name_in_place_changed.me:75:19 - 'unit' is given twice to one call, which works on two things
+  75 |     strike(&unit, &unit)
+     |                   ^~~~
+  hint: give it two different ones.
+
+[semantic error E0721] name_in_place_changed.me:80:29 - 'unit' is given twice to one call, which works on two things
+  80 |     strike(&world.units[0], &unit)
+     |                             ^~~~
+  hint: give it two different ones.
+
+[semantic error E0725] name_in_place_changed.me:86:9 - 'unit' names a place in 'world.units', which changes on line 87, and the next round of this loop comes back here: what was there may have moved or gone
+  86 |         unit.health += i
+     |         ^~~~
+  hint: take the name again after that line:  unit = &world.units[0]   or change 'world.units' after the last use of 'unit'.
+
+[semantic error E0606] name_in_place_changed.me:92:17 - 'unit' belongs to 'world.units[0]'. take a copy: copy(unit)
+  92 |     q = dynlist(unit)
+     |                 ^~~~
+
+[semantic error E0725] name_in_place_changed.me:99:11 - 'n' names a place in 'world.units[0].brood', which changed on line 98: what was there may have moved or gone
+  99 |     print(n)
+     |           ^
+  hint: take the name again after that line:  n = &world.units[0].brood[1]   or change 'world.units[0].brood' after the last use of 'n'.
+
+[semantic error E0725] name_in_place_changed.me:107:15 - 't' names a place in 'unit.target', which changed on line 106: what was there may have moved or gone
+ 107 |         print(t + 1)
+     |               ^
+  hint: take the name again after that line:  t = &unit.target   or change 'unit.target' after the last use of 't'.
+
+[semantic error E0608] name_in_place_changed.me:114:9 - 'world.units[i].brood' changes while a loop goes over 'unit.brood' (line 113). change it after that, or go over copy(unit.brood)
+ 114 |         append(world.units[i].brood, b)
+     |         ^~~~~
+
+[semantic error E0721] name_in_place_changed.me:118:29 - 'world.units[1]' is given twice to one call, which works on two things
+ 118 |     strike(&world.units[1], &world.units[1])
+     |                             ^~~~~
+  hint: give it two different ones.
+
+[semantic error E0598] name_in_place_changed.me:122:30 - 'world' is lent with '&' and used again in the same statement
+ 122 |     strike_all(&world.units, &world.units[0])
+     |                              ^~~~~
+  hint: the function may change it before or after it is read. split the statement in two.
+
+[semantic error E0725] name_in_place_changed.me:132:11 - 'unit' names a place in 'm', which changed on line 131: what was there may have moved or gone
+ 132 |     print(unit.name)
+     |           ^~~~
+  hint: take the name again after that line:  unit = &m["a"]   or change 'm' after the last use of 'unit'.
+
+[semantic error E0725] name_in_place_changed.me:137:11 - 'x' names a place in 'q', which changed on line 136: what was there may have moved or gone
+ 137 |     print(x)
+     |           ^
+  hint: take the name again after that line:  x = &q[0]   or change 'q' after the last use of 'x'.
+
+[semantic error E0725] name_in_place_changed.me:144:11 - 'unit' names a place in 'world', which changed on line 142: what was there may have moved or gone
+ 144 |     print(unit.name, n)
+     |           ^~~~
+  hint: take the name again after that line:  unit = &world.units[0]   or change 'world' after the last use of 'unit'.
+
+[semantic error E0725] name_in_place_changed.me:153:9 - 'unit' names a place in 'world', which changed on line 152: what was there may have moved or gone
+ 153 |         unit.health = 1
+     |         ^~~~
+  hint: take the name again after that line:  unit = &world.units[0]   or change 'world' after the last use of 'unit'.
+
+[semantic error E0725] name_in_place_changed.me:160:19 - 'x' names a place in 'q', which changed on line 161: what was there may have moved or gone
+ 160 |     closure print(x)
+     |                   ^
+  hint: take the name again after that line:  x = &q[0]   or change 'q' after the last use of 'x'.
+
+[semantic error E0606] name_in_place_changed.me:165:12 - 'unit' belongs to 'world.units[0]'. take a copy: copy(unit)
+ 165 |     return unit
+     |            ^~~~
+
+[semantic error E0725] name_in_place_changed.me:170:11 - 'unit' names a place in 'units', which changed on line 169: what was there may have moved or gone
+ 170 |     print(unit.name)
+     |           ^~~~
+  hint: take the name again after that line:  unit = &units[h]   or change 'units' after the last use of 'unit'.
+
+[semantic error E0714] name_in_place_changed.me:174:9 - 'unit' belongs to its loop or its match, and no name is given to a place in it
+ 174 |         x = &unit.health
+     |         ^~~~
+  hint: take the place from 'world.units' itself.
+
+[semantic error E0735] name_in_place_changed.me:178:5 - 'unit' is also the name of a loop or a match in this function, and here it names a place
+ 178 |     unit = &world.units[0]
+     |     ^~~~
+  hint: take a new name for the place.
+
+could not finish: 25 errors found.
+--- exit: 2 ---

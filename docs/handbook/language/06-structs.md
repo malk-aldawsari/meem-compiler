@@ -48,7 +48,7 @@ exit code: 2
 [semantic error E0702] line 3:5 - 'Node' holds itself in the field 'parent', so it has no size
    3 |     parent Node? = nil
      |     ^~~~~~
-  hint: to hold several use dynlist[Node]. for a link to one (a parent, the next one) keep all of them in one dynlist[Node] and keep the number of its place:  parent i64 = -1
+  hint: to hold several use dynlist[Node]. to know one without owning it (a parent, the next one) keep all of them in one collections.Slots[Node], and its handle here:  parent collections.Handle[Node]? = nil
 ```
 
 **Known limits.** A struct holds no functions (write functions that take it as a parameter). A field with no type is a compile error (since 0.8.0; `--fix` writes its type).

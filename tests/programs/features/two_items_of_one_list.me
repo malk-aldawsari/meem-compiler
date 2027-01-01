@@ -1,0 +1,8 @@
+// docs/design-name-in-place.md: two items of one list in one call are two things, and the same one twice is refused, or stops the program
+func two(a, b &i64):
+    a += b
+
+func main():
+    q = dynlist(1, 2)
+    two(&q[0], &q[1])
+    print(q)

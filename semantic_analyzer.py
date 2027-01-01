@@ -51,11 +51,13 @@ from .ast_nodes import (
     FuncDefNode, ReturnNode, FuncCallNode, ExternFuncNode, DeferNode, DefaultAllocatorNode, UnsafeBlockNode,
     NoDefaultNode,
     UncheckedNode, ErrorSetNode, ErrorValueNode, EnumDefNode, CallExprNode,
-    TaggedUnionPatternNode, RefNode, ImportNode, DerefAssignNode,
+    TaggedUnionPatternNode, RefNode, ImportNode, DerefAssignNode, BindNode, IfNilNode,
 )
 
 
 # 0.20.0 (البند 5): المدمجات التي تعدّل وسيطها الأول في مكانه. تعديل معامل بها يحتاج «&» في التوقيع.
+# ما يعمل على collections.Slots من كلمات القوائم، وما لا يعمل عليها ويُقال لماذا
+SLOTS_WORDS, NOT_SLOTS_WORDS = ("append", "remove", "len", "contains"), ("sort", "sort_by", "swap", "insert", "reverse", "sorted", "reserve", "find")
 IN_PLACE_BUILTINS = frozenset({"append", "reserve", "insert", "sort", "sort_by", "reverse", "remove", "free", "swap"})
 
 
@@ -103,6 +105,23 @@ def place_base_name(expr):
             expr = expr.var_name
         else:
             return None
+
+
+def shown_type(t):
+    """النوع كما يُكتب: collections.Slots[Unit]، بلا «struct» قبل كل اسم."""
+    return type_to_source(t) or type_to_arabic(t)
+
+
+def all_fields(expr):
+    """حقول الموضع كلها من متغيره، ولو كان بينها فهارس: a.b[i].c ← ["b", "c"]."""
+    fields = []
+    while isinstance(expr, (GetFieldNode, IndexNode)):
+        if isinstance(expr, GetFieldNode):
+            fields.insert(0, expr.field_name)
+            expr = expr.obj_expr
+        else:
+            expr = expr.var_name
+    return fields
 
 
 # دوال التحويل إلى الأنواع ثابتة الحجم (عدد8(س) ...): تقبل بلا_فحص قبلها
@@ -472,6 +491,7 @@ class SemanticAnalyzer:
         self.generic_struct_templates.clear()
         self.generic_enum_templates.clear()
         self.generic_instances.clear()
+        lang_types.STD_TEMPLATES.clear()
         self.generic_warned.clear()
         for n in all_nodes:
             if isinstance(n, StructDefNode) and n.type_params:
@@ -507,6 +527,8 @@ class SemanticAnalyzer:
             main_node = self.check_main_exists(program.main.nodes)
             self.program = program
             self.warnings.extend(program.warnings)
+            if any(m.is_std and m.uid == "collections" for m in program.modules):
+                lang_types.STD_TEMPLATES.update((lang_types.SLOTS, lang_types.HANDLE))
             for module in program.modules:
                 self.contexts[module.key] = {
                     "module": module, "scope": SymbolTable(parent=self.root_scope), "assigned": set(),
@@ -587,7 +609,7 @@ class SemanticAnalyzer:
             through = " -> ".join(type_to_arabic(("struct", n)) if n in lang_types.TUPLES else n for n, _f in path[1:])
             self.report(f"'{shown}' holds itself in the field '{field}'" + (f" through {through}" if through else "") + ", so it has no size",
                         at or node, length=len(field) if at is not None else 1,
-                        hint=f"to hold several use dynlist[{shown}]. for a link to one (a parent, the next one) keep all of them in one dynlist[{shown}] and keep the number of its place:  {field} i64 = -1")
+                        hint=f"to hold several use dynlist[{shown}]. to know one without owning it (a parent, the next one) keep all of them in one collections.Slots[{shown}], and its handle here:  {field} collections.Handle[{shown}]? = nil")
         self.enter_module(back)
 
     SYSTEM_MODULES = ("fs", "os")
@@ -747,9 +769,15 @@ class SemanticAnalyzer:
         known = name in self.assigned if local else name in self.assigned_stack[0]
         if known:
             return
+        if name in getattr(self, "no_place", ()):
+            self.raise_error(f"'{name}' has nothing in its 'ifnil' block", node, length=len(name), hint="the block runs when there is nothing there. leave with return, skip or stop.")
         if any(name in names for names in getattr(self, "no_value", ())):
             self.raise_error(f"'{name}' has no value here: the call that gives it failed", node, length=len(name),
                              hint=f"give it one first:  {name} = ...")
+        symbol = self.current_scope.lookup(name)
+        if symbol is not None and symbol.place is not None:
+            self.raise_error(f"'{name}' may name nothing here: on some way to this line it was not given a place", node, length=len(name),
+                             hint=f"write  {name} = &...  before the condition or the loop that gives it one.")
         try:
             node.maybe_unassigned = True       # مولّد الكود يضيف فحصاً وقت التشغيل للحاويات
         except AttributeError:
@@ -858,6 +886,37 @@ class SemanticAnalyzer:
                 for known in [k for k in level if k[:len(at)] == at]:
                     del level[known]
 
+    # unit = &units[i]: لشيء واحد اسمان، فما يُكتب بأحدهما يُبطل ما عُرف بالآخر. places: لكل اسم أصله [(الأصل، الحقول في الطريق إليه)]
+
+    def relatives(self, key):
+        """{هوية اسم: حقول طريقه} لكل اسم قد يصل إلى ما يصل إليه هذا: أصله، وما أُخذ من أصله."""
+        places = self.__dict__.setdefault("places", {})
+        found, waiting = {}, [key]
+        while waiting:
+            at = waiting.pop()
+            if at in found:
+                continue
+            found[at] = {f for _base, fields in places.get(at, ()) for f in fields}
+            waiting += [base for base, _f in places.get(at, ())] + [n for n, origins in places.items() if any(base == at for base, _f in origins)]
+        return found
+
+    def place_written(self, place):
+        """كُتب في الموضع (أو أُعير): ما عُرف عنه باسم آخر لا يبقى."""
+        name = place_base_name(place)
+        key = self.symbol_key(name) if name else None
+        if key is None or not self.__dict__.get("places"):
+            return
+        family = self.relatives(key)
+        if len(family) == 1:
+            return
+        fields = all_fields(place)
+        above = family.pop(key)
+        for level in self.narrowing:
+            for known in [k for k in level if k[:2] in family]:
+                theirs, origin = known[2:], family[known[:2]]
+                if not fields or not theirs or fields[-1] in theirs or fields[-1] in origin or theirs[-1] in fields or theirs[-1] in above:
+                    del level[known]
+
     @staticmethod
     def field_path(node):
         """(اسم المتغير، حقوله) لموضع حقل، أو (None, ())."""
@@ -897,6 +956,9 @@ class SemanticAnalyzer:
                 names.add((name, fields + (node.field_name,)))
             if isinstance(node, RefNode):
                 names.add(self.field_path(node.place_expr))
+                base = place_base_name(node.place_expr)         # وما يُعطى اسماً في الجسم قد يُكتب فيه بذلك الاسم
+                if base is not None:
+                    names.add((base, tuple(all_fields(node.place_expr)[:1])))
             if isinstance(node, list):
                 for n in node:
                     walk(n)
@@ -910,6 +972,10 @@ class SemanticAnalyzer:
         for name, fields in names:
             if isinstance(name, str):
                 self.forget_place(name, fields)
+                at = VarNode(name)
+                for f in fields:
+                    at = GetFieldNode(at, f)
+                self.place_written(at)
 
     class Siblings:
         """
@@ -2297,6 +2363,12 @@ class SemanticAnalyzer:
                             length=oplen,
                         )
                     return "bool"
+                # selected == h: مقبضان، وقد يكون أيهما nil (docs/design-name-in-place.md)
+                if is_optional(left_type) or is_optional(right_type):
+                    knows = [lang_types.handle_item(t[1] if is_optional(t) else t) for t in (left_type, right_type)]
+                    if knows[0] is not None and knows[0] == knows[1]:
+                        node.sem_handles = True
+                        return "bool"
                 # نوع المبرمج (0.20.0، البند 4): '==' دالته المكتوبة، وإلا مشتقة حقلاً حقلاً
                 if self.compare_operator(node, op, left_type, right_type):
                     return "bool"
@@ -2560,13 +2632,17 @@ class SemanticAnalyzer:
             where = found[1] if "starts at" in found[1] else f"{found[1]} is of that type"
             self.raise_error(f"'{name}' has no value, and '{what}' has no zero to start at: {where}", value, length=len(name), hint=hint)
 
-    def visit_AssignNode(self, node):
-        if self.deferred_mention(node.var_name):
+    def warn_deferred(self, node):
+        known = self.current_scope.lookup(node.var_name)
+        if self.deferred_mention(node.var_name) and (known is None or known.place is None or isinstance(node, BindNode)):
             self.warn(
                 f"a new assignment to '{node.var_name}' after it was named in 'closure': the closure will work on the new value, not the old one",
                 node, hint="a closure is evaluated when the block is left, with the variables' values at that moment. Put the new value in another variable.",
                 length=len(node.var_name),
             )
+
+    def visit_AssignNode(self, node):
+        self.warn_deferred(node)
         declared, type_error = None, None
         if node.expected_type:
             declared, type_error = self.try_resolve_declared(node.expected_type, node)
@@ -2622,6 +2698,9 @@ class SemanticAnalyzer:
                 f"cannot assign a value of type '{type_to_arabic(val_type)}' to the variable '{node.var_name}' of type '{type_to_arabic(symbol.type)}'",
             )
             self.after_assignment(node.var_name, symbol.type, val_type)
+            self.place_written(VarNode(node.var_name))
+            if symbol.place is not None:
+                self.mark_read(node.var_name)           # الكتابة بالاسم تغيّر أصله، فليست قيمة لا يقرؤها أحد
         else:
             if node.expected_type:
                 var_type = self.apply_declared(declared, val_type, node.value_expr)
@@ -2736,12 +2815,18 @@ class SemanticAnalyzer:
 
     def visit_IndexNode(self, node):
         container_type = self.container_type_of(node.var_name, node)
+        node.sem_held = container_type
         if lang_types.is_tuple(container_type):
             return self.tuple_item(node, container_type)
         idx_type = self.analyze_value(node.index_expr)
 
         if container_type == UNKNOWN or idx_type == UNKNOWN:
             return UNKNOWN
+        if lang_types.is_slots(container_type):
+            item = lang_types.slots_item(container_type)
+            self.check_handle(idx_type, item, node.index_expr, place_text(node.var_name if not isinstance(node.var_name, str) else VarNode(node.var_name)) or "units",
+                              getattr(self, "asked_place", None) is node)
+            return item
         if (isinstance(container_type, tuple) and container_type[0] == "dict" and container_type[1] != idx_type
                 and self.adapt_literal(node.index_expr, container_type[1])):
             idx_type = container_type[1]            # الحرفية تأخذ نوع المفتاح
@@ -2809,6 +2894,7 @@ class SemanticAnalyzer:
                 return result
 
         container_type = self.container_type_of(node.var_name, node)
+        node.sem_held = container_type
         idx_type = self.analyze_value(node.index_expr)
         slot_type = None
         if isinstance(container_type, tuple) and container_type:
@@ -2816,10 +2902,18 @@ class SemanticAnalyzer:
                 slot_type = value_type(container_type[1])       # الحرفية تتكيف مع نوع العنصر
             elif container_type[0] == "dict":
                 slot_type = container_type[2]
+            elif lang_types.is_slots(container_type):
+                slot_type = lang_types.slots_item(container_type)
         self.check_not_fixed(IndexNode(node.var_name, node.index_expr), node, "its items are not replaced")
+        self.place_written(IndexNode(node.var_name, node.index_expr))
         val_type = self.analyze_expected(node.value_expr, slot_type)
 
         if UNKNOWN in (container_type, idx_type, val_type):
+            return None
+        if lang_types.is_slots(container_type):
+            item = lang_types.slots_item(container_type)
+            self.check_handle(idx_type, item, node.index_expr, place_text(node.var_name if not isinstance(node.var_name, str) else VarNode(node.var_name)) or "units")
+            self.check_assignable(item, val_type, node.value_expr, f"the value's type '{type_to_arabic(val_type)}' does not match the item type '{type_to_arabic(item)}'")
             return None
 
         low = self.index_low_level(container_type, idx_type, node, writing=True)
@@ -2942,6 +3036,8 @@ class SemanticAnalyzer:
                 symbol = self.lookup_variable(target.name, target)
             finally:
                 self.no_read_mark -= 1
+            if symbol.place is not None:
+                self.mark_read(target.name)         # تغيّر الأصل، لا قيمة لا يقرؤها أحد
             if symbol.is_const:
                 self.raise_error(
                     f"the value of the constant '{target.name}' cannot be changed", target,
@@ -3024,6 +3120,10 @@ class SemanticAnalyzer:
         return None
 
     # ------------------------------------------------------ الطبقة المنخفضة: المنطقة الخطرة
+
+    def in_slots_module(self):
+        """ملف المكتبة الذي فيه Slots: وحده يرى ما فيها."""
+        return self.in_std_module() and self.module.name == "collections"
 
     def in_std_module(self):
         return self.module is not None and self.module.is_std
@@ -3168,6 +3268,8 @@ class SemanticAnalyzer:
                 elem_type = value_type(iter_type[1])
             elif isinstance(iter_type, tuple) and iter_type[0] == "dict":
                 elem_type = iter_type[1]
+            elif lang_types.is_slots(iter_type):
+                elem_type = lang_types.slots_item(iter_type)
             elif iter_type == "str":
                 elem_type = "char"      # حروف النص بالترتيب (نقاط ترميز)
             else:
@@ -3179,10 +3281,10 @@ class SemanticAnalyzer:
                 )
 
         # loop i, x in q: موضع العنصر ثم العنصر (0.25.0)، كما في القاموس: ما يُكتب بين [ ] ليصل إليه، ثم هو
-        node.sem_counted = node.value_name is not None and isinstance(iter_type, tuple) and iter_type[0] in ("list", "array")
+        node.sem_counted = node.value_name is not None and isinstance(iter_type, tuple) and (iter_type[0] in ("list", "array") or lang_types.is_slots(iter_type))
         counted_type = elem_type
         if node.sem_counted:
-            elem_type = "int"
+            elem_type = "int" if not lang_types.is_slots(iter_type) else self.instantiate_generic_struct(lang_types.HANDLE, [counted_type], node)
         self.check_loop_variable(node, elem_type)
         map_value = UNKNOWN
         if node.value_name is not None:             # loop k, v in m: (0.24.0)
@@ -3203,12 +3305,14 @@ class SemanticAnalyzer:
         self.loop_depth += 1
         self.warn_type_name(node.item_name, node, "the loop variable")
         self.current_scope.define(node.item_name, Symbol(node.item_name, elem_type))
+        self.current_scope.lookup(node.item_name).of_loop = True        # unit = &... بالاسم نفسه: ownership.py يقول إنه اسم الحلقة
         node.sem_item_type = elem_type          # الشجرة المنوَّعة: نوع متغير الحلقة
         if node.value_name is not None:
             self.warn_type_name(node.value_name, VarNode(node.value_name, line=node.value_site[0], column=node.value_site[1]), "the loop variable")
             symbol = Symbol(node.value_name, map_value, read_only=not node.sem_counted)
             if not node.sem_counted:
                 symbol.of_map = place_text(node.iterable_expr) or "the map"
+            symbol.of_loop = True
             self.current_scope.define(node.value_name, symbol)
             node.sem_value_type = map_value
         before = set(self.assigned)
@@ -4511,6 +4615,10 @@ class SemanticAnalyzer:
         if name in self.opaque_structs:
             self.opaque_by_value(name, node)
         sdef = self.current_scope.get_struct(name)
+        made = ("struct", name)
+        if (lang_types.is_slots(made) and args or lang_types.handle_item(made) is not None) and not self.in_slots_module():
+            self.raise_error(f"a '{shown_type(made)}' is not made from its parts", node, length=1,
+                             hint="it starts empty:  collections.Slots[Unit]()" if args and lang_types.is_slots(made) else "a handle comes from  h = append(units, item)")
         fields = sdef["fields"]
         arg_names = node.arg_names
         field_names = [f["name"] for f in fields]
@@ -4643,6 +4751,11 @@ class SemanticAnalyzer:
                 f"the type '{type_to_arabic(obj_type)}' has no fields", node,
                 hint="dot access (value.field) is only for structs.",
             )
+        if (lang_types.is_slots(obj_type) or lang_types.handle_item(obj_type) is not None) and not self.in_slots_module():
+            shown = place_text(node.obj_expr) or "units"
+            self.raise_error(f"what is inside a '{shown_type(obj_type)}' is not open from outside", node, length=len(node.field_name),
+                             hint=f"go over it, and use its handles:  loop h, item in {shown}:   {shown}[h]   append({shown}, item)   remove({shown}, h)"
+                             if lang_types.is_slots(obj_type) else "use the handle whole:  units[h]   contains(units, h)   h == other")
         names, types = self.struct_layout(obj_type)
         if node.field_name not in names:
             hint = did_you_mean(
@@ -4804,6 +4917,7 @@ class SemanticAnalyzer:
             holder=("field", node.field_name),
         )
         name, fields = self.field_path(node.obj_expr)
+        self.place_written(GetFieldNode(node.obj_expr, node.field_name))
         if name is not None:
             self.forget_place(name, fields + (node.field_name,))
             if is_optional(field_type) and val_type not in ("none", UNKNOWN) and not is_optional(val_type):
@@ -5118,6 +5232,8 @@ class SemanticAnalyzer:
         إسنادها لا يُعدّ إسناداً في هذا الموضع (لا يحدث إلا عند الخروج).
         """
         stmt = node.stmt
+        if isinstance(stmt, BindNode):
+            self.raise_error("a 'closure' gives no name to a place", stmt, length=len(stmt.var_name), hint="it runs when the block is left, and nothing comes after it.")
         if isinstance(stmt, AssignNode) and self.current_scope.lookup(stmt.var_name) is None:
             self.raise_error(
                 f"the variable '{stmt.var_name}' is not defined: an assignment in 'closure' does not define a new variable", stmt,
@@ -5531,6 +5647,10 @@ class SemanticAnalyzer:
         """فحص موحّد لاستدعاء دالة مدمجة: عدد الوسائط ثم أنواعها (حسب الجدول)."""
         name = node.name
         builtin = BUILTINS[name]
+        if lang_types.STD_TEMPLATES and node.args and name in SLOTS_WORDS + NOT_SLOTS_WORDS and isinstance(node.args[0], (VarNode, GetFieldNode, IndexNode)):
+            held = self.analyze_value(node.args[0])
+            if lang_types.is_slots(held) and not (name == "remove" and len(node.args) != 2):
+                return self.slots_word(node, held)
         if name in IN_PLACE_BUILTINS and node.args and isinstance(node.args[0], RefNode):
             # 0.23.0: المدمجات التي تغيّر معاملها كلها بلا &: append(q, 1)، وswap(q, 0, 1). و& لدوال المبرمج
             self.raise_error(f"'{name}' takes what it changes with no '&'", node.args[0], length=1,
@@ -5610,6 +5730,54 @@ class SemanticAnalyzer:
         result = builtin.result_type(arg_types) if UNKNOWN not in arg_types else builtin.returns
         return result
 
+    # ------------------------------------------- collections.Slots بكلمات القائمة (docs/design-name-in-place.md، القسم ب)
+
+    def slots_word(self, node, held):
+        """append(units, x) وremove(units, h) وcontains(units, h) وlen(units): الأولان دالتان في المكتبة، والباقيان يولَّدان في موضعهما."""
+        name, item = node.name, lang_types.slots_item(held)
+        shown = place_text(node.args[0]) or "units"
+        if name in NOT_SLOTS_WORDS:
+            self.raise_error(f"'{name}' does not work on a '{shown_type(held)}': its things keep the order they came in, and are known by their handles", node, length=len(name),
+                             hint=f"to go over them in another order, put the handles in a dynlist and sort that:  loop h, item in {shown}:")
+        if len(node.args) != (1 if name == "len" else 2):
+            self.raise_error(f"'{name}' of a '{shown_type(held)}' takes {noun_phrase(1 if name == 'len' else 2, 'argument')}", node, length=len(name),
+                             hint=f"{'h = ' if name == 'append' else ''}{name}({shown}{dict(append=', item', len='').get(name, ', h')})")
+        node.sem_slots = name
+        self.check_in_place_builtin(name, node, [held])
+        if name == "len":
+            return "int"
+        arg = node.args[1]
+        if name == "append":
+            t = self.analyze_expected(arg, item)
+            self.check_assignable(item, t, arg, f"the value's type '{shown_type(t)}' does not match '{shown_type(item)}', which is what '{shown}' holds", holder=("list",))
+            if t == UNKNOWN:
+                return UNKNOWN
+            t = item
+        else:
+            t = self.analyze_value(arg)
+            self.check_handle(t, item, arg, shown, name == "contains")
+            if t == UNKNOWN:
+                return UNKNOWN if name == "remove" else "bool"
+            if name == "contains":
+                return "bool"
+        arg.sem_type, arg._pre_analyzed = t, t
+        call = FuncCallNode(f"collections._{name}", [RefNode(node.args[0], line=node.line, column=node.column), arg], line=node.line, column=node.column)
+        node.sem_call = call
+        call.sem_type = self.analyze_call(call)
+        arg.__dict__.pop("_pre_analyzed", None)
+        return call.sem_type
+
+    def check_handle(self, t, item, node, shown, or_nil=False):
+        """هل هذا مقبض لما في الحاوية؟ or_nil: ويُقبل ما قد يكون nil (contains، و&units[h] ifnil)."""
+        if t == UNKNOWN:
+            return
+        known = lang_types.handle_item(t[1] if is_optional(t) else t)
+        if known == item and is_optional(t) and not or_nil:
+            self.raise_error(f"this handle may be nil, and '{shown}' is asked for what it knows", node, hint=f"item = &{shown}[h] ifnil:   asks for both, or check it first:  if h != nil:")
+        if known != item:
+            what = "a number" if is_integer(t) else f"a '{shown_type(t)}'"
+            self.raise_error(f"'{shown}' gives its things by their handles, and {what} was found", node, hint=f"h = append({shown}, item)   gives the handle, and  loop h, item in {shown}:   gives them all")
+
     def analyze_joined_arg(self, call, arg, position):
         """وسيط لدالة مدمجة تدمج وسائطها (اطبع، اقرأ): خطؤه يذكر رقم الوسيط."""
         t = self.analyze(arg)
@@ -5684,6 +5852,11 @@ class SemanticAnalyzer:
             self.raise_error(f"'{name}' is the value in the map, for reading, and {how}", node, length=length if length is not None else len(name), column=column,
                              hint="pick another name for the loop variable." if "loop variable" in how else
                              f"to change the map go over a copy of its keys:  loop k in keys({shown}):  and then write  {shown}[k] = ...  . or take a copy:  m = copy({name})")
+        if symbol.place is not None:
+            self.mark_read(name)
+            self.raise_error(f"'{name}' names a place in '{symbol.place}', which is only read here, and {how}", node,
+                             length=length if length is not None else len(name), column=column,
+                             hint=f"take a copy to change:  m = copy({name})")
         written = self.param_type_source(symbol)
         # النسخة المحلية: الحاوية تُنسخ بـcopy (إسنادها يشارك عناصرها)، وغيرها بالإسناد
         shares = isinstance(symbol.type, tuple) and symbol.type[0] in ("list", "dict", "array")
@@ -5732,7 +5905,7 @@ class SemanticAnalyzer:
             container = getattr(place, "var_name", None)
             held = self.analyze_value(VarNode(container, line=place.line, column=place.column - len(container))
                                       if isinstance(container, str) else container)
-            item = isinstance(held, tuple) and held[0] in ("list", "dict", "array") or is_raw_place(held)
+            item = isinstance(held, tuple) and held[0] in ("list", "dict", "array") or is_raw_place(held) or lang_types.is_slots(held)
         if base is None or not (isinstance(place, (VarNode, GetFieldNode)) or item):
             self.raise_error(
                 "'&' is written before a variable, or before a field or an item of one", arg,
@@ -5746,6 +5919,8 @@ class SemanticAnalyzer:
                 hint="constants do not change after they are defined; use an ordinary variable.",
                 length=len(base),
             )
+        if symbol is not None and symbol.place is not None and symbol.read_only:
+            self.check_place_writable(place, arg, "'&' lends it to a function that changes it")
         if symbol is not None and getattr(symbol, "read_only", False):
             self.raise_error(
                 f"the parameter '{base}' is read-only and is not lent for changing with '&'", arg,
@@ -5755,6 +5930,7 @@ class SemanticAnalyzer:
             )
         t = self.analyze_value(place)
         name, fields = self.field_path(place)
+        self.place_written(place)
         if name is not None:
             declared = self.place_key(place)[1]
             if getattr(place, "sem_unwrap", False) and self.wants_optional(written):
@@ -5805,13 +5981,136 @@ class SemanticAnalyzer:
                          f"And if you did not mean a change, pass a copy: m = value, then {fname}(..., &m).",
                 )
 
+    # ----------------------------------------- اسم لشيء في مكانه: unit = &units[i]  (docs/design-name-in-place.md)
+
+    def visit_BindNode(self, node):
+        """
+        unit = &units[i]: الاسم عنوان الأصل، يُقرأ ويُكتب كمعامل &. ومن أصل للقراءة (معامل بلا &، أو list ثابتة) اسم للقراءة. وما يبقيه صالحاً
+        في lifetime.py. ومع ifnil: كتلة تغادر حين لا شيء هناك: مفتاح ليس في القاموس، أو مقبض لشيء ذهب، أو اختياري هو nil.
+        """
+        name, ref = node.var_name, node.value_expr
+        place = ref.place_expr
+        self.warn_deferred(node)
+        if node.expected_type is not None:
+            self.raise_error(f"'{name}' names a place, and the place has its type already", node, length=len(name), hint=f"write:  {name} = &...")
+        base = place_base_name(place)
+        if base is None or not isinstance(place, (VarNode, GetFieldNode, IndexNode)):
+            self.raise_error("'&' names a place that stays: a variable, a field, or an item", ref, length=1,
+                             hint=f"{name} = &list[i], &map[key], or &value.field. for a value that a call makes write  {name} = ...  with no '&'.")
+        existing = self.assignment_symbol(name, node)
+        if existing is not None and existing.place is None and not getattr(existing, "of_loop", False):
+            self.raise_error(f"'{name}' is a variable with a value of its own, and it cannot name a place too", node, length=len(name),
+                             hint="take a new name for the place.")
+        self.asked_place = place if node.body is not None else None     # &units[h] ifnil: وh نفسه قد يكون nil
+        try:
+            t = self.analyze_value(place)
+        finally:
+            self.asked_place = None
+        origin = self.current_scope.lookup(base)
+        if origin is not None and origin.is_const:
+            self.raise_error(f"'{base}' is a constant, and no name is given to a place in it", ref, length=1, hint=f"take a copy:  {name} = copy(...)")
+        if t != UNKNOWN and self.sized_place(place):
+            self.raise_error(f"'{name}' cannot name a number of a fixed size in its place", ref, length=1,
+                             hint=f"read it into a variable, and write it back:  {name} = ...")
+        fixed = False
+        try:
+            self.check_not_fixed(place, place, "")
+        except CompilerError:
+            fixed = True
+        node.sem_ifnil = None
+        if node.body is not None:
+            held = place.var_name if isinstance(place, IndexNode) else None
+            held_t = getattr(held, "sem_type", None) if not isinstance(held, str) else getattr(self.current_scope.lookup(held), "type", None)
+            t = self.as_declared(place, t)
+            if t == UNKNOWN:
+                node.sem_ifnil = "item"
+            elif isinstance(held_t, tuple) and held_t[0] == "dict" or lang_types.is_slots(held_t):
+                node.sem_ifnil = "item"
+            elif is_optional(t):
+                node.sem_ifnil, t = "optional", t[1]
+            else:
+                self.raise_error(f"'{name}' always has a place here, so it takes no 'ifnil'", ref, length=1,
+                                 hint="'ifnil' is for a key of a map, a handle, or a place that may be nil. remove the block.")
+            self.ifnil_body(name, node)
+        if existing is not None and UNKNOWN not in (existing.type, t) and existing.type != t:
+            self.raise_error(f"'{name}' names a '{type_to_arabic(existing.type)}', and this place holds a '{type_to_arabic(t)}'", node, length=len(name),
+                             hint="take another name for it.")
+        self.forget_place(name)
+        symbol = existing
+        if symbol is None:
+            self.warn_type_name(name, node, "the variable")
+            symbol = Symbol(name, t, by_ref=True)
+            symbol.def_line, symbol.def_node = node.line, node
+            self.current_scope.define(name, symbol)
+            self.declare_read_check(name, node)
+        symbol.place = place_text(place) or base
+        symbol.read_only = symbol.read_only or fixed or bool(origin is not None and origin.read_only)
+        ref.sem_type = t
+        places = self.__dict__.setdefault("places", {})
+        entry = (self.symbol_key(base), tuple(all_fields(place)))
+        if entry not in places.setdefault(self.symbol_key(name), []):
+            places[self.symbol_key(name)].append(entry)
+        return None
+
+    def sized_place(self, place):
+        """هل يُخزَّن هناك عدد بحجم ثابت (u8 في array[u8, n])؟ يُقرأ i64، فلا عنوان له من نوعه."""
+        if isinstance(place, IndexNode):
+            held = place.var_name
+            t = getattr(held, "sem_type", None) if not isinstance(held, str) else self.current_scope.lookup(held).type
+            return isinstance(t, tuple) and t[0] in ("list", "array") and value_type(t[1]) != t[1]
+        if isinstance(place, GetFieldNode):
+            t = self._struct_field(place, place.obj_expr.sem_type)
+            return value_type(t) != t
+        return False
+
+    def ifnil_body(self, name, node):
+        """كتلة ifnil: تغادر على كل طريق، ولا يُقرأ الاسم فيها."""
+        before = set(self.assigned)
+        siblings = self.Siblings(self, True)
+        siblings.begin()
+        self.assigned = before - {name}
+        self.no_place = getattr(self, "no_place", ()) + (name,)
+        self.push_narrowing({})
+        try:
+            self.analyze_block(node.body)
+        finally:
+            self.pop_narrowing()
+            self.no_place = self.no_place[:-1]
+        siblings.end(False)
+        siblings.done()
+        self.assigned = before
+        if not self.terminates(node.body):
+            self.report(f"the 'ifnil' block goes on to the lines below, where '{name}' has nothing", node, length=len(name),
+                        hint="end it with return, skip or stop.")
+
+    def as_declared(self, node, t):
+        """ifnil بعد أن عُرف أنه ليس nil: زائدة لا خطأ، كـ x != nil بعد فحصه. يرجع نوعه المكتوب."""
+        if not getattr(node, "sem_unwrap", False):
+            return t
+        node.sem_unwrap = False
+        node.sem_type = node.sem_declared if isinstance(node, GetFieldNode) else self.current_scope.lookup(node.name).type
+        return node.sem_type
+
+    def visit_IfNilNode(self, node):
+        """x = f() ifnil: كتلة تغادر. وبعدها x هي القيمة نفسها لا الاختياري."""
+        name = node.var_name
+        t = self.as_declared(node.value_expr, self.analyze_value(node.value_expr))
+        if t != UNKNOWN and not is_optional(t):
+            self.raise_error(f"this value is never nil, so it takes no 'ifnil': it is '{type_to_arabic(t)}'", node, length=len(name), hint="remove the block.")
+        self.ifnil_body(name, node)
+        ready = ReadyNode(origin=OriginLink(node.value_expr), line=node.line, column=node.column)
+        ready.sem_type = t[1] if t != UNKNOWN else t
+        node.sem_assign = AssignNode(name, ready, line=node.line, column=node.column)
+        self.analyze_statement(node.sem_assign)
+        return None
+
     def visit_RefNode(self, node):
         """«&» في غير موضع الوسيط: خطأ يقول أين تُكتب (البند 5)."""
         self.analyze_value(node.place_expr)         # الاسم قُرئ: لا يُقال بعد هذا الخطأ إنه لا يُقرأ
         self.raise_error(
             "'&' is only written for an argument to a parameter declared '&T'", node,
-            hint="'&' lends a variable to a function that changes it: func move(p &point) and move(&pt). "
-                 "It is neither a type nor a value, so it is not written in an expression, a variable or a return.",
+            hint="'&' lends a variable to a function that changes it: func move(p &point) and move(&pt). and on a line of its own it gives a name to a place:  unit = &units[i]  . "
+                 "It is not a value, so it is not kept in a field or a list, and not returned.",
         )
 
     def analyze_call(self, node):
@@ -6175,6 +6474,8 @@ class SemanticAnalyzer:
         saved_narrowing, self.narrowing = self.narrowing, [{}]   # جسم الدالة لا يرى تضييق موضع الاستدعاء
         saved_bindings, self.error_bindings = self.error_bindings, [{}]
         saved_iferr = getattr(self, "iferr_depth", 0), getattr(self, "no_value", ())
+        saved_places, self.places = self.__dict__.get("places"), {}
+        saved_no_place, self.no_place = getattr(self, "no_place", ()), ()
         self.iferr_depth, self.no_value = 0, ()         # iferr عند المستدعي لا تخص جسم الدالة
         caller_module = self.module.key if self.module is not None else None
         # كل تغيير في الحالة داخل try: خطأ في أي موضع (ومنه RecursionError في نسخ جسم عميق) يعيدها كلها، فلا يرى
@@ -6191,6 +6492,7 @@ class SemanticAnalyzer:
             self.narrowing = saved_narrowing
             self.error_bindings = saved_bindings
             self.iferr_depth, self.no_value = saved_iferr
+            self.places, self.no_place = saved_places, saved_no_place
             self.unsafe_depth = saved_unsafe
             self.current_func_ret_type = self.current_func["ret_type"] if self.current_func else None
 

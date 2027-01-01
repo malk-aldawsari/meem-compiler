@@ -210,7 +210,59 @@ errors. A text, a `list` and a `map` are freed by themselves, so `free` on one o
 
 A link is a number: the place of the thing in a list. **The compiler does not know that the number is a link**, so when the thing is removed and another comes into its place the number leads to the wrong one,
 with no message. Three ways are safe: nothing is ever removed; the things live in a `dynmap` under a number that is never given twice (a dead one stops the program: `the key 7 is not in the map`); or
-`collections.Slots[T]` (since 0.25.0), whose handle gives `nil` for ever once its thing is taken out. [Lesson 14](../learn/README.md#14-links-to-things-that-go-away) shows the mistake and the cure.
+`collections.Slots[T]`, whose handle is dead for ever once its thing is taken out. [Lesson 14](../learn/README.md#14-links-to-things-that-go-away) shows the mistake and the cure.
+
+## A name for a thing in its place
+
+`unit = &units[i]` gives a name to the thing where it is. It is no copy and owns nothing: what you write to it is written there (since 0.26).
+
+```meem
+struct Unit:
+    name str
+    health i64
+
+func main():
+    units = dynlist(Unit("Ann", 5), Unit("wolf", 5))
+    unit = &units[1]
+    unit.health -= 2
+    print(units[1].health)
+    ages = dynmap[str, i64]()
+    age = &ages["Ann"] ifnil:
+        print("no age for Ann")
+        return
+    age += 1
+```
+
+```output
+3
+no age for Ann
+```
+
+After `&` comes a variable, a field, an item of a list, a value of a map, or what a handle knows. With `ifnil:` the block runs when there is nothing there, and it leaves. `x = f() ifnil:` does the same for a value that may be nil.
+
+The name is good until what it names may move or go. Using it after that is a compile error, and the last use before it is no problem:
+
+```meem
+func main():
+    q = dynlist(1, 2)
+    first = &q[0]
+    first += 1
+    append(q, 3)
+    print(first)
+```
+
+```error
+exit code: 2
+--- stdout ---
+--- stderr ---
+
+[semantic error E0725] line 6:11 - 'first' names a place in 'q', which changed on line 5: what was there may have moved or gone
+   6 |     print(first)
+     |           ^~~~~
+  hint: take the name again after that line:  first = &q[0]   or change 'q' after the last use of 'first'.
+```
+
+The name is not kept in a field or a list, and not returned. Two of them go to one call, `strike(&a, &b)`, and when both are the same thing the program stops with a message.
 
 ## A linked list with no pointers
 

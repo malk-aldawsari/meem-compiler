@@ -1,0 +1,63 @@
+--- stderr ---
+
+[semantic error E0730] name_in_place_forms.me:25:5 - the 'ifnil' block goes on to the lines below, where 'unit' has nothing
+  25 |     unit = &world.units[0].target ifnil:
+     |     ^~~~
+  hint: end it with return, skip or stop.
+
+[semantic error E0722] name_in_place_forms.me:33:5 - 'unit' may name nothing here: on some way to this line it was not given a place
+  33 |     unit.health = 2
+     |     ^~~~
+  hint: write  unit = &...  before the condition or the loop that gives it one.
+
+[semantic error E0130] name_in_place_forms.me:40:27 - the operation '+' is not supported for the types 'i64?' and 'i64'
+  40 |         print(unit.target + 1)
+     |                           ^
+
+[semantic error E0724] name_in_place_forms.me:44:9 - 'unit' names a place in 'world.units[0]', which is only read here, and writing into its field 'health' changes it
+  44 |     unit.health = 1
+     |         ^~~~
+  hint: take a copy to change:  m = copy(unit)
+
+[semantic error E0724] name_in_place_forms.me:45:16 - 'unit' names a place in 'world.units[0]', which is only read here, and 'append' changes it
+  45 |     append(unit.brood, 1)
+     |                ^~~~
+  hint: take a copy to change:  m = copy(unit)
+
+[semantic error E0724] name_in_place_forms.me:46:12 - 'unit' names a place in 'world.units[0]', which is only read here, and '&' lends it to a function that changes it
+  46 |     strike(&unit, &unit)
+     |            ^~~~
+  hint: take a copy to change:  m = copy(unit)
+
+[semantic error E0713] name_in_place_forms.me:49:12 - 'unit' always has a place here, so it takes no 'ifnil'
+  49 |     unit = &world.units[0] ifnil:
+     |            ^
+  hint: 'ifnil' is for a key of a map, a handle, or a place that may be nil. remove the block.
+
+[semantic error E0577] name_in_place_forms.me:55:5 - the variable 'q' is assigned and never read
+  55 |     q = dynlist(1)
+     |     ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0720] name_in_place_forms.me:56:5 - 'n' is a variable with a value of its own, and it cannot name a place too
+  56 |     n = &q[0]
+     |     ^
+  hint: take a new name for the place.
+
+[semantic error E0577] name_in_place_forms.me:61:5 - the variable 'x' is assigned and never read
+  61 |     x = &b[0]
+     |     ^
+  hint: read it, or drop the value with '_ = ...', or remove the line.
+
+[semantic error E0457] name_in_place_forms.me:62:9 - the literal 300 is outside the range of 'u8' (0 to 255)
+  62 |     x = 300
+     |         ^
+  hint: pick a wider type, or write a value inside the range.
+
+[semantic error E0262] name_in_place_forms.me:67:5 - a new assignment to 'n' after it was named in 'closure': the closure will work on the new value, not the old one
+  67 |     n = &world[1]
+     |     ^
+  hint: a closure is evaluated when the block is left, with the variables' values at that moment. Put the new value in another variable.
+
+could not finish: 12 errors found.
+--- exit: 2 ---

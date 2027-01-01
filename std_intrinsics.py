@@ -633,3 +633,43 @@ class SystemError(Internal):
         else:
             data, size = ir.Constant(I8P, None), I64(0)
         return cg.builder.call(error_context.runtime(cg).function("system"), [code, errno, data, size]), "error"
+
+
+# ===================================================================
+#  collections.Slots
+# ===================================================================
+
+@register
+class SlotsAge(Internal):
+    """عمر لا يتكرر في البرنامج كله، في أي Slots: فمقبض من حاوية أخرى لا يوافق عمر شيء هنا، ومقبض شيء ذهب لا يوافق ما جاء بعده."""
+    names = ("_slots_age",)
+    min_args = max_args = 0
+    returns = "int"
+
+    def emit(self, cg, node):
+        last = cg.thread_state("_meem_slots_age", I64)
+        age = cg.builder.add(cg.builder.load(last), I64(1))
+        cg.builder.store(age, last)
+        return age, "int"
+
+
+@register
+class TakeItem(Internal):
+    """يُخرج عنصراً من dynlist ويترك مكانه فارغاً (أصفاراً)، فلا يتحرك غيره. والموضع مفحوص عند المستدعي."""
+    names = ("_take_item",)
+    min_args = max_args = 2
+
+    def check(self, an, node, arg_types):
+        pass
+
+    def result_type(self, arg_types):
+        return arg_types[0][1]
+
+    def emit(self, cg, node):
+        header, t = cg.eval_expr(node.args[0])
+        at, _ = cg.eval_expr(node.args[1])
+        b = cg.builder
+        slot = b.gep(b.load(b.gep(header, [I32(0), I32(0)])), [at])
+        value = cg.materialize(cg.value_from_slot(slot, t[1]), t[1])
+        cg.zero_slot(cg.builder, slot)
+        return value, t[1]

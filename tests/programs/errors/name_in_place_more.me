@@ -1,0 +1,78 @@
+// docs/design-name-in-place.md: one thing with two names, in other ways
+struct P:
+    t str?
+    k dynlist[str]
+enum S:
+    some(text str)
+    none
+struct Q:
+    s S
+struct W:
+    a array[i64, 40]
+    n i64
+struct N:
+    v i64
+    kids dynlist[N] = dynlist[N]()
+func a_match_of_it():
+    p = Q(S.some("a" + str(1)))
+    u = &p
+    match u.s:
+        case S.some(text):
+            p.s = S.none
+            print(text)
+        case S.none:
+            print("n")
+func read_while_it_changes(w &W):
+    a = &w.a
+    print(first(a, &w))
+func first(a array[i64, 40], w &W) i64:
+    w.a[0] = 9
+    return a[0]
+func of_the_loop():
+    q = dynlist("a" + str(1), "b" + str(2))
+    t = &q[0]
+    loop x in q:
+        t += "x"
+        print(x)
+func of_another_round():
+    last = dynlist(0)
+    u = &last[0]
+    loop i in range(3):
+        q = dynlist(i, i)
+        print(u)
+        u = &q[1]
+    print(u)
+func given_to_take():
+    all = dynlist(dynlist(1, 2), dynlist(3))
+    a = &all[0]
+    print(keep(a))
+func keep(q take dynlist[i64]) i64:
+    return len(q)
+func owned_twice():
+    all = dynlist(dynlist(1, 2), dynlist(3))
+    a = &all[0]
+    b = a
+    print(b)
+func moved_and_back():
+    q = dynlist(1, 2)
+    a = &q[0]
+    r = q
+    q = r
+    a += 1
+    print(q)
+func map_under_a_loop():
+    m = dynmap[str, dynlist[i64]]()
+    m["a"] = dynlist(1)
+    a = &m["a"]
+    loop k, v in m:
+        append(a, 2)
+        print(k, v)
+func the_one_above(root &N):
+    at = &root
+    loop i in range(2):
+        parent = &at
+        append(at.kids, N(i))
+        at = &at.kids[0]
+        parent.v += 1
+func main():
+    print("x")

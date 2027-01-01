@@ -1,12 +1,13 @@
 // What was done to the tree, to take it back and to do it again. Nothing is copied: a step names the node, and a branch
 // that was removed waits in the tree, cut, until its step is forgotten.
 import branches
+import collections
 
 pub enum Step:
-    added(node, parent i64, name str)
-    removed(node, parent i64, name str)
-    moved(node, from_parent i64, from_name str, to_parent i64, to_name str)
-    resized(node, before, after i64)
+    added(node, parent collections.Handle[branches.Node], name str)
+    removed(node, parent collections.Handle[branches.Node], name str)
+    moved(node, from_parent collections.Handle[branches.Node], from_name str, to_parent collections.Handle[branches.Node], to_name str)
+    resized(node collections.Handle[branches.Node], before, after i64)
 
 pub struct History:
     done dynlist[Step] = dynlist[Step]()        // those before 'first' are forgotten

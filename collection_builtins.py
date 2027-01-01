@@ -19,7 +19,7 @@
 from llvmlite import ir
 
 from .builtin_funcs import Builtin, register, BUILTINS, emit_dict_has
-from .lang_types import UNKNOWN, type_to_arabic, is_assignable, fixed_of
+from .lang_types import UNKNOWN, type_to_arabic, is_assignable, fixed_of, handle_item
 from .values import get_llvm_type, STR_TYPE
 from .runtime_lib import LIST_LIMIT, box_allocator, mem_realloc, runtime_label, FnBuilder, compile_fast, emit_new_list, emit_list_push, make_str, fresh_str, _out_of_memory
 from . import dict_impl
@@ -150,15 +150,19 @@ def _list_find_fn(cg, elem_t):
     def build():
         ty = get_llvm_type(elem_t)
         list_ty = get_llvm_type(("list", elem_t))
-        f = FnBuilder(cg, f"_list_find_{SEARCHABLE.index(elem_t)}", I64, [list_ty, ty])
+        f = FnBuilder(cg, f"_list_find_{SEARCHABLE.index(elem_t) if elem_t in SEARCHABLE else 'handle_' + str(len(cg.__dict__.get('_collection_fns', {})))}", I64, [list_ty, ty])
         b = f.b
         header, value = f.args
         data = b.load(b.gep(header, [I32(0), I32(0)]))
         count = b.zext(b.load(b.gep(header, [I32(0), I32(1)])), I64)
-        eq = _equal_fn(cg, elem_t)
+        if elem_t in SEARCHABLE:
+            eq = _equal_fn(cg, elem_t)
+            same = lambda x: b.call(eq, [x, value])        # noqa: E731
+        else:                                   # مقبض: رقمه وعمره
+            same = lambda x: b.and_(*(b.icmp_signed("==", b.extract_value(x, k), b.extract_value(value, k)) for k in (0, 1)))      # noqa: E731
 
         def body(i):
-            f.if_(b.call(eq, [b.load(b.gep(data, [i])), value]), lambda: b.ret(i))
+            f.if_(same(b.load(b.gep(data, [i]))), lambda: b.ret(i))
 
         f.count_loop(count, body)
         b.ret(I64(-1))
@@ -436,10 +440,10 @@ def _check_container_search(an, node, arg_types, allow_dict):
     if not _is_list(container):
         what = "a str, a list or a map" if allow_dict else "a str or a list"
         an.raise_error(f"'{node.name}' takes {what} but the type '{type_to_arabic(container)}' was found", node.args[0])
-    if container[1] not in SEARCHABLE:
+    if container[1] not in SEARCHABLE and handle_item(container[1]) is None:
         an.raise_error(
             f"'{node.name}' on a list whose items are '{type_to_arabic(container[1])}' is not supported", node.args[0],
-            hint="searching by equality is for lists of integers, fractions, strings, characters and booleans; for anything else write a loop.")
+            hint="searching by equality is for lists of integers, fractions, strings, characters and booleans, and of handles; for anything else write a loop.")
     if not is_assignable(container[1], wanted):
         an.raise_error(f"the value is of type '{type_to_arabic(wanted)}' and the list's items are '{type_to_arabic(container[1])}'", node.args[1])
 
@@ -448,7 +452,7 @@ def _emit_list_find(cg, node):
     header, list_t = cg.eval_expr(node.args[0])
     val, vtype = cg.eval_expr(node.args[1])
     elem_t = list_t[1]
-    return cg.builder.call(_list_find_fn(cg, elem_t), [header, cg.coerce(val, vtype, elem_t, node)])
+    return cg.builder.call(_list_find_fn(cg, elem_t), [header, _storable(cg, val, vtype, elem_t, node)])
 
 
 @register

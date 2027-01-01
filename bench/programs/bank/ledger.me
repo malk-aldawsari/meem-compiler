@@ -76,7 +76,8 @@ func change(ledger &Ledger, order Order) error?:
                 return error.Refused("the account '" + name + "' is there already")
             set_account(&ledger, name, Account(unit, 0))
         case Order.close(name):
-            account = try find(ledger, name)
+            account = &ledger.accounts[name] ifnil:
+                return error.NoAccount("'" + name + "'")
             if account.balance != 0:
                 return error.Refused("'" + name + "' still holds " + money.show_amount(account.balance))
             made = table.drop(&ledger.accounts, name)
@@ -101,40 +102,38 @@ func change(ledger &Ledger, order Order) error?:
         case _:
             return error.Refused("not an order that changes accounts")
 
-func find(ledger Ledger, name str) (Account, error?):
-    if not contains(ledger.accounts, name):
-        return error.NoAccount("'" + name + "'")
-    return copy(ledger.accounts[name])
-
 func check_funds(ledger Ledger, name str, amount i64) error?:
-    account = try find(ledger, name)
+    account = &ledger.accounts[name] ifnil:
+        return error.NoAccount("'" + name + "'")
     if account.balance < amount:
         return error.Refused("'" + name + "' holds only " + money.show_amount(account.balance))
 
 func check_room(ledger Ledger, name str, amount i64) error?:
-    account = try find(ledger, name)
+    account = &ledger.accounts[name] ifnil:
+        return error.NoAccount("'" + name + "'")
     if account.balance > money.most - amount:
         return error.Refused("'" + name + "' would hold too much")
 
 func exchange(ledger Ledger, from, to str, amount i64) (i64, error?):
-    giver = try find(ledger, from)
-    taker = try find(ledger, to)
+    giver = &ledger.accounts[from] ifnil:
+        return error.NoAccount("'" + from + "'")
+    taker = &ledger.accounts[to] ifnil:
+        return error.NoAccount("'" + to + "'")
     if from == to:
         return error.Refused("from an account to itself")
     if giver.unit == taker.unit:
         return amount
     pair = giver.unit + " " + taker.unit
-    if not contains(ledger.rates, pair):
+    rate = &ledger.rates[pair] ifnil:
         return error.Refused("no rate for " + pair)
-    received = money.convert(amount, ledger.rates[pair])
+    received = money.convert(amount, rate)
     if received == 0 or received > money.most:
         return error.Refused("it would be nothing in " + taker.unit + ", or too much")
     return received
 
 func add_to(ledger &Ledger, name str, amount i64):
-    account = copy(ledger.accounts[name])
-    account.balance += amount
-    set_account(&ledger, name, account)
+    account = &ledger.accounts[name]
+    set_account(&ledger, name, Account(account.unit, account.balance + amount))
 
 func set_account(ledger &Ledger, name str, account take Account):
     made = table.put(&ledger.accounts, name, account)

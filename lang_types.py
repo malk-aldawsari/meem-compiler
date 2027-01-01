@@ -505,6 +505,29 @@ def generic_instance_of(t):
     return None
 
 
+STD_TEMPLATES = set()           # ما كان منهما من المكتبة القياسية في هذا البرنامج، لا من ملف للمبرمج بالاسم نفسه
+SLOTS, HANDLE = "collections.Slots", "collections.Handle"
+
+
+def _instance_arg(t, template):
+    instance = generic_instance_of(t)
+    return instance[1][0] if instance is not None and instance[0] == template and template in STD_TEMPLATES else None
+
+
+def is_slots(t):
+    """هل هو collections.Slots[T]؟ تعرفه اللغة: units[h]، وappend وremove وlen وcontains وloop (docs/design-name-in-place.md)."""
+    return _instance_arg(t, SLOTS) is not None
+
+
+def slots_item(t):
+    return _instance_arg(t, SLOTS)
+
+
+def handle_item(t):
+    """T في collections.Handle[T]، أو None لغيره."""
+    return _instance_arg(t, HANDLE)
+
+
 def is_concrete(t):
     """نوع محدد بالكامل: لا مواصفة 'kind' بداخله ولا نوع مجهول."""
     if t == UNKNOWN or is_kind_spec(t):

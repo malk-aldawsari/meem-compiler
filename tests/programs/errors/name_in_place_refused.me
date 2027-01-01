@@ -1,9 +1,4 @@
-// docs/design-name-in-place.md: each of these is refused, so a name for a thing in its place may be added later and change no program
-func name():
-    q = dynlist(1, 2)
-    unit = &q[0]
-    print(unit)
-
+// docs/design-name-in-place.md: each of these is refused, '&' for a name in its place is a line of its own, and gives no type
 func typed():
     q = dynlist(1, 2)
     unit dynlist[i64] = &q

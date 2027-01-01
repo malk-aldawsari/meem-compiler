@@ -96,7 +96,7 @@ KEYWORD_ROLES = {
     "extern": "extern_declaration", "and": "and", "or": "or", "not": "not", "dynlist": "dynamic_list", "dynmap": "dynamic_map",
     "error": "error_value", "errors": "error_set",
     "enum": "enum_definition",
-    "try": "try", "iferr": "error_handler", "take": "take_modifier",
+    "try": "try", "iferr": "error_handler", "ifnil": "nil_handler", "take": "take_modifier",
 }
 COMPOUND_ROLES = {}      # 0.18.0: no compound keyword (else and elif are single words)
 
@@ -142,6 +142,9 @@ KEYWORDS = [
     Keyword("iferr", "control",
             "after a call that may fail: a block for the failure, with the error in err. it leaves, or gives every name on the "
             "left a value:  x = f() iferr:   (since 0.23.0)", opens_block=True),
+    Keyword("ifnil", "control",
+            "after a value that may be nil, or a place that may not be there (a key of a map, a handle): a block for that, which leaves with return, skip or stop:  "
+            "unit = &units[h] ifnil:   parent = folder.parent ifnil:   (since 0.26.0)", opens_block=True, contextual=True),
     Keyword("enum", "definition", "define an enum:  enum Color:  then one member per line; the value is Color.red",
             opens_block=True),
     Keyword("errors", "declaration", "define the program's errors:  errors:  then one error name per line",

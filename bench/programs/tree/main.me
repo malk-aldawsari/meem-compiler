@@ -7,6 +7,7 @@
 //   undo                        redo
 //   show PATH                   total PATH                  find NAME
 import branches
+import collections
 import fs
 import history
 import math
@@ -72,7 +73,7 @@ func read_files(tree &branches.Tree, file str) error?:
 func add_with_folders(tree &branches.Tree, path, bytes_text str) error?:
     size = try read_size(bytes_text)
     names = split(path, "/")
-    at = branches.root
+    at = tree.root
     loop i, name in names:
         last = i == len(names) - 1
         if not last and contains(tree.nodes[at].children, name):
@@ -94,10 +95,7 @@ func do_command(tree &branches.Tree, steps &history.History, words list[str]) er
         case "size/3":
             try resize(&tree, &steps, words[1], words[2])
         case "remove/2":
-            node = try find_branch(tree, words[1])
-            step = history.Step.removed(node, tree.nodes[node].parent, tree.nodes[node].name)
-            branches.cut(&tree, node)
-            history.note(&steps, &tree, step)
+            try remove_branch(&tree, &steps, words[1])
         case "move/3":
             try move(&tree, &steps, words[1], words[2])
         case "copy/3":
@@ -138,28 +136,39 @@ func resize(tree &branches.Tree, steps &history.History, path, bytes_text str) e
     branches.set_size(&tree, node, after)
     history.note(&steps, &tree, step)
 
+func remove_branch(tree &branches.Tree, steps &history.History, path str) error?:
+    branch = try find_branch(tree, path)
+    node = &tree.nodes[branch]
+    parent = node.parent ifnil:
+        return
+    step = history.Step.removed(branch, parent, node.name)
+    branches.cut(&tree, branch)
+    history.note(&steps, &tree, step)
+
 func move(tree &branches.Tree, steps &history.History, path, new_path str) error?:
     node = try find_branch(tree, path)
     parent, name = try find_place(tree, new_path)
     if branches.is_inside(tree, parent, node):
         return error.IntoItself(path + " to " + new_path)
-    step = history.Step.moved(node, tree.nodes[node].parent, tree.nodes[node].name, parent, name)
+    old = tree.nodes[node].parent ifnil:
+        return
+    step = history.Step.moved(node, old, tree.nodes[node].name, parent, name)
     branches.cut(&tree, node)
     branches.hang(&tree, node, parent, name)
     history.note(&steps, &tree, step)
 
 // The node at the path, and not the root, which stays where it is
-func find_branch(tree branches.Tree, path str) (i64, error?):
+func find_branch(tree branches.Tree, path str) (collections.Handle[branches.Node], error?):
     node = try branches.find(tree, path)
-    if node == branches.root:
+    if node == tree.root:
         return error.BadCommand("the root stays as it is")
     return node
 
 // Where a new branch would hang: the folder above the path, and its own name
-func find_place(tree branches.Tree, path str) (i64, str, error?):
+func find_place(tree branches.Tree, path str) (collections.Handle[branches.Node], str, error?):
     names = split(path, "/")
     name = names[len(names) - 1]
-    parent = branches.root
+    parent = tree.root
     if len(names) > 1:
         parent = try branches.find(tree, join(names[:len(names) - 1], "/"))
     try branches.check_place(tree, parent, name)
@@ -173,21 +182,22 @@ func read_size(text str) (i64, error?):
     return size
 
 // The branch, by the names, each level moved to the right. By a list and not by calls, for a tree of any depth
-func show(tree branches.Tree, top i64):
+func show(tree branches.Tree, top collections.Handle[branches.Node]):
     waiting = dynlist((top, 0))
     loop len(waiting) > 0:
-        node, depth = remove(waiting, len(waiting) - 1)
+        at, depth = remove(waiting, len(waiting) - 1)
+        node = &tree.nodes[at]
         mark = ""
-        if tree.nodes[node].folder:
+        if node.folder:
             mark = "/"
-        print(math.format_int(tree.nodes[node].total, 12, false) + "  " + spaces(2 * depth) + tree.nodes[node].name + mark)
+        print(math.format_int(node.total, 12, false) + "  " + spaces(2 * depth) + node.name + mark)
         names = dynlist[str]()
-        loop name in tree.nodes[node].children:
+        loop name in node.children:
             append(names, name)
         sort(names)
         reverse(names)
         loop name in names:
-            append(waiting, (tree.nodes[node].children[name], depth + 1))
+            append(waiting, (node.children[name], depth + 1))
 
 func spaces(count i64) str:
     text = ""
@@ -198,9 +208,9 @@ func spaces(count i64) str:
 // Every path that ends with this name, in order
 func find_name(tree branches.Tree, name str):
     found = dynlist[str]()
-    loop number, node in tree.nodes:
-        if node.name == name and branches.is_inside(tree, number, branches.root):
-            append(found, branches.path_of(tree, number))
+    loop at, node in tree.nodes:
+        if node.name == name and branches.is_inside(tree, at, tree.root):
+            append(found, branches.path_of(tree, at))
     sort(found)
     loop path in found:
         print(path)

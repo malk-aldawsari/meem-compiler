@@ -20,7 +20,7 @@ from .ast_nodes import (
     NoneNode, DictNode, StructInitNode, AssignNode, ConstAssignNode, IndexAssignNode, SetFieldNode, AugAssignNode, DerefAssignNode,
     DestructureNode, ReturnNode, UnsafeBlockNode, IfNode, SwitchNode, WhileNode, ForInNode, DeferNode, StructDefNode, EnumDefNode,
     BreakNode, ContinueNode, FuncDefNode, ExternFuncNode, TaggedUnionPatternNode, DefaultAllocatorNode, StructFieldNode,
-    TryNode, IfErrNode, ReadyNode, ErrorValueNode, BinaryOpNode, ListPartNode,
+    TryNode, IfErrNode, ReadyNode, ErrorValueNode, BinaryOpNode, ListPartNode, BindNode, IfNilNode, NumberNode,
 )
 from .builtin_funcs import BUILTINS
 
@@ -124,6 +124,29 @@ def inside(node):
                 yield from inside(value)
 
 
+def everything(node):
+    """كل جملة وتعبير في الجسم، ومنه ما وسّعه المحلل."""
+    if isinstance(node, (list, tuple)):
+        for x in node:
+            yield from everything(x)
+    elif isinstance(node, ASTNode) and not isinstance(node, TypeExpr):
+        yield node
+        for key, value in vars(node).items():
+            if (not key.startswith("sem_") or key in ("sem_expanded", "sem_assign")) and isinstance(value, (ASTNode, list, tuple)):
+                yield from everything(value)
+
+
+def place_types(ref):
+    """نوع المتغير الذي يبدأ منه الموضع حين لا تحمله عقدة (q في q[i])."""
+    node, found = ref.place_expr, {}
+    while isinstance(node, (GetFieldNode, IndexNode)):
+        if isinstance(node, IndexNode) and isinstance(node.var_name, str):
+            found[node.var_name] = getattr(node, "sem_held", None)
+            break
+        node = node.obj_expr if isinstance(node, GetFieldNode) else node.var_name
+    return found
+
+
 def changed_parts(s):
     """
     f(q[1:], remove(q, 0)): الجزء يشير إلى عناصر q، فلا تتغير بين أخذه ونداء من يقرؤه (0.24.0)؛ ولا وطرفاه يُحسبان: q[remove(q, 0):].
@@ -167,9 +190,30 @@ def replaces(f, e):
     while isinstance(node, (GetFieldNode, IndexNode, RefNode)):
         node = node.place_expr if isinstance(node, RefNode) else node.obj_expr if isinstance(node, GetFieldNode) else node.var_name
         t = f.types.get(node) if isinstance(node, str) else getattr(node, "sem_type", None)
-        if isinstance(t, tuple) and t[0] in ("list", "dict", "ptr", "slice"):
+        if isinstance(t, tuple) and (t[0] in ("list", "dict", "ptr", "slice") or lang_types.is_slots(t)):
             return False
     return not is_deref(node)
+
+
+def indexes(node):
+    """ما كُتب بين [ ] في طريق الموضع."""
+    found = []
+    while isinstance(node, (GetFieldNode, IndexNode)):
+        if isinstance(node, IndexNode):
+            found.append(node.index_expr)
+        node = node.obj_expr if isinstance(node, GetFieldNode) else node.var_name
+    return found + list(node.args if isinstance(node, FuncCallNode) else ())
+
+
+def item_of(s):
+    """موضع q[i] في الجملة q[i] = x."""
+    place = IndexNode(s.var_name, s.index_expr, line=s.line, column=s.column)
+    place.sem_held = getattr(s, "sem_held", None)
+    return place
+
+
+def place_of(node):
+    return node.place_expr if isinstance(node, RefNode) else node
 
 
 def is_deref(node):
@@ -187,6 +231,60 @@ def explicit_allocator(node):
                 and getattr(a, "sem_allocator_const", None) != "default":
             return a
     return None
+
+
+# ------------------------------------------------------------- مسار الموضع كله، لأسماء الأماكن (docs/design-name-in-place.md)
+#
+# من المتغير إلى الموضع، خطوة خطوة: "x" حقل، و"[3]" و"[]" عنصر في حاوية تتحرك (قائمة، قاموس، Slots)، و"(3)" و"()" عنصر في مصفوفة لا
+# تتحرك، و"?" ما داخل اختياري، و"*" أي شيء في الداخل (نزول في شجرة، أو طريق أطول مما يُتبع).
+MOVES = ("[", "?", "*")
+LONGEST = 10
+
+
+def paths(node, places, type_of):
+    """مسارات الموضع، واحد لكل ما قد يكون اسم المكان الذي يبدأ منه. والفارغة: لا موضع، أو ما وراء مؤشر."""
+    if isinstance(node, RefNode):
+        return paths(node.place_expr, places, type_of)
+    if isinstance(node, ListPartNode):
+        return paths(node.base, places, type_of)
+    if isinstance(node, str):
+        return set(places[node]) if node in places else {(node,)}
+    inner = ("?",) if getattr(node, "sem_unwrap", False) else ()
+    if isinstance(node, VarNode):
+        name, _whole = root(node)
+        return {p + inner for p in paths(name, places, type_of)} if name is not None else set()
+    if isinstance(node, GetFieldNode):
+        if getattr(node, "sem_enum_value", None) is not None or is_raw(getattr(node.obj_expr, "sem_type", None)):
+            return set()
+        step = (node.field_name,) + inner
+        return {p + step for p in paths(node.obj_expr, places, type_of)}
+    if isinstance(node, IndexNode) and root(node)[0] is not None:
+        held = node.var_name
+        t = getattr(node, "sem_held", None) or (type_of(held) if isinstance(held, str) else getattr(held, "sem_type", None))
+        if is_raw(t):
+            return set()
+        at = node.index_expr.value if isinstance(node.index_expr, NumberNode) else None
+        shown = str(at) if isinstance(at, int) and isinstance(t, tuple) and t[0] in ("list", "array") else ""
+        step = f"({shown})" if isinstance(t, tuple) and t[0] == "array" else f"[{shown}]"
+        return {p + (step,) + inner for p in paths(held, places, type_of)}
+    return set()
+
+
+def meet(a, b):
+    """
+    علاقة مسارين: None لا يلتقيان، و"same" قد يكونان موضعاً واحداً (أو هما هو)، و"inside" b في داخل a، و"around" العكس، و"far" لا يُعرف.
+    """
+    for x, y in zip(a, b):
+        if "*" in (x, y):
+            return "far"
+        if x != y and not (x[0] in "[(" and y[0] in "[(" and (len(x) == 2 or len(y) == 2 or x[1:-1] == y[1:-1])):
+            return None
+    return "same" if len(a) == len(b) else "inside" if len(b) > len(a) else "around"
+
+
+def surely_same(a, b):
+    """المسار نفسه بلا شك: لا فهرس فيه غير معروف."""
+    return a == b and not any(x in ("[]", "()", "*") for x in a)
 
 
 class Link:
@@ -221,7 +319,7 @@ class Body:
         self.check, self.node, self.body, self.table = check, node, body, check.table
         self.params = {n for n, t in node.params if not t.take}        # وما كُتب take ملك الدالة كأي متغير فيها (0.25.0)
         self.refs = set(getattr(node, "ref_params", ()) or ())
-        self.events, self.stores, self.iterations, self.items, self.bindings, self.overlaps = [], [], [], [], [], []
+        self.events, self.stores, self.iterations, self.items, self.bindings, self.overlaps, self.twice = [], [], [], [], [], [], []
         self.changed_parts = []         # جزء من قائمة يُقرأ في جملة تغيّرها (0.24.0)
         self.spans, self.path, self.types = {}, [], {}
         self.by_name = {}
@@ -233,7 +331,39 @@ class Body:
         self.open = []                  # ما قرأته الجملة الجارية ولم يُستهلك بعد
         self.manual = set()             # أسماء بُنيت قيمتها بمخصص صريح
         self.parts = []                 # (الاسم، نوعه، حلقته أو حالة match التي تربطه، أول جسمها، آخره)
+        self.places = self.find_places(body)        # unit = &units[i]: لكل اسم مكان مساراته، من كل ما أُعطي له في الدالة
+        self.near = set(self.places) | {p[0] for found in self.places.values() for p in found}
         self.block(body)
+
+    def find_places(self, body):
+        """
+        نقطة ثابتة على كل «اسم = &موضع». واسم يأخذ مكاناً داخل مكانه (at = &at.children[k]) ينزل: هو في مكان ما تحت أوله، وذلك كل ما يُعرف عنه.
+        """
+        binds = [(n, place_types(n.value_expr)) for n in everything(body) if isinstance(n, BindNode)]
+        places = {n.var_name: set() for n, _t in binds}
+        for n, _t in binds:
+            n.sem_paths = frozenset()                   # ما يعطيه هذا الموضع من الكود وحده: اسم أُعيدت تسميته لا يبقى معلَّقاً بأوله
+        grew = True
+        while grew:
+            grew = False
+            for n, types in binds:
+                own = places[n.var_name]
+                for p in paths(n.value_expr, places, types.get):
+                    p = p + ("?",) if n.sem_ifnil == "optional" else p
+                    above = [o for o in own if p[:len(o)] == o and p != o and o[-1] != "*"]
+                    p = min(above, key=len) + ("*",) if above else p
+                    if "*" in p:
+                        p = p[:p.index("*") + 1]
+                    elif len(p) > LONGEST:
+                        p = p[:LONGEST] + ("*",)
+                    n.sem_paths |= {p}
+                    if p not in own and not any(o[-1] == "*" and p[:len(o) - 1] == o[:-1] for o in own):
+                        own.add(p)
+                        grew = True
+        return places
+
+    def paths(self, node):
+        return paths(node, self.places, self.types.get)
 
     def heap(self, t):
         return holds(self.table, t, HEAP)
@@ -423,6 +553,19 @@ class Body:
             if not getattr(s, "sem_expanded", None):
                 self.expr(s.value_expr)         # _ = f(x): النداء يأخذ وسائطه كغيره (0.25.0)
             return
+        if isinstance(s, BindNode):
+            self.expr(s.value_expr.place_expr)
+            self.note(s.var_name, s.value_expr.sem_type)
+            if s.body is not None:
+                self.branch(s, 0, s.body)
+            self.add("assign", s.var_name, s)
+            return
+        if isinstance(s, IfNilNode):
+            s.value_expr.sem_own = "copy"
+            self.store(s.value_expr, "a name", s.sem_assign)
+            self.branch(s, 0, s.body)
+            self.branch(s, 1, [s.sem_assign])
+            return
         if isinstance(s, (AssignNode, ConstAssignNode)):
             value = s.value_expr
             self.note(s.var_name, getattr(s, "sem_var_type", None) or getattr(value, "sem_type", None))
@@ -431,7 +574,7 @@ class Body:
             self.add("assign", s.var_name, s)
             return
         if isinstance(s, IndexAssignNode):
-            place = IndexNode(s.var_name, s.index_expr, line=s.line, column=s.column)
+            place = item_of(s)
             self.store(s.value_expr, "an item", s, target=place)
             if not isinstance(s.var_name, str):
                 self.expr(s.var_name)
@@ -502,7 +645,9 @@ class Body:
             start = self.pos
 
             def body():
-                if isinstance(t, tuple) and t[0] in ("list", "array", "dict", "slice"):
+                if lang_types.is_slots(t):
+                    self.note(s.item_name, s.sem_item_type)
+                elif isinstance(t, tuple) and t[0] in ("list", "array", "dict", "slice"):
                     self.note(s.item_name, "int" if getattr(s, "sem_counted", False) else t[1])
                 self.add("assign", s.item_name, s)
                 if s.value_name is not None:
@@ -549,10 +694,16 @@ class Body:
         self.path.pop()
 
     def lent_and_read(self, s):
-        """اسم يُعار بـ& ويُقرأ في الجملة نفسها خارج موضعه: ما يُقرأ يتوقف على ترتيب التقييم، وقد يكون حُرّر."""
-        lent, reads = [], set()
+        """
+        موضع يُعار بـ& ويُقرأ في الجملة نفسها خارجه: ما يُقرأ يتوقف على ترتيب التقييم، وقد يكون حُرّر. وموضعان يُعاران لنداء واحد: الدالة تراهما
+        شيئين. فإن كانا عنصرين من قائمة واحدة، لا يُعرف أهما واحد، فُحص ذلك وقت التشغيل (sem_apart)؛ وإن كان أحدهما في الآخر رُفضا.
+        """
+        lent, reads = [], []
 
-        def walk(node, call=None):
+        def read(node, call=None, position=None):
+            reads.append((root(node)[0] if not isinstance(node, str) else node, node, call, position))
+
+        def walk(node, call=None, position=None):
             if isinstance(node, (list, tuple)):
                 for x in node:
                     walk(x, call)
@@ -560,41 +711,94 @@ class Body:
             if not isinstance(node, ASTNode) or isinstance(node, TypeExpr):
                 return
             if isinstance(node, RefNode):
-                lent.append((root(node)[0], node, call))
+                lent.append((root(node)[0], node, call, position))
+                walk(indexes(node.place_expr), call)
                 return
             if node is not s and isinstance(node, (FuncCallNode, CallExprNode, GetFieldNode, IndexNode, BinaryOpNode)) \
                     and isinstance(getattr(node, "sem_type", None), str) and node.sem_type != "str" and not lends(node):
                 # عدد أو منطقي حُسب كله (b.today، len(q)): قيمته في اليد قبل النداء. والهيكل والمصفوفة يُمرَّران بموضعهما، فلا
                 return
+            if call is not None and self.stands_alone(node):
+                return                  # tell(&world, unit.name + "..."): حُسب كله قبل النداء، ولا يشير إلى ما قُرئ منه
             if isinstance(node, (FuncCallNode, CallExprNode)):
-                call = id(node)
+                for k, a in enumerate(node.args):
+                    walk(a, node, k)
+                if isinstance(node, CallExprNode):
+                    walk(node.callee, node)
+                return
             if isinstance(node, ListPartNode):
-                reads.add(root(node)[0])
+                read(node.base, call)
             if is_place(node):
                 name = root(node)[0]
                 base = node
                 while isinstance(base, (GetFieldNode, IndexNode)) and not isinstance(getattr(base, "var_name", None), str):
                     base = base.obj_expr if isinstance(base, GetFieldNode) else base.var_name
-                if name is not None and (isinstance(base, IndexNode) or self.heap(getattr(base, "sem_type", None))):
-                    reads.add(name)
+                if name is not None and (isinstance(base, IndexNode) or self.heap(getattr(base, "sem_type", None)) or name in self.near):
+                    read(node, call, position)
+                walk(indexes(node), call)
+                return
             for key, value in vars(node).items():
                 if not key.startswith("sem_") and isinstance(value, (ASTNode, list, tuple)):
                     walk(value, call)
         header = {IfNode: ("condition",), WhileNode: ("condition",), ForInNode: ("iterable_expr",), SwitchNode: ("expr",),
-                  UnsafeBlockNode: (), DestructureNode: ("value_expr",), IfErrNode: ("call",)}.get(type(s))
-        walk([getattr(s, k) for k in header] if header is not None else s)
+                  UnsafeBlockNode: (), DestructureNode: ("value_expr",), IfErrNode: ("call",), IfNilNode: ("value_expr",)}.get(type(s))
+        if isinstance(s, BindNode):
+            walk(indexes(s.value_expr.place_expr))      # الاسم نفسه ليس إعارة: ما يبقيه صالحاً في lifetime.py
+            if lent:
+                read(s.value_expr.place_expr)
+        else:
+            walk([getattr(s, k) for k in header] if header is not None else s)
         if isinstance(s, IndexAssignNode):          # الموضع يُحسب مع الفهرس: boxes[0].m[grow(&boxes)] = 9
-            reads.add(s.var_name if isinstance(s.var_name, str) else root(s.var_name)[0])
+            read(s.var_name)
         if isinstance(s, AugAssignNode) and (self.heap(getattr(s.value_expr, "sem_type", None)) or self.heap(self.types.get(root(s.target)[0]))):
-            reads.add(root(s.target)[0])            # x += f(&x): القيمة القديمة تُقرأ، وقد حُرّرت
+            read(s.target)                          # x += f(&x): القيمة القديمة تُقرأ، وقد حُرّرت
         self.changed_parts += changed_parts(s)
-        seen = set()
-        for name, node, call in lent:
+        for k, (name, node, call, position) in enumerate(lent):
+            if name is None:
+                continue
             # عدد يُعار لنداءين متتابعين لا خطر فيه؛ ولنداء واحد مرتين مكان باسمين
             held = self.heap(getattr(node, "sem_type", None))
-            if name is not None and (name in reads or (name, call) in seen or (held and any(n == name for n, _c in seen))):
+            for _n, other, its_call, its_position in lent[:k]:
+                if its_call is call:
+                    self.two_places(node, name, other, call, position, its_position)
+                elif held and self.touch(node, other):
+                    self.overlaps.append((node, name))
+            for _n, other, its_call, its_position in reads:
+                if its_call is call and call is not None and its_position is not None and isinstance(getattr(other, "sem_type", None), tuple) \
+                        and other.sem_type[0] == "struct" and not any(isinstance(x, (FuncCallNode, CallExprNode)) for a in call.args for x in inside(a)):
+                    self.two_places(node, name, other, call, position, its_position)
+                elif self.touch(node, other):
+                    self.overlaps.append((node, name))
+
+    def stands_alone(self, node):
+        """وسيط قيمته جديدة (نص مدموج، أو ناتج دالة، أو هيكل بُني): لا يُرى فيها ما يغيّره النداء بعدها. إلا أن يُعير هو أو يغيّر شيئاً وهو يُحسب."""
+        fresh = isinstance(node, (BinaryOpNode, StructInitNode)) or isinstance(node, (FuncCallNode, CallExprNode)) and not (
+            isinstance(node, FuncCallNode) and node.name in VIEWS and node.name not in self.check.functions)
+        return fresh and not lends(node) and not any(isinstance(x, FuncCallNode) and x.name in MUTATORS and x.name not in self.check.functions for x in inside(node))
+
+    def touch(self, a, b):
+        mine, theirs = self.paths(a), self.paths(b)
+        if not mine or not theirs:              # وراء مؤشر (danger): الاسم وحده يُعرف
+            return root(a)[0] == (b if isinstance(b, str) else root(b)[0])
+        return any(meet(x, y) is not None for x in mine for y in theirs)
+
+    def two_places(self, node, name, other, call, position, its_position):
+        """موضعان في نداء واحد: أحدهما على الأقل يُعار."""
+        if not self.paths(node) or not self.paths(other):
+            if self.touch(node, other):
                 self.overlaps.append((node, name))
-            seen.add((name, call))
+            return
+        for x in self.paths(node):
+            for y in self.paths(other):
+                how = meet(x, y)
+                if how is None:
+                    continue
+                if how != "same" or surely_same(x, y) and not isinstance(other, RefNode):
+                    self.overlaps.append((node, name))
+                elif surely_same(x, y) or "..." not in self.check.text(place_of(node)) == self.check.text(place_of(other)):
+                    self.twice.append((node, self.check.text(place_of(node))))
+                else:
+                    call.sem_apart = getattr(call, "sem_apart", frozenset()) | {(its_position, position)}
 
     # ------------------------------------------------------------- أسئلة عن الاسم
 
@@ -618,8 +822,8 @@ class OwnershipCheck:
 
     def refuse(self, kind, node, name, **parts):
         key = (self.an.module.key if self.an.module is not None else None, kind, getattr(node, "line", 0), name)
-        if key in self.seen:
-            return
+        if key in self.seen or kind == "stale" and any(k[:3] == (key[0], other, key[2]) for k in self.seen for other in ("overlap", "twice_lent")):
+            return                      # ما أُعير مرتين في الجملة رُفض: لا يُقال فوقه إن الاسم لم يعد صالحاً
         self.seen.add(key)
         message, hint, length = getattr(self, "say_" + kind)(name, **parts)
         column = getattr(node, "column", None)
@@ -685,6 +889,21 @@ class OwnershipCheck:
     def say_overlap(self, name, **_):
         return (f"'{name}' is lent with '&' and used again in the same statement",
                 "the function may change it before or after it is read. split the statement in two.", len(name))
+
+    def say_twice_lent(self, name, shown=None):
+        return f"'{shown}' is given twice to one call, which works on two things", "give it two different ones.", len(name)
+
+    def say_stale(self, name, what=None, line=0, again=False, place=None):
+        when = f"changes on line {line}, and the next round of this loop comes back here" if again else f"changed on line {line}"
+        return (f"'{name}' names a place in '{what}', which {when}: what was there may have moved or gone",
+                f"take the name again after that line:  {name} = &{place}   or change '{what}' after the last use of '{name}'.", len(name))
+
+    def say_place_and_part(self, name):
+        return (f"'{name}' is also the name of a loop or a match in this function, and here it names a place", "take a new name for the place.", len(name))
+
+    def say_place_of_part(self, name, owner=None):
+        return (f"'{name}' belongs to its loop or its match, and no name is given to a place in it",
+                f"take the place from '{owner}' itself." if owner else "use it by its own name.", len(name))
 
     def say_part_changes(self, name, **_):
         return (f"'{name}' changes in a statement that is reading a part of it", "do one of the two on a line before.", len(name))
@@ -802,6 +1021,12 @@ class OwnershipCheck:
             self.refuse("overlap", node, var)
         for node, var in f.changed_parts:
             self.refuse("part_changes", node, var)
+        other_uses = {n for s, _a, _b in f.items for n in s.names()} | {b[0] for b in f.bindings}
+        for node in everything(f.body) if f.places else ():
+            if isinstance(node, BindNode) and node.var_name in other_uses:
+                self.refuse("place_and_part", node, node.var_name)
+        for node, shown in f.twice:
+            self.refuse("twice_lent", node, root(node)[0], shown=shown)
 
     # ------------------------------------------------------------- ما بُني بمخصص صريح
 
@@ -863,7 +1088,7 @@ class OwnershipCheck:
             changed = False
             for f, nodes in work:
                 for n in nodes:
-                    value = n.value_expr
+                    value = n.value_expr.place_expr if isinstance(n, BindNode) else n.value_expr
                     if value is None or not f.heap(getattr(value, "sem_type", None)) or not self.is_manual(f, value):
                         continue
                     if isinstance(n, ReturnNode):
@@ -882,7 +1107,7 @@ class OwnershipCheck:
         لا «اسم للقراءة» ولا نقل يُستنتج من آخر استعمال: كلفتهما زيادة عدّاد، وخطأ في استنتاجهما وصول باطل (كان في 0.21).
         """
         for s in f.stores:
-            if s.whole and s.what == "the caller" and getattr(s.node, "sem_own", None) == "copy" and s.var not in f.params \
+            if s.whole and s.what == "the caller" and s.var not in f.places and getattr(s.node, "sem_own", None) == "copy" and s.var not in f.params \
                     and not s.var.startswith(HIDDEN) and s.var not in f.manual and f.of(s.var, "assign") \
                     and not any(isinstance(e.node, ForInNode) for e in f.of(s.var, "assign")) and not f.of(s.var, "defer_read") \
                     and s.var not in {b[0] for b in f.bindings} and not getattr(s.node, "sem_unwrap", False):
@@ -896,8 +1121,13 @@ class OwnershipCheck:
             # متغير حلقة أو رابط match من نوع ثابت يُكتب عليه في جسمه: يأخذ نسخته في كل دورة، فلا يُحرَّر ما في الأصل (0.21.2)
             if f.heap(t) and name not in f.manual and any(start < e.pos <= end and replaces(f, e) for e in f.of(name)):
                 node.sem_own_parts = getattr(node, "sem_own_parts", frozenset()) | {name}
+        for node, start, end in f.items:
+            # loop unit in units على Slots: لا يتغير ما فيها أثناء الحلقة، فما لا يُكتب على اسمه يُقرأ في مكانه بلا نسخ
+            name = node.value_name or node.item_name
+            node.sem_in_place = lang_types.is_slots(getattr(node.iterable_expr, "sem_type", None)) and not any(
+                start < e.pos <= end and e.kind not in ("read", "defer_read") and e.node is not node for e in f.of(name))
         for var, node, start, end, t in f.iterations:
-            if t == "str" and any(start < e.pos <= end for e in f.of(var, *CHANGES)):
+            if t == "str" and (var in f.near or any(start < e.pos <= end for e in f.of(var, *CHANGES))):
                 node.sem_hold = True        # الحلقة على نص يُسنَد إلى اسمه في جسمها: تمسك نسختها
         self.mark_manual(f)
 
@@ -908,6 +1138,8 @@ class OwnershipCheck:
         قصداً (لا سلسلة أسماء، ولا danger، ولا إرجاع، ولا closure)؛ وما عداها يُعدّ.
         """
         x, owner = s.into.var_name, s.var
+        if x in f.near or owner in f.near:
+            return False                        # يتغير باسم آخر لا تُرى كتابته هنا
         borrowed = {b[0] for b in f.bindings} | {n for node, _a, _b in f.items for n in node.names()}
         if f.raw_sites or f.allocator_sites or f.manual or owner in borrowed or x in borrowed or x in f.params or owner.startswith(HIDDEN) \
                 or not f.of(owner, "assign") and owner not in f.params or getattr(s.node, "sem_unwrap", False):

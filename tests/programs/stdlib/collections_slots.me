@@ -5,45 +5,66 @@ struct Unit:
     tags dynlist[str]
 func main():
     units = collections.Slots[Unit]()
-    a = collections.slot_add(&units, Unit("a", 1, dynlist("x")))
-    b = collections.slot_add(&units, Unit("b", 2, dynlist("y")))
-    print(a, b, a == b, collections.slot_len(units))
-    place = collections.slot_find(units, a)
-    if place != nil:
-        print(units.items[place])
-    gone = collections.slot_take(&units, a)
-    again = collections.slot_take(&units, a)
-    print(gone, again, collections.slot_find(units, a), collections.slot_len(units))
-    c = collections.slot_add(&units, Unit("c", 3, dynlist[str]()))
-    print(c, collections.slot_find(units, a), collections.slot_find(units, c), units)
-    loop i, u in units.items:
-        print(i, u.name, collections.slot_handle(units, i))
-    print(collections.slot_find(units, b), collections.slot_find(units, collections.Handle[Unit](-1, 1)), collections.slot_find(units, collections.Handle[Unit](9, 1)))
-    // every answer against a plain map, over many turns
+    a = append(units, Unit("a", 1, dynlist("x")))
+    b = append(units, Unit("b", 2, dynlist("y")))
+    c = append(units, Unit("c", 3, dynlist("z")))
+    print(a == b, len(units), units[a], units)
+    units[a].hp += 10
+    append(units[a].tags, "more")
+    gone = remove(units, a)
+    print(gone, contains(units, a), len(units), units)
+    d = append(units, Unit("d", 4, dynlist[str]()))             // in the number of 'a', and 'a' stays dead
+    print(a == d, contains(units, a), contains(units, d))
+    loop h, unit in units:                                      // the oldest first
+        print(unit.name, h == b, h == c, h == d)
+    unit_a = &units[a] ifnil:
+        print("a is gone")
+        last(units, d)
+        against_a_map()
+        return
+    print(unit_a.name)
+
+func last(units collections.Slots[Unit], d collections.Handle[Unit]):
+    unit = &units[d] ifnil:
+        return
+    nobody collections.Handle[Unit]? = nil
+    print(unit.name, nobody == d, nobody == nil, contains(units, nobody), find([d], d))
+    there = &units[nobody] ifnil:
+        print("nobody")
+        return
+    print(there.name)
+
+// every answer against a plain map, over many turns
+func against_a_map():
     kept = dynlist[(collections.Handle[i64], i64)]()
     nums = collections.Slots[i64]()
+    others = collections.Slots[i64]()
+    here = dynmap[collections.Handle[i64], i64]()
     x = 7
-    living = 0
     loop turn in range(4000):
         x = (x * 1103515245 + 12345) % 2147483648
         if x / 65536 % 3 != 0 or len(kept) == 0:
-            append(kept, (collections.slot_add(&nums, turn), turn))
-            living += 1
+            h = append(nums, turn)
+            append(kept, (h, turn))
+            here[h] = turn
+            if contains(others, h):
+                print("known in another Slots")
+            append(others, -turn)
         else:
-            i = x / 65536 % len(kept)
-            h = kept[i][0]
-            out = collections.slot_take(&nums, h)
-            if out != nil:
-                living -= 1
-                if out != kept[i][1]:
-                    print("wrong thing", out, kept[i])
-            if collections.slot_find(nums, h) != nil:
-                print("alive again", h)
-    alive = 0
+            h = kept[x / 65536 % len(kept)][0]
+            if contains(nums, h) != contains(here, h):
+                print("wrong answer")
+            if contains(nums, h):
+                if remove(nums, h) != here[h]:
+                    print("wrong thing")
+                remove(here, h)
+    same = 0
     loop pair in kept:
-        at = collections.slot_find(nums, pair[0])
-        if at != nil:
-            alive += 1
-            if nums.items[at] != pair[1] or collections.slot_handle(nums, at) != pair[0]:
-                print("wrong place", pair)
-    print(alive == living, collections.slot_len(nums) == living)
+        if contains(nums, pair[0]) and nums[pair[0]] == pair[1] and here[pair[0]] == pair[1]:
+            same += 1
+    order = -1
+    loop n in nums:
+        if n < order:
+            print("out of order")
+        order = n
+    print(same == len(here), len(nums) == len(here), len(others) > len(nums))

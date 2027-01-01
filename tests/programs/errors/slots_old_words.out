@@ -1,0 +1,29 @@
+--- stderr ---
+
+[semantic error E0168] slots_old_words.me:5:21 - the module 'collections' does not hold 'slot_add'
+   5 |     h = collections.slot_add(&units, "a")
+     |                     ^~~~~~~~
+  hint: a Slots has the words of a dynlist since 0.26:  h = append(units, item)
+
+[semantic error E0168] slots_old_words.me:6:23 - the module 'collections' does not hold 'slot_len'
+   6 |     print(collections.slot_len(units), collections.slot_find(units, h), collections.slot_handle(unit…
+     |                       ^~~~~~~~
+  hint: a Slots has the words of a dynlist since 0.26:  len(units)
+
+[semantic error E0168] slots_old_words.me:6:52 - the module 'collections' does not hold 'slot_find'
+   6 | …   print(collections.slot_len(units), collections.slot_find(units, h), collections.slot_handle(units…
+     |                                                    ^~~~~~~~~
+  hint: a handle is the index since 0.26:  units[h]   and when it may be dead:  unit = &units[h] ifnil:   or  contains(units, h)
+
+[semantic error E0168] slots_old_words.me:6:85 - the module 'collections' does not hold 'slot_handle'
+   6 | …ts), collections.slot_find(units, h), collections.slot_handle(units, 0), collections.slot_take(&unit…
+     |                                                    ^~~~~~~~~~~
+  hint: a loop gives the handle since 0.26:  loop h, unit in units:
+
+[semantic error E0168] slots_old_words.me:6:120 - the module 'collections' does not hold 'slot_take'
+   6 | …ollections.slot_find(units, h), collections.slot_handle(units, 0), collections.slot_take(&units, h))
+     |                                                                                 ^~~~~~~~~
+  hint: a Slots has the words of a dynlist since 0.26:  item = remove(units, h)
+
+could not finish: 5 errors found.
+--- exit: 2 ---

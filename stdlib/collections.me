@@ -38,10 +38,10 @@ pub func set_of[T](items list[T]) Set[T]:
         table[item] = true
     return Set(table)
 
-/// Puts `item` on top of the stack.
+/// Puts `item` on top of the stack, which owns it from here on.
 /// usage: s = collections.stack_of([1])  then  collections.push(&s, 2)  and its top becomes 2
-pub func push[T](s &Stack[T], item T):
-    append(s.items, copy(item))
+pub func push[T](s &Stack[T], item take T):
+    append(s.items, item)
 
 /// Takes the top of the stack and returns it, or nil when the stack is empty.
 /// usage: s = collections.stack_of([1, 2])  then  collections.pop(&s)  gives 2  (nil when it is empty)
@@ -63,10 +63,10 @@ pub func top[T](s Stack[T]) T?:
 pub func stack_len[T](s Stack[T]) i64:
     return len(s.items)
 
-/// Puts `item` at the back of the queue.
+/// Puts `item` at the back of the queue, which owns it from here on.
 /// usage: q = collections.queue_of([1])  then  collections.push_back(&q, 2)  and its back becomes 2
-pub func push_back[T](q &Queue[T], item T):
-    append(q.items, copy(item))
+pub func push_back[T](q &Queue[T], item take T):
+    append(q.items, item)
 
 /// Takes the front of the queue and returns it, or nil when the queue is empty.
 /// usage: q = collections.queue_of([1, 2])  then  collections.pop_front(&q)  gives 1  (nil when it is empty)
@@ -82,7 +82,7 @@ pub func queue_len[T](q Queue[T]) i64:
 
 /// Adds `item` to the set (what is already there is not repeated).
 /// usage: s = collections.set_of([1])  then  collections.set_add(&s, 2)  and its length becomes 2
-pub func set_add[T](s &Set[T], item T):
+pub func set_add[T](s &Set[T], item take T):
     s.table[item] = true
 
 /// Is `item` in the set?
@@ -103,71 +103,72 @@ pub func set_remove[T](s &Set[T], item T) bool:
 pub func set_len[T](s Set[T]) i64:
     return len(s.table)
 
-/// Handle: a link to one thing in a Slots[T]. It is two numbers, so it is copied, compared and kept anywhere. T
-/// says what it leads to: a handle of a shot is not taken for one of a unit. (since 0.25.0)
+/// Handle: what knows one thing in a Slots[T] without owning it. It is small, so it is kept in a field, copied, compared
+/// and used as a key. T says what it leads to: a handle of a shot is not taken for one of a unit. (since 0.25.0)
 pub struct Handle[T]:
     number i64
     age i64
 
-/// What Slots knows about one number: where its item is now, and how many times it was given out or taken back.
+/// Mark: for Slots alone. For each number: where its item is now, and the age of the handle that knows it.
 pub struct Mark:
-    age i64
+    age i64                                 // never given twice in one run of a program, in any Slots: -1 when it is free
     place i64
 
-/// Slots: things that come and go while others keep links to them. slot_add gives a handle, and the handle of a
-/// thing that was taken out is dead for ever, even after another thing sits in its place. `items` holds the living
-/// things and nothing else, in no order, so a loop over it meets each of them. Add and take with the functions
-/// here, and change a thing in its place:  units.items[place].health -= 1  (since 0.25.0)
+/// Owner: for Slots alone. For each item, the handle that knows it. Its age is 0 where an item was taken out.
+pub struct Owner:
+    number i64
+    age i64
+
+/// Slots: things that come and go while others know them. The words of a dynlist work on it: h = append(units, x) gives the
+/// handle of x, and then units[h], remove(units, h), contains(units, h), len(units), loop unit in units, and
+/// loop h, unit in units  which goes from the oldest to the newest. The handle of a thing that was removed is dead for
+/// ever: units[h] stops the program, and  unit = &units[h] ifnil:  asks first. A handle of another Slots is dead here
+/// too; only a copy of this one knows it. What is inside is not open from outside. (since 0.25.0, with these words since 0.26.0)
 pub struct Slots[T]:
     items dynlist[T] = dynlist[T]()
-    owners dynlist[i64] = dynlist[i64]()    // for each item, the number its handles carry
-    marks dynlist[Mark] = dynlist[Mark]()   // for each number
+    owners dynlist[Owner] = dynlist[Owner]()
+    marks dynlist[Mark] = dynlist[Mark]()
     unused dynlist[i64] = dynlist[i64]()    // the numbers to give out again
+    gone i64 = 0                            // how many of 'items' were taken out, and are empty
 
-/// Puts `item` in, and returns its handle. The slots own it from here on.
-/// usage: h = collections.slot_add(&units, Unit("a"))
-pub func slot_add[T](slots &Slots[T], item take T) Handle[T]:
+// append(slots, item)
+func _append[T](slots &Slots[T], item take T) Handle[T]:
+    age = _slots_age()
+    mark = Mark(age, len(slots.items))
     append(slots.items, item)
+    number = len(slots.marks)
     if len(slots.unused) == 0:
-        append(slots.marks, Mark(1, len(slots.items) - 1))
-        append(slots.owners, len(slots.marks) - 1)
-        return Handle[T](len(slots.marks) - 1, 1)
-    number = remove(slots.unused, len(slots.unused) - 1)
-    append(slots.owners, number)
-    slots.marks[number].place = len(slots.items) - 1
-    slots.marks[number].age += 1
-    return Handle[T](number, slots.marks[number].age)
+        append(slots.marks, mark)
+    else:
+        number = remove(slots.unused, len(slots.unused) - 1)
+        slots.marks[number] = mark
+    append(slots.owners, Owner(number, age))
+    return Handle[T](number, age)
 
-/// The place of the thing in `items` now, or nil when it is gone. The place is good until the next slot_take: keep
-/// the handle, and ask again each time.
-/// usage: place = collections.slot_find(units, h)  then  if place != nil:  and there  units.items[place]
-pub func slot_find[T](slots Slots[T], handle Handle[T]) i64?:
-    if handle.number < 0 or handle.number >= len(slots.marks) or slots.marks[handle.number].age != handle.age:
-        return nil
-    return slots.marks[handle.number].place
-
-/// Takes the thing out and returns it, or nil when it is gone already. Every handle of it is dead from here on.
-/// usage: collections.slot_take(&units, h)
-pub func slot_take[T](slots &Slots[T], handle Handle[T]) T?:
-    place = slot_find(slots, handle)
-    if place == nil:
-        return nil
-    slots.marks[handle.number].age += 1
+// remove(slots, handle), when the thing is there
+func _remove[T](slots &Slots[T], handle Handle[T]) T:
+    place = slots.marks[handle.number].place
+    slots.marks[handle.number] = Mark(-1, 0)
     append(slots.unused, handle.number)
-    last = remove(slots.owners, len(slots.owners) - 1)
-    if last != handle.number:               // the last one moves into the place that is empty now
-        slots.owners[place] = last
-        slots.marks[last].place = place
-        swap(slots.items, place, len(slots.items) - 1)
-    return remove(slots.items, len(slots.items) - 1)
+    slots.owners[place] = Owner(0, 0)
+    item = _take_item(slots.items, place)
+    slots.gone += 1
+    if slots.gone * 2 > len(slots.items):
+        _close_up(&slots)
+    return item
 
-/// The handle of the thing at a place in `items`, for a loop over them.
-/// usage: loop place, unit in units.items:  and there  h = collections.slot_handle(units, place)
-pub func slot_handle[T](slots Slots[T], place i64) Handle[T]:
-    number = slots.owners[place]
-    return Handle[T](number, slots.marks[number].age)
-
-/// How many things are in.
-/// usage: collections.slot_len(units)
-pub func slot_len[T](slots Slots[T]) i64:
-    return len(slots.items)
+// The living ones move together, in their order
+func _close_up[T](slots &Slots[T]):
+    to = 0
+    loop at in range(len(slots.items)):
+        owner Owner = slots.owners[at]
+        if owner.age != 0:
+            if at != to:
+                swap(slots.items, at, to)
+                slots.owners[to] = owner
+                slots.marks[owner.number].place = to
+            to += 1
+    loop len(slots.items) > to:
+        _ = remove(slots.items, len(slots.items) - 1)
+        _ = remove(slots.owners, len(slots.owners) - 1)
+    slots.gone = 0

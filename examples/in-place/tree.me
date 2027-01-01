@@ -1,0 +1,51 @@
+// Folders in folders. Each knows its parent and its children, and a branch moves with all that is in it.
+import collections
+
+struct Folder:
+    name str
+    parent collections.Handle[Folder]? = nil
+    children dynlist[collections.Handle[Folder]] = dynlist[collections.Handle[Folder]]()
+
+struct Tree:
+    folders collections.Slots[Folder] = collections.Slots[Folder]()
+
+func add(tree &Tree, name str, parent collections.Handle[Folder]) collections.Handle[Folder]:
+    made = append(tree.folders, Folder(name, parent))
+    append(tree.folders[parent].children, made)
+    return made
+
+func is_inside(tree Tree, folder, branch collections.Handle[Folder]) bool:
+    if folder == branch:
+        return true
+    parent = tree.folders[folder].parent ifnil:
+        return false
+    return is_inside(tree, parent, branch)
+
+func move(tree &Tree, branch, parent collections.Handle[Folder]) bool:
+    if is_inside(tree, parent, branch):
+        return false                                    // not into itself
+    old = &tree.folders[tree.folders[branch].parent] ifnil:
+        return false                                    // the root stays
+    at = find(old.children, branch) ifnil:
+        return false
+    remove(old.children, at)
+    append(tree.folders[parent].children, branch)
+    tree.folders[branch].parent = parent
+    return true
+
+func path(tree Tree, at collections.Handle[Folder]) str:
+    folder = &tree.folders[at]
+    parent = folder.parent ifnil:
+        return folder.name
+    return path(tree, parent) + "/" + folder.name
+
+func main():
+    tree = Tree()
+    root = append(tree.folders, Folder("root"))
+    docs = add(&tree, "docs", root)
+    old = add(&tree, "old", root)
+    notes = add(&tree, "notes", docs)
+    print(path(tree, notes))
+    print(move(&tree, docs, old))
+    print(path(tree, notes))
+    print(move(&tree, old, notes))

@@ -1,0 +1,6 @@
+// The functions of 0.25.0 for a Slots, and what is written in their place
+import collections
+func main():
+    units = collections.Slots[str]()
+    h = collections.slot_add(&units, "a")
+    print(collections.slot_len(units), collections.slot_find(units, h), collections.slot_handle(units, 0), collections.slot_take(&units, h))

@@ -1,0 +1,6 @@
+false
+first
+--- stderr ---
+[runtime error E0710] collections_slots_other.me:9:5 - this handle knows nothing here: its thing was removed, or is in another Slots
+      remove(two, h)
+--- exit: 3 ---

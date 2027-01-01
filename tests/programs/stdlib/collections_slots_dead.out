@@ -1,0 +1,5 @@
+false
+--- stderr ---
+[runtime error E0710] collections_slots_dead.me:8:14 - this handle knows nothing here: its thing was removed, or is in another Slots
+      print(one[h])
+--- exit: 3 ---

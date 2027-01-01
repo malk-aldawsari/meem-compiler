@@ -537,7 +537,7 @@ class CliTests(unittest.TestCase):
         self.assertTrue(all(kw["role"] for kw in info["keywords"] + info["compound_keywords"]))
         contextual = {kw["word"] for kw in info["keywords"] if kw["contextual"]}
         # عام وخاص وتعداد واخطاء محجوزة منذ 0.11.0
-        self.assertEqual(contextual, {"as", "unchecked", "no_default", "cstruct", "packed", "dynlist", "dynmap", "pub", "take"})
+        self.assertEqual(contextual, {"as", "unchecked", "no_default", "cstruct", "packed", "dynlist", "dynmap", "pub", "take", "ifnil"})
         self.assertIn("extern", roles)                                       # كلمة محجوزة
         self.assertIn("raw_pointer", [t["word"] for t in info["types"]])
         self.assertIn("i32", [t["word"] for t in info["extern_types"]])

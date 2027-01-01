@@ -1,0 +1,54 @@
+// A small game: shots fly to their targets, and a target may die before its shot comes.
+import collections
+
+struct Unit:
+    name str
+    x i64
+    health i64
+
+struct Shot:
+    target collections.Handle[Unit]         // knows the unit, and does not own it
+    x i64
+
+struct World:
+    units collections.Slots[Unit] = collections.Slots[Unit]()
+    shots dynlist[Shot] = dynlist[Shot]()
+    lost i64 = 0
+
+func toward(x, goal i64) i64:
+    if goal > x:
+        return x + 1
+    if goal < x:
+        return x - 1
+    return x
+
+func move_shots(world &World):
+    flying = dynlist[Shot]()
+    loop shot in world.shots:
+        unit = &world.units[shot.target] ifnil:         // the target is gone
+            world.lost += 1
+            skip
+        x = toward(shot.x, unit.x)
+        if x != unit.x:
+            append(flying, Shot(shot.target, x))
+            skip
+        unit.health -= 5
+        if unit.health <= 0:
+            print(unit.name, "falls")
+            remove(world.units, shot.target)
+    world.shots = flying
+
+func main():
+    world = World()
+    ann = append(world.units, Unit("Ann", 2, 10))
+    wolf = append(world.units, Unit("wolf", 3, 5))
+    append(world.shots, Shot(wolf, 0))
+    append(world.shots, Shot(wolf, 1))
+    append(world.shots, Shot(ann, 0))
+    loop len(world.shots) > 0:
+        move_shots(&world)
+        if len(world.units) == 1:
+            append(world.units, Unit("Bilal", 9, 5))    // no old shot finds it
+    print("lost", world.lost)
+    loop unit in world.units:
+        print(unit)

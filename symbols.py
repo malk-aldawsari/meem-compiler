@@ -535,6 +535,15 @@ class Walker:
         if entry is not None:
             entry.texpr = node.expected_type
 
+    def visit_BindNode(self, node):
+        self.visit_AssignNode(node)
+        self.visit(node.body)
+
+    def visit_IfNilNode(self, node):
+        self.visit(node.value_expr)
+        self.assign(node.var_name, node.line, node.column)
+        self.visit(node.body)
+
     def visit_DestructureNode(self, node):
         self.visit(node.value_expr)
         for name, line, column in node.targets:

@@ -9,6 +9,7 @@ class Symbol:
         # 0.20.0 (البند 5): معامل للقراءة فقط (لا يُسنَد إليه ولا يُعدَّل في مكانه)، و«&النوع» منه مرجع
         self.read_only = read_only
         self.by_ref = by_ref
+        self.place = None               # unit = &units[i]: النص الذي هو اسم له (docs/design-name-in-place.md)، وبلا ذلك متغير عادي
 
 class SymbolTable:
     def __init__(self, parent=None):

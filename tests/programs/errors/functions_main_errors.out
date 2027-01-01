@@ -7,7 +7,7 @@
 [semantic error E0081] line 4:20 - 'contains' on a list whose items are 'list[i64]' is not supported
    4 |     print(contains([[1]], [1]))
      |                    ^
-  hint: searching by equality is for lists of integers, fractions, strings, characters and booleans; for anything else write a loop.
+  hint: searching by equality is for lists of integers, fractions, strings, characters and booleans, and of handles; for anything else write a loop.
 
 [semantic error E0081] line 5:10 - 'sort' on a list whose items are 'bool' is not supported
    5 |     sort(dynlist(true))

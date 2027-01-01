@@ -1,0 +1,5 @@
+8
+--- stderr ---
+[runtime error E0709] line 29:16 - arguments 1 and 2 of 'strike' are the same thing, and it works on two
+      strike(&a, &b)
+--- exit: 3 ---

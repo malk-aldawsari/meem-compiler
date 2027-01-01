@@ -212,6 +212,24 @@ class AssignNode(ASTNode):
         self.value_expr = value_expr
         self.expected_type = expected_type
 
+class BindNode(AssignNode):
+    """
+    unit = &units[i]: اسم للأصل في مكانه (docs/design-name-in-place.md)، لا نسخة ولا مالك. value_expr هو RefNode. وbody كتلة ifnil حين لا شيء
+    هناك، أو None. وهو AssignNode: من يسأل «ما الذي يأخذ قيمة هنا؟» يراه.
+    """
+    def __init__(self, var_name, value_expr, body=None, expected_type=None, line=0, column=0):
+        super().__init__(var_name, value_expr, expected_type, line, column)
+        self.body = body
+
+
+class IfNilNode(ASTNode):
+    """x = f() ifnil: كتلة: x قيمة f() الداخلية، والكتلة تغادر حين تكون nil. sem_assign: الإسناد حين لا تكون."""
+    def __init__(self, var_name, value_expr, body, line=0, column=0):
+        super().__init__(line, column)
+        self.var_name, self.value_expr, self.body = var_name, value_expr, body
+        self.sem_assign = None
+
+
 class ConstAssignNode(ASTNode):
     def __init__(self, var_name, value_expr, expected_type=None, line=0, column=0):
         super().__init__(line, column)

@@ -31,7 +31,6 @@ pub struct World:
     width i64
     height i64
     units collections.Slots[Unit] = collections.Slots[Unit]()
-    order dynlist[collections.Handle[Unit]] = dynlist[collections.Handle[Unit]]()   // the living, the oldest first
     shots dynlist[Shot] = dynlist[Shot]()
     time i64 = 0
     born i64 = 0
@@ -46,39 +45,35 @@ const most_hunters = 4
 const bounty = 1
 
 pub func add_unit(world &World, unit take Unit) collections.Handle[Unit]:
-    handle = collections.slot_add(&world.units, unit)
-    append(world.order, handle)
     world.born += 1
-    return handle
+    return append(world.units, unit)
 
 pub func pass_time(world &World):
     world.time += 1
-    count = len(world.order)                    // who is born now acts from the next time on
-    loop i in range(count):
-        handle = world.order[i]
+    now = dynlist[collections.Handle[Unit]]()   // who is born now acts from the next time on
+    loop handle, unit in world.units:
+        if unit.ready_at <= world.time:
+            append(now, handle)
+    loop handle in now:
         act(&world, handle)
     move_shots(&world)
-    world.order = still_living(world, world.order)
 
 pub func count_side(world World, players bool) i64:
     count = 0
-    loop handle in world.order:
-        place = collections.slot_find(world.units, handle)
-        if place != nil and (world.units.items[place].kind == Kind.player) == players:
+    loop unit in world.units:
+        if (unit.kind == Kind.player) == players:
             count += 1
     return count
 
 func act(world &World, me collections.Handle[Unit]):
-    place = collections.slot_find(world.units, me)
-    if place == nil or world.units.items[place].ready_at > world.time:
+    unit = &world.units[me] ifnil:
         return
-    if world.units.items[place].kind == Kind.nest:
-        send_hunter(&world, me, place)
+    if unit.kind == Kind.nest:
+        send_hunter(&world, me)
         return
-    target = find_target(&world, place)
-    if target == nil:
+    target = find_target(&world, me) ifnil:
         return
-    match world.units.items[place].kind:
+    match world.units[me].kind:
         case Kind.hunter:
             bite_or_walk(&world, me, target)
         case Kind.player:
@@ -86,62 +81,52 @@ func act(world &World, me collections.Handle[Unit]):
         case _:
             shoot_or_walk(&world, me, target, sight - 4, 5, 3)
 
-func still_living(world World, handles list[collections.Handle[Unit]]) dynlist[collections.Handle[Unit]]:
-    living = dynlist[collections.Handle[Unit]]()
-    loop handle in handles:
-        if collections.slot_find(world.units, handle) != nil:
-            append(living, handle)
-    return living
-
 // Keeps the target it has while that lives, or takes the nearest of the other side: of two, the older
-func find_target(world &World, place i64) collections.Handle[Unit]?:
-    kept = world.units.items[place].target
-    if kept != nil and collections.slot_find(world.units, kept) != nil:
-        return kept
-    players = world.units.items[place].kind == Kind.player
-    best collections.Handle[Unit]? = nil
+func find_target(world &World, me collections.Handle[Unit]) collections.Handle[Unit]?:
+    unit = &world.units[me]
+    if contains(world.units, unit.target):
+        return unit.target
+    unit.target = nil
     best_distance = world.width + world.height
-    loop handle in world.order:
-        other = collections.slot_find(world.units, handle)
-        if other != nil and (world.units.items[other].kind == Kind.player) != players:
-            distance = distance_to(world.units.items[place], world.units.items[other])
+    nearest collections.Handle[Unit]? = nil
+    loop handle, other in world.units:
+        if (other.kind == Kind.player) != (unit.kind == Kind.player):
+            distance = distance_to(unit, other)
             if distance < best_distance:
-                best = handle
+                nearest = handle
                 best_distance = distance
-    world.units.items[place].target = best
-    return best
+    unit.target = nearest
+    return nearest
 
-func send_hunter(world &World, me collections.Handle[Unit], place i64):
-    living = still_living(world, world.units.items[place].brood)
+func send_hunter(world &World, me collections.Handle[Unit]):
+    nest = &world.units[me]
+    living = dynlist[collections.Handle[Unit]]()
+    loop child in nest.brood:
+        if contains(world.units, child):
+            append(living, child)
+    nest.ready_at = world.time + 10
     if len(living) < most_hunters:
-        name = world.units.items[place].name + "-" + str(world.born)
-        x = world.units.items[place].x
-        y = world.units.items[place].y
-        append(living, add_unit(&world, Unit(name, Kind.hunter, x, y, 6, home = me)))
+        name = nest.name + "-" + str(world.born)
+        append(living, add_unit(&world, Unit(name, Kind.hunter, nest.x, nest.y, 6, home = me)))
         tell(&world, name + " comes out")
-    world.units.items[place].brood = living
-    world.units.items[place].ready_at = world.time + 10
+    world.units[me].brood = living
 
 func bite_or_walk(world &World, me, target collections.Handle[Unit]):
-    from_place = collections.slot_find(world.units, me)
-    to_place = collections.slot_find(world.units, target)
-    if from_place == nil or to_place == nil:
-        return
-    if distance_to(world.units.items[from_place], world.units.items[to_place]) <= 1:
+    unit = &world.units[me]
+    goal = &world.units[target]
+    if distance_to(unit, goal) <= 1:
         strike(&world, target, me, 2)
     else:
-        walk(&world.units.items[from_place], world.units.items[to_place].x, world.units.items[to_place].y)
+        walk(&unit, goal.x, goal.y)
 
 func shoot_or_walk(world &World, me, target collections.Handle[Unit], reach, rest, damage i64):
-    from_place = collections.slot_find(world.units, me)
-    to_place = collections.slot_find(world.units, target)
-    if from_place == nil or to_place == nil:
-        return
-    if distance_to(world.units.items[from_place], world.units.items[to_place]) <= reach:
-        append(world.shots, Shot(world.units.items[from_place].x, world.units.items[from_place].y, target, me, damage))
-        world.units.items[from_place].ready_at = world.time + rest
+    unit = &world.units[me]
+    goal = &world.units[target]
+    if distance_to(unit, goal) <= reach:
+        append(world.shots, Shot(unit.x, unit.y, target, me, damage))
+        unit.ready_at = world.time + rest
     else:
-        walk(&world.units.items[from_place], world.units.items[to_place].x, world.units.items[to_place].y)
+        walk(&unit, goal.x, goal.y)
 
 func walk(unit &Unit, x, y i64):
     unit.x += toward(unit.x, x, 1)
@@ -150,49 +135,42 @@ func walk(unit &Unit, x, y i64):
 // A shot follows its target, and is lost when the target dies before it comes
 func move_shots(world &World):
     flying = dynlist[Shot]()
-    loop i in range(len(world.shots)):          // by its place: 'strike' is lent the whole world, and the shots with it
-        shot = world.shots[i]
-        place = collections.slot_find(world.units, shot.target)
-        if place == nil:
+    coming = copy(world.shots)                  // 'strike' is lent the whole world, and the shots with it
+    loop shot in coming:
+        target = &world.units[shot.target] ifnil:
             world.lost_shots += 1
             skip
-        to_x = world.units.items[place].x
-        to_y = world.units.items[place].y
         moved = shot
-        moved.x += toward(shot.x, to_x, shot_speed)
-        moved.y += toward(shot.y, to_y, shot_speed)
-        if moved.x == to_x and moved.y == to_y:
+        moved.x += toward(shot.x, target.x, shot_speed)
+        moved.y += toward(shot.y, target.y, shot_speed)
+        if moved.x == target.x and moved.y == target.y:
             strike(&world, shot.target, shot.sender, shot.damage)
         else:
             append(flying, moved)
     world.shots = flying
 
 func strike(world &World, target, sender collections.Handle[Unit], damage i64):
-    place = collections.slot_find(world.units, target)
-    if place == nil:
-        return
-    world.units.items[place].health -= damage
-    by = collections.slot_find(world.units, sender)
-    if world.units.items[place].health > 0:
-        if by != nil:
-            world.units.items[place].target = sender        // it turns on the one that hurt it
+    unit = &world.units[target]
+    unit.health -= damage
+    if unit.health > 0:
+        if contains(world.units, sender):
+            unit.target = sender                // it turns on the one that hurt it
         return
     who = "one who is gone"
-    if by != nil:
-        who = world.units.items[by].name
-        world.units.items[by].kills += 1
-        world.units.items[by].health += bounty
-    fallen = world.units.items[place].name
-    tell(&world, fallen + " falls to " + who)
-    bury(&world, target, place)
+    if contains(world.units, sender):
+        by = &world.units[sender]
+        who = by.name
+        by.kills += 1
+        by.health += bounty
+    tell(&world, unit.name + " falls to " + who)
+    bury(&world, target)
 
-func bury(world &World, dead collections.Handle[Unit], place i64):
-    loop i in range(len(world.units.items[place].brood)):
-        child = world.units.items[place].brood[i]
-        at = collections.slot_find(world.units, child)
-        if at != nil:
-            world.units.items[at].ready_at = world.time + 3     // its hunters stand still for a while
-    collections.slot_take(&world.units, dead)
+func bury(world &World, dead collections.Handle[Unit]):
+    fallen = remove(world.units, dead)
+    loop handle in fallen.brood:
+        child = &world.units[handle] ifnil:
+            skip
+        child.ready_at = world.time + 3         // its hunters stand still for a while
     world.fallen += 1
 
 func tell(world &World, text str):

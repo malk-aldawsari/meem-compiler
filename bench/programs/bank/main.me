@@ -54,9 +54,9 @@ func do_line(bank &ledger.Ledger, words list[str]) error?:
             show(name, bank.accounts[name])
         return
     if words[0] == "show" and len(words) == 2:
-        if not contains(bank.accounts, words[1]):
+        account = &bank.accounts[words[1]] ifnil:
             return error.NoAccount("'" + words[1] + "'")
-        show(words[1], bank.accounts[words[1]])
+        show(words[1], account)
         return
     order = try read_order(words)
     try ledger.obey(&bank, order)

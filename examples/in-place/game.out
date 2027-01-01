@@ -1,0 +1,5 @@
+wolf falls
+lost 1
+Unit { name: Ann, x: 2, health: 5 }
+Unit { name: Bilal, x: 9, health: 5 }
+--- exit: 0 ---

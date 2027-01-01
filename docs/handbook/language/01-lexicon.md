@@ -29,6 +29,7 @@ A "contextual" word is an ordinary name outside its own form; the others are res
 | `error` | — | declaration | — | an error value:  error.NotFound   or with a text:  error.NotFound("no user named " + name)  . and 'error?' is the last return type of a function that may fail:  func f() (i64, error?) |
 | `try` | — | control | — | before a call that may fail: when it fails, this function returns the same error:  x = try f()   try f()   return try f()   (since 0.23.0) |
 | `iferr` | — | control | — | after a call that may fail: a block for the failure, with the error in err. it leaves, or gives every name on the left a value:  x = f() iferr:   (since 0.23.0) |
+| `ifnil` | — | control | yes | after a value that may be nil, or a place that may not be there (a key of a map, a handle): a block for that, which leaves with return, skip or stop:  unit = &units[h] ifnil:   parent = folder.parent ifnil:   (since 0.26.0) |
 | `enum` | — | definition | — | define an enum:  enum Color:  then one member per line; the value is Color.red |
 | `errors` | — | declaration | — | define the program's errors:  errors:  then one error name per line |
 | `unchecked` | — | control | yes | inside danger: indexing with no bounds check, and a numeric conversion that truncates with no range check:  unchecked a[i], unchecked u8(x) |
