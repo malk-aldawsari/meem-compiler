@@ -457,7 +457,6 @@ MESSAGES = (
     ('E0494', 'runtime', "fs: the file was used after it was closed"),
     ('E0495', 'semantic', "'_slice_data' takes a slice, not '…'"),
     # 0.15.0: الاتحاد الموسوم (design-generics القسم 7)
-    ('E0496', 'semantic', "the tagged union '…' does not name itself by value: use pointer[…]"),
     ('E0497', 'semantic', "the member '…' in the enum '…' has … fields but the case gave …"),
     ('E0498', 'semantic', "the member '…' in the tagged union '…' has a payload: build it with brackets, like ….…(…)"),
     ('E0499', 'semantic', "the tagged union '…': a width is not given for a tagged union (its tag is always i64)"),
@@ -615,9 +614,16 @@ MESSAGES = (
     ('E0695', 'semantic', "the ends of a part count from the start of the list, so none is negative"),
     ('E0696', 'semantic', "the name '…' is written twice in the 'loop'"),
     ('E0697', 'semantic', "the part … is outside the …"),
-    ('E0698', 'semantic', "two names after 'loop' are for a map: its key and its value"),
     ('E0699', 'semantic', "… is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)"),
     ('E0700', 'semantic', "'…' has no value, and '…' has no zero to start at"),
+    ('E0701', 'semantic', "'…' holds itself in the field '…' through …, so it has no size"),
+    ('E0702', 'semantic', "'…' holds itself in the field '…', so it has no size"),
+    ('E0703', 'semantic', "the tagged union '…' does not name itself by value: use dynlist[…]"),
+    ('E0704', 'syntax', "'&' and 'take' are not written together"),
+    ('E0705', 'syntax', "'take T' is only written in a function parameter"),
+    ('E0706', 'semantic', "the function '…' cannot be taken as a value: its parameter '…' is written '……'"),
+    ('E0707', 'semantic', "the parameter '…' of '…' takes the value over, so the argument is not written '&'"),
+    ('E0708', 'semantic', "two names after 'loop' are for a map (its key and its value), and for a list or an array (the place of an item and the item)"),
 )
 
 # رسائل حُذفت من المجمّع: معرّفاتها محجوزة لا تُعاد
@@ -741,6 +747,8 @@ RETIRED = (
     ('E0558', 'semantic', "the function '…' may fail, so 'return' names the error too"),
     ('E0071', 'semantic', "'…' is a standard module's name, and the project has a file with the same name: …"),
     ('E0259', 'warning', "'…' is a standard module's name; the standard one was imported, not the file …"),
+    ('E0496', 'semantic', "the tagged union '…' does not name itself by value: use pointer[…]"),
+    ('E0698', 'semantic', "two names after 'loop' are for a map: its key and its value"),
 )
 
 _PHASES = {}

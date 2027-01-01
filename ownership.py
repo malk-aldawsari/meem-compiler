@@ -219,7 +219,7 @@ class Body:
 
     def __init__(self, check, node, body):
         self.check, self.node, self.body, self.table = check, node, body, check.table
-        self.params = {n for n, _t in node.params}
+        self.params = {n for n, t in node.params if not t.take}        # وما كُتب take ملك الدالة كأي متغير فيها (0.25.0)
         self.refs = set(getattr(node, "ref_params", ()) or ())
         self.events, self.stores, self.iterations, self.items, self.bindings, self.overlaps = [], [], [], [], [], []
         self.changed_parts = []         # جزء من قائمة يُقرأ في جملة تغيّرها (0.24.0)
@@ -390,9 +390,11 @@ class Body:
         self.expr(node.args)
 
     def arguments(self, node):
-        lent = []
-        for a in node.args:
-            if isinstance(a, RefNode):
+        lent, taken = [], self.check.taken(node)
+        for k, a in enumerate(node.args):
+            if k in taken:
+                self.store(a, "what a function takes", node)
+            elif isinstance(a, RefNode):
                 if not isinstance(a.place_expr, VarNode):
                     self.expr(a.place_expr)
                 lent.append(a)
@@ -418,6 +420,8 @@ class Body:
         self.open = []
         if isinstance(s, DestructureNode):
             self.block(getattr(s, "sem_expanded", None) or [])
+            if not getattr(s, "sem_expanded", None):
+                self.expr(s.value_expr)         # _ = f(x): النداء يأخذ وسائطه كغيره (0.25.0)
             return
         if isinstance(s, (AssignNode, ConstAssignNode)):
             value = s.value_expr
@@ -499,7 +503,7 @@ class Body:
 
             def body():
                 if isinstance(t, tuple) and t[0] in ("list", "array", "dict", "slice"):
-                    self.note(s.item_name, t[1])
+                    self.note(s.item_name, "int" if getattr(s, "sem_counted", False) else t[1])
                 self.add("assign", s.item_name, s)
                 if s.value_name is not None:
                     self.note(s.value_name, getattr(s, "sem_value_type", None))
@@ -645,19 +649,24 @@ class OwnershipCheck:
 
     def say_not_yours(self, name, shown=None, why=None, owner=None):
         whose = "the caller" if why == "param" else f"'{owner}'" if owner else "its loop"
-        return f"'{shown}' belongs to {whose}. take a copy: copy({shown})", None, len(name)
+        hint = f"or let the function take it over: write the parameter  {name} take ...  and the caller gives it up." if why == "param" and shown == name else None
+        return f"'{shown}' belongs to {whose}. take a copy: copy({shown})", hint, len(name)
 
     def say_item(self, name, owner=None):
         where = f"change it in its place, in '{owner}'" if owner else "take a copy first"
         return f"'{name}' is only read here: it is a part of {repr(owner) if owner else 'another value'}. {where}", None, len(name)
 
-    def say_changes(self, name, why=None, line=0, free=False):
+    def say_changes(self, name, why=None, line=0, free=False, held=None, place=None):
+        held, root_name, name = held or name, name, place or name
+        if name.startswith(held):
+            name = held                     # q[0] = 1 وq.n = 1 والحلقة على q: هي التي تتغير
         if free:
             return (f"'{name}' is freed while a {why} reads it (line {line}). move the free below the {why}, or remove it",
                     None, len("free"))
-        user = "a loop goes over it" if why == "loop" else "a match reads it"
-        return (f"'{name}' changes while {user} (line {line}). change it after that, or go over copy({name})" if why == "loop" else
-                f"'{name}' changes while {user} (line {line}). change it after that", None, len(name))
+        it = "it" if held == name else f"'{held}'"
+        user = f"a loop goes over {it}" if why == "loop" else f"a match reads {it}"
+        return (f"'{name}' changes while {user} (line {line}). change it after that, or go over copy({held})" if why == "loop" else
+                f"'{name}' changes while {user} (line {line}). change it after that", None, len(root_name))
 
     def say_free_plain(self, name):
         return f"'{name}' is freed by itself. remove this line", None, len("free")
@@ -684,6 +693,12 @@ class OwnershipCheck:
         return (f"{what} only inside 'danger'",
                 (f"there are {more} more places like it in this function. " if more else "") + "the compiler cannot prove when such memory ends. put the lines in a  danger:  block, or use a list with "
                 "indexes in place of pointers. scripts/migrate_0_21.py wraps a function for you.", len(name) if name else 1)
+
+    def taken(self, call):
+        """أرقام الوسائط التي تنتقل إلى الدالة المنادَاة: معاملاتها المكتوبة take (0.25.0)."""
+        info = self.functions.get(call.name) if isinstance(call, FuncCallNode) else None
+        marked = getattr(info, "take_params", None)
+        return frozenset(k for k, (n, _t) in enumerate(info.params) if n in marked) if marked else frozenset()
 
     def extern_needs_danger(self, call, info):
         """نداء C يأخذ نصاً أو مؤشراً: قد تحتفظ به بعد رجوعها، ولا يرى المجمّع ذلك (قرار المالك 3)."""

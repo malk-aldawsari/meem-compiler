@@ -1,0 +1,34 @@
+struct Cell:
+    n i64
+    on bool
+struct Reading:
+    low array[i64, 300]
+    high array[u8, 4]
+struct Hist:
+    name str
+    counts array[i64, 8]
+    cells array[Cell, 2]
+    total i64 = 7
+    more array[array[f64, 2], 2]
+struct Box[T]:
+    v T
+    marks array[i64, 3]
+func count(name str, q list[i64]) Hist:
+    h = Hist(name)
+    loop x in q:
+        h.counts[x % 8] += 1
+    return h
+func main():
+    r = Reading()
+    r.low[299] = 5
+    print(r.low[0], r.low[299], r.high)
+    loop i in range(3):
+        h = count("h" + str(i), [1, 9, i])
+        h.cells[1].on = true
+        print(h, Hist("x", total = 3).total)
+    a array[i64, 8]
+    a[0] = 9
+    print(Hist("y", a).counts, Hist("z", counts = a).cells, Box(5), Box("s", [1, 2, 3]))
+    all = dynlist(Hist("k"))
+    all[0].counts[2] = 2
+    print(all, Reading().high)

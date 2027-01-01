@@ -1,0 +1,40 @@
+--- stderr ---
+
+[semantic error E0608] line 12:9 - 'w.shots' changes while a loop goes over it (line 11). change it after that, or go over copy(w.shots)
+  12 |         append(w.shots, s)
+     |         ^
+
+[semantic error E0608] line 16:14 - 'w' changes while a loop goes over 'w.shots' (line 14). change it after that, or go over copy(w.shots)
+  16 |         look(&w)
+     |              ^
+
+[semantic error E0608] line 20:9 - 'w' changes while a loop goes over 'w.shots' (line 19). change it after that, or go over copy(w.shots)
+  20 |         w = W(dynlist(s), 0, dynlist[Unit]())
+     |         ^
+
+[semantic error E0608] line 23:10 - 'w.shots' changes while a loop goes over it (line 22). change it after that, or go over copy(w.shots)
+  23 |         w.shots = dynlist(s)
+     |          ^
+
+[semantic error E0608] line 26:9 - 'w.units[1].brood' changes while a loop goes over 'w.units[0].brood' (line 25). change it after that, or go over copy(w.units[0].brood)
+  26 |         append(w.units[1].brood, x)
+     |         ^
+
+[semantic error E0608] line 29:19 - 'w.units' changes while a loop goes over it (line 28). change it after that, or go over copy(w.units)
+  29 |         w.units[0].hp = u.hp
+     |                   ^
+
+[semantic error E0608] line 33:9 - 'cells[0].brood' changes while a loop goes over it (line 32). change it after that, or go over copy(cells[0].brood)
+  33 |         remove(cells[0].brood, r)
+     |         ^~~~~
+
+[semantic error E0635] line 37:9 - 'w' is freed while a loop reads it (line 36). move the free below the loop, or remove it
+  37 |         free(w)
+     |         ^~~~
+
+[semantic error E0608] line 41:9 - 'w.shots' changes while a loop goes over it (line 40). change it after that, or go over copy(w.shots)
+  41 |         swap(w.shots, 0, s)
+     |         ^
+
+could not finish: 9 errors found.
+--- exit: 2 ---

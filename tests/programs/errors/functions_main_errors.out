@@ -12,7 +12,7 @@
 [semantic error E0081] line 5:10 - 'sort' on a list whose items are 'bool' is not supported
    5 |     sort(dynlist(true))
      |          ^
-  hint: sorting is for lists of integers, fractions and strings.
+  hint: 'sort' puts integers, fractions and strings in order by themselves. for anything else say which comes first:  sort_by(list, before)  with  func before(a, b T) bool:  that returns  a.field < b.field
 
 [semantic error E0150] line 6:24 - the position in 'insert' is an integer, not 'str'
    6 |     insert(dynlist(1), "a", 2)

@@ -1,0 +1,12 @@
+// -x is the same as x * -1.0, for zero too (IEEE 754)
+const low = -0.0
+
+func negated(x f64) f64:
+    return -x
+
+func main():
+    x = 0.0
+    y f32 = 0.0
+    k f32 = -0.0
+    print(-x, 1.0 / -x, -0.0, 1.0 / -0.0, negated(0.0), -negated(0.0), -y, k, low)
+    print(-2.5, 0.0 - x, x * -1.0, -x == x)

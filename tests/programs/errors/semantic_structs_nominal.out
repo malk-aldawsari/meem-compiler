@@ -8,12 +8,12 @@
 [semantic error E0166] line 18:10 - the struct 'node' holds itself by value in the field 'next' (its size would be infinite)
   18 |     next node
      |          ^~~~
-  hint: to refer to a struct of the same type use pointer[node], and for several of them list[node].
+  hint: to hold several use dynlist[node]. for a link to one (a parent, the next one) keep all of them in one dynlist[node] and keep the number of its place:  next i64 = -1
 
 [semantic error E0166] line 23:17 - the struct 'grid' holds itself by value in the field 'cells' (its size would be infinite)
   23 |     cells array[grid, 2]
      |                 ^~~~
-  hint: to refer to a struct of the same type use pointer[grid], and for several of them list[grid].
+  hint: to hold several use dynlist[grid]. for a link to one (a parent, the next one) keep all of them in one dynlist[grid] and keep the number of its place:  cells i64 = -1
 
 [semantic error E0244] line 25:11 - the type of the field 'items' is not fully specified: 'list'
   25 |     items list

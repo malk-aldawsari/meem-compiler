@@ -1,0 +1,128 @@
+// Takes a packed file apart (its form is in pack.me). Nothing in it is believed: a file that was cut or changed is
+// refused, by its codes, by its size, or by its checksum at the end.
+import codes
+import fs
+import pack
+import "../shared/crc32"
+
+pub errors:
+    NotPacked
+    Damaged
+
+const block = 65536
+
+struct Source:
+    file fs.Reader
+    bytes dynlist[byte] = dynlist[byte]()
+    at i64 = 0                          // the next one in 'bytes'
+    bits i64 = 0                        // those that were taken from 'bytes' and not used
+    waiting i64 = 0                     // how many they are
+    ended bool = false
+
+struct Head:
+    size i64
+    sum i64
+    reading codes.Reading
+
+pub func unpack(from_path, to_path str) error?:
+    reader = try fs.open_read(from_path)
+    closure fs.close(reader)
+    head = try read_head(reader)
+    writer = try fs.open_write(to_path)
+    write_plain(reader, writer, head) iferr:
+        _ = fs.close(writer)
+        return err
+    return try fs.close(writer)
+
+func read_head(reader fs.Reader) (Head, error?):
+    bytes = try fs.read_bytes(reader, pack.head_size)
+    if len(bytes) < len(pack.mark):
+        return error.NotPacked
+    loop i, letter in pack.mark:
+        if bytes[i] != letter:
+            return error.NotPacked
+    if len(bytes) < pack.head_size:
+        return error.Damaged("it is cut")
+    lengths array[i64, 256]
+    loop one in range(256):
+        lengths[one] = i64(bytes[16 + one])
+        if lengths[one] > codes.longest:
+            return error.Damaged("its codes are wrong")
+    reading = codes.reading_for(lengths) iferr:
+        return error.Damaged("its codes are wrong")
+    if bytes[4] > 127:
+        return error.Damaged("its size is wrong")
+    return Head(number_at(bytes[4:12]), number_at(bytes[12:16]), reading)
+
+func number_at(bytes list[byte]) i64:
+    number = 0
+    loop one in bytes:
+        number = (number << 8) | i64(one)
+    return number
+
+func write_plain(reader fs.Reader, writer fs.Writer, head Head) error?:
+    source = Source(reader)
+    left = head.size
+    sum = 0
+    loop left > 0:
+        plain = dynlist[byte]()
+        reserve(plain, smaller(left, block))
+        loop i in range(smaller(left, block)):
+            if source.waiting < codes.longest:
+                try fill(&source)
+            one = next_byte(&source, head.reading)
+            if one < 0:
+                return error.Damaged("its codes stop making sense " + str(left - i) + " bytes before the end")
+            append(plain, byte(one))
+        left -= len(plain)
+        sum = crc32.update_bytes(sum, plain)
+        try fs.write_bytes(writer, plain)
+    try fill(&source)
+    if source.waiting >= 8 or source.bits != 0:
+        return error.Damaged("something comes after its end")
+    if sum != head.sum:
+        return error.Damaged("its checksum is wrong")
+
+// Takes whole bytes until there is enough for the longest code, or the file ends
+func fill(source &Source) error?:
+    loop source.waiting < codes.longest:
+        if source.at == len(source.bytes):
+            source.bytes = try fs.read_bytes(source.file, block)
+            source.at = 0
+            if len(source.bytes) == 0:
+                return
+        source.bits = (source.bits << 8) | i64(source.bytes[source.at])
+        source.waiting += 8
+        source.at += 1
+
+// The next byte of the plain file, or -1 when the bits lead to none
+func next_byte(source &Source, reading codes.Reading) i64:
+    found = reading.quick[peek(source)]
+    if found > 0:
+        return use(&source, found >> 6, found & 63)
+    loop length in range(codes.quick_bits + 1, codes.longest + 1):
+        if length > source.waiting:
+            return -1
+        after = (source.bits >> (source.waiting - length)) - reading.first[length]
+        if after >= 0 and after < reading.count[length]:
+            return use(&source, reading.bytes[reading.place[length] + after], length)
+    return -1
+
+// The next 'quick_bits' bits, with zeros when they are too few
+func peek(source Source) i64:
+    extra = source.waiting - codes.quick_bits
+    if extra >= 0:
+        return source.bits >> extra
+    return source.bits << -extra
+
+func use(source &Source, one, length i64) i64:
+    if length > source.waiting:
+        return -1
+    source.waiting -= length
+    source.bits = source.bits & ((1 << source.waiting) - 1)
+    return one
+
+func smaller(a, b i64) i64:
+    if a < b:
+        return a
+    return b

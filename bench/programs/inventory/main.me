@@ -1,0 +1,135 @@
+// inventory: warehouses and orders, where a transaction is done in full or not at all.
+//   inventory run <journal>         commands from the standard input: see commands.me
+//   inventory report <journal>      what is where, and the orders that are open
+// Commands between "begin" and "commit" are one transaction, and a command outside them is one by itself.
+import commands
+import fs
+import journal
+import math
+import os
+import stock
+
+// A transaction that is being read
+struct Transaction:
+    open bool = false                           // between 'begin' and 'commit'
+    failed bool = false
+    done dynlist[str] = dynlist[str]()
+
+struct Row:
+    location str
+    item str
+    amount i64
+
+func main():
+    code = run(os.args())
+    if code != 0:
+        os.exit(code)
+
+func run(args list[str]) i64:
+    if len(args) != 2 or (args[0] != "run" and args[0] != "report"):
+        complain("usage: inventory run <journal> | inventory report <journal>")
+        return 2
+    book = journal.open(args[1]) iferr:
+        complain("inventory: " + str(err))
+        return 1
+    if book.torn:
+        complain("inventory: the journal was cut short: a transaction that was not whole did not happen")
+    if args[0] == "report":
+        print_report(book)
+        return 0
+    refused = run_commands(&book) iferr:
+        complain("inventory: " + str(err))
+        return 1
+    journal.close(book) iferr:
+        complain("inventory: " + str(err))
+        return 1
+    return i64(refused > 0)
+
+// Gives how many transactions were refused. Any error here is one of the files, and nothing can go on after it
+func run_commands(book &journal.Journal) (i64, error?):
+    refused = 0
+    number = 0
+    current = Transaction()
+    loop:
+        number += 1
+        line = try fs.next_line(fs.stdin())
+        if line == nil:
+            stop
+        if line == "" or starts_with(line, "#"):
+            skip
+        do_line(&book, &current, line) iferr:
+            print("line " + str(number) + ": refused: " + str(err))
+            refused += 1
+        if not current.open and len(current.done) > 0:
+            try journal.write(&book, current.done)
+            print("line " + str(number) + ": done")
+        if not current.open:
+            current = Transaction()
+    if current.open and not current.failed:
+        stock.roll_back(&book.goods)
+        print("line " + str(number) + ": refused: 'commit' is missing")
+        refused += 1
+    return refused
+
+// One line. After a failure, the rest of the transaction is read and not done
+func do_line(book &journal.Journal, current &Transaction, line str) error?:
+    if line == "begin":
+        if current.open:
+            return try fail(&book, &current, error.BadCommand("'begin' inside a transaction"))
+        current.open = true
+        return
+    if line == "commit":
+        if not current.open:
+            return error.BadCommand("'commit' without 'begin'")
+        current.open = false
+        stock.keep(&book.goods)
+        return
+    if current.failed:
+        return
+    if contains(line, ";"):
+        return try fail(&book, &current, error.BadCommand("';' has no place in a command"))
+    commands.execute(&book.goods, line) iferr:
+        return try fail(&book, &current, err)
+    append(current.done, line)
+    if not current.open:
+        stock.keep(&book.goods)
+
+func fail(book &journal.Journal, current &Transaction, reason error) error?:
+    if current.failed:
+        return                              // it was said already
+    stock.roll_back(&book.goods)
+    current.failed = true
+    current.done = dynlist[str]()
+    return reason
+
+func print_report(book journal.Journal):
+    rows = dynlist[Row]()
+    loop place, amount in book.goods.amounts:
+        if amount > 0:
+            names = split(place, " ")
+            append(rows, Row(names[0], names[1], amount))
+    sort_by(rows, by_place)
+    print("transactions:", book.transactions)
+    print("")
+    print("    amount  item at place")
+    loop row in rows:
+        print(math.format_int(row.amount, 10, false) + "  " + row.item + " at " + row.location)
+    print("")
+    print("open orders:")
+    loop id in sorted(keys(book.goods.orders)):
+        if book.goods.orders[id].state == stock.State.open:
+            print("  " + id + " from " + book.goods.orders[id].location + ":" + list_lines(book.goods.orders[id].lines))
+
+func by_place(a, b Row) bool:
+    if a.location != b.location:
+        return a.location < b.location
+    return a.item < b.item
+
+func list_lines(lines list[stock.Line]) str:
+    text = ""
+    loop line in lines:
+        text += " " + str(line.quantity) + " " + line.item
+    return text
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

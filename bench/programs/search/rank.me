@@ -1,0 +1,42 @@
+// Scores documents for a query with BM25: a word counts for more when few documents have it, when the document
+// repeats it (less and less each time), and when the document is short.
+import index
+import math
+
+const saturation = 1.2      // k1
+const length_weight = 0.75  // b
+
+pub struct Match:
+    document i64
+    points i64              // the score in millionths: whole numbers, so that equal is equal
+
+// The documents that have any of the words, in no order
+pub func score(source index.Index, query list[str]) list[Match]:
+    scores = dynlist[f64]()
+    loop document in source.documents:
+        append(scores, 0.0)
+    average = average_length(source)
+    loop word in query:
+        if contains(source.postings, word):
+            weight = rarity(len(source.documents), len(source.postings[word]))
+            loop posting in source.postings[word]:
+                length = f64(source.documents[posting.document].length) / average
+                count = f64(posting.count)
+                slowed = count + saturation * (1.0 - length_weight + length_weight * length)
+                scores[posting.document] += weight * count * (saturation + 1.0) / slowed
+    matches = dynlist[Match]()
+    loop i, points in scores:
+        if points > 0.0:
+            append(matches, Match(i, math.round(points * 1000000.0)))
+    return matches
+
+func rarity(documents, having i64) f64:
+    return math.log(1.0 + (f64(documents - having) + 0.5) / (f64(having) + 0.5))
+
+func average_length(source index.Index) f64:
+    total = 0
+    loop document in source.documents:
+        total += document.length
+    if total == 0:
+        return 1.0
+    return f64(total) / f64(len(source.documents))

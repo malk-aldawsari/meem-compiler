@@ -1,0 +1,157 @@
+// Works out when each task may start, which tasks cannot be late, and who does what.
+import tasks
+import "../shared/heap"
+
+pub struct Plan:
+    order dynlist[i64] = dynlist[i64]()         // every task after what it waits for
+    start dynlist[i64] = dynlist[i64]()         // the earliest start of each task
+    tail dynlist[i64] = dynlist[i64]()          // from the start of a task to the end of what depends on it
+    length i64 = 0                              // the shortest time for all of it, with enough people
+
+pub struct Turn:
+    start i64
+    worker i64
+    task i64
+
+// Ordered by their fields, so the most urgent task and the first worker to be free come out first
+struct Waiting:
+    urgency i64         // the tail, negative: the longest is the smallest
+    task i64
+
+struct Busy:
+    until i64
+    worker i64
+    task i64
+
+// The plan, or nil when some tasks wait for each other in a circle
+pub func make_plan(project tasks.Project) Plan?:
+    plan = Plan()
+    waits = dynlist[i64]()
+    loop task in range(len(project.names)):
+        append(waits, len(project.needs[task]))
+        append(plan.start, 0)
+        append(plan.tail, project.durations[task])
+        if waits[task] == 0:
+            append(plan.order, task)
+    next = list_next(project)
+
+    // 'order' is its own queue: a task is added to it when the last one it waits for is taken
+    at = 0
+    loop at < len(plan.order):
+        task = plan.order[at]
+        finish = plan.start[task] + project.durations[task]
+        plan.length = larger(plan.length, finish)
+        loop later in next[task]:
+            plan.start[later] = larger(plan.start[later], finish)
+            waits[later] -= 1
+            if waits[later] == 0:
+                append(plan.order, later)
+        at += 1
+    if len(plan.order) < len(project.names):
+        return nil
+
+    loop i in range(len(plan.order) - 1, -1, -1):
+        task = plan.order[i]
+        loop later in next[task]:
+            plan.tail[task] = larger(plan.tail[task], project.durations[task] + plan.tail[later])
+    return plan
+
+// How much later a task may start without making the whole longer
+pub func slack(plan Plan, task i64) i64:
+    return plan.length - plan.start[task] - plan.tail[task]
+
+// The longest chain, from a task that starts at 0 to one that ends last: each one starts when the one before ends
+pub func critical_path(project tasks.Project, plan Plan) list[i64]:
+    path = dynlist[i64]()
+    next = list_next(project)
+    at = first_critical(plan, plan.order, 0)
+    loop at != nil:
+        append(path, at)
+        at = first_critical(plan, next[at], plan.start[at] + project.durations[at])
+    return path
+
+func first_critical(plan Plan, among dynlist[i64], start i64) i64?:
+    loop task in among:
+        if plan.start[task] == start and slack(plan, task) == 0:
+            return task
+    return nil
+
+// One circle of tasks, each waiting for the next. Only for a project that has no plan
+pub func find_circle(project tasks.Project) list[i64]:
+    followed = dynlist[i64]()                   // how many of its needs were followed
+    on_path = dynlist[bool]()
+    loop task in range(len(project.names)):
+        append(followed, 0)
+        append(on_path, false)
+    loop first in range(len(project.names)):
+        path = dynlist[i64]()
+        if followed[first] == 0:
+            append(path, first)
+            on_path[first] = true
+        loop len(path) > 0:
+            task = path[len(path) - 1]
+            if followed[task] == len(project.needs[task]):
+                on_path[task] = false
+                remove(path, len(path) - 1)
+                skip
+            need = project.needs[task][followed[task]]
+            followed[task] += 1
+            if on_path[need]:
+                return part_from(path, need)
+            if followed[need] == 0:
+                append(path, need)
+                on_path[need] = true
+    return []
+
+func part_from(path list[i64], first i64) list[i64]:
+    at = find(path, first)
+    if at == nil:
+        return []
+    return copy(path[at:])
+
+// Gives the tasks to 'workers' people: whoever is free takes the ready task with the longest tail. This is a good
+// plan and not always the shortest: finding that one takes too long for more than a few tasks.
+pub func share_out(project tasks.Project, plan Plan, workers i64) list[Turn]:
+    turns = dynlist[Turn]()
+    waits = dynlist[i64]()
+    ready = heap.Heap[Waiting](dynlist[Waiting]())
+    loop task in range(len(project.names)):
+        append(waits, len(project.needs[task]))
+        if waits[task] == 0:
+            heap.push(&ready, Waiting(-plan.tail[task], task))
+    free_workers = heap.Heap[i64](dynlist[i64]())
+    loop number in range(1, workers + 1):
+        heap.push(&free_workers, number)
+    busy = heap.Heap[Busy](dynlist[Busy]())
+    next = list_next(project)
+    now = 0
+    loop:
+        loop heap.size(ready) > 0 and heap.size(free_workers) > 0:
+            job = heap.pop(&ready)
+            worker = heap.pop(&free_workers)
+            if job != nil and worker != nil:
+                append(turns, Turn(now, worker, job.task))
+                heap.push(&busy, Busy(now + project.durations[job.task], worker, job.task))
+        done = heap.pop(&busy)
+        if done == nil:
+            return turns
+        now = done.until
+        heap.push(&free_workers, done.worker)
+        loop later in next[done.task]:
+            waits[later] -= 1
+            if waits[later] == 0:
+                heap.push(&ready, Waiting(-plan.tail[later], later))
+
+func list_next(project tasks.Project) dynlist[dynlist[i64]]:
+    next = dynlist[dynlist[i64]]()
+    loop task in range(len(project.names)):
+        append(next, dynlist[i64]())
+    loop task in range(len(project.names)):
+        loop need in project.needs[task]:
+            append(next[need], task)
+    return next
+
+func larger(a, b i64) i64:
+    if a > b:
+        return a
+    return b

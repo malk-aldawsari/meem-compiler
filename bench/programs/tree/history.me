@@ -1,0 +1,75 @@
+// What was done to the tree, to take it back and to do it again. Nothing is copied: a step names the node, and a branch
+// that was removed waits in the tree, cut, until its step is forgotten.
+import branches
+
+pub enum Step:
+    added(node, parent i64, name str)
+    removed(node, parent i64, name str)
+    moved(node, from_parent i64, from_name str, to_parent i64, to_name str)
+    resized(node, before, after i64)
+
+pub struct History:
+    done dynlist[Step] = dynlist[Step]()        // those before 'first' are forgotten
+    first i64 = 0
+    undone dynlist[Step] = dynlist[Step]()
+
+pub const most_steps = 10000
+
+// Notes a step that has just been done. What was undone before it cannot be done again
+pub func note(history &History, tree &branches.Tree, step Step):
+    loop len(history.undone) > 0:
+        match remove(history.undone, len(history.undone) - 1):
+            case Step.added(node, parent, name):
+                branches.bury(&tree, node)
+            case _:
+                skip
+    append(history.done, step)
+    if len(history.done) - history.first > most_steps:
+        forget_oldest(&history, &tree)
+
+// Taking the first item out of a list moves all the others, so the list is made shorter once in many steps
+func forget_oldest(history &History, tree &branches.Tree):
+    oldest = history.done[history.first]
+    history.first += 1
+    if history.first == most_steps:
+        history.done = copy(history.done[history.first:])
+        history.first = 0
+    match oldest:
+        case Step.removed(node, parent, name):
+            branches.bury(&tree, node)
+        case _:
+            return
+
+pub func undo(history &History, tree &branches.Tree) bool:
+    if len(history.done) == history.first:
+        return false
+    step = remove(history.done, len(history.done) - 1)
+    match step:
+        case Step.added(node, parent, name):
+            branches.cut(&tree, node)
+        case Step.removed(node, parent, name):
+            branches.hang(&tree, node, parent, name)
+        case Step.moved(node, from_parent, from_name, to_parent, to_name):
+            branches.cut(&tree, node)
+            branches.hang(&tree, node, from_parent, from_name)
+        case Step.resized(node, before, after):
+            branches.set_size(&tree, node, before)
+    append(history.undone, step)
+    return true
+
+pub func redo(history &History, tree &branches.Tree) bool:
+    if len(history.undone) == 0:
+        return false
+    step = remove(history.undone, len(history.undone) - 1)
+    match step:
+        case Step.added(node, parent, name):
+            branches.hang(&tree, node, parent, name)
+        case Step.removed(node, parent, name):
+            branches.cut(&tree, node)
+        case Step.moved(node, from_parent, from_name, to_parent, to_name):
+            branches.cut(&tree, node)
+            branches.hang(&tree, node, to_parent, to_name)
+        case Step.resized(node, before, after):
+            branches.set_size(&tree, node, after)
+    append(history.done, step)
+    return true

@@ -1,0 +1,22 @@
+[nan] InvalidFormat: 'nan' is not a number
+[inf] InvalidFormat: 'inf' is not a number
+[-inf] InvalidFormat: '-inf' is not a number
+[-nan] InvalidFormat: '-nan' is not a number
+[+inf] InvalidFormat: '+inf' is not a number
+[NaN] InvalidFormat: 'NaN' is not a number
+[Infinity] InvalidFormat: 'Infinity' is not a number
+[INF] InvalidFormat: 'INF' is not a number
+[nan(1)] InvalidFormat: 'nan(1)' is not a number
+[1e400] OutOfRange: '1e400' is outside the range
+[] InvalidFormat: '' is not a number
+[0x1p3] InvalidFormat: '0x1p3' is not a number
+[ 1] InvalidFormat: ' 1' is not a number
+[-0.0] -0.0
+[0] 0.0
+[1e5] 100000.0
+[-2.5] -2.5
+nan InvalidFormat: 'nan' is not a number
+-inf InvalidFormat: '-inf' is not a number
+1e39 OutOfRange: '1e39' is outside the range
+0.5 0.5
+--- exit: 0 ---

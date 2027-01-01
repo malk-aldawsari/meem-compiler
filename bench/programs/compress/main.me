@@ -1,0 +1,46 @@
+// compress: packs any file with Huffman codes, and gives it back byte for byte.
+//   compress pack <file> <packed-file>
+//   compress unpack <packed-file> <file>
+// A file that is there already is never written over, and one that could not be finished is removed.
+import fs
+import os
+import pack
+import unpack
+
+errors:
+    BadUsage
+
+func main():
+    run(os.args()) iferr:
+        if err == error.BadUsage:
+            complain("usage: compress pack <file> <packed-file> | compress unpack <packed-file> <file>")
+            os.exit(2)
+        complain("compress: " + str(err))
+        os.exit(1)
+
+func run(args list[str]) error?:
+    if len(args) != 3 or (args[0] != "pack" and args[0] != "unpack"):
+        return error.BadUsage
+    from_path = args[1]
+    to_path = args[2]
+    try check_free(to_path)
+    convert_file(args[0], from_path, to_path) iferr:
+        _ = fs.remove_file(to_path)
+        return err
+
+// Only a path where there is nothing is free. 'fs.file_exists' says no for a file that may not be read, too
+func check_free(path str) error?:
+    there = fs.open_read(path) iferr:
+        if err == error.NotFound:
+            return
+        return err
+    fs.close(there)
+    return error.AlreadyExists(path)
+
+func convert_file(command, from_path, to_path str) error?:
+    if command == "pack":
+        return try pack.pack(from_path, to_path)
+    return try unpack.unpack(from_path, to_path)
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

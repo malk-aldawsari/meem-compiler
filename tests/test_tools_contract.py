@@ -151,7 +151,7 @@ class ToolsContractTests(unittest.TestCase):
         self.assertEqual((info["version"], info["contract"]), (2, 4))
         functions = {f["name"]: f for f in info["functions"]}
         self.assertEqual(functions["grow"]["params"],
-                         [{"name": "p", "type": "point", "ref": True}, {"name": "by", "type": "i64", "ref": False}])
+                         [{"name": "p", "type": "point", "ref": True, "take": False}, {"name": "by", "type": "i64", "ref": False, "take": False}])
         self.assertEqual((functions["grow"]["usage"], functions["grow"]["returns"]), ("grow(p &point, by i64)", "error?"))
         self.assertIsNone(functions["quiet"]["returns"])
         self.assertEqual(functions["apply"]["params"][1]["type"], "func(i64) error?")

@@ -272,6 +272,7 @@ class SemanticAnalyzer:
         self.generic_binding_stack = []          # ربط معاملات النوع للنسخة التي تُبنى الآن
         self.generic_warned = set()             # أسماء حُذِّر لها فوق 256 نسخة (تحذير واحد لكل اسم)
         self.derived = {}                        # مفتاح النوع -> المقارنات المشتقة له (0.20.0، البند 4)
+        self.type_sites = {}           # الهيكل أو التعداد -> (وحدته، عقدة تعريفه): لـcheck_sizes
         self.forward_structs = set()    # أسماء هياكل المستوى الأعلى التي يجوز ذكرها قبل تعريفها
         self.defining_struct = None     # الهيكل الذي يُحلَّل نوع أحد حقوله الآن
         self.struct_table = {}          # اسم الهيكل -> تخطيطه؛ يُعلَّق على كل تعريف ليقرأه المولّد
@@ -440,6 +441,7 @@ class SemanticAnalyzer:
         lang_types.ENUMS.clear()
         lang_types.ENUM_INFO.clear()
         lang_types.TUPLES.clear()
+        lang_types.STRUCTS, lang_types.C_STRUCTS = self.struct_table, self.c_structs
         lang_types.GENERIC_INSTANCE_ARGS.clear()
         # القدرات (0.20.0، البند 4): المدمجة في جدول ثابت، والهياكل والتعدادات يحسبها هذا المحلل
         lang_types.BUILTIN_CAPS.clear()
@@ -520,6 +522,7 @@ class SemanticAnalyzer:
                 self.close_decl_frame(top_level=True)
                 if module is program.main:
                     self.analyze_main(main_node)     # 0.20.0 (البند 1): main مستدعاة من نقطة البدء
+        self.check_sizes()
         if self.library or self.analyze_everything:
             self.analyze_uncalled()
         if not self.errors:
@@ -537,6 +540,55 @@ class SemanticAnalyzer:
         if program is not None:
             program.freed_containers = self.freed_containers
         return self.errors, self.warnings
+
+    def held_by_value(self, t):
+        """أسماء الأنواع (هياكل وصفوف وتعدادات) التي تسكن قيمة من t نفسها: لا ما وراء قائمة أو قاموس أو مؤشر."""
+        if not isinstance(t, tuple) or not t or lang_types.is_pointer_like(t):
+            return []
+        if t[0] in ("struct", "enum"):
+            return [t[1]]
+        return self.held_by_value(t[1]) if t[0] in ("array", "opt", "fallible") else []
+
+    def type_parts(self, name):
+        """[(الحقل، نوعه)] لهيكل أو صف أو تعداد."""
+        if name in self.struct_table:
+            return list(zip(*self.struct_table[name]))
+        return [part for payload in lang_types.ENUM_INFO.get(name, {}).get("payloads", []) for part in payload]
+
+    def check_sizes(self):
+        """
+        نوع يسكن نفسه لا حجم له: مباشرة، أو في اختياري، أو عبر صف أو مصفوفة أو تعداد أو هيكل آخر (0.25.0؛ كان المجمّع يسقط في بعضها).
+        يُبلَّغ كل دور مرة، عند أول حقل فيه كتبه المبرمج.
+        """
+        def circle(start):
+            """الحقول من start إليه نفسه، أو None."""
+            stack, seen = [(start, [])], set()
+            while stack:
+                name, path = stack.pop()
+                for field, t in self.type_parts(name):
+                    for inner in self.held_by_value(t):
+                        if inner == start:
+                            return path + [(name, field)]
+                        if inner not in seen:
+                            seen.add(inner)
+                            stack.append((inner, path + [(name, field)]))
+            return None
+
+        told = set()
+        back = self.module.key if self.module is not None else None
+        for name, (module, node) in list(self.type_sites.items()):
+            path = circle(name) if name not in told else None
+            if path is None:
+                continue
+            told.update(n for n, _f in path)
+            self.enter_module(module)
+            shown, field = name, path[0][1]
+            at = next((f for f in getattr(node, "fields", ()) if f.name == field), None)
+            through = " -> ".join(type_to_arabic(("struct", n)) if n in lang_types.TUPLES else n for n, _f in path[1:])
+            self.report(f"'{shown}' holds itself in the field '{field}'" + (f" through {through}" if through else "") + ", so it has no size",
+                        at or node, length=len(field) if at is not None else 1,
+                        hint=f"to hold several use dynlist[{shown}]. for a link to one (a parent, the next one) keep all of them in one dynlist[{shown}] and keep the number of its place:  {field} i64 = -1")
+        self.enter_module(back)
 
     SYSTEM_MODULES = ("fs", "os")
 
@@ -2481,6 +2533,10 @@ class SemanticAnalyzer:
             return None
         return t, None
 
+    def starts_at_zero(self, t):
+        """حقل يُترك عند البناء فيبدأ بأصفار (0.25.0): مصفوفة أعداد، كالمتغير. والعدد وحده يُعطى قيمته."""
+        return isinstance(t, tuple) and t[0] == "array" and self.no_zero(t) is None
+
     def check_zero_start(self, node, declared):
         """«counts array[i64, 256]» بلا قيمة. وغير المصفوفة يحتاج قيمته: لا قيمة تُخترع له."""
         name, value = node.var_name, node.value_expr
@@ -3122,15 +3178,22 @@ class SemanticAnalyzer:
                     node.iterable_expr, hint=hint,
                 )
 
+        # loop i, x in q: موضع العنصر ثم العنصر (0.25.0)، كما في القاموس: ما يُكتب بين [ ] ليصل إليه، ثم هو
+        node.sem_counted = node.value_name is not None and isinstance(iter_type, tuple) and iter_type[0] in ("list", "array")
+        counted_type = elem_type
+        if node.sem_counted:
+            elem_type = "int"
         self.check_loop_variable(node, elem_type)
         map_value = UNKNOWN
         if node.value_name is not None:             # loop k, v in m: (0.24.0)
             at = VarNode(node.value_name, line=node.value_site[0], column=node.value_site[1])
             if isinstance(iter_type, tuple) and iter_type[0] == "dict":
                 map_value = iter_type[2]
+            elif node.sem_counted:
+                map_value = counted_type
             elif iter_type != UNKNOWN or is_range or enum is not None:
-                self.report("two names after 'loop' are for a map: its key and its value", at, length=len(node.value_name),
-                            hint="for the place of an item too, count it:  loop i in range(len(items)):  and then  items[i]")
+                self.report("two names after 'loop' are for a map (its key and its value), and for a list or an array (the place of an item and the item)", at, length=len(node.value_name),
+                            hint="to count the turns of another loop:  i = 0  before it and  i += 1  in it.")
             if node.value_name == node.item_name:
                 self.report(f"the name '{node.value_name}' is written twice in the 'loop'", at, length=len(node.value_name))
             self.check_loop_variable(node, map_value, node.value_name, node.value_site[1])
@@ -3143,8 +3206,9 @@ class SemanticAnalyzer:
         node.sem_item_type = elem_type          # الشجرة المنوَّعة: نوع متغير الحلقة
         if node.value_name is not None:
             self.warn_type_name(node.value_name, VarNode(node.value_name, line=node.value_site[0], column=node.value_site[1]), "the loop variable")
-            symbol = Symbol(node.value_name, map_value, read_only=True)
-            symbol.of_map = place_text(node.iterable_expr) or "the map"
+            symbol = Symbol(node.value_name, map_value, read_only=not node.sem_counted)
+            if not node.sem_counted:
+                symbol.of_map = place_text(node.iterable_expr) or "the map"
             self.current_scope.define(node.value_name, symbol)
             node.sem_value_type = map_value
         before = set(self.assigned)
@@ -4246,15 +4310,6 @@ class SemanticAnalyzer:
             return None
         self.warn_builtin_name(name, node, "the struct")
         # الحقول ذات القيمة الافتراضية في آخر الهيكل: ما يُترك عند الإنشاء بالترتيب هو الحقول الأخيرة
-        defaulted = None
-        for field in node.fields:
-            if field.default is not None:
-                defaulted = defaulted or field
-            elif defaulted is not None and field.type_expr is not None:
-                self.report(
-                    f"the field '{field.name}' has no default value and comes after the field '{defaulted.name}', which has one",
-                    field, hint="put the fields that have default values at the end of the struct, or give this field a default value.",
-                )
         field_names = [f.name for f in node.fields]
         for i, fname in enumerate(field_names):
             if fname in field_names[:i]:
@@ -4265,10 +4320,12 @@ class SemanticAnalyzer:
                 "module": self.module.key if self.module is not None else None}
         scope.define_struct(name, sdef)
         self.struct_defs.append((name, sdef))
+        self.type_sites[name] = (sdef["module"], node)
         if node.c_layout:
             self.c_structs[name] = node.packed      # قبل حقوله: مؤشر[الاسم] نفسه حقل C
         if getattr(node, "opaque", False):
             self.opaque_structs.add(name)
+        defaulted = None
         for field in node.fields:
             try:
                 ftype = self.struct_field_type(name, field)
@@ -4276,6 +4333,13 @@ class SemanticAnalyzer:
                 self.errors.append(e)
                 ftype = UNKNOWN
             sdef["fields"].append({"name": field.name, "type": ftype, "default": field.default, "node": field})
+            if field.default is not None:
+                defaulted = defaulted or field
+            elif defaulted is not None and field.type_expr is not None and not self.starts_at_zero(ftype):
+                self.report(
+                    f"the field '{field.name}' has no default value and comes after the field '{defaulted.name}', which has one",
+                    field, hint="put the fields that have default values at the end of the struct, or give this field a default value.",
+                )
             if node.c_layout and field.type_expr is None:
                 self.report(f"the field '{field.name}' in the cstruct '{name}' has no type", field,
                             hint=f"a cstruct's fields are written with their types: {field.name} i32", length=len(field.name))
@@ -4361,7 +4425,7 @@ class SemanticAnalyzer:
                 self.raise_error(
                     f"the struct '{struct_name}' holds itself by value in the field '{field.name}' (its size would be infinite)",
                     field,
-                    hint=f"to refer to a struct of the same type use pointer[{struct_name}], and for several of them list[{struct_name}].",
+                    hint=f"to hold several use dynlist[{struct_name}]. for a link to one (a parent, the next one) keep all of them in one dynlist[{struct_name}] and keep the number of its place:  {field.name} i64 = -1",
                     column=texpr.column, length=len(struct_name),
                 )
             if base in self.forward_structs and not self.current_scope.contains_struct(base):
@@ -4527,8 +4591,8 @@ class SemanticAnalyzer:
             )
 
         for index, field in enumerate(fields):
-            if field_arg[index] is not None or field["default"] is not None or is_optional(field["type"]):
-                continue                        # الحقل ن؟ بلا قيمة يبدأ لاشيء (القسم 14.2)
+            if field_arg[index] is not None or field["default"] is not None or is_optional(field["type"]) or self.starts_at_zero(field["type"]):
+                continue                        # الحقل ن؟ بلا قيمة يبدأ لاشيء (القسم 14.2)، ومصفوفة الأعداد بأصفار (0.25.0)
             self.raise_error(
                 f"the field '{field['name']}' of the struct '{name}' has no default value and its value must be passed", node,
                 hint=f"pass its value in order or by name ({name}({field['name']} = ...)), or give it a default value in the definition: {field['name']} {type_to_source(field['type']) or 'the type'} = ...",
@@ -4637,6 +4701,7 @@ class SemanticAnalyzer:
                 self.report(f"the width of the enum '{node.name}' is an integer type with its size, not '{node.width}'", node,
                             hint="the width: i8 i16 i32 i64 u8 u16 u32 u64 (or byte):  enum Color: u8",
                             length=len(str(node.width)), column=getattr(node.width, "column", None))
+        self.type_sites[node.name] = (self.module.key if self.module is not None else None, node)
         info = lang_types.ENUM_INFO.get(node.name, {"values": [], "width": "i32"})
         low, high = lang_types.int_bounds(info["width"])
         by_value = {}
@@ -4670,18 +4735,21 @@ class SemanticAnalyzer:
                         self.report(f"the field name '{field_name}' is repeated in the payload of the member '{member}'", at,
                                     length=len(field_name))
                     field_names_seen.add(field_name)
+                    self.defining_struct = node.name        # هيكل معرَّف بعد التعداد كذلك، كما في حقول الهيكل (0.25.0)
                     try:
                         ft = self.resolve_declared(field_type_expr, at)
                     except CompilerError as e:
                         self.errors.append(e)
                         ft = UNKNOWN
+                    finally:
+                        self.defining_struct = None
                     # لا تعداد موسوم بالقيمة (يجب استعمال مؤشر)
                     if (isinstance(ft, tuple) and ft[0] == "enum" and ft[1] == node.name
                             and not lang_types.is_tagged_union(ft[1])):
                         pass  # هذا التعداد البسيط
                     elif (isinstance(ft, tuple) and ft[0] == "enum" and ft[1] == node.name):
                         self.report(
-                            f"the tagged union '{node.name}' does not name itself by value: use pointer[{node.name}]",
+                            f"the tagged union '{node.name}' does not name itself by value: use dynlist[{node.name}]",
                             at, length=len(field_name))
                         ft = UNKNOWN
                     if ft != UNKNOWN:
@@ -5393,14 +5461,14 @@ class SemanticAnalyzer:
         if symbol is not None and symbol.type == UNKNOWN:
             # متغير رُفض نوعه أو قيمته: الخطأ الأول بُلّغ، فلا «متغير وليس دالة» أثراً له (6.4)
             for a in node.args:
-                self.analyze_value(a)
+                self.analyze_value(a.place_expr if isinstance(a, RefNode) else a)
             return UNKNOWN
         if symbol is not None and is_function_type(symbol.type):
             self.lookup_variable(name, node)
             return self.analyze_indirect_call(node, symbol.type)
 
         for a in node.args:
-            self.analyze_value(a)
+            self.analyze_value(a.place_expr if isinstance(a, RefNode) else a)      # الخطأ هنا أن الدالة غير معرَّفة، لا علامة & (0.25.0)
 
         if scope.lookup(name):
             self.raise_error(
@@ -5713,6 +5781,12 @@ class SemanticAnalyzer:
             is_ref = pname in refs
             if isinstance(arg, RefNode):
                 if not is_ref:
+                    self.analyze_value(arg.place_expr)      # الاسم قُرئ: لا يُقال بعد هذا الخطأ إنه لا يُقرأ
+                if getattr(ptype, "take", False):
+                    self.raise_error(
+                        f"the parameter '{pname}' of '{fname}' takes the value over, so the argument is not written '&'", arg,
+                        hint="remove the '&'. the name is empty after the call; to keep the value give a copy:  copy(...)")
+                if not is_ref:
                     self.raise_error(
                         f"the parameter '{pname}' of '{fname}' is read-only, so the argument is not written '&'", arg,
                         hint=f"remove the '&', or write the parameter a reference: {pname} &{ptype} in the signature.",
@@ -5733,6 +5807,7 @@ class SemanticAnalyzer:
 
     def visit_RefNode(self, node):
         """«&» في غير موضع الوسيط: خطأ يقول أين تُكتب (البند 5)."""
+        self.analyze_value(node.place_expr)         # الاسم قُرئ: لا يُقال بعد هذا الخطأ إنه لا يُقرأ
         self.raise_error(
             "'&' is only written for an argument to a parameter declared '&T'", node,
             hint="'&' lends a variable to a function that changes it: func move(p &point) and move(&pt). "
@@ -5760,8 +5835,8 @@ class SemanticAnalyzer:
         # 0.20.0 (البند 5): «&» عند النداء تطابق «&» في التوقيع، ووسيط المرجع يُحلَّل مكاناً
         self.check_ref_arguments(node, fnode, params, name)
         specs = list(info["param_specs"]) + [None] * len(node.args)
-        for a, spec in zip(node.args, specs):
-            if self.takes_part(spec) or spec == "list":
+        for a, spec, taken in zip(node.args, specs, [getattr(t, "take", False) for _n, t in params] + [False] * len(node.args)):
+            if (self.takes_part(spec) or spec == "list") and not taken:
                 self.allow_part(a)
         arg_types = [self.analyze_expected(a, spec) for a, spec in zip(node.args, specs)]
 
@@ -5804,7 +5879,7 @@ class SemanticAnalyzer:
                 keep_spec = is_concrete(spec)
                 resolved.append(spec if keep_spec else at)
             else:
-                if not is_assignable(spec, at) or not lang_types.lendable(spec, at):
+                if not is_assignable(spec, at) or not (ptype.take or lang_types.lendable(spec, at)):
                     hint = "there is no automatic conversion from a fraction to an integer." if (spec == "int" and at == "float") else None
                     self.raise_error(
                         f"the argument for the parameter '{pname}' in the function '{name}' must be of type '{type_to_arabic(spec)}' but '{type_to_arabic(at)}' was passed",
@@ -5886,6 +5961,12 @@ class SemanticAnalyzer:
         fnode = info["node"]
         if fnode.unsafe:
             self.require_unsafe(f"taking the danger function '{name}' as a value", node, length=len(name))
+        marked = next(((n, t) for n, t in fnode.params if t.by_ref or t.take), None)
+        if marked is not None:
+            # نوع الدالة func(T) لا يقول & ولا take، ومن يناديها عبره يعطيها قيمة للقراءة (0.25.0)
+            self.raise_error(
+                f"the function '{name}' cannot be taken as a value: its parameter '{marked[0]}' is written '{'&' if marked[1].by_ref else 'take '}{marked[1]}'", node,
+                hint="a function type has parameters for reading only. call the function itself, or take one that reads its parameters.", length=len(name))
         specs, ret = tuple(info["param_specs"]), info["ret_type"]
         # دالة ترجع !ن تُؤخذ قيمة منذ 0.14.0 (design-0.11 القسم 2.5)، ونوعها داله(...) !ن: المطابقة في الفشل تامة
         if UNKNOWN in specs or ret == UNKNOWN:
@@ -6058,12 +6139,20 @@ class SemanticAnalyzer:
 
     def blame_call_site(self, info, call, errors_before):
         """
-        خطأ ظهر داخل دالة من ملف آخر أثناء تحليلها بأنواع وسائط هذا الاستدعاء: سببه في الغالب وسيط
-        المستدعي، فيُعرض عند موضع الاستدعاء، وموضعه في الملف الآخر ملاحظة تحته.
+        خطأ ظهر داخل دالة من ملف آخر أثناء تحليلها بأنواع وسائط هذا الاستدعاء. في دالة من المكتبة القياسية سببه وسيط المستدعي، فيُعرض عند موضع
+        الاستدعاء وموضعه ملاحظة تحته. وفي ملف للمبرمج يبقى على سطره (0.25.0)؛ والمعمَّمة قد تصح بنوع دون آخر، فتُذكر معه من ناداها.
         """
         if self.module is None or info.get("module") in (None, self.module.key):
             return
         callee = self.contexts[info["module"]]["module"]
+        if not callee.is_std:
+            if not all(is_concrete(t) for t in info["param_specs"]):
+                text = self.source_lines[call.line - 1].strip() if 1 <= call.line <= len(self.source_lines) else ""
+                for inner in self.errors[errors_before:]:
+                    if inner.file == callee.display or inner.path == callee.path:
+                        inner.related = list(inner.related) + [related_position("call_site", call.line, call.column, file=self.module.display, path=self.module.path)]
+                        inner.notes = list(inner.notes) + [f"called from {self.module.display}, line {call.line}" + (f": {text}" if text else "")]
+            return
         written = getattr(call, "name", info["node"].name).rsplit(".", 1)[-1]
         for position in range(errors_before, len(self.errors)):
             inner = self.errors[position]
@@ -6137,7 +6226,7 @@ class SemanticAnalyzer:
             # 0.20.0 (البند 5): المعامل للقراءة فقط، إلا ما كُتب «&النوع» فهو مرجع يُعدَّل للمستدعي
             refs = getattr(fnode, "ref_params", frozenset())
             for (pname, _), t in zip(fnode.params, param_types):
-                self.current_scope.define(pname, Symbol(pname, t, read_only=pname not in refs,
+                self.current_scope.define(pname, Symbol(pname, t, read_only=pname not in refs and pname not in fnode.take_params,
                                                         by_ref=pname in refs))
             self.analyze_block(body)
             self.close_decl_frame()

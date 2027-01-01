@@ -1,0 +1,182 @@
+// Runs the rules on one record. A rule sees what the rules before it have set.
+import tree
+
+errors:
+    BadValue
+
+pub enum Value:
+    missing
+    number(value i64)
+    text(value str)
+    truth(value bool)
+
+pub struct Outcome:
+    values dynlist[Value]           // by slot
+    fired dynlist[i64] = dynlist[i64]()
+
+pub func run_rules(program tree.Program, outcome &Outcome) error?:
+    loop i, rule in program.rules:
+        holds = try evaluate(program, rule.condition, outcome.values)
+        match holds:
+            case Value.truth(yes):
+                if yes:
+                    append(outcome.fired, i)
+                    try assign(program, rule, &outcome.values)
+            case _:
+                return problem(program, rule.condition, "'when' wants true or false, and this is " + kind_of(holds))
+
+func assign(program tree.Program, rule tree.Rule, values &dynlist[Value]) error?:
+    loop assignment in rule.assignments:
+        value = try evaluate(program, assignment.value, values)
+        values[assignment.slot] = value
+
+func evaluate(program tree.Program, node i64, values dynlist[Value]) (Value, error?):
+    match program.nodes[node].expression:
+        case tree.Expression.number(n):
+            return Value.number(n)
+        case tree.Expression.text(t):
+            return Value.text(t)
+        case tree.Expression.truth(b):
+            return Value.truth(b)
+        case tree.Expression.name(slot):
+            match values[slot]:
+                case Value.missing:
+                    return problem(program, node, "'" + program.names[slot] + "' has no value")
+                case _:
+                    return values[slot]
+        case tree.Expression.negate(part):
+            value = try evaluate(program, part, values)
+            match value:
+                case Value.number(n):
+                    return Value.number(-n)
+                case _:
+                    return problem(program, node, "'-' wants a number, and this is " + kind_of(value))
+        case tree.Expression.invert(part):
+            value = try evaluate(program, part, values)
+            match value:
+                case Value.truth(b):
+                    return Value.truth(not b)
+                case _:
+                    return problem(program, node, "'not' wants true or false, and this is " + kind_of(value))
+        case tree.Expression.binary(left, right):
+            operator = program.nodes[node].operator
+            if operator == nil:
+                return problem(program, node, "an operator is missing")
+            a = try evaluate(program, left, values)
+            // 'and' and 'or' do not look at the right side when the left one decides
+            match a:
+                case Value.truth(b):
+                    if (operator == tree.Operator.both and not b) or (operator == tree.Operator.either and b):
+                        return a
+                case _:
+                    _ = a
+            b = try evaluate(program, right, values)
+            return try combine(program, node, operator, a, b)
+
+func combine(program tree.Program, node i64, operator tree.Operator, a, b Value) (Value, error?):
+    match a:
+        case Value.number(x):
+            match b:
+                case Value.number(y):
+                    return try combine_numbers(program, node, operator, x, y)
+                case _:
+                    return two_kinds(program, node, a, b)
+        case Value.text(x):
+            match b:
+                case Value.text(y):
+                    return try combine_texts(program, node, operator, x, y)
+                case _:
+                    return two_kinds(program, node, a, b)
+        case Value.truth(x):
+            match b:
+                case Value.truth(y):
+                    return try combine_truths(program, node, operator, x, y)
+                case _:
+                    return two_kinds(program, node, a, b)
+        case Value.missing:
+            return two_kinds(program, node, a, b)
+
+func two_kinds(program tree.Program, node i64, a, b Value) error:
+    return problem(program, node, "the two sides are " + kind_of(a) + " and " + kind_of(b))
+
+func combine_numbers(program tree.Program, node i64, operator tree.Operator, x, y i64) (Value, error?):
+    match operator:
+        case tree.Operator.add:
+            if fits(f64(x) + f64(y)):
+                return Value.number(x + y)
+        case tree.Operator.subtract:
+            if fits(f64(x) - f64(y)):
+                return Value.number(x - y)
+        case tree.Operator.multiply:
+            if fits(f64(x) * f64(y)):
+                return Value.number(x * y)
+        case tree.Operator.divide:
+            if y == 0:
+                return problem(program, node, "a division by zero")
+            return Value.number(x / y)
+        case tree.Operator.remainder:
+            if y == 0:
+                return problem(program, node, "a division by zero")
+            return Value.number(x % y)
+        case tree.Operator.both or tree.Operator.either:
+            return problem(program, node, "'and' and 'or' want true or false, and this is a number")
+        case _:
+            return Value.truth(compare(operator, x < y, x == y))
+    return problem(program, node, "the result is too large")
+
+func combine_texts(program tree.Program, node i64, operator tree.Operator, x, y str) (Value, error?):
+    match operator:
+        case tree.Operator.add:
+            if byte_len(x) + byte_len(y) > 1000000:
+                return problem(program, node, "the text is too long")
+            return Value.text(x + y)
+        case tree.Operator.equal or tree.Operator.not_equal or tree.Operator.less or tree.Operator.at_most or tree.Operator.more or tree.Operator.at_least:
+            return Value.truth(compare(operator, x < y, x == y))
+        case _:
+            return problem(program, node, "texts can be joined and compared, and nothing else")
+
+func combine_truths(program tree.Program, node i64, operator tree.Operator, x, y bool) (Value, error?):
+    match operator:
+        case tree.Operator.both:
+            return Value.truth(x and y)
+        case tree.Operator.either:
+            return Value.truth(x or y)
+        case tree.Operator.equal:
+            return Value.truth(x == y)
+        case tree.Operator.not_equal:
+            return Value.truth(x != y)
+        case _:
+            return problem(program, node, "true and false have no order and no sum")
+
+func compare(operator tree.Operator, less, equal bool) bool:
+    match operator:
+        case tree.Operator.equal:
+            return equal
+        case tree.Operator.not_equal:
+            return not equal
+        case tree.Operator.less:
+            return less
+        case tree.Operator.at_most:
+            return less or equal
+        case tree.Operator.more:
+            return not less and not equal
+        case _:
+            return not less
+
+// An i64 that overflows stops the whole program, so the size is asked about first, in fractions
+func fits(estimate f64) bool:
+    return estimate > -9.0e18 and estimate < 9.0e18
+
+func kind_of(value Value) str:
+    match value:
+        case Value.missing:
+            return "nothing"
+        case Value.number(_):
+            return "a number"
+        case Value.text(_):
+            return "a text"
+        case Value.truth(_):
+            return "true or false"
+
+func problem(program tree.Program, node i64, text str) error:
+    return error.BadValue("rule line " + str(program.nodes[node].line) + ": " + text)

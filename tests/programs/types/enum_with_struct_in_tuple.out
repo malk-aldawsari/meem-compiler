@@ -1,0 +1,5 @@
+(box(size: Size { width: 3 }), 5)
+named(a: 7, x: Named { n: x7, s: Size { width: 7 } }) 8 (named(a: 1, x: Named { n: x1, s: Size { width: 1 } }), 2)
+[(1, nothing), (2, named(a: 7, x: Named { n: x7, s: Size { width: 7 } }))] true false
+4
+--- exit: 0 ---

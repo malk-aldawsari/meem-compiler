@@ -1,0 +1,28 @@
+// CRC-32, the checksum of zip and png. It starts from 0, and a long text may be given in parts:
+//   update(update(0, "ab"), "cd") is update(0, "abcd")
+pub func update(sum i64, text str) i64:
+    crc = sum ^ 0xFFFFFFFF
+    loop i in range(byte_len(text)):
+        crc = table[(crc ^ byte_at(text, i)) & 0xFF] ^ (crc >> 8)
+    return crc ^ 0xFFFFFFFF
+
+func build_table() array[i64, 256]:
+    built array[i64, 256]
+    loop number in range(256):
+        crc = number
+        loop bit in range(8):
+            if crc & 1 == 1:
+                crc = (crc >> 1) ^ 0xEDB88320
+            else:
+                crc = crc >> 1
+        built[number] = crc
+    return built
+
+const table = build_table()
+
+// The same for bytes that are no text
+pub func update_bytes(sum i64, bytes list[byte]) i64:
+    crc = sum ^ 0xFFFFFFFF
+    loop one in bytes:
+        crc = table[(crc ^ i64(one)) & 0xFF] ^ (crc >> 8)
+    return crc ^ 0xFFFFFFFF

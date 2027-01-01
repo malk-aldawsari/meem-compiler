@@ -1,0 +1,165 @@
+// A key-value store in a directory: the values are in memory, and every change is a line at the end of a log.
+//
+// The directory holds one log, "00000007.log", where 7 is its generation. Compaction writes the live keys to
+// the next generation and then removes this one. A log starts with the number of records in its snapshot, so
+// a compaction that was cut short is recognised, and the older log, still there, is used instead.
+import fs
+import math
+import path
+import record
+
+errors:
+    Damaged
+
+pub struct Store:
+    directory str
+    generation i64 = 0                  // 0 when nothing was ever written
+    entries dynmap[str, str] = dynmap[str, str]()
+    records i64 = 0                     // lines in the log, live or not
+    torn bool = false                   // the last line was cut short: the log must not grow after it
+    writer fs.Writer? = nil             // open from the first change on
+
+// Reads the store. A directory that does not exist is an empty store, and nothing is written yet.
+pub func open(directory str) (Store, error?):
+    generations = try find_generations(directory)
+    loop i in range(len(generations) - 1, -1, -1):
+        store, complete = try load(directory, generations[i])
+        if complete:
+            return store
+        // killed while the very first log was made: nothing was in it yet
+        if generations[i] == 1 and store.records == 0:
+            return Store(directory)
+    if len(generations) > 0:
+        return error.Damaged("no log in '" + directory + "' is complete")
+    return Store(directory)
+
+pub func set(store &Store, key, value str) error?:
+    try append_record(&store, record.Record.put(key, value))
+    store.entries[key] = value
+
+// True when the key was there
+pub func delete(store &Store, key str) (bool, error?):
+    if not contains(store.entries, key):
+        return false
+    try append_record(&store, record.Record.delete(key))
+    remove(store.entries, key)
+    return true
+
+// Hands the changes to the system: from here on they stay, even when the program is killed
+pub func flush(store Store) error?:
+    if store.writer == nil:
+        return
+    return try fs.flush(store.writer)
+
+pub func close(store &Store) error?:
+    if store.writer == nil:
+        return
+    writer = store.writer
+    store.writer = nil
+    return try fs.close(writer)
+
+// Rewrites the log with the live keys alone
+pub func compact(store &Store) error?:
+    try close(&store)
+    next = store.generation + 1
+    try write_snapshot(log_path(store.directory, next), store.entries)
+    try remove_other_logs(store.directory, next)
+    store.generation = next
+    store.records = len(store.entries)
+    store.torn = false
+
+func append_record(store &Store, change record.Record) error?:
+    if store.writer == nil:
+        try open_log(&store)
+    if store.writer != nil:
+        store.records += 1
+        return try fs.write_line(store.writer, record.encode(change))
+
+func open_log(store &Store) error?:
+    if store.generation == 0:
+        try create_directory(store.directory)
+    if store.generation == 0 or store.torn:
+        try compact(&store)
+    writer = try fs.open_append(log_path(store.directory, store.generation))
+    store.writer = writer
+
+func write_snapshot(file str, entries dynmap[str, str]) error?:
+    writer = try fs.open_write(file)
+    write_entries(writer, entries) iferr:
+        _ = fs.close(writer)
+        return err
+    return try fs.close(writer)
+
+func write_entries(writer fs.Writer, entries dynmap[str, str]) error?:
+    try fs.write_line(writer, record.encode(record.Record.begin(len(entries))))
+    loop key, value in entries:
+        try fs.write_line(writer, record.encode(record.Record.put(key, value)))
+
+// The second value is false when the snapshot at the start of the log is not complete.
+// Only the last line may be damaged, by a program that was killed. Damage before it is an error.
+func load(directory str, generation i64) (Store, bool, error?):
+    file = log_path(directory, generation)
+    reader = try fs.open_read(file)
+    closure fs.close(reader)
+    store = Store(directory, generation)
+    snapshot = -1
+    number = 0
+    length = 0
+    loop:
+        number += 1
+        line = fs.next_line(reader) iferr:
+            if err != error.NotText:
+                return err
+            line = ""                   // a damaged line: no record is written like this
+        if line == nil:
+            stop
+        if store.torn:
+            return error.Damaged(file + ", line " + str(number - 1))
+        length += byte_len(line) + 1
+        change = record.decode(line) iferr:
+            store.torn = true
+            skip
+        match change:
+            case record.Record.begin(count):
+                snapshot = count
+            case record.Record.put(key, value):
+                store.entries[key] = value
+                store.records += 1
+            case record.Record.delete(key):
+                if contains(store.entries, key):
+                    remove(store.entries, key)
+                store.records += 1
+    // a last line that is whole but for its line ending
+    position = try fs.position(reader)
+    if position != length:
+        store.torn = true
+    complete = snapshot >= 0 and store.records >= snapshot
+    return store, complete
+
+// The generations of the logs in the directory, the oldest first
+func find_generations(directory str) (list[i64], error?):
+    names = fs.list_dir(directory) iferr:
+        if err == error.NotFound:
+            return []
+        return err
+    found = dynlist[i64]()
+    loop name in names:
+        if byte_len(name) == 12 and ends_with(name, ".log"):
+            generation = parse(byte_slice(name, 0, 8), i64) iferr:
+                skip
+            append(found, generation)
+    return found
+
+func remove_other_logs(directory str, kept i64) error?:
+    generations = try find_generations(directory)
+    loop generation in generations:
+        if generation != kept:
+            try fs.remove_file(log_path(directory, generation))
+
+func create_directory(directory str) error?:
+    fs.create_dir(directory) iferr:
+        if err != error.AlreadyExists:
+            return err
+
+func log_path(directory str, generation i64) str:
+    return path.join(directory, math.format_int(generation, 8, true) + ".log")

@@ -1,0 +1,24 @@
+// Cuts a text into words: runs of letters and digits, with Latin letters made small.
+
+// Every byte above 127 is part of a letter in UTF-8, so words of any script stay whole. The punctuation
+// of Arabic is above 127 too, and is made into spaces first.
+pub func words_of(text str) list[str]:
+    clean = lower(text)
+    loop mark in ["،", "؛", "؟"]:
+        if contains(clean, mark):
+            clean = replace(clean, mark, " ")
+    words = dynlist[str]()
+    start = -1                  // where the word being read starts, or -1 between words
+    loop i in range(byte_len(clean)):
+        if is_word_byte(byte_at(clean, i)):
+            if start < 0:
+                start = i
+        elif start >= 0:
+            append(words, byte_slice(clean, start, i))
+            start = -1
+    if start >= 0:
+        append(words, byte_slice(clean, start))
+    return words
+
+func is_word_byte(b i64) bool:
+    return b >= 128 or (b >= 97 and b <= 122) or (b >= 48 and b <= 57)

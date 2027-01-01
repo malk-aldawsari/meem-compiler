@@ -1,0 +1,84 @@
+// game: an arena that plays by itself in the terminal, the same way each time.
+//   game <arena.txt> [TIMES]            tells what happens, and how it ends. TIMES is 200 when it is not there
+//   game --draw <arena.txt> [TIMES]     draws the arena each time as well
+//   game --end <arena.txt> [TIMES]      only how it ends
+import collections
+import fs
+import math
+import os
+import scenario
+import world
+
+errors:
+    BadUsage
+
+const widest = 200              // more than that is not drawn
+
+func main():
+    play(os.args()) iferr:
+        if err == error.BadUsage:
+            complain("usage: game [--draw | --end] <arena.txt> [TIMES]")
+            os.exit(2)
+        complain("game: " + str(err))
+        os.exit(1)
+
+func play(args list[str]) error?:
+    option = ""
+    if len(args) > 0 and starts_with(args[0], "--"):
+        option = args[0]
+        if option != "--draw" and option != "--end":
+            return error.BadUsage
+    rest = len(args)
+    if option != "":
+        rest -= 1
+    if rest < 1 or rest > 2:
+        return error.BadUsage
+    times = 200
+    if rest == 2:
+        times = parse(args[len(args) - 1], i64) iferr:
+            return error.BadUsage
+    arena = try scenario.read_arena(args[len(args) - rest])
+    arena.told = option != "--end"
+    loop arena.time < times and world.count_side(arena, true) > 0 and world.count_side(arena, false) > 0:
+        world.pass_time(&arena)
+        loop line in arena.news:
+            print(line)
+        arena.news = dynlist[str]()
+        if option == "--draw" and arena.width <= widest and arena.height <= widest:
+            draw(arena)
+    print_end(arena)
+
+func draw(arena world.World):
+    letters = ['P', 'h', 'a', 'N']                  // by the number of the kind
+    cells = dynlist[char]()
+    loop i in range(arena.width * arena.height):
+        append(cells, '.')
+    loop shot in arena.shots:
+        cells[shot.y * arena.width + shot.x] = '*'
+    loop handle in arena.order:
+        place = collections.slot_find(arena.units, handle)
+        if place != nil:
+            at = arena.units.items[place].y * arena.width + arena.units.items[place].x
+            cells[at] = letters[i64(arena.units.items[place].kind)]
+    loop y in range(arena.height):
+        row = ""
+        loop cell in cells[y * arena.width:(y + 1) * arena.width]:
+            row += str(cell)
+        print(row)
+    print("")
+
+func print_end(arena world.World):
+    players = world.count_side(arena, true)
+    enemies = world.count_side(arena, false)
+    print("time", str(arena.time) + ":", players, "players and", enemies, "enemies")
+    print("born", str(arena.born) + ", fallen", str(arena.fallen) + ", shots lost", str(arena.lost_shots) + ", flying", len(arena.shots))
+    print("    health     kills  unit")
+    loop handle in arena.order:
+        place = collections.slot_find(arena.units, handle)
+        if place != nil:
+            health = math.format_int(arena.units.items[place].health, 10, false)
+            kills = math.format_int(arena.units.items[place].kills, 10, false)
+            print(health + kills + "  " + arena.units.items[place].name)
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

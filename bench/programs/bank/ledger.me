@@ -1,0 +1,157 @@
+// The accounts and the rates. Every change goes through 'set_balance' and its sisters, which write it in the journal.
+import journal
+import money
+import table
+
+pub errors:
+    NoAccount
+    Refused
+
+pub struct Account:
+    unit str
+    balance i64
+
+pub enum Event:
+    account(change table.Change[Account])
+    rate(change table.Change[i64])
+
+pub struct Ledger:
+    accounts dynmap[str, Account] = dynmap[str, Account]()
+    rates dynmap[str, i64] = dynmap[str, i64]()                 // "USD SAR": what one USD is
+    journal journal.Journal[Event] = journal.Journal[Event]()
+    in_batch bool = false
+
+pub enum Order:
+    open(name, unit str)
+    close(name str)
+    deposit(name str, amount i64)
+    withdraw(name str, amount i64)
+    move(from, to str, amount i64)          // 'amount' is in the unit of 'from'
+    rate(from, to str, rate i64)
+    begin
+    commit
+    cancel
+    undo
+    redo
+
+pub func obey(ledger &Ledger, order Order) error?:
+    match order:
+        case Order.begin:
+            if ledger.in_batch:
+                return error.Refused("a batch is open already")
+            ledger.in_batch = true
+            return
+        case Order.commit:
+            if not ledger.in_batch:
+                return error.Refused("no batch is open")
+            ledger.in_batch = false
+        case Order.cancel:
+            if not ledger.in_batch:
+                return error.Refused("no batch is open")
+            ledger.in_batch = false
+            written = journal.take_open(&ledger.journal)
+            take_back(&ledger, written)
+        case Order.undo:
+            if ledger.in_batch or len(ledger.journal.done) == 0:
+                return error.Refused("there is nothing to undo, or a batch is open")
+            group = remove(ledger.journal.done, len(ledger.journal.done) - 1)
+            take_back(&ledger, group)
+            append(ledger.journal.undone, group)
+        case Order.redo:
+            if ledger.in_batch or len(ledger.journal.undone) == 0:
+                return error.Refused("there is nothing to redo, or a batch is open")
+            group = remove(ledger.journal.undone, len(ledger.journal.undone) - 1)
+            make_again(&ledger, group)
+            append(ledger.journal.done, group)
+        case _:
+            try change(&ledger, order)
+    if not ledger.in_batch:
+        journal.close_group(&ledger.journal)
+
+// Each order is checked before its first change, so one that is refused changes nothing
+func change(ledger &Ledger, order Order) error?:
+    match order:
+        case Order.open(name, unit):
+            if contains(ledger.accounts, name):
+                return error.Refused("the account '" + name + "' is there already")
+            set_account(&ledger, name, Account(unit, 0))
+        case Order.close(name):
+            account = try find(ledger, name)
+            if account.balance != 0:
+                return error.Refused("'" + name + "' still holds " + money.show_amount(account.balance))
+            made = table.drop(&ledger.accounts, name)
+            journal.note(&ledger.journal, Event.account(made))
+        case Order.deposit(name, amount):
+            try check_room(ledger, name, amount)
+            add_to(&ledger, name, amount)
+        case Order.withdraw(name, amount):
+            try check_funds(ledger, name, amount)
+            add_to(&ledger, name, -amount)
+        case Order.move(from, to, amount):
+            try check_funds(ledger, from, amount)
+            received = try exchange(ledger, from, to, amount)
+            try check_room(ledger, to, received)
+            add_to(&ledger, from, -amount)
+            add_to(&ledger, to, received)
+        case Order.rate(from, to, rate):
+            if from == to:
+                return error.Refused("a rate is between two units")
+            new_rate = table.put(&ledger.rates, from + " " + to, rate)
+            journal.note(&ledger.journal, Event.rate(new_rate))
+        case _:
+            return error.Refused("not an order that changes accounts")
+
+func find(ledger Ledger, name str) (Account, error?):
+    if not contains(ledger.accounts, name):
+        return error.NoAccount("'" + name + "'")
+    return copy(ledger.accounts[name])
+
+func check_funds(ledger Ledger, name str, amount i64) error?:
+    account = try find(ledger, name)
+    if account.balance < amount:
+        return error.Refused("'" + name + "' holds only " + money.show_amount(account.balance))
+
+func check_room(ledger Ledger, name str, amount i64) error?:
+    account = try find(ledger, name)
+    if account.balance > money.most - amount:
+        return error.Refused("'" + name + "' would hold too much")
+
+func exchange(ledger Ledger, from, to str, amount i64) (i64, error?):
+    giver = try find(ledger, from)
+    taker = try find(ledger, to)
+    if from == to:
+        return error.Refused("from an account to itself")
+    if giver.unit == taker.unit:
+        return amount
+    pair = giver.unit + " " + taker.unit
+    if not contains(ledger.rates, pair):
+        return error.Refused("no rate for " + pair)
+    received = money.convert(amount, ledger.rates[pair])
+    if received == 0 or received > money.most:
+        return error.Refused("it would be nothing in " + taker.unit + ", or too much")
+    return received
+
+func add_to(ledger &Ledger, name str, amount i64):
+    account = copy(ledger.accounts[name])
+    account.balance += amount
+    set_account(&ledger, name, account)
+
+func set_account(ledger &Ledger, name str, account take Account):
+    made = table.put(&ledger.accounts, name, account)
+    journal.note(&ledger.journal, Event.account(made))
+
+func take_back(ledger &Ledger, group list[Event]):
+    loop i in range(len(group) - 1, -1, -1):
+        match group[i]:
+            case Event.account(made):
+                table.take_back(&ledger.accounts, made)
+            case Event.rate(made):
+                table.take_back(&ledger.rates, made)
+
+func make_again(ledger &Ledger, group list[Event]):
+    loop event in group:
+        match event:
+            case Event.account(made):
+                table.make_again(&ledger.accounts, made)
+            case Event.rate(made):
+                table.make_again(&ledger.rates, made)

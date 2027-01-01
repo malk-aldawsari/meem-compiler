@@ -1,0 +1,14 @@
+func show[T](q list[T]) i64:
+    loop x in q:
+        print(x)
+    return len(q)
+func pick[T](q list[T], i i64) T:
+    return copy(q[i])
+func main():
+    lists = dynlist(dynlist(1), dynlist(2, 3))
+    print(show(lists), show([[1]]))
+    x = pick(lists, 1)
+    append(x, 9)
+    print(x, lists)
+    m = dynlist(dynmap("a": dynlist(1)))
+    print(show(m))

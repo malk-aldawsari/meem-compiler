@@ -1,0 +1,80 @@
+// One line of the log. A record is text, with a checksum so that a line cut in half is never believed:
+//   2212294583 S name\tvalue      set a key          ('\t' is a tab)
+//   1842515611 D name             delete a key
+//   3904355907 B 120              the file begins with a snapshot of 120 records
+
+import "../shared/crc32"
+
+errors:
+    BadRecord
+
+pub enum Record:
+    begin(count i64)
+    put(key, value str)
+    delete(key str)
+
+pub func encode(record Record) str:
+    body = ""
+    match record:
+        case Record.begin(count):
+            body = "B " + str(count)
+        case Record.put(key, value):
+            body = "S " + escape(key) + "\t" + escape(value)
+        case Record.delete(key):
+            body = "D " + escape(key)
+    return str(crc32.update(0, body)) + " " + body
+
+pub func decode(line str) (Record, error?):
+    space = find_byte(line, " ")
+    if space == nil:
+        return error.BadRecord
+    sum = parse(byte_slice(line, 0, space), i64) iferr:
+        return error.BadRecord
+    body = byte_slice(line, space + 1)
+    if sum != crc32.update(0, body) or byte_len(body) < 2:
+        return error.BadRecord
+
+    rest = byte_slice(body, 2)
+    kind = byte_slice(body, 0, 2)
+    if kind == "B ":
+        count = parse(rest, i64) iferr:
+            return error.BadRecord
+        return Record.begin(count)
+    if kind == "D ":
+        return Record.delete(unescape(rest))
+    tab = find_byte(rest, "\t")
+    if kind != "S " or tab == nil:
+        return error.BadRecord
+    return Record.put(unescape(byte_slice(rest, 0, tab)), unescape(byte_slice(rest, tab + 1)))
+
+// A key or a value may hold any character: those that would break the line are written with a backslash
+func escape(text str) str:
+    if not (contains(text, "\\") or contains(text, "\n") or contains(text, "\t") or contains(text, "\r")):
+        return text
+    safe = replace(text, "\\", "\\\\")
+    safe = replace(safe, "\n", "\\n")
+    safe = replace(safe, "\t", "\\t")
+    return replace(safe, "\r", "\\r")
+
+func unescape(text str) str:
+    slash = find_byte(text, "\\")
+    if slash == nil:
+        return text
+    plain = ""
+    start = 0
+    loop slash != nil:
+        plain += byte_slice(text, start, slash) + escaped_character(byte_slice(text, slash + 1, slash + 2))
+        start = slash + 2
+        slash = find_byte(text, "\\", start)
+    return plain + byte_slice(text, start)
+
+func escaped_character(letter str) str:
+    match letter:
+        case "n":
+            return "\n"
+        case "t":
+            return "\t"
+        case "r":
+            return "\r"
+        case _:
+            return letter

@@ -1,0 +1,9 @@
+collections.Handle[struct Unit] { number: 0, age: 1 } collections.Handle[struct Unit] { number: 1, age: 1 } false 2
+Unit { name: a, hp: 1, tags: [x] }
+Unit { name: a, hp: 1, tags: [x] } nil nil 1
+collections.Handle[struct Unit] { number: 0, age: 3 } nil 1 collections.Slots[struct Unit] { items: [Unit { name: b, hp: 2, tags: [y] }, Unit { name: c, hp: 3, tags: [] }], owners: [1, 0], marks: [Mark { age: 3, place: 1 }, Mark { age: 1, place: 0 }], unused: [] }
+0 b collections.Handle[struct Unit] { number: 1, age: 1 }
+1 c collections.Handle[struct Unit] { number: 0, age: 3 }
+0 nil nil
+true true
+--- exit: 0 ---

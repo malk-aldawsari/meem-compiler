@@ -1,0 +1,209 @@
+// tree: a tree of folders and files that is changed by commands, and every change can be taken back.
+//   tree [<files.txt>]          the commands come from the standard input. In the file, a line is a file, "120 docs/a.txt"
+//                               (its bytes, its path), and the folders above it are made
+// The commands:
+//   folder PATH                 file PATH BYTES             size PATH BYTES
+//   remove PATH                 move PATH NEW-PATH          copy PATH NEW-PATH
+//   undo                        redo
+//   show PATH                   total PATH                  find NAME
+import branches
+import fs
+import history
+import math
+import os
+
+errors:
+    BadCommand
+    BadFile
+    NothingToDo
+
+const most_bytes = 1000000000000
+
+func main():
+    args = os.args()
+    if len(args) > 1:
+        complain("usage: tree [<files.txt>] < commands")
+        os.exit(2)
+    refused = run(args) iferr:
+        complain("tree: " + str(err))
+        os.exit(1)
+    if refused > 0:
+        os.exit(1)
+
+// Gives how many commands were refused
+func run(args list[str]) (i64, error?):
+    tree = branches.new_tree()
+    steps = history.History()
+    loop file in args:
+        try read_files(&tree, file)
+    refused = 0
+    number = 0
+    loop:
+        number += 1
+        line = try fs.next_line(fs.stdin())
+        if line == nil:
+            return refused
+        words = split(trim(line), " ")
+        if words[0] == "" or starts_with(words[0], "#"):
+            skip
+        do_command(&tree, &steps, words) iferr:
+            print("line " + str(number) + ": refused:", err)
+            refused += 1
+
+func read_files(tree &branches.Tree, file str) error?:
+    reader = try fs.open_read(file)
+    closure fs.close(reader)
+    number = 0
+    loop:
+        number += 1
+        line = fs.next_line(reader) iferr:
+            return error.BadFile("line " + str(number) + ": " + message(err))
+        if line == nil:
+            return
+        words = split(trim(line), " ")
+        if words[0] == "" or starts_with(words[0], "#"):
+            skip
+        if len(words) == 2:
+            add_with_folders(&tree, words[1], words[0]) iferr:
+                return error.BadFile("line " + str(number) + ": " + str(err))
+        else:
+            return error.BadFile("line " + str(number) + ": expected 'BYTES PATH'")
+
+func add_with_folders(tree &branches.Tree, path, bytes_text str) error?:
+    size = try read_size(bytes_text)
+    names = split(path, "/")
+    at = branches.root
+    loop i, name in names:
+        last = i == len(names) - 1
+        if not last and contains(tree.nodes[at].children, name):
+            at = tree.nodes[at].children[name]
+            skip
+        try branches.check_place(tree, at, name)
+        made = branches.make_node(&tree, name, not last, 0)
+        branches.hang(&tree, made, at, name)
+        at = made
+    branches.set_size(&tree, at, size)
+
+func do_command(tree &branches.Tree, steps &history.History, words list[str]) error?:
+    match words[0] + "/" + str(len(words)):
+        case "folder/2":
+            try add(&tree, &steps, words[1], true, 0)
+        case "file/3":
+            size = try read_size(words[2])
+            try add(&tree, &steps, words[1], false, size)
+        case "size/3":
+            try resize(&tree, &steps, words[1], words[2])
+        case "remove/2":
+            node = try find_branch(tree, words[1])
+            step = history.Step.removed(node, tree.nodes[node].parent, tree.nodes[node].name)
+            branches.cut(&tree, node)
+            history.note(&steps, &tree, step)
+        case "move/3":
+            try move(&tree, &steps, words[1], words[2])
+        case "copy/3":
+            node = try branches.find(tree, words[1])
+            parent, name = try find_place(tree, words[2])
+            twin = branches.copy_branch(&tree, node)
+            branches.hang(&tree, twin, parent, name)
+            history.note(&steps, &tree, history.Step.added(twin, parent, name))
+        case "undo/1":
+            if not history.undo(&steps, &tree):
+                return error.NothingToDo
+        case "redo/1":
+            if not history.redo(&steps, &tree):
+                return error.NothingToDo
+        case "show/2":
+            node = try branches.find(tree, words[1])
+            show(tree, node)
+        case "total/2":
+            node = try branches.find(tree, words[1])
+            print(tree.nodes[node].total)
+        case "find/2":
+            find_name(tree, words[1])
+        case _:
+            return error.BadCommand("'" + join(words, " ") + "'")
+
+func add(tree &branches.Tree, steps &history.History, path str, folder bool, size i64) error?:
+    parent, name = try find_place(tree, path)
+    node = branches.make_node(&tree, name, folder, size)
+    branches.hang(&tree, node, parent, name)
+    history.note(&steps, &tree, history.Step.added(node, parent, name))
+
+func resize(tree &branches.Tree, steps &history.History, path, bytes_text str) error?:
+    node = try find_branch(tree, path)
+    after = try read_size(bytes_text)
+    if tree.nodes[node].folder:
+        return error.BadCommand("a folder has the size of what is in it")
+    step = history.Step.resized(node, tree.nodes[node].total, after)
+    branches.set_size(&tree, node, after)
+    history.note(&steps, &tree, step)
+
+func move(tree &branches.Tree, steps &history.History, path, new_path str) error?:
+    node = try find_branch(tree, path)
+    parent, name = try find_place(tree, new_path)
+    if branches.is_inside(tree, parent, node):
+        return error.IntoItself(path + " to " + new_path)
+    step = history.Step.moved(node, tree.nodes[node].parent, tree.nodes[node].name, parent, name)
+    branches.cut(&tree, node)
+    branches.hang(&tree, node, parent, name)
+    history.note(&steps, &tree, step)
+
+// The node at the path, and not the root, which stays where it is
+func find_branch(tree branches.Tree, path str) (i64, error?):
+    node = try branches.find(tree, path)
+    if node == branches.root:
+        return error.BadCommand("the root stays as it is")
+    return node
+
+// Where a new branch would hang: the folder above the path, and its own name
+func find_place(tree branches.Tree, path str) (i64, str, error?):
+    names = split(path, "/")
+    name = names[len(names) - 1]
+    parent = branches.root
+    if len(names) > 1:
+        parent = try branches.find(tree, join(names[:len(names) - 1], "/"))
+    try branches.check_place(tree, parent, name)
+    return parent, name
+
+func read_size(text str) (i64, error?):
+    size = parse(text, i64) iferr:
+        size = -1
+    if size < 0 or size > most_bytes:
+        return error.BadCommand("'" + text + "' is not a size from 0 to " + str(most_bytes))
+    return size
+
+// The branch, by the names, each level moved to the right. By a list and not by calls, for a tree of any depth
+func show(tree branches.Tree, top i64):
+    waiting = dynlist((top, 0))
+    loop len(waiting) > 0:
+        node, depth = remove(waiting, len(waiting) - 1)
+        mark = ""
+        if tree.nodes[node].folder:
+            mark = "/"
+        print(math.format_int(tree.nodes[node].total, 12, false) + "  " + spaces(2 * depth) + tree.nodes[node].name + mark)
+        names = dynlist[str]()
+        loop name in tree.nodes[node].children:
+            append(names, name)
+        sort(names)
+        reverse(names)
+        loop name in names:
+            append(waiting, (tree.nodes[node].children[name], depth + 1))
+
+func spaces(count i64) str:
+    text = ""
+    loop i in range(count):
+        text += " "
+    return text
+
+// Every path that ends with this name, in order
+func find_name(tree branches.Tree, name str):
+    found = dynlist[str]()
+    loop number, node in tree.nodes:
+        if node.name == name and branches.is_inside(tree, number, branches.root):
+            append(found, branches.path_of(tree, number))
+    sort(found)
+    loop path in found:
+        print(path)
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

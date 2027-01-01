@@ -1,0 +1,111 @@
+// What is in the warehouses, and the orders. Every change is noted in 'undo' with what was there before,
+// so that a transaction that fails half way is taken back step by step.
+
+errors:
+    NotEnough
+    NoSuchOrder
+    OrderExists
+    OrderClosed
+    TooMany
+
+pub const most_of_one = 1000000000000
+
+pub struct Line:
+    item str
+    quantity i64
+
+pub enum State:
+    open
+    shipped
+    cancelled
+
+pub struct Order:
+    location str
+    lines list[Line]
+    state State = State.open
+
+pub enum Undo:
+    amount(location, item str, before i64)
+    first_amount(location, item str)
+    new_order(id str)
+    reopen(id str)
+
+pub struct Stock:
+    amounts dynmap[str, i64] = dynmap[str, i64]()       // by place_of(location, item)
+    orders dynmap[str, Order] = dynmap[str, Order]()
+    undo dynlist[Undo] = dynlist[Undo]()
+
+// The key of an amount: "north pen". Names have no spaces in them
+func place_of(location, item str) str:
+    return location + " " + item
+
+func amount_of(stock Stock, location, item str) i64:
+    place = place_of(location, item)
+    if contains(stock.amounts, place):
+        return stock.amounts[place]
+    return 0
+
+pub func add(stock &Stock, location, item str, quantity i64) error?:
+    now = amount_of(stock, location, item)
+    if now + quantity > most_of_one:
+        return error.TooMany(item + " at " + location)
+    set_amount(&stock, location, item, now + quantity)
+
+pub func take(stock &Stock, location, item str, quantity i64) error?:
+    now = amount_of(stock, location, item)
+    if quantity > now:
+        return error.NotEnough(item + " at " + location + ": " + str(quantity) + " wanted, " + str(now) + " there")
+    set_amount(&stock, location, item, now - quantity)
+
+// The goods leave the shelf when the order is made, and come back if it is cancelled
+pub func make_order(stock &Stock, id, location str, lines take list[Line]) error?:
+    if contains(stock.orders, id):
+        return error.OrderExists(id)
+    loop line in lines:
+        try take(&stock, location, line.item, line.quantity)
+    stock.orders[id] = Order(location, lines)
+    append(stock.undo, Undo.new_order(id))
+
+pub func ship(stock &Stock, id str) error?:
+    return try close_order(&stock, id, State.shipped)
+
+pub func cancel(stock &Stock, id str) error?:
+    try close_order(&stock, id, State.cancelled)
+    order = copy(stock.orders[id])          // 'add' changes the stock, so the loop cannot go over a part of it
+    loop line in order.lines:
+        try add(&stock, order.location, line.item, line.quantity)
+
+func close_order(stock &Stock, id str, state State) error?:
+    if not contains(stock.orders, id):
+        return error.NoSuchOrder(id)
+    if stock.orders[id].state != State.open:
+        return error.OrderClosed(id + " is " + str(stock.orders[id].state))
+    stock.orders[id].state = state
+    append(stock.undo, Undo.reopen(id))
+
+func set_amount(stock &Stock, location, item str, amount i64):
+    place = place_of(location, item)
+    if contains(stock.amounts, place):
+        append(stock.undo, Undo.amount(location, item, stock.amounts[place]))
+    else:
+        append(stock.undo, Undo.first_amount(location, item))
+    stock.amounts[place] = amount
+
+// Ends a transaction and keeps its changes
+pub func keep(stock &Stock):
+    stock.undo = dynlist[Undo]()
+
+// Ends a transaction and takes its changes back, the last one first
+pub func roll_back(stock &Stock):
+    loop i in range(len(stock.undo) - 1, -1, -1):
+        step = stock.undo[i]
+        match step:
+            case Undo.amount(location, item, before):
+                stock.amounts[place_of(location, item)] = before
+            case Undo.first_amount(location, item):
+                remove(stock.amounts, place_of(location, item))
+            case Undo.new_order(id):
+                remove(stock.orders, id)
+            case Undo.reopen(id):
+                stock.orders[id].state = State.open
+    keep(&stock)

@@ -1,0 +1,129 @@
+// Cuts the text of the rules, or a line of data, into tokens.
+
+errors:
+    BadToken
+
+pub enum Kind:
+    name
+    number
+    text
+    symbol
+    end
+
+pub struct Token:
+    kind Kind
+    text str            // of a text, what is between its quotes, with \n and the like already read
+    number i64
+    line i64
+
+struct Reader:
+    source str
+    at i64 = 0
+    line i64 = 1
+
+// The last token is always one of the kind 'end'
+pub func tokenize(source str, first_line i64) (list[Token], error?):
+    reader = Reader(source, 0, first_line)
+    found = dynlist[Token]()
+    loop reader.at < byte_len(source):
+        b = byte_at(source, reader.at)
+        if b == 10:
+            reader.line += 1
+            reader.at += 1
+        elif b == 32 or b == 9 or b == 13:
+            reader.at += 1
+        elif b == 35:                           // # a comment
+            reader.at = end_of_line(source, reader.at)
+        else:
+            try read_token(&reader, &found, b)
+    append(found, Token(Kind.end, "the end", 0, reader.line))
+    return found
+
+func read_token(reader &Reader, found &dynlist[Token], first i64) error?:
+    if first == 34:
+        return try read_text(&reader, &found)
+    if is_digit(first):
+        return try read_number(&reader, &found)
+    if is_letter(first):
+        start = reader.at
+        loop reader.at < byte_len(reader.source) and is_name_byte(byte_at(reader.source, reader.at)):
+            reader.at += 1
+        append(found, Token(Kind.name, byte_slice(reader.source, start, reader.at), 0, reader.line))
+        return
+    return try read_symbol(&reader, &found)
+
+func read_number(reader &Reader, found &dynlist[Token]) error?:
+    start = reader.at
+    loop reader.at < byte_len(reader.source) and is_name_byte(byte_at(reader.source, reader.at)):
+        reader.at += 1
+    text = byte_slice(reader.source, start, reader.at)
+    number = parse(text, i64) iferr:
+        number = -1
+    if number < 0 or byte_len(text) > 18:
+        return try bad_token(reader, "'" + text + "' is not a number, or is too large")
+    append(found, Token(Kind.number, text, number, reader.line))
+
+func read_text(reader &Reader, found &dynlist[Token]) error?:
+    value = ""
+    at = reader.at + 1
+    start = at
+    loop at < byte_len(reader.source) and byte_at(reader.source, at) != 10:
+        b = byte_at(reader.source, at)
+        if b == 34:
+            value += byte_slice(reader.source, start, at)
+            reader.at = at + 1
+            append(found, Token(Kind.text, value, 0, reader.line))
+            return
+        if b == 92:                             // a backslash
+            value += byte_slice(reader.source, start, at)
+            letter = ""
+            if at + 1 < byte_len(reader.source) and byte_at(reader.source, at + 1) < 128:
+                letter = byte_slice(reader.source, at + 1, at + 2)
+            match letter:
+                case "n":
+                    value += "\n"
+                case "\"" or "\\":
+                    value += letter
+                case _:
+                    return try bad_token(reader, "a backslash is followed by n, \" or another backslash")
+            at += 2
+            start = at
+        else:
+            at += 1
+    return try bad_token(reader, "a text has no closing quote on its line")
+
+func read_symbol(reader &Reader, found &dynlist[Token]) error?:
+    loop symbol in ["==", "!=", "<=", ">=", "<", ">", "=", "+", "-", "*", "/", "%", "(", ")", ","]:
+        end = reader.at + byte_len(symbol)
+        if starts_at(reader.source, symbol, reader.at):
+            append(found, Token(Kind.symbol, symbol, 0, reader.line))
+            reader.at = end
+            return
+    return try bad_token(reader, "a character that has no meaning here")
+
+func starts_at(text, part str, at i64) bool:
+    if at + byte_len(part) > byte_len(text):
+        return false
+    loop i in range(byte_len(part)):
+        if byte_at(text, at + i) != byte_at(part, i):
+            return false
+    return true
+
+func bad_token(reader Reader, problem str) error?:
+    return error.BadToken("line " + str(reader.line) + ": " + problem)
+
+func end_of_line(text str, start i64) i64:
+    at = find_byte(text, "\n", start)
+    if at == nil:
+        return byte_len(text)
+    return at
+
+func is_digit(b i64) bool:
+    return b >= 48 and b <= 57
+
+// Names may be in any script, so every byte above 127 is a letter
+func is_letter(b i64) bool:
+    return b >= 128 or b == 95 or (b >= 65 and b <= 90) or (b >= 97 and b <= 122)
+
+func is_name_byte(b i64) bool:
+    return is_letter(b) or is_digit(b)

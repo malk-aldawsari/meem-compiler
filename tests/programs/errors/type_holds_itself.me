@@ -1,0 +1,35 @@
+struct A:
+    b B?
+struct B:
+    a A?
+struct N:
+    name str
+    parent N? = nil
+struct T:
+    p (T, i64)?
+struct U:
+    p array[i64, 2]
+    q (i64, V)?
+struct V:
+    w array[(U, i64)?, 2]
+enum E:
+    x(s S)
+    none
+struct S:
+    e E?
+struct Box[K]:
+    v K
+struct W:
+    b Box[W]?
+struct Ok:
+    a dynlist[Ok]
+    b dynmap[str, Ok]
+    c E2?
+    d (dynlist[Ok], i64)?
+enum E2:
+    u(q dynlist[Ok])
+    z
+struct Self:
+    s Self
+func main():
+    print(N("a").name)

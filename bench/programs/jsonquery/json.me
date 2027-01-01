@@ -1,0 +1,316 @@
+// Reads JSON as its standard says (RFC 8259), into a tree that owns its parts, and writes it back with no spaces.
+
+pub errors:
+    BadJson
+
+pub enum Value:
+    nothing
+    truth(value bool)
+    whole(value i64)
+    real(value f64, text str)               // 'text' as it was written, so that nothing is lost on the way out
+    text(value str)
+    items(items dynlist[Value])
+    members(members dynmap[str, Value])     // in the order of the file. Of two members with one name the last stays
+
+const deepest = 500
+const quote = 34
+const backslash = 92
+
+struct Parser:
+    text str
+    at i64 = 0
+    depth i64 = 0
+
+pub func parse_json(text str) (Value, error?):
+    parser = Parser(text)
+    value = parse_value(&parser) iferr:
+        return error.BadJson(place_of(parser) + ": " + message(err))
+    skip_spaces(&parser)
+    if parser.at < byte_len(text):
+        return error.BadJson(place_of(parser) + ": something comes after the end")
+    return value
+
+func place_of(parser Parser) str:
+    line = 1
+    start = 0
+    loop i in range(parser.at):
+        if byte_at(parser.text, i) == i64('\n'):
+            line += 1
+            start = i + 1
+    return "line " + str(line) + ", byte " + str(parser.at - start + 1)
+
+// The byte here, or 0 at the end: a text holds no zero byte
+func here(parser Parser) i64:
+    if parser.at < byte_len(parser.text):
+        return byte_at(parser.text, parser.at)
+    return 0
+
+func skip_spaces(parser &Parser):
+    loop:
+        next = here(parser)
+        if next != i64(' ') and next != i64('\n') and next != i64('\t') and next != i64('\r'):
+            return
+        parser.at += 1
+
+// Moves over the byte when it is the one here
+func take(parser &Parser, wanted char) bool:
+    if here(parser) != i64(wanted):
+        return false
+    parser.at += 1
+    return true
+
+func parse_value(parser &Parser) (Value, error?):
+    skip_spaces(&parser)
+    next = here(parser)
+    if next == quote:
+        text = try parse_text(&parser)
+        return Value.text(text)
+    if next == i64('{'):
+        return try parse_members(&parser)
+    if next == i64('['):
+        return try parse_items(&parser)
+    if next == i64('-') or is_digit(next):
+        return try parse_number(&parser)
+    loop word in ["null", "true", "false"]:
+        if starts_here(parser, word):
+            parser.at += byte_len(word)
+            if word == "null":
+                return Value.nothing
+            return Value.truth(word == "true")
+    return error.BadJson("a value is expected")
+
+func starts_here(parser Parser, word str) bool:
+    loop i in range(byte_len(word)):
+        if parser.at + i >= byte_len(parser.text) or byte_at(parser.text, parser.at + i) != byte_at(word, i):
+            return false
+    return true
+
+func parse_items(parser &Parser) (Value, error?):
+    try go_in(&parser)
+    items = dynlist[Value]()
+    skip_spaces(&parser)
+    if not take(&parser, ']'):
+        loop:
+            item = try parse_value(&parser)
+            append(items, item)
+            skip_spaces(&parser)
+            if take(&parser, ']'):
+                stop
+            if not take(&parser, ','):
+                return error.BadJson("',' or ']' is expected")
+    parser.depth -= 1
+    return Value.items(items)
+
+func parse_members(parser &Parser) (Value, error?):
+    try go_in(&parser)
+    members = dynmap[str, Value]()
+    skip_spaces(&parser)
+    if not take(&parser, '}'):
+        loop:
+            skip_spaces(&parser)
+            if here(parser) != quote:
+                return error.BadJson("a name in quotes is expected")
+            name = try parse_text(&parser)
+            skip_spaces(&parser)
+            if not take(&parser, ':'):
+                return error.BadJson("':' is expected")
+            value = try parse_value(&parser)
+            members[name] = value
+            skip_spaces(&parser)
+            if take(&parser, '}'):
+                stop
+            if not take(&parser, ','):
+                return error.BadJson("',' or '}' is expected")
+    parser.depth -= 1
+    return Value.members(members)
+
+// One bracket deeper. The limit keeps a file of brackets from filling the stack
+func go_in(parser &Parser) error?:
+    parser.at += 1
+    parser.depth += 1
+    if parser.depth > deepest:
+        return error.BadJson("more than " + str(deepest) + " brackets inside each other")
+
+func is_digit(code i64) bool:
+    return code >= i64('0') and code <= i64('9')
+
+func skip_digits(parser &Parser) error?:
+    if not is_digit(here(parser)):
+        return error.BadJson("a digit is expected")
+    loop is_digit(here(parser)):
+        parser.at += 1
+
+func parse_number(parser &Parser) (Value, error?):
+    start = parser.at
+    _ = take(&parser, '-')
+    if not take(&parser, '0'):
+        try skip_digits(&parser)
+    plain = true
+    if take(&parser, '.'):
+        plain = false
+        try skip_digits(&parser)
+    if here(parser) == i64('e') or here(parser) == i64('E'):
+        parser.at += 1
+        plain = false
+        if not take(&parser, '+'):
+            _ = take(&parser, '-')
+        try skip_digits(&parser)
+    text = byte_slice(parser.text, start, parser.at)
+    if plain and text != "-0":
+        number = parse(text, i64) iferr:
+            return try make_real(text)
+        return Value.whole(number)
+    return try make_real(text)
+
+func make_real(text str) (Value, error?):
+    number = parse(text, f64) iferr:
+        return error.BadJson("the number " + text + " is too large")
+    return Value.real(number, text)
+
+// A text with no backslash, as most are, is cut out at once
+func parse_text(parser &Parser) (str, error?):
+    parser.at += 1
+    start = parser.at
+    parts = ""
+    loop:
+        next = here(parser)
+        if next == quote:
+            last = byte_slice(parser.text, start, parser.at)
+            parser.at += 1
+            return parts + last
+        if next < 32:
+            return error.BadJson("a text in quotes does not end, or holds a control character")
+        if next == backslash:
+            parts += byte_slice(parser.text, start, parser.at)
+            letter = try parse_escape(&parser)
+            parts += letter
+            start = parser.at
+        else:
+            parser.at += 1
+
+func parse_escape(parser &Parser) (str, error?):
+    parser.at += 1
+    code = here(parser)
+    parser.at += 1
+    match code:
+        case 34:
+            return "\""
+        case 92:
+            return "\\"
+        case 47:
+            return "/"
+        case 98:
+            return try letter_of(8)
+        case 102:
+            return try letter_of(12)
+        case 110:
+            return "\n"
+        case 114:
+            return "\r"
+        case 116:
+            return "\t"
+        case 117:
+            return try parse_code(&parser)
+        case _:
+            parser.at -= 1
+            return error.BadJson("no such letter after '\\'")
+
+// \u0041, or a pair of them for a letter above FFFF
+func parse_code(parser &Parser) (str, error?):
+    code = try parse_hex(&parser)
+    if code >= 0xD800 and code < 0xDC00 and starts_here(parser, "\\u"):
+        parser.at += 2
+        low = try parse_hex(&parser)
+        if low < 0xDC00 or low > 0xDFFF:
+            return error.BadJson("half of a letter")
+        code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00)
+    return try letter_of(code)
+
+func parse_hex(parser &Parser) (i64, error?):
+    code = 0
+    loop i in range(4):
+        next = here(parser)
+        if is_digit(next):
+            next -= i64('0')
+        elif next >= i64('a') and next <= i64('f'):
+            next -= i64('a') - 10
+        elif next >= i64('A') and next <= i64('F'):
+            next -= i64('A') - 10
+        else:
+            return error.BadJson("four digits are expected after '\\u'")
+        code = code * 16 + next
+        parser.at += 1
+    return code
+
+// The letter 0 is refused: it has no place in the names and the texts of an answer
+func letter_of(code i64) (str, error?):
+    letter = char(code)
+    if letter == nil or code == 0:
+        return error.BadJson("half of a letter, or the letter 0")
+    return str(letter)
+
+pub func write_json(value Value) str:
+    parts = dynlist[str]()
+    write_parts(value, &parts)
+    return join(parts, "")
+
+// Many short pieces in a list, and one 'join' at the end: a text that grows by '+' is copied each time
+func write_parts(value Value, parts &dynlist[str]):
+    match value:
+        case Value.nothing:
+            append(parts, "null")
+        case Value.truth(truth):
+            append(parts, str(truth))
+        case Value.whole(number):
+            append(parts, str(number))
+        case Value.real(number, text):
+            append(parts, text)
+        case Value.text(text):
+            append(parts, quoted(text))
+        case Value.items(items):
+            append(parts, "[")
+            loop i, item in items:
+                if i > 0:
+                    append(parts, ",")
+                write_parts(item, &parts)
+            append(parts, "]")
+        case Value.members(members):
+            append(parts, "{")
+            first = true
+            loop name, member in members:
+                if not first:
+                    append(parts, ",")
+                first = false
+                append(parts, quoted(name) + ":")
+                write_parts(member, &parts)
+            append(parts, "}")
+
+func quoted(text str) str:
+    out = "\""
+    start = 0
+    loop i in range(byte_len(text)):
+        code = byte_at(text, i)
+        if code < 32 or code == quote or code == backslash:
+            out += byte_slice(text, start, i) + escape_for(code)
+            start = i + 1
+    return out + byte_slice(text, start) + "\""
+
+func escape_for(code i64) str:
+    match code:
+        case 34:
+            return "\\\""
+        case 92:
+            return "\\\\"
+        case 8:
+            return "\\b"
+        case 9:
+            return "\\t"
+        case 10:
+            return "\\n"
+        case 12:
+            return "\\f"
+        case 13:
+            return "\\r"
+        case _:
+            digits = "0123456789abcdef"
+            return "\\u00" + str(code / 16) + byte_slice(digits, code % 16, code % 16 + 1)

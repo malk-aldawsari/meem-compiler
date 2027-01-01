@@ -1,0 +1,2 @@
+W { shots: [2], lost: 12, names: {k1: 1, k2: 2}, units: [Unit { hp: 1, brood: [1] }, Unit { hp: 2, brood: [2] }], st: run(q: [5]), g: G { n: 11, cells: [1, 2, 3] }, title: t112 }
+--- exit: 0 ---

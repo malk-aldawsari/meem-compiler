@@ -1,0 +1,105 @@
+// loganalyzer: reads a web server log and reports its errors, slowest requests and busiest addresses.
+//   loganalyzer [--top N] <access.log>
+import entry
+import fs
+import math
+import os
+import stats
+
+const default_top = 10
+const largest_top = 1000
+
+errors:
+    BadUsage
+
+struct Options:
+    path str
+    top i64
+
+func main():
+    code = run(os.args())
+    if code != 0:
+        os.exit(code)
+
+func run(args list[str]) i64:
+    options = parse_options(args) iferr:
+        complain("usage: loganalyzer [--top N] <access.log>   (N from 1 to " + str(largest_top) + ")")
+        return 2
+    result = analyze(options) iferr:
+        complain("loganalyzer: " + str(err))
+        return 1
+    print_report(result)
+    return 0
+
+func parse_options(args list[str]) (Options, error?):
+    if len(args) == 1:
+        return Options(args[0], default_top)
+    if len(args) != 3 or args[0] != "--top":
+        return error.BadUsage
+    top = try parse(args[1], i64)
+    if top < 1 or top > largest_top:
+        return error.BadUsage
+    return Options(args[2], top)
+
+func analyze(options Options) (stats.Stats, error?):
+    reader = try fs.open_read(options.path)
+    closure fs.close(reader)
+    result = stats.Stats(options.top)
+    number = 0
+    loop:
+        number += 1
+        line = fs.next_line(reader) iferr:
+            // a line that is not text is one bad line; anything else is a failure of the file
+            if err != error.NotText:
+                return err
+            stats.add_bad_line(&result)
+            skip
+        if line == nil:
+            stop
+        add_line(&result, line, number)
+    return result
+
+func add_line(result &stats.Stats, line str, number i64):
+    e = entry.parse_entry(line) iferr:
+        stats.add_bad_line(&result)
+        return
+    stats.add_entry(&result, e, number)
+
+func print_report(result stats.Stats):
+    print("entries:", result.entries)
+    print("bad lines:", result.bad_lines)
+    print("bytes sent:", result.bytes)
+    print("")
+    print("status:")
+    loop i, count in result.by_class:
+        print("  " + str(i + 1) + "xx", count)
+    print("")
+    print("paths with server errors:")
+    print_tallies(top_counts(result.failing_paths, result.limit))
+    print("")
+    print("slowest requests (ms, line, path):")
+    loop slow in result.slowest:
+        print("  " + math.format_int(slow.millis, 8, false), slow.line, slow.path)
+    print("")
+    print("busiest addresses:")
+    print_tallies(top_counts(result.addresses, result.limit))
+
+func print_tallies(tallies list[stats.Tally]):
+    loop tally in tallies:
+        print("  " + math.format_int(tally.count, 8, false), tally.name)
+
+// The names with the largest counts, and by name where the counts are equal
+func top_counts(table dynmap[str, i64], limit i64) list[stats.Tally]:
+    all = dynlist[stats.Tally]()
+    loop name, count in table:
+        append(all, stats.Tally(name, count))
+    sort_by(all, more_often)
+    return copy(all[:math.min_int(limit, len(all))])
+
+func more_often(a, b stats.Tally) bool:
+    if a.count != b.count:
+        return a.count > b.count
+    return a.name < b.name
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

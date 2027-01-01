@@ -1,0 +1,19 @@
+--- stderr ---
+
+[semantic error E0106] line 6:5 - the field 't' has no default value and comes after the field 'a', which has one
+   6 |     t array[str, 2]
+     |     ^
+  hint: put the fields that have default values at the end of the struct, or give this field a default value.
+
+[semantic error E0106] line 10:5 - the field 'c' has no default value and comes after the field 'a', which has one
+  10 |     c i64
+     |     ^
+  hint: put the fields that have default values at the end of the struct, or give this field a default value.
+
+[semantic error E0110] line 16:11 - the field 't' of the struct 'A' has no default value and its value must be passed
+  16 |     print(A(1), D())
+     |           ^
+  hint: pass its value in order or by name (A(t = ...)), or give it a default value in the definition: t array[str, 2] = ...
+
+could not finish: 3 errors found.
+--- exit: 2 ---

@@ -1,12 +1,12 @@
 func main():
-    // كسر(نص): العشري والأسّي و inf و nan فقط؛ الست عشري خطأ، وما يتجاوز المدى خطأ (docs/semantics.md)
+    // كسر(نص): العشري والأسّي فقط (0.25.0: ولا inf ولا nan)؛ الست عشري خطأ، وما يتجاوز المدى خطأ (docs/semantics.md)
     value = parse("1e3", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value2 = parse("inf", f64) iferr:
+    value2 = parse("-2.5E+3", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value3 = parse("-inf", f64) iferr:
+    value3 = parse("0.1", f64) iferr:
         panic("unhandled error: " + error_name(err))
-    value4 = parse("nan", f64) iferr:
+    value4 = parse("-0", f64) iferr:
         panic("unhandled error: " + error_name(err))
     value5 = parse("1e-400", f64) iferr:
         panic("unhandled error: " + error_name(err))

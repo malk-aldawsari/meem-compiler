@@ -1,0 +1,144 @@
+// rules: runs business rules on records, and prints what they set.
+//   rules check <rules-file>
+//   rules run [--explain] <rules-file> <data-file>
+// A line of data is one record:   total = 1500, tier = "gold", new = false
+import fs
+import os
+import parser
+import runner
+import tokens
+import tree
+
+errors:
+    BadUsage
+    BadRecord
+
+func main():
+    code = run(os.args())
+    if code != 0:
+        os.exit(code)
+
+func run(args list[str]) i64:
+    failed = run_command(args) iferr:
+        if err == error.BadUsage:
+            complain("usage: rules check <rules-file>")
+            complain("       rules run [--explain] <rules-file> <data-file>")
+            return 2
+        complain("rules: " + str(err))
+        return 1
+    if failed > 0:
+        return 1
+    return 0
+
+// Gives how many records failed
+func run_command(args list[str]) (i64, error?):
+    if len(args) < 2:
+        return error.BadUsage
+    explain = args[1] == "--explain"
+    if args[0] == "check" and len(args) == 2:
+        program = try load_rules(args[1])
+        print("rules:", len(program.rules))
+        return 0
+    if args[0] == "run" and len(args) == 3 + i64(explain):
+        program = try load_rules(args[len(args) - 2])
+        return try run_file(program, args[len(args) - 1], explain)
+    return error.BadUsage
+
+func load_rules(path str) (tree.Program, error?):
+    source = try fs.read_file(path)
+    return try parser.parse_rules(source)
+
+func run_file(program tree.Program, path str, explain bool) (i64, error?):
+    reader = try fs.open_read(path)
+    closure fs.close(reader)
+    failed = 0
+    number = 0
+    loop:
+        number += 1
+        line = fs.next_line(reader) iferr:
+            if err != error.NotText:
+                return err
+            complain("record " + str(number) + ": " + str(err))
+            failed += 1
+            skip
+        if line == nil:
+            return failed
+        run_record(program, line, number, explain) iferr:
+            complain("record " + str(number) + ": " + str(err))
+            failed += 1
+
+func run_record(program tree.Program, line str, number i64, explain bool) error?:
+    values = try read_record(program, line, number)
+    outcome = runner.Outcome(values)
+    try runner.run_rules(program, &outcome)
+    print(str(number) + ": " + describe(program, outcome))
+    if explain:
+        loop i in outcome.fired:
+            print("    " + program.rules[i].title)
+
+// The values of the record by slot. A name that no rule uses is read and left out
+func read_record(program tree.Program, line str, number i64) (dynlist[runner.Value], error?):
+    values = dynlist[runner.Value]()
+    loop name in program.names:
+        append(values, runner.Value.missing)
+    found = try tokens.tokenize(line, number)
+    at = 0
+    loop found[at].kind != tokens.Kind.end:
+        if at > 0:
+            if found[at].text != "," or found[at].kind != tokens.Kind.symbol:
+                return error.BadRecord("expected ',' but found '" + found[at].text + "'")
+            at += 1
+        if found[at].kind != tokens.Kind.name or found[at + 1].text != "=":
+            return error.BadRecord("expected 'name = value' at '" + found[at].text + "'")
+        negative = found[at + 2].text == "-" and found[at + 2].kind == tokens.Kind.symbol
+        place = at + 2 + i64(negative)
+        value = value_of(found[place], negative)
+        if value == nil:
+            return error.BadRecord("expected a value but found '" + found[place].text + "'")
+        if contains(program.slots, found[at].text):
+            values[program.slots[found[at].text]] = value
+        at = place + 1
+    return values
+
+func value_of(token tokens.Token, negative bool) runner.Value?:
+    if token.kind == tokens.Kind.number:
+        if negative:
+            return runner.Value.number(-token.number)
+        return runner.Value.number(token.number)
+    if negative:
+        return nil
+    if token.kind == tokens.Kind.text:
+        return runner.Value.text(token.text)
+    if token.kind == tokens.Kind.name and (token.text == "true" or token.text == "false"):
+        return runner.Value.truth(token.text == "true")
+    return nil
+
+// What the rules that fired have set, by the order of the names in the rules
+func describe(program tree.Program, outcome runner.Outcome) str:
+    changed = dynmap[i64, bool]()
+    loop i in outcome.fired:
+        loop assignment in program.rules[i].assignments:
+            changed[assignment.slot] = true
+    text = ""
+    loop slot, name in program.names:
+        if contains(changed, slot):
+            if text != "":
+                text += ", "
+            text += name + " = " + show(outcome.values[slot])
+    if text == "":
+        return "nothing"
+    return text
+
+func show(value runner.Value) str:
+    match value:
+        case runner.Value.missing:
+            return "nothing"
+        case runner.Value.number(n):
+            return str(n)
+        case runner.Value.truth(b):
+            return str(b)
+        case runner.Value.text(t):
+            return "\"" + replace(replace(replace(t, "\\", "\\\\"), "\"", "\\\""), "\n", "\\n") + "\""
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

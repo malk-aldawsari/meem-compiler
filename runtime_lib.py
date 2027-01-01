@@ -1076,18 +1076,12 @@ def _build_parse_int(cg):
 
 def _build_float_shape(cg):
     """
-    هل بايتات النص كسر يُقرأ؟ 0 لا، و1 مكتوب بأرقام: [-] أرقام [. أرقام] [e أو E، وإشارة اختيارية، وأرقام]، و2: inf أو -inf أو nan. وهي ما
-    يطبعه str لأي كسر، ولا شيء غيرها (0.23.0).
+    هل بايتات النص كسر يُقرأ؟ 1 نعم: [-] أرقام [. أرقام] [e أو E، وإشارة اختيارية، وأرقام]، وإلا 0. ولا inf ولا nan بأي شكل (0.25.0): ملف
+    من غير المبرمج لا يُدخل إلى حسابه ما ليس عدداً.
     """
     f = FnBuilder(cg, "_float_shape", I32, [I8P, I64])
     b = f.b
     s, size = f.args
-    memcmp = cg.extern("memcmp", ir.FunctionType(I32, [I8P, I8P, I64]))
-    for word in ("inf", "-inf", "nan"):
-        def same(word=word):
-            text = cg.string_pool.get_global_string_ptr(b, word)
-            f.if_(b.icmp_signed("==", b.call(memcmp, [s, text, I64(len(word))]), I32(0)), lambda: b.ret(I32(2)))
-        f.if_(b.icmp_signed("==", size, I64(len(word))), same)
     i = f.var(I64, I64(0))
 
     def at(chars):
@@ -1123,6 +1117,30 @@ def _build_float_shape(cg):
     f.if_(at("."), fraction)
     f.if_(at("eE"), exponent)
     b.ret(b.zext(b.icmp_signed("==", b.load(i), size), I32))
+    return f.fn
+
+
+def _build_print_text(cg):
+    """يطبع نصاً بطوله، وسطراً بعده إن طُلب. printf تقف عند البايت صفر، فيُطبع ما بين الأصفار وكل صفر وحده (0.25.0)."""
+    f = FnBuilder(cg, "_print_text", VOID, [I8P, I64, I1])
+    b = f.b
+    text, size, newline = f.args
+    memchr = cg.extern("memchr", ir.FunctionType(I8P, [I8P, I32, I64]))
+    putchar = cg.extern("putchar", ir.FunctionType(I32, [I32]))
+    at, left = f.var(I8P, text), f.var(I64, size)
+    zero = f.var(I8P, b.call(memchr, [text, I32(0), size]))
+
+    def piece():
+        n = b.sub(b.ptrtoint(b.load(zero), I64), b.ptrtoint(b.load(at), I64))
+        b.call(cg.printf, [cg.string_pool.get_global_string_ptr(b, "%.*s"), b.trunc(n, I32), b.load(at)])
+        b.call(putchar, [I32(0)])
+        b.store(b.gep(b.load(zero), [I64(1)]), at)
+        b.store(b.sub(b.load(left), b.add(n, I64(1))), left)
+        b.store(b.call(memchr, [b.load(at), I32(0), b.load(left)]), zero)
+    f.while_(lambda: b.icmp_unsigned("!=", b.load(zero), ir.Constant(I8P, None)), piece)
+    line, plain = (cg.string_pool.get_global_string_ptr(b, x) for x in ("%.*s\n", "%.*s"))
+    b.call(cg.printf, [b.select(newline, line, plain), b.trunc(b.load(left), I32), b.load(at)])
+    b.ret_void()
     return f.fn
 
 
@@ -1164,6 +1182,7 @@ def _build_int_text(cg):
 
 RUNTIME_BUILDERS = {
     "int_text": _build_int_text,
+    "print_text": _build_print_text,
     "mem_alloc": _build_mem_alloc,
     "mem_realloc": _build_mem_realloc,
     "mem_free": _build_mem_free,

@@ -1,0 +1,33 @@
+// docs/design-name-in-place.md: each of these is refused, so a name for a thing in its place may be added later and change no program
+func name():
+    q = dynlist(1, 2)
+    unit = &q[0]
+    print(unit)
+
+func typed():
+    q = dynlist(1, 2)
+    unit dynlist[i64] = &q
+    print(unit)
+
+func given() dynlist[i64]:
+    q = dynlist(1, 2)
+    return &q
+
+func over():
+    q = dynlist(1, 2)
+    loop x in &q:
+        print(x)
+
+func matched():
+    q = 1
+    match &q:
+        case _:
+            print(1)
+
+func in_a_tuple():
+    q = dynlist(1, 2)
+    pair = (&q[0], 1)
+    print(pair)
+
+func main():
+    print("x")

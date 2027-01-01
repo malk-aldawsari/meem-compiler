@@ -1,0 +1,92 @@
+// The file behind the stock. Each line is a whole transaction with its checksum, so on the disk too it is there
+// in full or not at all:
+//   2791083364 transfer north south pen 5;receive south ink 2
+// When the program was killed in the middle of a line, that line is dropped, and the next run writes after it:
+//   3108836473 recovered
+import commands
+import fs
+import stock
+import "../shared/crc32"
+
+errors:
+    DamagedJournal
+
+const recovered = "recovered"
+
+pub struct Journal:
+    file str
+    goods stock.Stock = stock.Stock()
+    transactions i64 = 0
+    torn bool = false                   // the last line was cut short
+    writer fs.Writer? = nil
+
+pub func open(file str) (Journal, error?):
+    journal = Journal(file)
+    reader = fs.open_read(file) iferr:
+        if err == error.NotFound:
+            return journal
+        return err
+    closure fs.close(reader)
+    number = 0
+    length = 0
+    loop:
+        number += 1
+        line = fs.next_line(reader) iferr:
+            if err != error.NotText:
+                return err
+            line = ""                   // a damaged line: its checksum does not match
+        if line == nil:
+            stop
+        body = read_line(line)
+        length += byte_len(line) + 1
+        if journal.torn and (body == nil or body != recovered):
+            return error.DamagedJournal("line " + str(number - 1))
+        journal.torn = body == nil
+        if body != nil and body != recovered:
+            replay(&journal, body) iferr:
+                return error.DamagedJournal("line " + str(number) + ": " + message(err))
+    if not journal.torn:
+        journal.torn = not ends_with_newline(reader, length)
+    return journal
+
+// Writes a transaction that is done, and hands it to the system before anyone is told that it is done
+pub func write(journal &Journal, done list[str]) error?:
+    writer = journal.writer
+    if writer == nil:
+        opened = try fs.open_append(journal.file)
+        journal.writer = opened
+        writer = opened
+        if journal.torn:
+            try fs.write(opened, "\n" + format_line(recovered) + "\n")
+    try fs.write_line(writer, format_line(join(done, ";")))
+    journal.transactions += 1
+    return try fs.flush(writer)
+
+pub func close(journal Journal) error?:
+    if journal.writer == nil:
+        return
+    return try fs.close(journal.writer)
+
+func replay(journal &Journal, body str) error?:
+    loop command in split(body, ";"):
+        try commands.execute(&journal.goods, command)
+    stock.keep(&journal.goods)
+    journal.transactions += 1
+
+func format_line(body str) str:
+    return str(crc32.update(0, body)) + " " + body
+
+// What is after the checksum, or nil when they do not match
+func read_line(line str) str?:
+    space = find_byte(line, " ")
+    if space == nil:
+        return nil
+    body = byte_slice(line, space + 1)
+    if byte_slice(line, 0, space) != str(crc32.update(0, body)):
+        return nil
+    return body
+
+func ends_with_newline(reader fs.Reader, length i64) bool:
+    position = fs.position(reader) iferr:
+        return false
+    return position == length

@@ -1,0 +1,91 @@
+// The map. In the file, a line is one road between two places:
+//   road Riyadh Buraydah 350000 120            metres, and kilometres an hour; both ways
+//   road Alia Batha 900 40 oneway              only from the first to the second
+import fs
+
+errors:
+    BadRoad
+
+const longest = 100000000
+const fastest = 1000
+
+struct Road:
+    start i64
+    finish i64
+    metres i64
+    speed i64
+
+// A place is a number from 0 up. The roads that leave place p are those from first[p] to first[p + 1] - 1 in
+// 'goes_to', 'metres' and 'millis': one long list for all is much lighter than a list for each place
+pub struct Map:
+    names dynlist[str] = dynlist[str]()
+    numbers dynmap[str, i64] = dynmap[str, i64]()
+    first dynlist[i64] = dynlist[i64]()
+    goes_to dynlist[i64] = dynlist[i64]()
+    metres dynlist[i64] = dynlist[i64]()
+    millis dynlist[i64] = dynlist[i64]()                // the time to pass, at the speed of the road
+
+pub func read_map(file str) (Map, error?):
+    reader = try fs.open_read(file)
+    closure fs.close(reader)
+    country = Map()
+    roads = dynlist[Road]()
+    number = 0
+    loop:
+        number += 1
+        text = fs.next_line(reader) iferr:
+            return error.BadRoad("line " + str(number) + ": " + message(err))
+        if text == nil:
+            stop
+        if trim(text) == "" or starts_with(trim(text), "#"):
+            skip
+        add_roads(&country, &roads, split(trim(text), " ")) iferr:
+            return error.BadRoad("line " + str(number) + ": " + message(err))
+    sort_roads(&country, roads)
+    return country
+
+func add_roads(country &Map, roads &dynlist[Road], words list[str]) error?:
+    oneway = len(words) == 6 and words[5] == "oneway"
+    if words[0] != "road" or contains(words, "") or (len(words) != 5 and not oneway):
+        return error.BadRoad("expected 'road FROM TO METRES SPEED' and maybe 'oneway'")
+    metres = parse(words[3], i64) iferr:
+        metres = -1
+    if metres < 0 or metres > longest:
+        return error.BadRoad("'" + words[3] + "' is not a length from 0 to " + str(longest))
+    speed = parse(words[4], i64) iferr:
+        speed = 0
+    if speed < 1 or speed > fastest:
+        return error.BadRoad("'" + words[4] + "' is not a speed from 1 to " + str(fastest))
+    start = place_number(&country, words[1])
+    finish = place_number(&country, words[2])
+    append(roads, Road(start, finish, metres, speed))
+    if not oneway:
+        append(roads, Road(finish, start, metres, speed))
+
+func place_number(country &Map, name str) i64:
+    if contains(country.numbers, name):
+        return country.numbers[name]
+    number = len(country.names)
+    country.numbers[name] = number
+    append(country.names, name)
+    return number
+
+// Puts the roads of each place together, in the order of the file: count them, then give each its position
+func sort_roads(country &Map, roads list[Road]):
+    loop i in range(len(country.names) + 1):
+        append(country.first, 0)
+    loop road in roads:
+        country.first[road.start + 1] += 1
+    loop place in range(len(country.names)):
+        country.first[place + 1] += country.first[place]
+    next = copy(country.first)
+    loop i in range(len(roads)):
+        append(country.goes_to, 0)
+        append(country.metres, 0)
+        append(country.millis, 0)
+    loop road in roads:
+        at = next[road.start]
+        next[road.start] += 1
+        country.goes_to[at] = road.finish
+        country.metres[at] = road.metres
+        country.millis[at] = road.metres * 3600 / road.speed

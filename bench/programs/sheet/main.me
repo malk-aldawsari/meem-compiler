@@ -1,0 +1,75 @@
+// sheet: a sheet of cells with formulas.
+//   sheet < lines
+// The lines:
+//   B2 = A1 * 2 + SUM(A1:A9)          gives the cell a formula (formula.me tells what may be in one)
+//   B2 =                              makes it empty
+//   ? B2                              tells its value
+//   ?                                 tells all of them, by rows
+import cells
+import formula
+import fs
+import os
+
+errors:
+    BadLine
+
+func main():
+    if len(os.args()) > 0:
+        complain("usage: sheet < lines")
+        os.exit(2)
+    refused = run() iferr:
+        complain("sheet: " + str(err))
+        os.exit(1)
+    if refused > 0:
+        os.exit(1)
+
+// Gives how many lines were refused
+func run() (i64, error?):
+    sheet = cells.Sheet()
+    refused = 0
+    number = 0
+    loop:
+        number += 1
+        line = try fs.next_line(fs.stdin())
+        if line == nil:
+            return refused
+        text = trim(line)
+        if text == "" or starts_with(text, "#"):
+            skip
+        do_line(&sheet, text) iferr:
+            print("line " + str(number) + ": refused:", err)
+            refused += 1
+
+func do_line(sheet &cells.Sheet, text str) error?:
+    if text == "?":
+        loop place in cells.filled(sheet):
+            tell(&sheet, place)
+        return
+    if starts_with(text, "?"):
+        place = try read_place(byte_slice(text, 1))
+        tell(&sheet, place)
+        return
+    equals = find_byte(text, "=")
+    if equals == nil:
+        return error.BadLine("'CELL = FORMULA' or '? CELL' is expected")
+    place = try read_place(byte_slice(text, 0, equals))
+    try cells.change(&sheet, place, trim(byte_slice(text, equals + 1)))
+
+func read_place(text str) (formula.Place, error?):
+    place = formula.parse_place(trim(text))
+    if place == nil:
+        return error.BadLine("'" + trim(text) + "' is no cell")
+    return place
+
+func tell(sheet &cells.Sheet, place formula.Place):
+    name = formula.name_of(place)
+    match cells.value_at(&sheet, place):
+        case cells.Value.empty:
+            print(name, "is empty")
+        case cells.Value.number(number):
+            print(name, number)
+        case cells.Value.failed(problem):
+            print(name, "#" + str(problem))
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

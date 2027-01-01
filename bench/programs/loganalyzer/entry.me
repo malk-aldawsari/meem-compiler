@@ -1,0 +1,71 @@
+// One line of a web server log, in the "combined" shape with the request time at its end:
+//   10.0.0.7 - - [01/Mar/2026:12:00:00 +0300] "GET /cart?id=4 HTTP/1.1" 200 5120 0.123
+
+errors:
+    BadLine
+
+pub struct Entry:
+    address str
+    path str
+    status i64
+    bytes i64
+    millis i64
+
+pub func parse_entry(line str) (Entry, error?):
+    open = find_byte(line, "\"")
+    if open == nil:
+        return error.BadLine
+    end = find_byte(line, "\"", open + 1)
+    if end == nil:
+        return error.BadLine
+
+    address = try parse_address(byte_slice(line, 0, open))
+    path = try parse_request(byte_slice(line, open + 1, end))
+
+    // after the request: a space, the status, the size and the duration
+    fields = split(byte_slice(line, end + 1), " ")
+    if len(fields) != 4 or fields[0] != "":
+        return error.BadLine
+    status = try parse_status(fields[1])
+    bytes = try parse_digits(fields[2])
+    millis = try parse_seconds(fields[3])
+    return Entry(address, path, status, bytes, millis)
+
+func parse_address(head str) (str, error?):
+    space = find_byte(head, " ")
+    if space == nil or space == 0:
+        return error.BadLine
+    return byte_slice(head, 0, space)
+
+// "GET /cart?id=4 HTTP/1.1" gives "/cart": the query is dropped, so one page is counted once
+func parse_request(request str) (str, error?):
+    words = split(request, " ")
+    if len(words) != 3 or not starts_with(words[1], "/"):
+        return error.BadLine
+    query = find_byte(words[1], "?")
+    if query == nil:
+        return words[1]
+    return byte_slice(words[1], 0, query)
+
+func parse_status(text str) (i64, error?):
+    status = try parse_digits(text)
+    if status < 100 or status > 599:
+        return error.BadLine
+    return status
+
+// "1.250" gives 1250. The server always writes three places after the point
+func parse_seconds(text str) (i64, error?):
+    point = find_byte(text, ".")
+    if point == nil or byte_len(text) - point != 4:
+        return error.BadLine
+    seconds = try parse_digits(byte_slice(text, 0, point))
+    millis = try parse_digits(byte_slice(text, point + 1))
+    return seconds * 1000 + millis
+
+// A number with no sign, and short enough that no sum of them overflows
+func parse_digits(text str) (i64, error?):
+    if starts_with(text, "-") or byte_len(text) > 15:
+        return error.BadLine
+    number = parse(text, i64) iferr:
+        return error.BadLine
+    return number

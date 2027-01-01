@@ -1,0 +1,87 @@
+// router: the best way from a place to another on a road map.
+//   router [--quickest] <map.txt> FROM TO         the way, place by place
+//   router [--quickest] <map.txt>                 for each line 'FROM TO' of the standard input: how far, how long
+// The best way is the shortest one, or with --quickest the one that takes the least time.
+import fs
+import math
+import os
+import roads
+import route
+
+errors:
+    BadUsage
+    BadQuestion
+
+func main():
+    code = run(os.args())
+    if code != 0:
+        os.exit(code)
+
+func run(args list[str]) i64:
+    run_command(args) iferr:
+        if err == error.BadUsage:
+            complain("usage: router [--quickest] <map.txt> [FROM TO]")
+            return 2
+        complain("router: " + str(err))
+        return 1
+    return 0
+
+func run_command(args list[str]) error?:
+    goal = route.Goal.shortest
+    file = 0                                    // which argument is the map
+    if len(args) > 0 and args[0] == "--quickest":
+        goal = route.Goal.quickest
+        file = 1
+    if len(args) != file + 1 and len(args) != file + 3:
+        return error.BadUsage
+    country = try roads.read_map(args[file])
+    if len(args) == file + 1:
+        return try answer_all(country, goal)
+    start = args[file + 1]
+    finish = args[file + 2]
+    found = try answer(country, start, finish, goal)
+    print(describe(start, finish, found))
+    if found != nil:
+        loop place in found.places:
+            print("  " + country.names[place])
+
+// A question about a place that is not there gets its answer too, and the others go on
+func answer_all(country roads.Map, goal route.Goal) error?:
+    number = 0
+    loop:
+        number += 1
+        line = fs.next_line(fs.stdin()) iferr:
+            return error.BadQuestion("line " + str(number) + ": " + message(err))
+        if line == nil:
+            return
+        if trim(line) == "":
+            skip
+        words = split(trim(line), " ")
+        if len(words) != 2:
+            return error.BadQuestion("line " + str(number) + ": expected 'FROM TO'")
+        found = answer(country, words[0], words[1], goal) iferr:
+            print(str(err))
+            skip
+        print(describe(words[0], words[1], found))
+
+func answer(country roads.Map, start, finish str, goal route.Goal) (route.Route?, error?):
+    loop name in [start, finish]:
+        if not contains(country.numbers, name):
+            return error.BadQuestion("'" + name + "' is not on the map")
+    return route.find_route(country, country.numbers[start], country.numbers[finish], goal)
+
+func describe(start, finish str, found route.Route?) str:
+    if found == nil:
+        return start + " to " + finish + ": no way"
+    seconds = found.millis / 1000
+    time = str(seconds / 3600) + ":" + two_digits(seconds / 60 % 60) + ":" + two_digits(seconds % 60)
+    return start + " to " + finish + ": " + kilometres(found.metres) + " km, " + time + ", " + str(len(found.places)) + " places"
+
+func kilometres(metres i64) str:
+    return str(metres / 1000) + "." + math.format_int(metres % 1000, 3, true)
+
+func two_digits(number i64) str:
+    return math.format_int(number, 2, true)
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

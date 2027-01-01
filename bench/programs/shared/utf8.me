@@ -1,0 +1,31 @@
+// Is a text really UTF-8? The language promises it for every 'str', but the arguments of the program and the
+// names in a directory come from the system unchecked. Written to a file, such a text cannot be read back.
+pub func is_valid(text str) bool:
+    left = 0            // bytes still wanted for this character
+    lowest = 0x80       // the range allowed for the next of them
+    highest = 0xBF
+    loop i in range(byte_len(text)):
+        b = byte_at(text, i)
+        if left > 0:
+            if b < lowest or b > highest:
+                return false
+            left -= 1
+            lowest = 0x80
+            highest = 0xBF
+        elif b >= 0xC2 and b <= 0xF4:
+            left = 1
+            if b >= 0xE0:
+                left = 2
+            if b >= 0xF0:
+                left = 3
+            if b == 0xE0:
+                lowest = 0xA0
+            elif b == 0xED:
+                highest = 0x9F
+            elif b == 0xF0:
+                lowest = 0x90
+            elif b == 0xF4:
+                highest = 0x8F
+        elif b >= 0x80:
+            return false
+    return left == 0

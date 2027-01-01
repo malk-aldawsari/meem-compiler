@@ -21,7 +21,6 @@ extern "c" func fgetc_c(file raw_pointer) i32 as "fgetc"
 extern "c" func ferror_c(file raw_pointer) i32 as "ferror"
 extern "c" func malloc_c(size u64) raw_pointer as "malloc"
 extern "c" func free_c(block raw_pointer) as "free"
-extern "c" func strlen_c(text str) u64 as "strlen"
 extern "c" func opendir_c(path str) raw_pointer as "opendir"
 extern "c" func readdir_c(dir raw_pointer) raw_pointer as "readdir"
 extern "c" func closedir_c(dir raw_pointer) i32 as "closedir"
@@ -44,7 +43,7 @@ func _write_with_mode(path, content, mode str) error?:
         file = fopen_c(path, mode)
         if file == nil:
             return _os_last_error(path)
-        size = strlen_c(content)
+        size = u64(byte_len(content))
         written = fwrite_c(content, 1, size, file)
         closed = fclose_c(file)
         if written != size or closed != 0:

@@ -1,0 +1,122 @@
+// A tree of folders and files. A node knows its parent and its children, and both ways are numbers: all nodes are in one
+// map, and a number is given once and never again. A branch that is cut stays in the map until it is buried.
+
+pub errors:
+    NotThere
+    NameTaken
+    NotAFolder
+    BadName
+    IntoItself
+
+pub struct Node:
+    name str
+    parent i64                                          // 'none' for the root, and for a branch that is cut
+    folder bool
+    total i64                                           // bytes, with everything under it
+    children dynmap[str, i64] = dynmap[str, i64]()
+
+pub struct Tree:
+    nodes dynmap[i64, Node] = dynmap[i64, Node]()
+    next i64 = 1
+
+pub const none = -1
+pub const root = 0
+
+pub func new_tree() Tree:
+    made = Tree()
+    made.nodes[root] = Node("", none, true, 0)
+    return made
+
+// The node at the path: "a/b/c", and "/" is the root
+pub func find(tree Tree, path str) (i64, error?):
+    at = root
+    if path == "/":
+        return at
+    loop name in split(path, "/"):
+        if not contains(tree.nodes[at].children, name):
+            return error.NotThere(path)
+        at = tree.nodes[at].children[name]
+    return at
+
+pub func path_of(tree Tree, node i64) str:
+    if node == root:
+        return "/"
+    names = dynlist[str]()
+    at = node
+    loop at != root and at != none:
+        append(names, tree.nodes[at].name)
+        at = tree.nodes[at].parent
+    reverse(names)
+    return join(names, "/")
+
+// A new node that hangs nowhere yet
+pub func make_node(tree &Tree, name str, folder bool, size i64) i64:
+    number = tree.next
+    tree.next += 1
+    tree.nodes[number] = Node(name, none, folder, size)
+    return number
+
+// Whether a branch with this name may hang there
+pub func check_place(tree Tree, parent i64, name str) error?:
+    if not tree.nodes[parent].folder:
+        return error.NotAFolder(path_of(tree, parent))
+    if name == "" or contains(name, "/") or contains(name, " "):
+        return error.BadName("'" + name + "'")
+    if contains(tree.nodes[parent].children, name):
+        return error.NameTaken(name + " in " + path_of(tree, parent))
+
+pub func hang(tree &Tree, node, parent i64, name str):
+    tree.nodes[node].name = name
+    tree.nodes[node].parent = parent
+    tree.nodes[parent].children[name] = node
+    add_total(&tree, parent, tree.nodes[node].total)
+
+pub func cut(tree &Tree, node i64):
+    parent = tree.nodes[node].parent
+    remove(tree.nodes[parent].children, tree.nodes[node].name)
+    tree.nodes[node].parent = none
+    add_total(&tree, parent, -tree.nodes[node].total)
+
+pub func set_size(tree &Tree, node, size i64):
+    add_total(&tree, node, size - tree.nodes[node].total)
+
+func add_total(tree &Tree, from_node, amount i64):
+    at = from_node
+    loop at != none:
+        tree.nodes[at].total += amount
+        at = tree.nodes[at].parent
+
+pub func is_inside(tree Tree, node, branch i64) bool:
+    at = node
+    loop at != none:
+        if at == branch:
+            return true
+        at = tree.nodes[at].parent
+    return false
+
+// A second branch like this one, that hangs nowhere yet. It goes by a list and not by calls, for a tree of any depth
+pub func copy_branch(tree &Tree, branch i64) i64:
+    top = copy_node(&tree, branch)
+    waiting = dynlist((branch, top))
+    loop len(waiting) > 0:
+        old, new_one = remove(waiting, len(waiting) - 1)
+        loop name, child in copy(tree.nodes[old].children):     // new nodes move the map, so not over its own list
+            twin = copy_node(&tree, child)
+            tree.nodes[twin].parent = new_one
+            tree.nodes[new_one].children[name] = twin
+            append(waiting, (child, twin))
+    return top
+
+func copy_node(tree &Tree, node i64) i64:
+    name = tree.nodes[node].name
+    folder = tree.nodes[node].folder
+    total = tree.nodes[node].total
+    return make_node(&tree, name, folder, total)
+
+// Forgets a branch that is cut, and everything under it
+pub func bury(tree &Tree, branch i64):
+    waiting = dynlist(branch)
+    loop len(waiting) > 0:
+        node = remove(tree.nodes, remove(waiting, len(waiting) - 1))
+        loop name, child in node.children:
+            append(waiting, child)

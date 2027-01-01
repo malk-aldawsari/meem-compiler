@@ -1,0 +1,191 @@
+// A formula, and how it is read: numbers, cells (B12), + - * /, = <> < <= > >= (1 or 0), brackets, and the functions
+// SUM MIN MAX COUNT AVG, of values and of ranges (A1:B9), and IF(test, one, other).
+
+pub errors:
+    BadFormula
+
+pub struct Place:
+    row i64
+    column i64
+
+pub enum Operation:
+    add
+    subtract
+    multiply
+    divide
+    equal
+    unequal
+    less
+    at_most
+    more
+    at_least
+
+pub enum Function:
+    SUM
+    MIN
+    MAX
+    COUNT
+    AVG
+    IF
+
+pub enum Formula:
+    number(value f64)
+    cell(place Place)
+    area(first Place, last Place)                                   // only inside a function, and not in IF
+    negate(part dynlist[Formula])                                   // one
+    binary(operation Operation, sides dynlist[Formula])             // two. A list, for a formula cannot hold itself
+    call(function Function, parts dynlist[Formula])
+
+const most_rows = 1000000
+const most_columns = 18278              // ZZZ
+const deepest = 200
+const largest_area = 100000
+
+struct Reader:
+    text str
+    at i64 = 0
+    depth i64 = 0
+
+pub func parse_formula(text str) (Formula, error?):
+    reader = Reader(text)
+    formula = try parse_level(&reader, 0)
+    if here(&reader) != 0:
+        return wrong(reader, "an operator is expected")
+    return formula
+
+pub func parse_place(text str) Place?:
+    column = 0
+    at = 0
+    loop at < byte_len(text) and at < 3 and is_letter(byte_at(text, at)):
+        column = column * 26 + byte_at(text, at) - 64
+        at += 1
+    row = parse(byte_slice(text, at), i64) iferr:
+        return nil
+    if column == 0 or row < 1 or row > most_rows or str(row) != byte_slice(text, at):
+        return nil
+    return Place(row, column)
+
+pub func name_of(place Place) str:
+    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    name = str(place.row)
+    column = place.column
+    loop column > 0:
+        letter = (column - 1) % 26
+        name = byte_slice(letters, letter, letter + 1) + name
+        column = (column - 1) / 26
+    return name
+
+func wrong(reader Reader, problem str) error:
+    return error.BadFormula("at " + str(reader.at + 1) + ": " + problem)
+
+func is_letter(code i64) bool:
+    return code >= i64('A') and code <= i64('Z')
+
+// The next byte that is no space, or 0 at the end
+func here(reader &Reader) i64:
+    loop reader.at < byte_len(reader.text):
+        code = byte_at(reader.text, reader.at)
+        if code != i64(' '):
+            return code
+        reader.at += 1
+    return 0
+
+func take(reader &Reader, mark char) bool:
+    if here(&reader) != i64(mark):
+        return false
+    reader.at += 1
+    return true
+
+// The operator here, if it is one of the level: 0 is for = and <, 1 for + and -, 2 for * and /
+func take_operation(reader &Reader, level i64) Operation?:
+    marks = ["<>", "<=", ">=", "=", "<", ">", "+", "-", "*", "/"]
+    operations = [Operation.unequal, Operation.at_most, Operation.at_least, Operation.equal, Operation.less, Operation.more, Operation.add, Operation.subtract, Operation.multiply, Operation.divide]
+    levels = [0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
+    _ = here(&reader)
+    loop i, mark in marks:
+        if levels[i] == level and starts_with(byte_slice(reader.text, reader.at), mark):
+            reader.at += byte_len(mark)
+            return operations[i]
+    return nil
+
+func parse_level(reader &Reader, level i64) (Formula, error?):
+    if level == 3:
+        return try parse_part(&reader)
+    left = try parse_level(&reader, level + 1)
+    loop:
+        operation = take_operation(&reader, level)
+        if operation == nil:
+            return left
+        right = try parse_level(&reader, level + 1)
+        left = Formula.binary(operation, dynlist(left, right))
+
+func parse_part(reader &Reader) (Formula, error?):
+    reader.depth += 1
+    if reader.depth > deepest:
+        return wrong(reader, "too many brackets")
+    part = try parse_inside(&reader)
+    reader.depth -= 1
+    return part
+
+func parse_inside(reader &Reader) (Formula, error?):
+    if take(&reader, '-'):
+        part = try parse_part(&reader)
+        return Formula.negate(dynlist(part))
+    if take(&reader, '('):
+        inside = try parse_level(&reader, 0)
+        if not take(&reader, ')'):
+            return wrong(reader, "')' is expected")
+        return inside
+    word = take_word(&reader)
+    if take(&reader, '('):
+        return try parse_call(&reader, word)
+    place = parse_place(word)
+    if place != nil:
+        return Formula.cell(place)
+    number = parse(word, f64) iferr:
+        return wrong(reader, "'" + word + "' is no number and no cell")
+    if not is_digit_first(word):
+        return wrong(reader, "'" + word + "' is no number and no cell")
+    return Formula.number(number)
+
+func take_word(reader &Reader) str:
+    _ = here(&reader)
+    start = reader.at
+    loop reader.at < byte_len(reader.text):
+        code = byte_at(reader.text, reader.at)
+        if not is_letter(code) and code != i64('.') and (code < i64('0') or code > i64('9')):
+            stop
+        reader.at += 1
+    return byte_slice(reader.text, start, reader.at)
+
+func is_digit_first(word str) bool:
+    return word != "" and not is_letter(byte_at(word, 0))
+
+func parse_call(reader &Reader, name str) (Formula, error?):
+    loop function in Function:
+        if str(function) == name:
+            parts = dynlist[Formula]()
+            loop:
+                part = try parse_argument(&reader, function)
+                append(parts, part)
+                if take(&reader, ')'):
+                    stop
+                if not take(&reader, ','):
+                    return wrong(reader, "',' or ')' is expected")
+            if function == Function.IF and len(parts) != 3:
+                return wrong(reader, "IF takes a test and two values")
+            return Formula.call(function, parts)
+    return wrong(reader, "'" + name + "' is no function")
+
+func parse_argument(reader &Reader, function Function) (Formula, error?):
+    start = reader.at
+    first = parse_place(take_word(&reader))
+    if first == nil or function == Function.IF or not take(&reader, ':'):
+        reader.at = start
+        return try parse_level(&reader, 0)
+    last = parse_place(take_word(&reader))
+    if last == nil or last.row < first.row or last.column < first.column:
+        return wrong(reader, "a range goes from its first cell to its last, as A1:B9")
+    if (last.row - first.row + 1) * (last.column - first.column + 1) > largest_area:
+        return wrong(reader, "the range is too large")
+    return Formula.area(first, last)

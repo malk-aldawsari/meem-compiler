@@ -1,0 +1,49 @@
+struct P:
+    name str
+    q dynlist[i64]
+struct S:
+    n i64
+    f f64
+func total(q list[i64]) i64:
+    t = 0
+    loop i, x in q:
+        t += i * x
+    return t
+func main():
+    q = dynlist(5, 6, 7)
+    loop i, x in q:
+        print(i, x)
+    loop i, x in q[1:]:
+        print(i, x, total(q[i:]))
+    names = ["a" + str(1), "b" + str(2)]
+    loop i, name in names:
+        name += "!"
+        if i == 0:
+            skip
+        loop j, other in names:
+            print(i, j, name, other)
+    print(names)
+    z array[u8, 3]
+    z[1] = 4
+    loop i, v in z:
+        print(i, v)
+    k array[S, 2]
+    loop at, s in k:
+        s.n = at
+        print(at, s)
+    people = dynlist(P("x" + str(1), dynlist(1)), P("y", dynlist(2, 3)))
+    loop i, p in people:
+        print(i, p.name, len(p.q))
+        loop j, n in p.q:
+            people2 = copy(p)
+            append(people2.q, j + n)
+            print(people2)
+    loop i, x in dynlist[i64]():
+        print(i, x)
+    loop i, q2 in [[1, 2], [3]]:
+        print(i, q2, total(q2))
+        if i == 0:
+            stop
+    loop i, xs in dynlist("t" + str(1), "u"):
+        i += 10
+        print(i, xs)

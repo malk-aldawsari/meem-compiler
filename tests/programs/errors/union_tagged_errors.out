@@ -1,6 +1,6 @@
 --- stderr ---
 
-[semantic error E0496] line 6:5 - the tagged union 'tree' does not name itself by value: use pointer[tree]
+[semantic error E0703] line 6:5 - the tagged union 'tree' does not name itself by value: use dynlist[tree]
    6 |     node(aysr tree, aymn tree)
      |     ^~~~
 --- exit: 2 ---

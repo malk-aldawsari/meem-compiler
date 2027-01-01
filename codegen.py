@@ -48,6 +48,7 @@ from .lang_types import is_fallible
 from . import lang_types
 from . import memory_policy
 from .codegen_own import OwnershipCodegen
+from .ownership import MUTATORS, inside, is_deref, is_place, is_raw, root
 from .builtin_funcs import resolve_builtin, is_range_call, BUILTINS
 from .runtime_lib import (
     RUNTIME_BUILDERS, FLOAT_TEXT_SIZE, PARSE_INVALID, PARSE_OVERFLOW, emit_new_list,
@@ -1251,6 +1252,10 @@ class CodeGenerator(OwnershipCodegen):
                     self.symbol_table = here
             elif lang_types.is_optional(field_types[idx]):
                 f_val, f_type = self.opt_none(field_types[idx]), field_types[idx]    # ن؟ يبدأ لاشيء
+            elif isinstance(field_types[idx], tuple) and field_types[idx][0] == "array":
+                b = self.builder
+                self.zero_slot(b, b.gep(struct_ptr, [I32(0), I32(idx)]))             # مصفوفة أعداد بلا قيمة: أصفار (0.25.0)
+                continue
             else:
                 # الحقل بلا قيمة ولا افتراضي يرفضه المحلل الدلالي (منذ 0.8.0 لا ملء بالصفر)
                 raise self.error(f"the field '{field.name}' has no value", node, kind=PHASE_INTERNAL)
@@ -1264,6 +1269,10 @@ class CodeGenerator(OwnershipCodegen):
 
     def register_tuples(self):
         """الصفوف (0.14.0) هياكل بلا تعريف في البرنامج: تُسجَّل من سجل المحلل (lang_types.TUPLES) قبل التوليد."""
+        # والهياكل كلها معها: صف فيه تعداد حمولته هيكل يحتاج حجم ذلك الهيكل (0.25.0)
+        for name, layout in lang_types.STRUCTS.items():
+            self.structs.setdefault(name, layout)
+            STRUCT_LLVM_TYPES[name].packed = lang_types.C_STRUCTS.get(name, False)
         for name, layout in lang_types.TUPLES.items():
             self.structs.setdefault(name, layout)
             llvm_ty = STRUCT_LLVM_TYPES[name]
@@ -1489,6 +1498,14 @@ class CodeGenerator(OwnershipCodegen):
         self.builder.call(self.utf8_encode_fn, [char_code_point, buf_ptr])
         return buf_ptr
 
+    def char_text(self, code):
+        """(بايتات الحرف، طولها). الحرف صفر بايت واحد قيمته صفر، فلا يُقاس طوله بـstrlen (0.25.0)."""
+        b = self.builder
+        size = I64(1)
+        for limit in (0x7F, 0x7FF, 0xFFFF):
+            size = b.add(size, b.zext(b.icmp_unsigned(">", code, I32(limit)), I64))
+        return self.get_char_str_ptr(code), size
+
     def get_utf8_len_fn(self):
         """طول النص بعدد الأحرف (وليس البايتات) — مهم للنصوص العربية."""
         return self.runtime("utf8_len")
@@ -1542,9 +1559,10 @@ class CodeGenerator(OwnershipCodegen):
                 n = b.call(self.snprintf, [buf, I64(24), self.string_pool.get_global_string_ptr(b, "%llu"),
                                            self.wide_int(val, vtype)[0]])
                 pieces.append((buf, b.sext(n, I64)))
-            elif vtype in ("float", "f32", "bool", "char", "none"):
+            elif vtype == "char":
+                pieces.append(self.char_text(val))
+            elif vtype in ("float", "f32", "bool", "none"):
                 text = (self.float_text(val, vtype) if vtype in ("float", "f32") else self.get_bool_str_ptr(val) if vtype == "bool"
-                        else self.get_char_str_ptr(val) if vtype == "char"
                         else self.string_pool.get_global_string_ptr(b, "nil"))
                 pieces.append((text, b.call(strlen, [text])))
             elif vtype == "error":
@@ -1833,7 +1851,7 @@ class CodeGenerator(OwnershipCodegen):
 
         # الشكل يُفحص أولاً (float_shape)، ثم تقرؤه strtod: وهي تقبل أكثر (فراغات، والست عشري، و"infinity")
         shape = b.call(self.runtime("float_shape"), [text, size])
-        valid, numeric = b.icmp_unsigned("!=", shape, I32(0)), b.icmp_unsigned("==", shape, I32(1))
+        valid = b.icmp_unsigned("!=", shape, I32(0))
         out_slot = self.alloca(DOUBLE, name="parsed_float")
         b.store(DOUBLE(0.0), out_slot)
         with b.if_then(valid):
@@ -1846,7 +1864,7 @@ class CodeGenerator(OwnershipCodegen):
         # عدد مكتوب بأرقام وقيمته لا نهاية: تجاوز مدى الكسر ("1e400")
         infinite = b.fcmp_ordered("==", b.call(self.extern("fabs", ir.FunctionType(DOUBLE, [DOUBLE])), [value]),
                                   ir.Constant(DOUBLE, float("inf")))
-        code = b.select(b.not_(valid), invalid, b.select(b.and_(numeric, infinite), out_of_range, I32(0)))
+        code = b.select(b.not_(valid), invalid, b.select(infinite, out_of_range, I32(0)))
         from . import error_context
         code = error_context.runtime(self).with_number_context(code, text, size)
         b = self.builder
@@ -2096,7 +2114,41 @@ class CodeGenerator(OwnershipCodegen):
         arg_types = tuple(node.sem_instance)
         arg_vals = [self.coerce(v, t, target, node)
                     for (v, t), target in zip(self.eval_all(node.args), arg_types)]
+        for i, t in enumerate(arg_types):
+            if self.read_in_place(fnode, i, t) and not self.stays_as_it_is(fnode, node, i):
+                arg_vals[i] = self.materialize(arg_vals[i], t)
         return self.compile_and_call_function(name, arg_vals, arg_types, self.sem(node), node)
+
+    def read_in_place(self, fnode, index, t):
+        """معامل للقراءة واسع (فوق WIDE قيمة: هيكل فيه مصفوفة كبيرة) تقرؤه الدالة من موضع المستدعي بلا نسخ (0.25.0)؛ ونسخه عند المستدعي إن لزم."""
+        name = fnode.params[index][0] if index < len(fnode.params) else None
+        return name not in fnode.ref_params and name not in fnode.take_params and self.is_aggregate(t) and scalars(get_llvm_type(t)) > WIDE
+
+    def stays_as_it_is(self, fnode, call, index):
+        """
+        هل يثبت أن موضع الوسيط لا يتغير حتى ترجع الدالة؟ المعامل للقراءة، ولا متغيرات عامة، فلا طريق إلى الأصل إلا وسيط آخر يُعير الاسم نفسه
+        بـ& (أو يغيّره وهو يُحسب)، أو مؤشر داخل danger. وما لا موضع له (قيمة صُنعت للنداء) لا يراه أحد.
+        """
+        arg = call.args[index]
+        if not is_place(arg):
+            return True
+        if fnode.unsafe:
+            return False
+        node = arg
+        while not isinstance(node, VarNode):
+            if is_deref(node):
+                return False
+            node = node.obj_expr if isinstance(node, GetFieldNode) else node.var_name
+            if isinstance(node, str):
+                break
+            if is_raw(getattr(node, "sem_type", None)):
+                return False
+        name = root(arg)[0]
+        for k, other in enumerate(call.args):
+            for x in inside(other) if k != index and name is not None else ():
+                if isinstance(x, RefNode) and root(x)[0] == name or isinstance(x, FuncCallNode) and x.name in MUTATORS and x.args and root(x.args[0])[0] == name:
+                    return False
+        return True
 
     # ------------------------------------------------------------ الدوال الخارجية (FFI)
 
@@ -2746,11 +2798,13 @@ class CodeGenerator(OwnershipCodegen):
             # الخروج. ومعامل تسند إليه (أو تعدّل حقلاً أو عنصراً فيه) يملك مرجعه كأي متغير محلي.
             written = assigned_names(body) if body is not None else set()
             for idx, (param_name, _) in enumerate(func_def_node.params):
-                if param_name in ref_params:
+                if param_name in ref_params or self.read_in_place(func_def_node, idx, arg_types[idx]):
                     # 0.20.0 (البند 5): خانة المعامل هي خانة المستدعي، فالقراءة والكتابة فيها معاً
                     self.symbol_table.set(param_name, given[idx], arg_types[idx])
                     continue
                 self.declare_var(param_name, given[idx], arg_types[idx])
+                if param_name in func_def_node.take_params:         # take: القيمة ملك هذه الدالة، تُحرَّر عند خروجها ما لم تُنقل (0.25.0)
+                    self.own_variable(self.symbol_table.get(param_name)["ptr"], arg_types[idx])
 
             if body is None:
                 raise self.error(
@@ -3779,7 +3833,7 @@ class CodeGenerator(OwnershipCodegen):
                 if lang_types.is_integer(vtype):
                     return self.int_arith("-", ir.Constant(val.type, 0), val, node, vtype), vtype
                 elif lang_types.is_float_type(vtype):
-                    return b.fsub(ir.Constant(val.type, 0.0), val, name="fneg_tmp"), vtype
+                    return b.fneg(val, name="fneg_tmp"), vtype      # IEEE 754: -0.0 لا 0.0 (0.25.0؛ كانت 0 - x)
             raise self.error(
                 f"the operation '{node.op}' is not supported for the type '{type_to_arabic(vtype)}'", node,
             )
@@ -4058,7 +4112,7 @@ class CodeGenerator(OwnershipCodegen):
                 pfmt("\n")
         elif val_type == "str":
             text, length = self.printable_str(val)
-            pfmt(f"%.*s{nl}", b.trunc(length, I32), text)
+            b.call(self.runtime("print_text"), [text, length, I1(newline)])
         elif lang_types.is_integer(val_type):
             wide, unsigned = self.wide_int(val, val_type)
             pfmt(f"%llu{nl}" if unsigned else f"%lld{nl}", wide)
@@ -4067,7 +4121,7 @@ class CodeGenerator(OwnershipCodegen):
         elif val_type == "bool":
             pfmt(f"%s{nl}", self.get_bool_str_ptr(val))
         elif val_type == "char":
-            pfmt(f"%s{nl}", self.get_char_str_ptr(val))
+            b.call(self.runtime("print_text"), [*self.char_text(val), I1(newline)])
         elif val_type == "none":
             pfmt(f"nil{nl}")
         elif val_type == "void":
@@ -4081,7 +4135,7 @@ class CodeGenerator(OwnershipCodegen):
             pieces = error_context.runtime(self).pieces(val)             # الخطأ كله: «الاسم: النص»
             b = self.builder
             for index, (text, length) in enumerate(pieces):
-                self.builder.call(self.printf, [pool.get_global_string_ptr(b, "%.*s" + (nl if index == len(pieces) - 1 else "")), b.trunc(length, I32), text])
+                b.call(self.runtime("print_text"), [text, length, I1(newline and index == len(pieces) - 1)])
         elif lang_types.is_enum(val_type):
             if lang_types.is_tagged_union(val_type[1]):
                 b.call(self.tagged_union_print_fn(val_type[1]), [val])
@@ -4778,11 +4832,16 @@ class CodeGenerator(OwnershipCodegen):
             self.builder.store(I32(0), idx_var)
 
             if self.shadow_path:
-                self.shadow_compare(node, "sem_item_type", elem_type, "var_mismatch")
+                self.shadow_compare(node, "sem_value_type" if getattr(node, "sem_counted", False) else "sem_item_type", elem_type, "var_mismatch")
             elem_type = self.sem(node, "sem_item_type")
-            item_alloc = self.new_var_slot(elem_llvm_ty, node.item_name)
-            self.symbol_table.set(node.item_name, item_alloc, elem_type)
-            if self.shadow_path and node.value_name is not None:
+            counted = getattr(node, "sem_counted", False)          # loop i, x in q: (0.25.0) الموضع في اسم، والعنصر في الثاني كما في loop x in q
+            if counted:
+                place_alloc, elem_type = self.new_var_slot(I64, node.item_name), self.sem(node, "sem_value_type")
+                self.symbol_table.set(node.item_name, place_alloc, "int")
+            item_name = node.value_name if counted else node.item_name
+            item_alloc = self.new_var_slot(elem_llvm_ty, item_name)
+            self.symbol_table.set(item_name, item_alloc, elem_type)
+            if self.shadow_path and node.value_name is not None and not counted:
                 self.shadow_compare(node, "sem_value_type", iter_type[2], "var_mismatch")
 
             loop_cond_bb = self.current_func.append_basic_block("for_cond")
@@ -4819,8 +4878,10 @@ class CodeGenerator(OwnershipCodegen):
                 data_ptr = self.builder.load(self.builder.gep(iter_val, [I32(0), I32(0)]))
                 elem_ptr = self.builder.gep(data_ptr, [curr_idx])
 
-            self.set_part(node, node.item_name, self.load_element(elem_ptr, storage_t)[0], elem_type, item_alloc)
-            if node.value_name is not None:
+            if counted:
+                self.builder.store(self.builder.zext(curr_idx, I64), place_alloc)
+            self.set_part(node, item_name, self.load_element(elem_ptr, storage_t)[0], elem_type, item_alloc)
+            if node.value_name is not None and not counted:
                 # القيمة تُقرأ من موضعها في القاموس بلا نسخ ولا بحث: هو لا يتغير أثناء الحلقة، وv للقراءة (0.24.0)
                 values = self.builder.load(self.builder.gep(iter_val, [I32(0), I32(dict_impl.F_VALS)]))
                 self.symbol_table.set(node.value_name, self.builder.gep(values, [curr_idx]), iter_type[2])

@@ -1,0 +1,106 @@
+struct Unit:
+    name str
+    items dynlist[i64]
+struct Node:
+    name str
+    children dynlist[Node] = dynlist[Node]()
+errors:
+    Full
+func add(units &dynlist[Unit], unit take Unit):
+    append(units, unit)
+func put(parent &Node, branch take Node):
+    append(parent.children, branch)
+func add_to[T](q &dynlist[T], item take T) i64:
+    append(q, item)
+    return len(q)
+func drop(unit take Unit):
+    print("drop", unit.name)
+func early(unit take Unit, n i64) str:
+    if n == 0:
+        return "early"
+    unit.name += "!"
+    append(unit.items, n)
+    loop i in range(3):
+        if i == n:
+            return unit.name
+    return unit.name + str(len(unit.items))
+func back(unit take Unit) Unit:
+    return unit
+func part(unit take Unit) dynlist[i64]:
+    return unit.items
+func risky(unit take Unit, n i64) (Unit, error?):
+    if n == 0:
+        return error.Full("no " + unit.name)
+    return unit
+func chain(unit take Unit, n i64) (Unit, error?):
+    u = try risky(unit, n)
+    return u
+func text(t take str) str:
+    t += "+"
+    return t
+func maybe(u take Unit?) i64:
+    if u == nil:
+        return 0
+    return len(u.items)
+func fixed(q take list[str]) list[str]:
+    return q
+func num(n take i64) i64:
+    n += 1
+    return n
+func take(take i64) i64:
+    return take
+func rec(u take Unit, n i64) i64:
+    if n == 0:
+        return len(u.items)
+    return rec(u, n - 1)
+func main():
+    units = dynlist[Unit]()
+    u = Unit("a" + str(1), dynlist(1))
+    add(&units, u)
+    u = Unit("b", dynlist(2, 3))
+    add(&units, copy(u))
+    add(&units, Unit("c" + str(3), dynlist[i64]()))
+    drop(u)
+    u = Unit("d", dynlist(4))
+    print(early(u, 0))
+    print(early(Unit("e" + str(1), dynlist(1)), 1), early(Unit("f", dynlist(1)), 9))
+    w = back(back(Unit("g", dynlist(1))))
+    q = part(w)
+    append(q, 5)
+    print(q, units)
+    r = risky(Unit("h", q), 0) iferr:
+        print(err)
+        r = Unit("none", dynlist[i64]())
+    r = chain(r, 1) iferr:
+        return
+    _ = chain(copy(r), 0)
+    s = chain(r, 0) iferr:
+        print(err)
+        return_ = 1
+        print(return_)
+        s = Unit("s", dynlist(1))
+    print(s)
+    root = Node("root")
+    b = Node("b")
+    put(&b, Node("c"))
+    put(&root, b)
+    print(root)
+    t = "x" + str(1)
+    print(text(t), t, maybe(nil), maybe(Unit("m", dynlist(1, 2))), maybe(s))
+    d = dynlist("p" + str(1))
+    f = fixed(d)
+    g = ["k" + str(1)]
+    h = fixed(g)
+    print(f, g, h, num(4), take(7))
+    nums = dynlist[i64]()
+    lists = dynlist[dynlist[i64]]()
+    loop i in range(3):
+        x = dynlist(i)
+        print(add_to(&nums, i), add_to(&lists, x))
+        y = Unit("y", dynlist(i))
+        if i == 1:
+            skip
+        if i == 2:
+            drop(y)
+            stop
+    print(nums, lists, rec(Unit("z", dynlist(1, 2, 3)), 5))

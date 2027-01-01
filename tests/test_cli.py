@@ -455,9 +455,9 @@ class CliTests(unittest.TestCase):
         self.assertEqual([f["file"] for f in result["files"]], ["sub/unit.me", "sub/shared_unit.me", "checker.me"])
         self.assertEqual([f["main"] for f in result["files"]], [False, False, True])
         diagnostic = result["diagnostics"][0]
-        self.assertEqual((diagnostic["file"], diagnostic["path"], diagnostic["line"]), ("checker.me", main, 5))     # داخل main منذ 0.20.0
+        self.assertEqual((diagnostic["file"], diagnostic["path"], diagnostic["line"]), ("sub/shared_unit.me", self.path("project/sub/shared_unit.me"), 2))     # على سطره هو (0.25.0)
         self.assertEqual(diagnostic["related"], [{
-            "kind": "origin", "file": "sub/shared_unit.me", "path": self.path("project/sub/shared_unit.me"), "line": 2, "column": 17,
+            "kind": "call_site", "file": "checker.me", "path": main, "line": 5, "column": diagnostic["related"][0]["column"],
         }])
 
     def test_a_name_without_its_module_says_what_to_write(self):
@@ -537,7 +537,7 @@ class CliTests(unittest.TestCase):
         self.assertTrue(all(kw["role"] for kw in info["keywords"] + info["compound_keywords"]))
         contextual = {kw["word"] for kw in info["keywords"] if kw["contextual"]}
         # عام وخاص وتعداد واخطاء محجوزة منذ 0.11.0
-        self.assertEqual(contextual, {"as", "unchecked", "no_default", "cstruct", "packed", "dynlist", "dynmap", "pub"})
+        self.assertEqual(contextual, {"as", "unchecked", "no_default", "cstruct", "packed", "dynlist", "dynmap", "pub", "take"})
         self.assertIn("extern", roles)                                       # كلمة محجوزة
         self.assertIn("raw_pointer", [t["word"] for t in info["types"]])
         self.assertIn("i32", [t["word"] for t in info["extern_types"]])

@@ -1,0 +1,19 @@
+--- stderr ---
+
+[syntax error E0704] line 5:10 - '&' and 'take' are not written together
+   5 | func g(a &take i64):
+     |          ^
+  hint: '&T' changes the caller's value, and 'take T' takes it over. write one of them.
+
+[syntax error E0704] line 7:15 - '&' and 'take' are not written together
+   7 | func h(a take &i64):
+     |               ^
+  hint: '&T' changes the caller's value, and 'take T' takes it over. write one of them.
+
+[syntax error E0027] line 10:7 - an unexpected token 'take' after the end of the statement
+  10 |     x take i64 = 3
+     |       ^~~~
+  hint: write each statement on its own line, and check the commas ',' between items and that the brackets balance.
+
+could not finish: 3 errors found.
+--- exit: 2 ---

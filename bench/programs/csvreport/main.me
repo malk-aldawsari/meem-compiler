@@ -1,0 +1,143 @@
+// csvreport: adds up the sales of a CSV file by region, product or month, the largest first.
+//   csvreport [--by region|product|month] <sales.csv>
+// Damaged records are counted and listed, and do not stop the report.
+import csv
+import fs
+import math
+import os
+import sale
+
+const most_listed = 10      // damaged records that are listed one by one
+
+errors:
+    BadUsage
+    EmptyFile
+    TotalTooLarge
+
+enum GroupBy:
+    region
+    product
+    month
+
+struct Total:
+    name str
+    lines i64 = 0
+    quantity i64 = 0
+    revenue i64 = 0
+
+struct Report:
+    totals dynmap[str, Total] = dynmap[str, Total]()
+    records i64 = 0
+    damaged i64 = 0
+    complaints dynlist[str] = dynlist[str]()
+
+func main():
+    code = run(os.args())
+    if code != 0:
+        os.exit(code)
+
+func run(args list[str]) i64:
+    path, group = parse_options(args) iferr:
+        complain("usage: csvreport [--by region|product|month] <sales.csv>")
+        return 2
+    report = read_sales(path, group) iferr:
+        complain("csvreport: " + str(err))
+        return 1
+    print_report(report, group)
+    return 0
+
+func parse_options(args list[str]) (str, GroupBy, error?):
+    if len(args) == 1:
+        return args[0], GroupBy.region
+    if len(args) == 3 and args[0] == "--by":
+        loop group in GroupBy:
+            if args[1] == str(group):
+                return args[2], group
+    return error.BadUsage
+
+func read_sales(path str, group GroupBy) (Report, error?):
+    reader = try fs.open_read(path)
+    closure fs.close(reader)
+    source = csv.Source(reader)
+    header = try csv.next_record(&source)
+    if header == nil:
+        return error.EmptyFile("there is no header line")
+    columns = try sale.find_columns(header)
+
+    report = Report()
+    loop:
+        fields = csv.next_record(&source) iferr:
+            if err == error.SystemFailure:
+                return err
+            add_complaint(&report, source.start, err)
+            skip
+        if fields == nil:
+            stop
+        if is_empty_line(fields):
+            skip
+        item = sale.parse_sale(fields, columns) iferr:
+            add_complaint(&report, source.start, err)
+            skip
+        try add_sale(&report, item, group)
+    return report
+
+func is_empty_line(fields list[str]) bool:
+    return len(fields) == 1 and fields[0] == ""
+
+func add_sale(report &Report, item sale.Sale, group GroupBy) error?:
+    name = group_name(item, group)
+    if not contains(report.totals, name):
+        report.totals[name] = Total(name)
+    revenue = item.quantity * item.price
+    if report.totals[name].revenue > 9000000000000000000 - revenue:
+        return error.TotalTooLarge(str(name))
+    add_to_total(&report.totals[name], item.quantity, revenue)
+    report.records += 1
+
+func add_to_total(total &Total, quantity, revenue i64):
+    total.lines += 1
+    total.quantity += quantity
+    total.revenue += revenue
+
+func group_name(item sale.Sale, group GroupBy) str:
+    match group:
+        case GroupBy.region:
+            return item.region
+        case GroupBy.product:
+            return item.product
+        case GroupBy.month:
+            return item.month
+
+func add_complaint(report &Report, line i64, reason error):
+    report.damaged += 1
+    if len(report.complaints) < most_listed:
+        append(report.complaints, "  line " + str(line) + ": " + error_name(reason))
+
+func print_report(report Report, group GroupBy):
+    totals = dynlist[Total]()
+    loop name, total in report.totals:
+        append(totals, total)
+    sort_by(totals, earns_more)
+    print("        revenue    quantity    sales ", group)
+    loop total in totals:
+        print(money(total.revenue, 15) + math.format_int(total.quantity, 12, false)
+            + math.format_int(total.lines, 9, false) + "  " + replace(total.name, "\n", " "))
+    print("")
+    print("records:", report.records)
+    print("damaged:", report.damaged)
+    loop complaint in report.complaints:
+        print(complaint)
+    if report.damaged > most_listed:
+        print("  ...")
+
+func earns_more(a, b Total) bool:
+    if a.revenue != b.revenue:
+        return a.revenue > b.revenue
+    return a.name < b.name
+
+// Halalas as riyals: 1250 gives "12.50"
+func money(halalas, width i64) str:
+    return math.format_int(halalas / 100, width - 3, false) + "." + math.format_int(halalas % 100, 2, true)
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

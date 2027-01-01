@@ -1,0 +1,132 @@
+// invoice: works out invoices with discounts and VAT, exact to the halala.
+//   invoice [--summary] <invoices.txt>
+// A damaged invoice is reported with its line and left out of the totals, and the program ends with code 1.
+import fs
+import invoice
+import money
+import os
+
+errors:
+    BadUsage
+    TotalTooLarge
+
+struct Batch:
+    summary bool
+    count i64 = 0
+    refused i64 = 0
+    amount i64 = 0
+    vat i64 = 0
+    total i64 = 0
+
+func main():
+    code = run(os.args())
+    if code != 0:
+        os.exit(code)
+
+func run(args list[str]) i64:
+    path = ""
+    if len(args) == 1:
+        path = args[0]
+    elif len(args) == 2 and args[0] == "--summary":
+        path = args[1]
+    else:
+        complain("usage: invoice [--summary] <invoices.txt>")
+        return 2
+    batch = process_file(path, len(args) == 2) iferr:
+        complain("invoice: " + str(err))
+        return 1
+    print_batch(batch)
+    if batch.refused > 0:
+        return 1
+    return 0
+
+func process_file(path str, summary bool) (Batch, error?):
+    reader = try fs.open_read(path)
+    closure fs.close(reader)
+    batch = Batch(summary)
+    current invoice.Invoice? = nil      // nil before the first invoice, and after a damaged line in one
+    number = 0
+    loop:
+        number += 1
+        line = fs.next_line(reader) iferr:
+            if err != error.NotText:
+                return err
+            line = "?"                  // a line that is not text is a line with no field
+        if line == nil:
+            stop
+        name, value = split_line(line)
+        if name == "":
+            skip                        // an empty line or a comment
+        if name == "invoice":
+            try finish(&batch, current)
+            current = invoice.Invoice(value)
+            skip
+        if current != nil:
+            invoice.add_line(&current, name, value) iferr:
+                complain("line " + str(number) + ": " + error_name(err) + " in invoice " + current.number)
+                batch.refused += 1
+                current = nil
+        elif batch.count + batch.refused == 0:
+            return error.BadUsage("line " + str(number) + " comes before the first invoice")
+    try finish(&batch, current)
+    return batch
+
+// "item: Chair | 1" gives "item" and "Chair | 1". A line with no colon gives a name that no field has
+func split_line(line str) (str, str):
+    text = trim(line)
+    if text == "" or starts_with(text, "#"):
+        return "", ""
+    colon = find_byte(text, ":")
+    if colon == nil:
+        return "?", ""
+    return byte_slice(text, 0, colon), trim(byte_slice(text, colon + 1))
+
+func finish(batch &Batch, current invoice.Invoice?) error?:
+    if current == nil:
+        return
+    invoice.check_complete(current) iferr:
+        return try refuse(&batch, current.number, err)
+    totals = invoice.compute(current) iferr:
+        return try refuse(&batch, current.number, err)
+    if batch.total > 9000000000000000000 - totals.total:
+        return error.TotalTooLarge
+    batch.count += 1
+    batch.amount += totals.amount - totals.discount
+    batch.vat += totals.vat
+    batch.total += totals.total
+    if batch.summary:
+        print(current.number, current.date, money.format_money(totals.total))
+    else:
+        print_invoice(current, totals)
+
+func refuse(batch &Batch, number str, reason error) error?:
+    complain("invoice " + number + ": " + error_name(reason))
+    batch.refused += 1
+
+func print_invoice(bill invoice.Invoice, totals invoice.Totals):
+    print("invoice " + bill.number + "  " + bill.date + "  " + bill.customer)
+    loop item in bill.items:
+        print(right(money.format_money(item.amount)) + "  " + item.name + "  (" + money.format_quantity(item.quantity)
+            + " x " + money.format_money(item.price) + ", VAT " + money.format_rate(item.vat_rate) + ")")
+    if totals.discount > 0:
+        print(right("-" + money.format_money(totals.discount)) + "  discount")
+    loop line in totals.vat_lines:
+        print(right(money.format_money(line.vat)) + "  VAT " + money.format_rate(line.rate) + " of " + money.format_money(line.net))
+    print(right(money.format_money(totals.total)) + "  total")
+    print("")
+
+func print_batch(batch Batch):
+    print("invoices:", batch.count)
+    print("refused:", batch.refused)
+    print("before VAT:", money.format_money(batch.amount))
+    print("VAT:", money.format_money(batch.vat))
+    print("total:", money.format_money(batch.total))
+
+func right(text str) str:
+    padded = text
+    loop byte_len(padded) < 18:
+        padded = " " + padded
+    return padded
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

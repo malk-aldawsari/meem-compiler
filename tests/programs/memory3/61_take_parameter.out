@@ -1,0 +1,17 @@
+drop b
+early
+e1! f!2
+[1, 5] [Unit { name: a1, items: [1] }, Unit { name: b, items: [2, 3] }, Unit { name: c3, items: [] }]
+Full: no h
+Full: no none
+1
+Unit { name: s, items: [1] }
+Node { name: root, children: [Node { name: b, children: [Node { name: c, children: [] }] }] }
+x1+ x1 0 2 1
+[p1] [k1] [k1] 5 7
+1 1
+2 2
+3 3
+drop y
+[0, 1, 2] [[0], [1], [2]] 3
+--- exit: 0 ---

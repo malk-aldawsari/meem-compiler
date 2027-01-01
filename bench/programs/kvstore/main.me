@@ -1,0 +1,127 @@
+// kvstore: a small database of keys and values that survives being killed.
+//   kvstore <directory> set KEY VALUE | get KEY | delete KEY | list | stats | compact
+//   kvstore <directory> run              commands from the standard input, one on each line
+import fs
+import os
+import store
+import "../shared/utf8"
+
+errors:
+    NoSuchKey
+    BadCommand
+    NotUtf8
+
+func main():
+    code = run(os.args())
+    if code != 0:
+        os.exit(code)
+
+func run(args list[str]) i64:
+    if len(args) < 2:
+        complain("usage: kvstore <directory> set KEY VALUE | get KEY | delete KEY | list | stats | compact | run")
+        return 2
+    run_on_store(args) iferr:
+        complain("kvstore: " + str(err))
+        if err == error.BadCommand:
+            return 2
+        return 1
+    return 0
+
+func run_on_store(args list[str]) error?:
+    db = try store.open(args[0])
+    if db.torn:
+        complain("kvstore: the log was cut short: a change that was not whole is dropped")
+    run_command(&db, args) iferr:
+        _ = store.close(&db)
+        return err
+    if db.records > 2 * len(db.entries) + 1000 and db.writer != nil:
+        return try store.compact(&db)
+    return try store.close(&db)
+
+func run_command(db &store.Store, args list[str]) error?:
+    loop arg in args:
+        if not utf8.is_valid(arg):
+            return error.NotUtf8
+    match args[1]:
+        case "set":
+            if len(args) == 4:
+                return try store.set(&db, args[2], args[3])
+        case "get":
+            if len(args) == 3:
+                if not contains(db.entries, args[2]):
+                    return error.NoSuchKey(str(args[2]))
+                print(db.entries[args[2]])
+                return
+        case "delete":
+            if len(args) == 3:
+                found = try store.delete(&db, args[2])
+                if not found:
+                    return error.NoSuchKey(str(args[2]))
+                return
+        case "list":
+            if len(args) == 2:
+                list_entries(db)
+                return
+        case "stats":
+            if len(args) == 2:
+                print("keys:", len(db.entries))
+                print("records:", db.records)
+                print("generation:", db.generation)
+                return
+        case "run":
+            if len(args) == 2:
+                return try run_script(&db)
+        case "compact":
+            if len(args) == 2:
+                return try store.compact(&db)
+        case _:
+            return error.BadCommand(str(args[1]))
+    return error.BadCommand("wrong number of arguments for " + args[1])
+
+func list_entries(db store.Store):
+    loop key in sorted(keys(db.entries)):
+        print(key + "\t" + db.entries[key])
+
+// A key has no spaces in a script, and a value goes on to the end of the line. "flush" makes what is before it safe.
+func run_script(db &store.Store) error?:
+    input = fs.stdin()
+    number = 0
+    loop:
+        number += 1
+        line = try fs.next_line(input)
+        if line == nil:
+            return
+        run_line(&db, line) iferr:
+            if err != error.BadCommand:
+                return err
+            return error.BadCommand("line " + str(number) + ": " + message(err))
+
+func run_line(db &store.Store, line str) error?:
+    command, rest = first_word(line)
+    key, value = first_word(rest)
+    match command:
+        case "set":
+            return try store.set(&db, key, value)
+        case "get":
+            if contains(db.entries, key):
+                print("= " + db.entries[key])
+            else:
+                print("- no such key")
+        case "delete":
+            _ = try store.delete(&db, key)
+            return
+        case "flush":
+            try store.flush(db)
+            print("flushed " + rest)
+            return try fs.flush(fs.stdout())
+        case _:
+            return error.BadCommand(str(command))
+
+func first_word(text str) (str, str):
+    space = find_byte(text, " ")
+    if space == nil:
+        return text, ""
+    return byte_slice(text, 0, space), byte_slice(text, space + 1)
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

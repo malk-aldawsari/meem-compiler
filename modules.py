@@ -675,7 +675,7 @@ class Resolver:
                         fallible=getattr(texpr, "fallible", False), optional=getattr(texpr, "optional", False),
                         error_set=getattr(texpr, "error_set", None), fields=getattr(texpr, "fields", None),
                         # 0.20.0 (البند 5): «&» علامة المعامل المرجع، تبقى بعد تأهيل الاسم
-                        by_ref=getattr(texpr, "by_ref", False))
+                        by_ref=getattr(texpr, "by_ref", False), take=getattr(texpr, "take", False))
 
     def enum_name(self, name, node):
         """اسم تعداد يُذكر غير مؤهَّل (لون.احمر، لكل ل في لون): اسمه الداخلي، وغيره يبقى كما هو."""
@@ -1003,7 +1003,7 @@ def type_text(texpr):
         text += texpr.base
         if texpr.args:
             text += f"[{', '.join(str(a) if isinstance(a, int) else type_text(a) for a in texpr.args)}]"
-    return ("&" if texpr.by_ref else "") + text
+    return ("&" if texpr.by_ref else "take " if texpr.take else "") + text
 
 
 def usage_text(node):
@@ -1088,7 +1088,7 @@ def describe_module(target, base_dir):
         functions.append(documented(
             name, doc_comment(lines, node.line), node.line, usage=usage_text(node),
             type_params=list(getattr(node, "type_params", ()) or ()),
-            params=[{"name": pname, "type": type_text(ptype).removeprefix("&"), "ref": ptype.by_ref}
+            params=[{"name": pname, "type": type_text(ptype).removeprefix("&").removeprefix("take "), "ref": ptype.by_ref, "take": ptype.take}
                     for pname, ptype in node.params],
             returns=type_text(node.return_type), extern=isinstance(node, ExternFuncNode)))
     structs = []

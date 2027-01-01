@@ -1,0 +1,22 @@
+// What was done, in groups: a group is taken back whole. T is one thing that was done.
+
+pub struct Journal[T]:
+    done dynlist[dynlist[T]] = dynlist[dynlist[T]]()
+    undone dynlist[dynlist[T]] = dynlist[dynlist[T]]()          // what 'redo' would make again
+    open dynlist[dynlist[T]] = dynlist(dynlist[T]())            // one: the group that is being written. In a list, since
+                                                                // only 'remove' takes a thing out of a struct without a copy
+
+pub func note[T](journal &Journal[T], event take T):
+    append(journal.open[0], event)
+
+// Ends the group. An empty one is not kept. What was undone before it is gone
+pub func close_group[T](journal &Journal[T]):
+    group = take_open(&journal)
+    if len(group) > 0:
+        append(journal.done, group)
+        journal.undone = dynlist[dynlist[T]]()
+
+pub func take_open[T](journal &Journal[T]) dynlist[T]:
+    group = remove(journal.open, 0)
+    append(journal.open, dynlist[T]())
+    return group

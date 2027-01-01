@@ -1,0 +1,55 @@
+// What the parser makes out of the rules, and the runner goes through. An expression does not hold its parts:
+// all of them are in one list, 'nodes', and a part is named by its place in it.
+
+pub enum Operator:
+    either
+    both
+    equal
+    not_equal
+    less
+    at_most
+    more
+    at_least
+    add
+    subtract
+    multiply
+    divide
+    remainder
+
+pub enum Expression:
+    number(value i64)
+    text(value str)
+    truth(value bool)
+    name(slot i64)
+    negate(part i64)
+    invert(part i64)
+    binary(left, right i64)         // the operator is in the node
+
+pub struct Node:
+    expression Expression
+    line i64
+    depth i64                       // how many nodes are under it, one below the other
+    operator Operator? = nil        // of a 'binary'
+
+pub struct Assignment:
+    slot i64
+    value i64           // a node
+    line i64
+
+pub struct Rule:
+    title str
+    condition i64       // a node
+    assignments dynlist[Assignment] = dynlist[Assignment]()
+
+pub struct Program:
+    nodes dynlist[Node] = dynlist[Node]()
+    rules dynlist[Rule] = dynlist[Rule]()
+    names dynlist[str] = dynlist[str]()                 // the name of each slot
+    slots dynmap[str, i64] = dynmap[str, i64]()
+
+// Every name has a slot, a number, so that running the rules never looks a name up
+pub func slot_of(program &Program, name str) i64:
+    if not contains(program.slots, name):
+        program.slots[name] = len(program.names)
+        append(program.names, name)
+    return program.slots[name]

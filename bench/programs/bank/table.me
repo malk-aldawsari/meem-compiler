@@ -1,0 +1,36 @@
+// A map that tells each change of it, so that the change can be taken back and made again.
+
+pub enum Change[T]:
+    added(key str, new T)
+    replaced(key str, old, new T)
+    removed(key str, old T)
+
+pub func put[T](table &dynmap[str, T], key str, new take T) Change[T]:
+    if contains(table, key):
+        change = Change.replaced(key, copy(table[key]), copy(new))
+        table[key] = new
+        return change
+    table[key] = copy(new)
+    return Change.added(key, new)
+
+pub func drop[T](table &dynmap[str, T], key str) Change[T]:
+    old = remove(table, key)
+    return Change.removed(key, old)
+
+pub func take_back[T](table &dynmap[str, T], change Change[T]):
+    match change:
+        case Change.added(key, new):
+            remove(table, key)
+        case Change.replaced(key, old, new):
+            table[key] = copy(old)
+        case Change.removed(key, old):
+            table[key] = copy(old)
+
+pub func make_again[T](table &dynmap[str, T], change Change[T]):
+    match change:
+        case Change.added(key, new):
+            table[key] = copy(new)
+        case Change.replaced(key, old, new):
+            table[key] = copy(new)
+        case Change.removed(key, old):
+            remove(table, key)

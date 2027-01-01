@@ -31,6 +31,10 @@ func pairs(hta i64) list[i64]:
         append(result, z)
     return result
 
+// 0.25.0: take تنقل القيمة إلى الدالة، وloop i, x موضع العنصر ثم هو
+func keep(home &dynlist[dynlist[i64]], row take dynlist[i64]):
+    append(home, row)
+
 func first(m array) i64:
     return m[0]
 
@@ -175,6 +179,10 @@ func main():
             print(who, years)
         loop number in numbers[1:]:
             print(number)
+        loop place, number in numbers:
+            print(place, number)
+        rows = dynlist[dynlist[i64]]()
+        keep(&rows, dynlist(1))
         zeros array[i64, 4]
         print(zeros, copy(numbers[:1]))
         loop f in range(len(name)):

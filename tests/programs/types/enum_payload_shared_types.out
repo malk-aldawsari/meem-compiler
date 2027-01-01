@@ -1,0 +1,3 @@
+where(test: Test { n: 1, name: x1 }) units(name: m1, unit: km) both(a: 1, b: 2, c: nil, t: (Test { n: 4, name: q }, 5)) many(q: [units(name: p, unit: q)], m: {k: Test { n: 1, name: z }}) rec(s: end(v: Test { n: 8, name: s }))
+m1 km
+--- exit: 0 ---

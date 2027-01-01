@@ -1,0 +1,49 @@
+--- stderr ---
+
+[semantic error E0606] line 9:15 - 'u' belongs to the caller. take a copy: copy(u)
+   9 |     append(q, u)
+     |               ^
+  hint: or let the function take it over: write the parameter  u take ...  and the caller gives it up.
+
+[semantic error E0627] line 18:11 - 'u' is used after it moved to 'put' on line 17. write copy(u) on that line
+  18 |     print(u)
+     |           ^
+
+[semantic error E0636] line 23:17 - 'u' is moved to 'put' on line 23, so the next round of this loop may find it empty. write copy(u) there
+  23 |         put(&q, u)
+     |                 ^
+
+[semantic error E0606] line 25:13 - 'w.u' belongs to the caller. take a copy: copy(w.u)
+  25 |     put(&q, w.u)
+     |             ^
+
+[semantic error E0606] line 28:13 - 'u' belongs to 'q'. take a copy: copy(u)
+  28 |         two(u, Unit("x", dynlist(1)))
+     |             ^
+
+[semantic error E0627] line 31:12 - 'u' is used after it moved to 'two' on line 31. write copy(u) on that line
+  31 |     two(u, u)
+     |            ^
+
+[semantic error E0627] line 34:16 - 'u' is used after it moved to 'see' on line 34. write copy(u) on that line
+  34 |     see(u, len(u.items))
+     |                ^
+
+[semantic error E0617] line 38:5 - 'u' moved to 'see' on line 37, which owns it now. remove this free
+  38 |     free(u)
+     |     ^~~~
+
+[semantic error E0618] line 41:9 - 'q[0]' stays in 'q'. take a copy: copy(q[0])
+  41 |     see(q[0], 1)
+     |         ^
+
+[semantic error E0627] line 44:11 - 'a' is used after it moved to 'see' on line 43. write copy(a) on that line
+  44 |     print(a.name)
+     |           ^
+
+[semantic error E0627] line 49:11 - 'u' is used after it moved to 'see' on line 48. write copy(u) on that line
+  49 |     print(u)
+     |           ^
+
+could not finish: 11 errors found.
+--- exit: 2 ---

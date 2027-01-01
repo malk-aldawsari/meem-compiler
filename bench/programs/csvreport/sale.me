@@ -1,0 +1,87 @@
+// One sale out of a CSV record. Prices are kept in halalas (hundredths), so a sum is never rounded.
+
+errors:
+    MissingColumn
+    WrongFieldCount
+    BadDate
+    BadQuantity
+    BadPrice
+
+const largest_quantity = 1000000
+const largest_price = 100000000     // in halalas
+
+pub struct Sale:
+    month str           // "2026-03"
+    region str
+    product str
+    quantity i64
+    price i64
+
+// Where each column is in a record, read from the first line of the file
+pub struct Columns:
+    count i64
+    date i64
+    region i64
+    product i64
+    quantity i64
+    price i64
+
+pub func find_columns(header list[str]) (Columns, error?):
+    places = dynlist[i64]()
+    loop name in ["date", "region", "product", "quantity", "price"]:
+        place = find(header, name)
+        if place == nil:
+            return error.MissingColumn("no column is named '" + name + "'")
+        append(places, place)
+    return Columns(len(header), places[0], places[1], places[2], places[3], places[4])
+
+pub func parse_sale(fields list[str], columns Columns) (Sale, error?):
+    if len(fields) != columns.count:
+        return error.WrongFieldCount
+    month = try parse_month(fields[columns.date])
+    quantity = parse_digits(fields[columns.quantity])
+    if quantity == nil or quantity > largest_quantity:
+        return error.BadQuantity
+    price = parse_price(fields[columns.price])
+    if price == nil or price > largest_price:
+        return error.BadPrice
+    return Sale(month, trim(fields[columns.region]), trim(fields[columns.product]), quantity, price)
+
+// "2026-03-09" gives "2026-03"
+func parse_month(date str) (str, error?):
+    parts = split(date, "-")
+    if len(parts) != 3 or byte_len(parts[0]) != 4 or byte_len(parts[1]) != 2 or byte_len(parts[2]) != 2:
+        return error.BadDate
+    year = parse_digits(parts[0])
+    month = parse_digits(parts[1])
+    day = parse_digits(parts[2])
+    if year == nil or month == nil or day == nil:
+        return error.BadDate
+    if month < 1 or month > 12 or day < 1 or day > 31:
+        return error.BadDate
+    return parts[0] + "-" + parts[1]
+
+// "12.5" and "12.50" give 1250, and "12" gives 1200. A third place after the point is refused
+func parse_price(text str) i64?:
+    point = find_byte(text, ".")
+    if point == nil:
+        return in_halalas(parse_digits(text), 0)
+    places = byte_len(text) - point - 1
+    part = parse_digits(byte_slice(text, point + 1))
+    if part == nil or places > 2:
+        return nil
+    if places == 1:
+        part = part * 10
+    return in_halalas(parse_digits(byte_slice(text, 0, point)), part)
+
+func in_halalas(riyals i64?, part i64) i64?:
+    if riyals == nil:
+        return nil
+    return riyals * 100 + part
+
+func parse_digits(text str) i64?:
+    if starts_with(text, "-") or byte_len(text) > 12:
+        return nil
+    number = parse(text, i64) iferr:
+        return nil
+    return number

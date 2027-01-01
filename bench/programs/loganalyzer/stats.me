@@ -1,0 +1,51 @@
+// What is gathered from the log, one entry at a time. Only the counts and the slowest few are kept,
+// so the memory needed depends on how many addresses there are and not on the size of the log.
+import entry
+
+pub struct Slow:
+    millis i64
+    line i64
+    path str
+
+pub struct Tally:
+    name str
+    count i64
+
+pub struct Stats:
+    limit i64
+    entries i64 = 0
+    bad_lines i64 = 0
+    bytes i64 = 0
+    by_class dynlist[i64] = dynlist(0, 0, 0, 0, 0)       // 1xx to 5xx
+    addresses dynmap[str, i64] = dynmap[str, i64]()
+    failing_paths dynmap[str, i64] = dynmap[str, i64]()
+    slowest dynlist[Slow] = dynlist[Slow]()              // the slowest first, at most 'limit' of them
+
+pub func add_entry(stats &Stats, e entry.Entry, line i64):
+    stats.entries += 1
+    stats.bytes += e.bytes
+    stats.by_class[e.status / 100 - 1] += 1
+    count_one(&stats.addresses, e.address)
+    if e.status >= 500:
+        count_one(&stats.failing_paths, e.path)
+    add_slow(&stats.slowest, stats.limit, Slow(e.millis, line, e.path))
+
+pub func add_bad_line(stats &Stats):
+    stats.bad_lines += 1
+
+func count_one(table &dynmap[str, i64], name str):
+    if contains(table, name):
+        table[name] += 1
+    else:
+        table[name] = 1
+
+// Keeps the list sorted: most entries are faster than all of it, and leave at the first check
+func add_slow(slowest &dynlist[Slow], limit i64, item Slow):
+    if len(slowest) == limit:
+        if limit == 0 or slowest[limit - 1].millis >= item.millis:
+            return
+        remove(slowest, limit - 1)
+    at = len(slowest)
+    loop at > 0 and slowest[at - 1].millis < item.millis:
+        at -= 1
+    insert(slowest, at, item)

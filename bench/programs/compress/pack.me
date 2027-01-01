@@ -1,0 +1,78 @@
+// A packed file: "HUF1", the size of the file (8 bytes, the high one first), its CRC-32 (4), the length of the code of
+// each byte (256), and then the codes one after the other, filled with zeros to a whole byte.
+import codes
+import fs
+import "../shared/crc32"
+
+pub errors:
+    FileChanged
+
+pub const mark = [byte('H'), byte('U'), byte('F'), byte('1')]
+pub const head_size = 272
+const block = 65536
+
+struct Writing:
+    file fs.Writer
+    bytes dynlist[byte] = dynlist[byte]()
+    bits i64 = 0                        // those that do not fill a byte yet
+    waiting i64 = 0                     // how many they are
+
+// It reads the file twice: to count its bytes, and to write their codes
+pub func pack(from_path, to_path str) error?:
+    counts array[i64, 256]
+    size = 0
+    sum = 0
+    reader = try fs.open_read(from_path)
+    closure fs.close(reader)
+    loop:
+        bytes = try fs.read_bytes(reader, block)
+        if len(bytes) == 0:
+            stop
+        size += len(bytes)
+        sum = crc32.update_bytes(sum, bytes)
+        loop one in bytes:
+            counts[i64(one)] += 1
+    made = codes.codes_for(codes.lengths_for(counts))
+    writer = try fs.open_write(to_path)
+    write_packed(reader, writer, size, sum, made) iferr:
+        _ = fs.close(writer)
+        return err
+    return try fs.close(writer)
+
+func write_packed(reader fs.Reader, writer fs.Writer, size, sum i64, made codes.Codes) error?:
+    out = Writing(writer, copy(mark))
+    add_number(&out, size, 8)
+    add_number(&out, sum, 4)
+    loop length in made.lengths:
+        append(out.bytes, byte(length))
+    left = size
+    try fs.seek(reader, 0)
+    loop left > 0:
+        bytes = try fs.read_bytes(reader, block)
+        if len(bytes) == 0 or len(bytes) > left:
+            return error.FileChanged
+        left -= len(bytes)
+        loop one in bytes:
+            if made.lengths[i64(one)] == 0:
+                return error.FileChanged
+            add_bits(&out, made.bits[i64(one)], made.lengths[i64(one)])
+        try empty_out(&out)
+    if out.waiting > 0:
+        add_bits(&out, 0, 8 - out.waiting)
+    try empty_out(&out)
+
+func add_number(out &Writing, number, bytes i64):
+    loop place in range(bytes - 1, -1, -1):
+        append(out.bytes, byte((number >> (8 * place)) & 0xFF))
+
+func add_bits(out &Writing, bits, count i64):
+    out.bits = (out.bits << count) | bits
+    out.waiting += count
+    loop out.waiting >= 8:
+        out.waiting -= 8
+        append(out.bytes, byte((out.bits >> out.waiting) & 0xFF))
+    out.bits = out.bits & ((1 << out.waiting) - 1)
+
+func empty_out(out &Writing) error?:
+    try fs.write_bytes(out.file, out.bytes)
+    out.bytes = dynlist[byte]()

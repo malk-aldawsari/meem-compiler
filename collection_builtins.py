@@ -695,7 +695,8 @@ class Sort(Builtin):
         _require_list(an, node, arg_types[0])
         if _is_list(arg_types[0]) and arg_types[0][1] not in SORTABLE:
             an.raise_error(f"'{node.name}' on a list whose items are '{type_to_arabic(arg_types[0][1])}' is not supported", node.args[0],
-                           hint="sorting is for lists of integers, fractions and strings.")
+                           hint="'sort' puts integers, fractions and strings in order by themselves. for anything else say which comes first:  sort_by(list, before)  "
+                                "with  func before(a, b T) bool:  that returns  a.field < b.field")
 
     def emit(self, cg, node):
         header, list_t = cg.eval_expr(node.args[0])

@@ -1,0 +1,268 @@
+// The sheet: cells that wait for each other. A change is noted, and when somebody asks for a value, the cells that the
+// changes reach, and no others, are worked out again, each after the ones it needs.
+import formula
+
+pub enum Problem:
+    DIV                                 // a division by zero
+    NUM                                 // a number too large, or none
+    CYCLE                               // it waits for itself, or for one that does
+
+pub enum Value:
+    empty
+    number(value f64)
+    failed(problem Problem)
+
+pub struct Cell:
+    formula formula.Formula? = nil
+    value Value = Value.empty
+    needs dynlist[i64] = dynlist[i64]()                         // the cells in its formula, each once
+    readers dynmap[i64, bool] = dynmap[i64, bool]()             // the cells that need this one
+
+// A cell has a number for ever, so the links are numbers. A cell that is cleared stays, for those that read it
+pub struct Sheet:
+    cells dynlist[Cell] = dynlist[Cell]()
+    numbers dynmap[formula.Place, i64] = dynmap[formula.Place, i64]()
+    changed dynlist[i64] = dynlist[i64]()
+
+func number_of(sheet &Sheet, place formula.Place) i64:
+    if not contains(sheet.numbers, place):
+        sheet.numbers[place] = len(sheet.cells)
+        append(sheet.cells, Cell())
+    return sheet.numbers[place]
+
+// Gives the cell a new formula, or none
+pub func change(sheet &Sheet, place formula.Place, text str) error?:
+    made formula.Formula? = nil
+    if text != "":
+        made = try formula.parse_formula(text)
+    cell = number_of(&sheet, place)
+    loop need in copy(sheet.cells[cell].needs):
+        remove(sheet.cells[need].readers, cell)
+    needs = dynmap[i64, bool]()
+    if made != nil:
+        find_needs(&sheet, made, &needs)
+    sheet.cells[cell].needs = copy(keys(needs))
+    loop need in needs:
+        sheet.cells[need].readers[cell] = true
+    sheet.cells[cell].formula = made
+    append(sheet.changed, cell)
+
+func find_needs(sheet &Sheet, part formula.Formula, needs &dynmap[i64, bool]):
+    match part:
+        case formula.Formula.number(value):
+            return
+        case formula.Formula.cell(place):
+            needs[number_of(&sheet, place)] = true
+        case formula.Formula.area(first, last):
+            loop row in range(first.row, last.row + 1):
+                loop column in range(first.column, last.column + 1):
+                    needs[number_of(&sheet, formula.Place(row, column))] = true
+        case formula.Formula.negate(inside):
+            find_needs(&sheet, inside[0], &needs)
+        case formula.Formula.binary(operation, sides):
+            loop side in sides:
+                find_needs(&sheet, side, &needs)
+        case formula.Formula.call(function, parts):
+            loop one in parts:
+                find_needs(&sheet, one, &needs)
+
+pub func value_at(sheet &Sheet, place formula.Place) Value:
+    work_out(&sheet)
+    if not contains(sheet.numbers, place):
+        return Value.empty
+    return sheet.cells[sheet.numbers[place]].value
+
+// The cells that hold something, by rows
+pub func filled(sheet Sheet) dynlist[formula.Place]:
+    places = dynlist[formula.Place]()
+    loop place, number in sheet.numbers:
+        if sheet.cells[number].formula != nil:
+            append(places, place)
+    sort_by(places, comes_first)
+    return places
+
+func comes_first(a, b formula.Place) bool:
+    return a < b
+
+func work_out(sheet &Sheet):
+    waits = reached(sheet)                      // for each cell that is reached: how many it still waits for
+    ready = dynlist[i64]()
+    loop cell, count in waits:
+        if count == 0:
+            append(ready, cell)
+    at = 0
+    loop at < len(ready):
+        cell = ready[at]
+        at += 1
+        if needs_a_cycle(sheet, cell):
+            sheet.cells[cell].value = Value.failed(Problem.CYCLE)
+        else:
+            sheet.cells[cell].value = value_of(sheet, sheet.cells[cell].formula)
+        loop reader in sheet.cells[cell].readers:
+            waits[reader] -= 1
+            if waits[reader] == 0:
+                append(ready, reader)
+        remove(waits, cell)
+    loop cell in waits:
+        sheet.cells[cell].value = Value.failed(Problem.CYCLE)
+    sheet.changed = dynlist[i64]()
+
+// Also through the side of an IF that is not chosen: what waits for a cycle does not hang on which cells changed last
+func needs_a_cycle(sheet Sheet, cell i64) bool:
+    loop need in sheet.cells[cell].needs:
+        if sheet.cells[need].value == Value.failed(Problem.CYCLE):
+            return true
+    return false
+
+func reached(sheet Sheet) dynmap[i64, i64]:
+    waits = dynmap[i64, i64]()
+    going = dynlist[i64]()
+    loop cell in sheet.changed:
+        if not contains(waits, cell):
+            waits[cell] = 0
+            append(going, cell)
+    loop len(going) > 0:
+        cell = remove(going, len(going) - 1)
+        loop reader in sheet.cells[cell].readers:
+            if not contains(waits, reader):
+                waits[reader] = 0
+                append(going, reader)
+            waits[reader] += 1
+    return waits
+
+// Only a name can be asked whether it is nil and then used, so this function gives the formula in the cell a name
+func value_of(sheet Sheet, held formula.Formula?) Value:
+    if held == nil:
+        return Value.empty
+    return evaluate(sheet, held)
+
+func evaluate(sheet Sheet, part formula.Formula) Value:
+    match part:
+        case formula.Formula.number(number):
+            return Value.number(number)
+        case formula.Formula.cell(place):
+            value = sheet.cells[sheet.numbers[place]].value
+            if value == Value.empty:
+                return Value.number(0.0)
+            return value
+        case formula.Formula.area(first, last):
+            return Value.failed(Problem.NUM)            // the reader lets a range be only inside a function
+        case formula.Formula.negate(inside):
+            value = evaluate(sheet, inside[0])
+            match value:
+                case Value.number(number):
+                    return Value.number(number * -1.0)              // '-number' loses the sign of a zero (bugs/24_06)
+                case _:
+                    return value
+        case formula.Formula.binary(operation, sides):
+            left = evaluate(sheet, sides[0])
+            match left:
+                case Value.number(a):
+                    right = evaluate(sheet, sides[1])
+                    match right:
+                        case Value.number(b):
+                            return calculate(operation, a, b)
+                        case _:
+                            return right
+                case _:
+                    return left
+        case formula.Formula.call(function, parts):
+            if function == formula.Function.IF:
+                return choose(sheet, parts)
+            return gather(sheet, function, parts)
+
+func calculate(operation formula.Operation, a, b f64) Value:
+    match operation:
+        case formula.Operation.add:
+            return checked(a + b)
+        case formula.Operation.subtract:
+            return checked(a - b)
+        case formula.Operation.multiply:
+            return checked(a * b)
+        case formula.Operation.divide:
+            if b == 0.0:
+                return Value.failed(Problem.DIV)
+            return checked(a / b)
+        case formula.Operation.equal:
+            return truth(a == b)
+        case formula.Operation.unequal:
+            return truth(a != b)
+        case formula.Operation.less:
+            return truth(a < b)
+        case formula.Operation.at_most:
+            return truth(a <= b)
+        case formula.Operation.more:
+            return truth(a > b)
+        case formula.Operation.at_least:
+            return truth(a >= b)
+
+func truth(yes bool) Value:
+    if yes:
+        return Value.number(1.0)
+    return Value.number(0.0)
+
+// A result that is no finite number is a problem, and not a number that goes on
+func checked(number f64) Value:
+    if number - number != 0.0:
+        return Value.failed(Problem.NUM)
+    return Value.number(number)
+
+// Only the side that is chosen is worked out, so a problem in the other does no harm
+func choose(sheet Sheet, parts list[formula.Formula]) Value:
+    test = evaluate(sheet, parts[0])
+    match test:
+        case Value.number(number):
+            if number != 0.0:
+                return evaluate(sheet, parts[1])
+            return evaluate(sheet, parts[2])
+        case _:
+            return test
+
+struct Gathered:
+    count i64 = 0
+    sum f64 = 0.0
+    least f64 = 0.0
+    most f64 = 0.0
+    problem Problem? = nil              // the first one
+
+func gather(sheet Sheet, function formula.Function, parts list[formula.Formula]) Value:
+    all = Gathered()
+    loop part in parts:
+        match part:
+            case formula.Formula.area(first, last):
+                loop row in range(first.row, last.row + 1):
+                    loop column in range(first.column, last.column + 1):
+                        add_in(&all, sheet.cells[sheet.numbers[formula.Place(row, column)]].value)
+            case _:
+                add_in(&all, evaluate(sheet, part))
+    if all.problem != nil:
+        return Value.failed(all.problem)
+    match function:
+        case formula.Function.SUM:
+            return checked(all.sum)
+        case formula.Function.MIN:
+            return Value.number(all.least)
+        case formula.Function.MAX:
+            return Value.number(all.most)
+        case formula.Function.COUNT:
+            return Value.number(f64(all.count))
+        case _:
+            if all.count == 0:
+                return Value.failed(Problem.DIV)
+            return checked(all.sum / f64(all.count))
+
+// An empty cell of a range is not counted
+func add_in(all &Gathered, value Value):
+    match value:
+        case Value.empty:
+            return
+        case Value.failed(problem):
+            if all.problem == nil:
+                all.problem = problem
+        case Value.number(number):
+            if all.count == 0 or number < all.least:
+                all.least = number
+            if all.count == 0 or number > all.most:
+                all.most = number
+            all.count += 1
+            all.sum += number

@@ -1,0 +1,66 @@
+// The best route between two places, by Dijkstra's algorithm.
+import roads
+import "../shared/heap"
+
+pub enum Goal:
+    shortest
+    quickest
+
+pub struct Route:
+    places dynlist[i64] = dynlist[i64]()        // from the start to the end
+    metres i64 = 0
+    millis i64 = 0
+
+// A place that may be the next one, at a cost from the start. The cheapest comes first
+struct Candidate:
+    cost i64
+    place i64
+
+const not_reached = -1
+
+// Gives nil when no road leads there
+pub func find_route(country roads.Map, start, finish i64, goal Goal) Route?:
+    cost = dynlist[i64]()
+    came_by = dynlist[i64]()                    // the road that reached each place
+    came_from = dynlist[i64]()
+    loop i in range(len(country.names)):
+        append(cost, not_reached)
+        append(came_by, not_reached)
+        append(came_from, not_reached)
+    cost[start] = 0
+    waiting = heap.Heap[Candidate](dynlist[Candidate]())
+    heap.push(&waiting, Candidate(0, start))
+    loop:
+        nearest = heap.pop(&waiting)
+        if nearest == nil:
+            return nil
+        place = nearest.place
+        if place == finish:
+            return trace(country, came_by, came_from, start, finish)
+        if nearest.cost > cost[place]:
+            skip                                // a cheaper way to this place was found after it was put in
+        loop road in range(country.first[place], country.first[place + 1]):
+            next = country.goes_to[road]
+            total = nearest.cost + cost_of(country, road, goal)
+            if cost[next] == not_reached or total < cost[next]:
+                cost[next] = total
+                came_by[next] = road
+                came_from[next] = place
+                heap.push(&waiting, Candidate(total, next))
+
+func cost_of(country roads.Map, road i64, goal Goal) i64:
+    if goal == Goal.shortest:
+        return country.metres[road]
+    return country.millis[road]
+
+func trace(country roads.Map, came_by, came_from list[i64], start, finish i64) Route:
+    route = Route()
+    place = finish
+    loop place != start:
+        append(route.places, place)
+        route.metres += country.metres[came_by[place]]
+        route.millis += country.millis[came_by[place]]
+        place = came_from[place]
+    append(route.places, start)
+    reverse(route.places)
+    return route

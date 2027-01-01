@@ -1,0 +1,95 @@
+// Huffman codes: a byte that comes often gets few bits. Only the lengths of the codes are kept in a file. The codes come
+// from them: shorter ones first, and of one length by the byte ("canonical").
+import "../shared/heap"
+
+pub errors:
+    BadCodes
+
+pub const longest = 48                  // a file of a terabyte does not reach it
+pub const quick_bits = 11
+
+pub struct Codes:
+    lengths array[i64, 256]             // 0 for a byte that is not in the file
+    bits array[i64, 256]
+
+// To read codes. The next 'quick_bits' bits say the byte and its length at once, when the code is not longer than that
+pub struct Reading:
+    quick array[i64, 2048]              // the byte * 64 + the length, or 0
+    first array[i64, 49]                // for each length: its first code,
+    place array[i64, 49]                // where its bytes begin in 'bytes',
+    count array[i64, 49]                // and how many they are
+    bytes array[i64, 256]               // in the order of their codes
+
+struct Group:                           // some bytes, as one leaf or as a tree of them. The lightest joins first
+    weight i64
+    number i64
+
+// How many bits each byte gets, from how many times it comes
+pub func lengths_for(counts array[i64, 256]) array[i64, 256]:
+    lengths array[i64, 256]
+    groups = heap.Heap[Group](dynlist[Group]())
+    loop one in range(256):
+        if counts[one] > 0:
+            heap.push(&groups, Group(counts[one], one))
+    above array[i64, 512]               // the group that each group went into
+    last = 255
+    loop:
+        light = heap.pop(&groups)
+        next = heap.pop(&groups)
+        if light == nil:
+            return lengths              // an empty file
+        if next == nil:
+            stop
+        last += 1
+        above[light.number] = last
+        above[next.number] = last
+        heap.push(&groups, Group(light.weight + next.weight, last))
+    depth array[i64, 512]
+    loop group in range(last - 1, -1, -1):
+        if above[group] > 0:
+            depth[group] = depth[above[group]] + 1
+    loop one in range(256):
+        lengths[one] = depth[one]
+        if last == 255 and counts[one] > 0:
+            lengths[one] = 1            // one byte again and again still needs a bit each time
+    return lengths
+
+pub func codes_for(lengths array[i64, 256]) Codes:
+    bits array[i64, 256]
+    code = 0
+    loop length in range(1, longest + 1):
+        code = code << 1
+        loop one in range(256):
+            if lengths[one] == length:
+                bits[one] = code
+                code += 1
+    return Codes(lengths, bits)
+
+// Refuses lengths that no file could have: every row of bits must lead to a byte
+pub func reading_for(lengths array[i64, 256]) (Reading, error?):
+    reading = Reading()
+    code = 0
+    filled = 0
+    loop length in range(1, longest + 1):
+        code = code << 1
+        reading.first[length] = code
+        reading.place[length] = filled
+        loop one in range(256):
+            if lengths[one] == length:
+                if code >> length > 0:
+                    return error.BadCodes       // more codes than this length has
+                reading.bytes[filled] = one
+                filled += 1
+                if length <= quick_bits:
+                    add_quick(&reading, code, length, one)
+                code += 1
+        reading.count[length] = filled - reading.place[length]
+    single = filled == 1 and reading.count[1] == 1
+    if filled > 0 and not single and code != 1 << longest:
+        return error.BadCodes
+    return reading
+
+func add_quick(reading &Reading, code, length, one i64):
+    rest = quick_bits - length
+    loop low in range(1 << rest):
+        reading.quick[(code << rest) + low] = one * 64 + length

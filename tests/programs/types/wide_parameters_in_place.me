@@ -1,0 +1,68 @@
+struct Big:
+    t array[i64, 200]
+    n i64
+func made() array[i64, 100]:
+    a array[i64, 100]
+    a[3] = 33
+    return a
+const table array[i64, 100] = made()
+func sum(b Big) i64:
+    s = b.n
+    loop x in b.t:
+        s += x
+    return s
+func change(b &Big, old Big) i64:
+    b.t[0] = 100
+    b.n = 50
+    return sum(old)
+func bump(b &Big) i64:
+    b.t[1] += 1000
+    return 1
+func late(b Big, k i64) i64:
+    return b.t[1] + k
+func early(k i64, b Big) i64:
+    return b.t[1] + k
+func again(b Big, depth i64) Big:
+    if depth == 0:
+        return b
+    c = b
+    c.t[depth] += depth
+    return again(c, depth - 1)
+func at(t array[i64, 100], i i64) i64:
+    return t[i]
+func grow(q &dynlist[Big]) i64:
+    loop i in range(100):
+        append(q, Big(n = 0))
+    return 2
+func in_list(b Big, q list[Big]) i64:
+    return sum(b) + len(q)
+func forward(w &Big, b Big) i64:
+    w.n += 1
+    return sum(b)
+func outer(a &Big, b Big) i64:
+    return forward(&a, b) + forward(&a, a)
+struct Holder:
+    b Big
+    m i64
+func two(h &Holder, b Big) i64:
+    h.b.n = 1000
+    return b.n
+func main():
+    b = Big(n = 1)
+    b.t[5] = 5
+    print(sum(b), change(&b, b), sum(b))
+    print(late(b, bump(&b)), b.t[1], early(bump(&b), b))
+    b = again(b, 3)
+    b = again(b, 2)
+    print(b.t[1], b.t[2], b.t[3], at(table, 3), at(made(), 3))
+    q = dynlist(b)
+    print(late(q[0], len(q)), len(q), in_list(q[0], q), grow(&q))
+    print(outer(&b, b), b.n)
+    h = Holder(b, 1)
+    print(two(&h, h.b), h.b.n)
+    loop i, x in q[:2]:
+        print(i, sum(x), sum(again(x, 1)))
+    danger:
+        p = new(b)
+        print(late(deref(p), 1))
+        free(p)

@@ -163,6 +163,10 @@ ENUM_INFO = {}
 # والأنواع نفسها نوع واحد. {الاسم: (أسماء الحقول، أنواعها)}، يملؤه المحلل ويسجّله المولّد قبل توليد الشيفرة
 TUPLES = {}
 
+# كل هياكل البرنامج: الاسم -> (أسماء حقوله، أنواعها)، وهياكل C: الاسم -> معبّأ؟. جدولا المحلل نفساهما، يقرؤهما المولّد قبل أن يحسب حجم أي نوع (0.25.0)
+STRUCTS = {}
+C_STRUCTS = {}
+
 # القدرات (0.20.0، البند 4 وقرار المالك 8): لا سمات ولا إعلان تحقيق. لكل نوع ثلاث قدرات تُعرف من بنيته:
 #   "eq"   المساواة: == و!=
 #   "cmp"  الترتيب: < و> و<= و>= (معجمي على الحقول بترتيب التعريف للهياكل)
@@ -553,7 +557,7 @@ def spec_matches(spec, actual):
             return False
         # في الداخل تطابق تام بين الثابت والديناميكي: الدالة ترى عناصر list[list[T]] ثابتة، فلا يُعار لها ما عناصره ديناميكية
         return all(
-            (a == b) if isinstance(a, int) and not isinstance(a, bool) else is_dynamic(a) == is_dynamic(b) and spec_matches(a, b)
+            (a == b) if isinstance(a, int) and not isinstance(a, bool) else (is_type_param(a) or is_dynamic(a) == is_dynamic(b)) and spec_matches(a, b)
             for a, b in zip(spec[1:], actual[1:])
         )
     return spec == actual

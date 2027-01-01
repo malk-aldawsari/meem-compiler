@@ -1,0 +1,17 @@
+--- stderr ---
+
+[semantic error E0608] line 5:9 - 'q' changes while a loop goes over it (line 4). change it after that, or go over copy(q)
+   5 |         append(q, dynlist(2))
+     |         ^
+
+[semantic error E0615] line 7:9 - 'x' is only read here: it is a part of 'q'. change it in its place, in 'q'
+   7 |         append(x, 1)
+     |         ^
+
+[semantic error E0596] line 12:11 - 'x' belongs to its loop and cannot be used after it
+  12 |     print(x)
+     |           ^
+  hint: keep it in a name of your own inside the loop:  last = x
+
+could not finish: 3 errors found.
+--- exit: 2 ---

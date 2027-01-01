@@ -1,0 +1,23 @@
+--- stderr ---
+
+[semantic error E0708] line 4:13 - two names after 'loop' are for a map (its key and its value), and for a list or an array (the place of an item and the item)
+   4 |     loop i, c in "abc":
+     |             ^
+  hint: to count the turns of another loop:  i = 0  before it and  i += 1  in it.
+
+[semantic error E0708] line 6:13 - two names after 'loop' are for a map (its key and its value), and for a list or an array (the place of an item and the item)
+   6 |     loop j, n in range(3):
+     |             ^
+  hint: to count the turns of another loop:  i = 0  before it and  i += 1  in it.
+
+[semantic error E0708] line 8:13 - two names after 'loop' are for a map (its key and its value), and for a list or an array (the place of an item and the item)
+   8 |     loop k, e in E:
+     |             ^
+  hint: to count the turns of another loop:  i = 0  before it and  i += 1  in it.
+
+[semantic error E0696] line 10:13 - the name 'x' is written twice in the 'loop'
+  10 |     loop x, x in [1]:
+     |             ^
+
+could not finish: 4 errors found.
+--- exit: 2 ---

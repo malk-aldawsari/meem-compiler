@@ -1,0 +1,129 @@
+// An invoice, its lines as they are written in the file, and its totals.
+//
+//   invoice: INV-1001
+//   date: 2026-03-01
+//   customer: Al Noor Trading
+//   discount: 5%
+//   item: Office chair | 3 | 149.99 | 15%          name | quantity | price of one | VAT
+import money
+
+errors:
+    BadLine
+    BadQuantity
+    BadPrice
+    BadRate
+    RepeatedField
+    MissingField
+
+const largest_price = 1000000000            // in halalas: ten million riyals
+const largest_quantity = 1000000000         // in thousandths: a million
+const largest_total = 100000000000000       // of one invoice, in halalas
+const whole_rate = 10000                    // 100%
+
+pub struct Item:
+    name str
+    quantity i64        // in thousandths
+    price i64           // of one, in halalas
+    vat_rate i64
+    amount i64          // quantity * price, to the nearest halala
+
+pub struct Invoice:
+    number str
+    date str = ""
+    customer str = ""
+    discount_rate i64? = nil
+    items dynlist[Item] = dynlist[Item]()
+
+pub struct VatLine:
+    rate i64
+    net i64
+    vat i64
+
+pub struct Totals:
+    amount i64          // the sum of the items
+    discount i64
+    vat_lines list[VatLine]
+    vat i64
+    total i64
+
+// Reads one line under "invoice:"
+pub func add_line(invoice &Invoice, name, value str) error?:
+    match name:
+        case "date":
+            return try set_once(&invoice.date, value)
+        case "customer":
+            return try set_once(&invoice.customer, value)
+        case "discount":
+            if invoice.discount_rate != nil:
+                return error.RepeatedField
+            rate = try parse_rate(value)
+            invoice.discount_rate = rate
+            return
+        case "item":
+            item = try parse_item(value)
+            append(invoice.items, item)
+            return
+        case _:
+            return error.BadLine
+
+pub func check_complete(invoice Invoice) error?:
+    if invoice.number == "" or invoice.date == "" or invoice.customer == "" or len(invoice.items) == 0:
+        return error.MissingField
+
+// The discount is shared over the items so that the parts add up to it exactly: each item takes the rounded
+// discount of the running sum, less what the items before it took. VAT is rounded once for each rate.
+pub func compute(invoice Invoice) (Totals, error?):
+    discount_rate = invoice.discount_rate
+    if discount_rate == nil:
+        discount_rate = 0
+    amount = 0
+    discount = 0
+    net_of_rate = dynmap[i64, i64]()
+    loop item in invoice.items:
+        amount += item.amount
+        if amount > largest_total:
+            return error.TooLarge
+        discount_so_far = money.share_of(amount, discount_rate, whole_rate)
+        net = item.amount - (discount_so_far - discount)
+        discount = discount_so_far
+        if contains(net_of_rate, item.vat_rate):
+            net_of_rate[item.vat_rate] += net
+        else:
+            net_of_rate[item.vat_rate] = net
+
+    vat = 0
+    vat_lines = dynlist[VatLine]()
+    loop rate in sorted(keys(net_of_rate)):
+        line = VatLine(rate, net_of_rate[rate], money.share_of(net_of_rate[rate], rate, whole_rate))
+        append(vat_lines, line)
+        vat += line.vat
+    return Totals(amount, discount, vat_lines, vat, amount - discount + vat)
+
+func set_once(field &str, value str) error?:
+    if field != "":
+        return error.RepeatedField
+    if value == "":
+        return error.MissingField
+    field = value
+
+func parse_item(text str) (Item, error?):
+    parts = split(text, "|")
+    if len(parts) != 4 or trim(parts[0]) == "":
+        return error.BadLine
+    quantity = money.parse_decimal(trim(parts[1]), 3, largest_quantity)
+    if quantity == nil or quantity == 0:
+        return error.BadQuantity
+    price = money.parse_decimal(trim(parts[2]), 2, largest_price)
+    if price == nil:
+        return error.BadPrice
+    vat_rate = try parse_rate(trim(parts[3]))
+    return Item(trim(parts[0]), quantity, price, vat_rate, money.share_of(price, quantity, 1000))
+
+// "15%" gives 1500
+func parse_rate(text str) (i64, error?):
+    if not ends_with(text, "%"):
+        return error.BadRate
+    rate = money.parse_decimal(byte_slice(text, 0, byte_len(text) - 1), 2, whole_rate)
+    if rate == nil:
+        return error.BadRate
+    return rate

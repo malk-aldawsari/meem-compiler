@@ -1,0 +1,76 @@
+// The tasks of a project, and what each one waits for. In the file, a line is one task:
+//   task build 10 after design, order-parts        its name, how long it takes, and what is before it
+import fs
+
+errors:
+    BadTask
+
+const longest = 1000000000
+
+// A task is a number from 0 up, by the order of the file, and each list here has one item for each task
+pub struct Project:
+    names dynlist[str] = dynlist[str]()
+    durations dynlist[i64] = dynlist[i64]()
+    needs dynlist[dynlist[i64]] = dynlist[dynlist[i64]]()       // the tasks before it
+    numbers dynmap[str, i64] = dynmap[str, i64]()               // the number of each name
+
+// What a line says. The tasks it waits for may come later in the file, so they are looked up at the end
+struct Line:
+    number i64
+    name str
+    duration i64
+    before list[str]
+
+pub func read_project(file str) (Project, error?):
+    reader = try fs.open_read(file)
+    closure fs.close(reader)
+    project = Project()
+    lines = dynlist[Line]()
+    number = 0
+    loop:
+        number += 1
+        text = fs.next_line(reader) iferr:
+            return error.BadTask("line " + str(number) + ": " + message(err))
+        if text == nil:
+            stop
+        if trim(text) == "" or starts_with(trim(text), "#"):
+            skip
+        line = try parse_line(trim(text), number)
+        if contains(project.numbers, line.name):
+            return bad(number, "'" + line.name + "' is there twice")
+        project.numbers[line.name] = len(project.names)
+        append(project.names, line.name)
+        append(project.durations, line.duration)
+        append(lines, line)
+    loop line_ in lines:
+        needs = try find_tasks(project, line_)
+        append(project.needs, needs)
+    return project
+
+func parse_line(text str, number i64) (Line, error?):
+    head = text
+    before list[str] = []
+    after = find_byte(text, " after ")
+    if after != nil:
+        head = byte_slice(text, 0, after)
+        before = split(byte_slice(text, after + 7), ",")
+    words = split(head, " ")
+    if len(words) != 3 or words[0] != "task" or words[1] == "" or contains(words[1], ","):
+        return bad(number, "expected 'task NAME DURATION' or 'task NAME DURATION after NAME, NAME'")
+    duration = parse(words[2], i64) iferr:
+        duration = -1
+    if duration < 0 or duration > longest:
+        return bad(number, "'" + words[2] + "' is not a duration from 0 to " + str(longest))
+    return Line(number, words[1], duration, before)
+
+func find_tasks(project Project, line Line) (dynlist[i64], error?):
+    found = dynlist[i64]()
+    loop part in line.before:
+        name = trim(part)
+        if not contains(project.numbers, name):
+            return bad(line.number, "'" + line.name + "' waits for '" + name + "', which is not a task")
+        append(found, project.numbers[name])
+    return found
+
+func bad(number i64, problem str) error:
+    return error.BadTask("line " + str(number) + ": " + problem)

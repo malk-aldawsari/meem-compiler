@@ -1,0 +1,11 @@
+enum E:
+    a
+func main():
+    loop i, c in "abc":
+        print(i, c)
+    loop j, n in range(3):
+        print(j, n)
+    loop k, e in E:
+        print(k, e)
+    loop x, x in [1]:
+        print(x)

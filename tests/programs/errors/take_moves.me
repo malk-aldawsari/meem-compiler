@@ -1,0 +1,51 @@
+struct Unit:
+    name str
+    items dynlist[i64]
+struct W:
+    u Unit
+func put(q &dynlist[Unit], u take Unit):
+    append(q, u)
+func bare(q &dynlist[Unit], u Unit):
+    append(q, u)
+func two(a, b take Unit):
+    print(a, b)
+func see(a take Unit, n i64):
+    print(a, n)
+func after():
+    q = dynlist[Unit]()
+    u = Unit("a", dynlist(1))
+    put(&q, u)
+    print(u)
+func in_loop():
+    q = dynlist[Unit]()
+    u = Unit("a", dynlist(1))
+    loop i in range(2):
+        put(&q, u)
+func borrowed(w W, q &dynlist[Unit]):
+    put(&q, w.u)
+func item(q &dynlist[Unit]):
+    loop u in q:
+        two(u, Unit("x", dynlist(1)))
+func twice():
+    u = Unit("a", dynlist(1))
+    two(u, u)
+func order():
+    u = Unit("a", dynlist(1))
+    see(u, len(u.items))
+func freed():
+    u = Unit("a", dynlist(1))
+    see(u, 1)
+    free(u)
+func element():
+    q = dynlist(Unit("a", dynlist(1)))
+    see(q[0], 1)
+func inside(a take Unit):
+    see(a, 1)
+    print(a.name)
+func branch(n i64):
+    u = Unit("a", dynlist(1))
+    if n > 1:
+        see(u, 1)
+    print(u)
+func main():
+    after()

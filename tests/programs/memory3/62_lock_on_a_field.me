@@ -1,0 +1,47 @@
+struct Unit:
+    hp i64
+    brood dynlist[i64]
+enum St:
+    run(q dynlist[i64])
+    idle
+struct G:
+    n i64
+    cells array[i64, 3]
+struct W:
+    shots dynlist[i64]
+    lost i64
+    names dynmap[str, i64]
+    units dynlist[Unit]
+    st St
+    g G
+    title str
+func bump(n &i64):
+    n += 1
+func each(w &W):
+    loop s in w.shots:
+        w.lost += s
+        bump(&w.lost)
+        append(w.units, Unit(s, dynlist(s)))
+        w.names["k" + str(s)] = s
+        w.title += str(s)
+        w.g.n += 1
+    loop k, v in w.names:
+        w.shots[0] += v
+        append(w.shots, v)
+    loop i, c in w.g.cells:
+        w.g.n += i + c
+    match w.st:
+        case St.run(q):
+            loop x in q:
+                w.lost += x
+                append(w.shots, x)
+        case _:
+            w.lost = 0
+    loop u in w.units[1:]:
+        w.shots = dynlist(u.hp)
+        loop b in u.brood:
+            w.lost += b
+func main():
+    w = W(dynlist(1, 2), 0, dynmap[str, i64](), dynlist[Unit](), St.run(dynlist(5)), G(0, [1, 2, 3]), "t" + str(1))
+    each(&w)
+    print(w)

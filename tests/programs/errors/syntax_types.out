@@ -15,10 +15,10 @@
      |                ^
   hint: examples: list[i64]   map[str, i64]   array[i64, 3]
 
-[syntax error E0035] line 5:22 - expected ']' but found ')'
+[syntax error E0015] line 5:5 - nested functions are not supported: a function defined inside the function 'main'
    5 |     func f(q list[i64) i64:
-     |                      ^
-  hint: did you forget to close the type 'list[...]' with ']'? examples: list[i64]   map[str, i64]   array[i64, 3]
+     |     ^~~~
+  hint: define the function at the top level of the file (outside any function), and pass it what it needs as parameters.
 
 [syntax error E0035] line 7:17 - expected '=' but found '['
    7 |     d list[i64] []

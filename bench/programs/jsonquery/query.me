@@ -1,0 +1,290 @@
+// The question, as a list of steps, and how it goes through the tree:
+//   .name  ."a name"     a member            [3]  [-1]      an item, from the end too
+//   [*]                  every item, or every member's value
+//   [?path OP value]     the items for which it is true: OP is = != < <= > >=, and the value is JSON. [?path]: where it is there
+import json
+
+pub errors:
+    BadQuery
+    NotANumber
+
+pub enum Compare:
+    there
+    equal
+    unequal
+    less
+    at_most
+    more
+    at_least
+
+pub struct Test:
+    path dynlist[Step]                  // only members and items
+    compare Compare
+    value json.Value
+
+pub enum Step:
+    member(name str)
+    item(place i64)
+    every
+    where(test Test)
+
+// What becomes of the values that are found. They stay in their tree: a list of them would be a copy of each
+pub enum Goal:
+    show
+    count
+    sum
+
+pub struct Answer:
+    goal Goal
+    lines dynlist[str] = dynlist[str]()
+    count i64 = 0
+    whole_sum i64 = 0
+    real_sum f64 = 0.0
+    only_whole bool = true
+
+pub func parse_query(text str) (dynlist[Step], error?):
+    steps = dynlist[Step]()
+    at = 0
+    if text == ".":
+        return steps
+    loop at < byte_len(text):
+        step = try parse_step(text, &at)
+        append(steps, step)
+    return steps
+
+// The step that begins at 'at', which moves to where the next one begins
+func parse_step(text str, at &i64) (Step, error?):
+    start = at
+    if byte_at(text, start) == i64('.'):
+        return try parse_member(text, &at)
+    if byte_at(text, start) != i64('['):
+        return wrong(start, "'.' or '[' is expected")
+    end = end_of(text, start, ']')
+    if end == nil:
+        return wrong(start, "']' is missing")
+    at = end + 1
+    inside = byte_slice(text, start + 1, end)
+    if inside == "*":
+        return Step.every
+    if starts_with(inside, "?"):
+        test = try parse_test(byte_slice(inside, 1))
+        return Step.where(test)
+    place = parse(inside, i64) iferr:
+        return wrong(start, "'" + inside + "' is not a place")
+    return Step.item(place)
+
+func wrong(at i64, problem str) error:
+    return error.BadQuery("at " + str(at + 1) + ": " + problem)
+
+func parse_member(text str, at &i64) (Step, error?):
+    start = at + 1
+    end = byte_len(text)
+    if start < end and byte_at(text, start) == i64('"'):
+        last = end_of(text, start, '"')
+        if last == nil:
+            return wrong(start, "the quote does not end")
+        name = json.parse_json(byte_slice(text, start, last + 1)) iferr:
+            return wrong(start, message(err))
+        match name:
+            case json.Value.text(name_text):
+                at = last + 1
+                return Step.member(name_text)
+            case _:
+                return wrong(start, "a name is expected")
+    loop mark in [".", "["]:
+        found = find_byte(text, mark, start)
+        if found != nil and found < end:
+            end = found
+    if end == start or contains(byte_slice(text, start, end), " "):
+        return wrong(start, "a name is expected, and one with spaces is in quotes")
+    at = end
+    return Step.member(byte_slice(text, start, end))
+
+// The place of the closing mark, past brackets inside and what is in quotes, or nil
+func end_of(text str, start i64, mark char) i64?:
+    in_quotes = mark == '"'
+    depth = 0
+    at = start + 1
+    loop at < byte_len(text):
+        code = byte_at(text, at)
+        if code == i64(mark) and depth == 0 and (not in_quotes or mark == '"'):
+            return at
+        if code == i64('"'):
+            in_quotes = not in_quotes
+        elif code == i64('\\') and in_quotes:
+            at += 1
+        elif code == i64('[') and not in_quotes:
+            depth += 1
+        elif code == i64(']') and not in_quotes:
+            depth -= 1
+        at += 1
+    return nil
+
+func parse_test(text str) (Test, error?):
+    marks = [" = ", " != ", " < ", " <= ", " > ", " >= "]
+    compares = [Compare.equal, Compare.unequal, Compare.less, Compare.at_most, Compare.more, Compare.at_least]
+    loop i, mark in marks:
+        at = find_byte(text, mark)
+        if at != nil:
+            path = try parse_simple(byte_slice(text, 0, at))
+            value = json.parse_json(byte_slice(text, at + byte_len(mark))) iferr:
+                return error.BadQuery("the value of the test: " + message(err))
+            if is_group(value):
+                return error.BadQuery("a test takes a text, a number, true, false or null")
+            return Test(path, compares[i], value)
+    path_alone = try parse_simple(text)
+    return Test(path_alone, Compare.there, json.Value.nothing)
+
+func parse_simple(text str) (dynlist[Step], error?):
+    if text == "":
+        return error.BadQuery("a test has a path: '.' is the item itself")
+    path = try parse_query(text)
+    loop step in path:
+        match step:
+            case Step.every:
+                return error.BadQuery("a test has a path to one value")
+            case Step.where(test):
+                return error.BadQuery("a test has a path to one value")
+            case _:
+                skip
+    return path
+
+func is_group(value json.Value) bool:
+    match value:
+        case json.Value.items(items):
+            return true
+        case json.Value.members(members):
+            return true
+        case _:
+            return false
+
+pub func ask(value json.Value, steps list[Step], answer &Answer) error?:
+    if len(steps) == 0:
+        return try take_in(value, &answer)
+    match value:
+        case json.Value.items(items):
+            match steps[0]:
+                case Step.item(place):
+                    if place < 0:
+                        place += len(items)
+                    if place >= 0 and place < len(items):
+                        try ask(items[place], steps[1:], &answer)
+                case Step.every:
+                    loop item in items:
+                        try ask(item, steps[1:], &answer)
+                case Step.where(test):
+                    loop item in items:
+                        if holds(item, test.path, test):
+                            try ask(item, steps[1:], &answer)
+                case Step.member(name):
+                    return
+        case json.Value.members(members):
+            match steps[0]:
+                case Step.member(name):
+                    if contains(members, name):
+                        try ask(members[name], steps[1:], &answer)
+                case Step.every:
+                    loop name, member in members:
+                        try ask(member, steps[1:], &answer)
+                case _:
+                    return
+        case _:
+            return
+
+// Whether the value that the path leads to is as the test says. Where the path leads nowhere, it is not
+func holds(value json.Value, path list[Step], test Test) bool:
+    if len(path) == 0:
+        return test.compare == Compare.there or is_true(value, test)
+    match value:
+        case json.Value.items(items):
+            match path[0]:
+                case Step.item(place):
+                    if place < 0:
+                        place += len(items)
+                    return place >= 0 and place < len(items) and holds(items[place], path[1:], test)
+                case _:
+                    return false
+        case json.Value.members(members):
+            match path[0]:
+                case Step.member(name):
+                    return contains(members, name) and holds(members[name], path[1:], test)
+                case _:
+                    return false
+        case _:
+            return false
+
+// Two values of different kinds are not equal, and neither is before the other
+func is_true(value json.Value, test Test) bool:
+    match value:
+        case json.Value.text(text):
+            match test.value:
+                case json.Value.text(wanted):
+                    return fits(test.compare, text < wanted, text == wanted)
+                case _:
+                    return test.compare == Compare.unequal
+        case json.Value.whole(number):
+            match test.value:
+                case json.Value.whole(wanted):          // not as fractions: those of 2^53 and above are not exact
+                    return fits(test.compare, number < wanted, number == wanted)
+                case _:
+                    return is_number_true(f64(number), test)
+        case json.Value.real(number, text):
+            return is_number_true(number, test)
+        case _:
+            same = json.write_json(value) == json.write_json(test.value)
+            if test.compare == Compare.equal:
+                return same
+            return test.compare == Compare.unequal and not same
+
+func is_number_true(number f64, test Test) bool:
+    match test.value:
+        case json.Value.whole(wanted):
+            return fits(test.compare, number < f64(wanted), number == f64(wanted))
+        case json.Value.real(wanted, text):
+            return fits(test.compare, number < wanted, number == wanted)
+        case _:
+            return test.compare == Compare.unequal
+
+func fits(how Compare, less, equal bool) bool:
+    match how:
+        case Compare.equal:
+            return equal
+        case Compare.unequal:
+            return not equal
+        case Compare.less:
+            return less
+        case Compare.at_most:
+            return less or equal
+        case Compare.more:
+            return not less and not equal
+        case Compare.at_least:
+            return not less
+        case Compare.there:
+            return true
+
+func take_in(value json.Value, answer &Answer) error?:
+    answer.count += 1
+    match answer.goal:
+        case Goal.show:
+            append(answer.lines, json.write_json(value))
+        case Goal.count:
+            return
+        case Goal.sum:
+            match value:
+                case json.Value.whole(number):
+                    add_whole(&answer, number)
+                    answer.real_sum += f64(number)
+                case json.Value.real(number, text):
+                    answer.only_whole = false
+                    answer.real_sum += number
+                case _:
+                    return error.NotANumber(json.write_json(value))
+
+// A sum that leaves 64 bits goes on as a fraction
+func add_whole(answer &Answer, number i64):
+    most = 9223372036854775807
+    sum = answer.whole_sum
+    if (number > 0 and sum > most - number) or (number < 0 and sum < -most - number):
+        answer.only_whole = false
+    else:
+        answer.whole_sum += number

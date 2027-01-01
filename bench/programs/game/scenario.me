@@ -1,0 +1,68 @@
+// The file of an arena. The first line that says something is its size, and then a line for each unit:
+//   arena 40 20
+//   player Ann 5 5 30                 name, x, y, health
+//   hunter wolf 30 5 6                also archer and nest
+import fs
+import world
+
+pub errors:
+    BadArena
+
+const largest = 1000000
+
+pub func read_arena(file str) (world.World, error?):
+    reader = try fs.open_read(file)
+    closure fs.close(reader)
+    arena world.World? = nil
+    number = 0
+    loop:
+        number += 1
+        text = fs.next_line(reader) iferr:
+            return bad(number, message(err))
+        if text == nil:
+            stop
+        words = split(trim(text), " ")
+        if words[0] == "" or starts_with(words[0], "#"):
+            skip
+        if arena == nil:
+            arena = read_size(words) iferr:
+                return bad(number, message(err))
+        else:
+            unit = read_unit(words, arena.width, arena.height) iferr:
+                return bad(number, message(err))
+            _ = world.add_unit(&arena, unit)
+    if arena == nil:
+        return error.BadArena("there is no line 'arena WIDTH HEIGHT'")
+    return arena
+
+func bad(number i64, problem str) error:
+    return error.BadArena("line " + str(number) + ": " + problem)
+
+func read_size(words list[str]) (world.World, error?):
+    if len(words) != 3 or words[0] != "arena":
+        return error.BadArena("expected 'arena WIDTH HEIGHT'")
+    width = try read_number(words[1], 1, largest)
+    height = try read_number(words[2], 1, largest)
+    return world.World(width, height)
+
+func read_unit(words list[str], width, height i64) (world.Unit, error?):
+    if len(words) != 5 or contains(words, ""):
+        return error.BadArena("expected 'KIND NAME X Y HEALTH'")
+    kind = try read_kind(words[0])
+    x = try read_number(words[2], 0, width - 1)
+    y = try read_number(words[3], 0, height - 1)
+    health = try read_number(words[4], 1, largest)
+    return world.Unit(words[1], kind, x, y, health)
+
+func read_kind(word str) (world.Kind, error?):
+    loop kind in world.Kind:
+        if str(kind) == word:
+            return kind
+    return error.BadArena("'" + word + "' is not a kind of unit")
+
+func read_number(word str, least, most i64) (i64, error?):
+    number = parse(word, i64) iferr:
+        number = least - 1
+    if number < least or number > most:
+        return error.BadArena("'" + word + "' is not a number from " + str(least) + " to " + str(most))
+    return number

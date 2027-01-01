@@ -74,6 +74,8 @@ FEATURES = ("check", "json", "stdin", "list-keywords", "strict", "fix", "debug-m
             "symbols", "check-library", "builtin-signatures", "standard-errors",
             # 0.24.0: loop k, v in m، وq[a:b] بلا نسخ، ومصفوفة تبدأ بأصفار، وreserve، وملف المبرمج قبل الوحدة القياسية
             "map-loop-value", "list-part", "zero-array", "reserve", "own-file-first",
+            # 0.25.0: معامل take، وloop i, x in q، وأسماء تأخذ نوعاً واحداً في حمولة التعداد، ومصفوفة أعداد في هيكل بلا قيمة
+            "take-parameter", "list-loop-place", "payload-shared-type", "struct-array-zero",
             # 0.23.0: try وiferr، ونص الخطأ error.X("...")، وpub بدل private، ومعاملات بنوع واحد
             "try-iferr", "error-text", "pub", "grouped-parameters", "value-or-error-return", "strict-parse")
 
@@ -94,7 +96,7 @@ KEYWORD_ROLES = {
     "extern": "extern_declaration", "and": "and", "or": "or", "not": "not", "dynlist": "dynamic_list", "dynmap": "dynamic_map",
     "error": "error_value", "errors": "error_set",
     "enum": "enum_definition",
-    "try": "try", "iferr": "error_handler",
+    "try": "try", "iferr": "error_handler", "take": "take_modifier",
 }
 COMPOUND_ROLES = {}      # 0.18.0: no compound keyword (else and elif are single words)
 
@@ -121,7 +123,8 @@ KEYWORDS = [
             "a branch inside match:  case value:   or   case value or value:   or   case _:", opens_block=True),
     Keyword("_", "control", "the default branch in match:  case _:"),
     Keyword("loop", "loop",
-            "the only loop, in three forms:  loop item in items:   loop condition:   loop:  (no end)",
+            "the only loop, in three forms:  loop item in items:   loop condition:   loop:  (no end)  . and with two names:  "
+            "loop key, value in map:   loop i, item in items:",
             opens_block=True),
     Keyword("in", "loop", "separates the loop variable from the items:  loop item in items:"),
     Keyword("stop", "jump", "leave the current loop"),
@@ -173,6 +176,9 @@ KEYWORDS = [
     Keyword("pub", "declaration",
             "before a definition: the files that import this one see it. with no pub it belongs to its file alone:  "
             "pub func area(s Shape) f64:   pub struct   pub enum   pub const   pub errors:   (since 0.23.0)", contextual=True),
+    Keyword("take", "declaration",
+            "before the type of a parameter: the function takes the value over, and the caller's name is empty after the call:  "
+            "func add(units &dynlist[Unit], unit take Unit):   (since 0.25.0)", contextual=True),
     Keyword("dynlist", "value",
             "a list that changes:  q = dynlist(1, 2)   and an empty one names its type:  dynlist[str]()  . it has one owner and is freed by itself; "
             "free(q) is optional, to give the memory back sooner   (since 0.22.0)", contextual=True),
@@ -204,7 +210,7 @@ TYPE_DESCRIPTIONS = {
     "slice": "a pointer and a length over a block it does not own (from alloc or chunk or raw_slice): "
             "indexing it is bounds-checked, and len(s) is how many items it holds:  s = alloc(byte, 16)",
     "error": "an error value by its name (error.NotFound, or a name from errors:): compared with == and "
-            "printed by name; and it is the  err  of  value, err = f()",
+            "printed by name and text; and it is the  err  in the block of  x = f() iferr:",
     "str": "text between double quotes",
     "char": "a single character between single quotes",
     "i64": "a signed 64-bit integer (the type of an integer literal, and of lengths and indexes)",

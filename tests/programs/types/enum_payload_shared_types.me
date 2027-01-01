@@ -1,0 +1,23 @@
+enum Step:
+    where(test Test)
+    units(name, unit str)
+    both(a, b i64, c Test?, t (Test, i64))
+    many(q dynlist[Step], m dynmap[str, Test])
+    rec(s Step2)
+enum Step2:
+    end(v Test)
+    other
+struct Test:
+    n i64
+    name str
+func main():
+    a = Step.where(Test(1, "x" + str(1)))
+    b = Step.units("m" + str(1), "km")
+    c = Step.both(1, 2, nil, (Test(4, "q"), 5))
+    d = Step.many(dynlist(Step.units("p", "q")), dynmap("k": Test(1, "z")))
+    print(a, b, c, d, Step.rec(Step2.end(Test(8, "s"))))
+    match b:
+        case Step.units(n, u):
+            print(n, u)
+        case _:
+            print("no")

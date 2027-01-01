@@ -1,0 +1,59 @@
+// The commands, one on a line:
+//   receive LOCATION ITEM QUANTITY ...            goods come in
+//   transfer FROM TO ITEM QUANTITY ...            goods go from one place to another
+//   order ID LOCATION ITEM QUANTITY ...           goods are set aside for a customer
+//   ship ID                                       the order leaves
+//   cancel ID                                     the goods of the order go back to their place
+import stock
+
+pub errors:
+    BadCommand
+
+// A line longer than this is a mistake
+const most_items = 10000
+
+// Does one command. When it fails, some of it may be done already: the caller rolls it back.
+pub func execute(goods &stock.Stock, text str) error?:
+    words = split(text, " ")
+    if contains(words, ""):
+        return error.BadCommand("one space is wanted between two words")
+    match words[0]:
+        case "receive":
+            lines = try read_lines(words, 2)
+            loop line in lines:
+                try stock.add(&goods, words[1], line.item, line.quantity)
+            return
+        case "transfer":
+            lines = try read_lines(words, 3)
+            loop line in lines:
+                try stock.take(&goods, words[1], line.item, line.quantity)
+                try stock.add(&goods, words[2], line.item, line.quantity)
+            return
+        case "order":
+            lines = try read_lines(words, 3)
+            return try stock.make_order(&goods, words[1], words[2], lines)
+        case "ship":
+            if len(words) == 2:
+                return try stock.ship(&goods, words[1])
+        case "cancel":
+            if len(words) == 2:
+                return try stock.cancel(&goods, words[1])
+        case _:
+            return error.BadCommand("'" + words[0] + "' is not a command")
+    return error.BadCommand("'" + words[0] + "' takes one order")
+
+// Pairs of an item and a quantity, from the word at 'start' to the end
+func read_lines(words list[str], start i64) (list[stock.Line], error?):
+    count = len(words) - start
+    if count < 2 or count % 2 != 0:
+        return error.BadCommand("'" + words[0] + "' ends with items and their quantities")
+    if count / 2 > most_items:
+        return error.BadCommand("more than " + str(most_items) + " items in one command")
+    lines = dynlist[stock.Line]()
+    loop i in range(start, len(words), 2):
+        quantity = parse(words[i + 1], i64) iferr:
+            quantity = 0
+        if quantity < 1 or quantity > stock.most_of_one:
+            return error.BadCommand("'" + words[i + 1] + "' is not a quantity")
+        append(lines, stock.Line(words[i], quantity))
+    return lines

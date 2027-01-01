@@ -8,7 +8,7 @@
 وإسناد قيمة جديدة بعد النقل، و+= للنص، وtuple، والفروع، والخروج المبكر. و0.23.0: try وiferr على كل طريق مما سبق، ونص خطأ مبني وقت
 التشغيل يعبر عدة دوال ويُخزَّن، وإخراج حقل بـ return p.items. وbroken() نسخ يجب أن تُرفض.
 و0.24.0: loop k, v in m، وأجزاء القوائم q[a:b] (فارغة، وعند الحدود، وفي حلقة، وفي نداء قد يفشل، وفي copy)، ومصفوفات تبدأ بأصفار (في حلقة، وفي
-هيكل)، وreserve؛ ومنها نسخ تُرفض: جزء يُحفظ، وتعديل القائمة أو القاموس أو تحريره والحلقة عليه.
+هيكل)، وreserve؛ و0.25.0: معامل take (ينقل اسماً أو قيمة جديدة إلى دالة تحفظها أو ترجعها أو تفشل أو تتركها)؛ ومنها نسخ تُرفض: جزء يُحفظ، وتعديل القائمة أو القاموس أو تحريره والحلقة عليه.
 
     python -m my_compiler.tests.fuzz_life 7 [--python] [--spoil 3]
 """
@@ -94,6 +94,35 @@ func new_grid(n i64) grid:
     c[n % 4] = n
     s[1].on = n % 2 == 0
     return grid(c, s, dynlist(n))
+
+func add_item[T](home &dynlist[T], item take T) i64:
+    append(home, item)
+    return len(home)
+
+func grown(q take dynlist[i64], n i64) dynlist[i64]:
+    loop z in range(n):
+        append(q, z)
+        if z == 2:
+            return q
+    return q
+
+func eaten(b take bag, n i64) i64:
+    if n == 0:
+        return 0
+    if n == 1:
+        b = bag("other", dynlist(n))
+    b.name += "."
+    return len(b.items) + len(b.name)
+
+func passed(b take bag, n i64) (bag, error?):
+    closure print("passed", n)
+    if n % 2 == 0:
+        return error.Bad("not " + b.name)
+    return b
+
+func relay(b take bag, n i64) (bag, error?):
+    c = try passed(b, n)
+    return c
 
 func fill(q &dynlist[i64], n i64) i64:
     loop z in range(n):
@@ -215,6 +244,16 @@ def hist(q):
 def new_grid(n):
     c = [0] * 4; c[n % 4] = n
     return grid(c, [spot(), spot(0, n % 2 == 0)], [n])
+def add_item(home, x): home.append(live(x)); return len(home)
+def grown(q, n): live(q).extend(range(min(n, 3))); return q
+def eaten(b, n): live(b); return 0 if n == 0 else 1 + len("other.") if n == 1 else len(b.items) + len(b.name) + 1
+def passed(b, n):
+    live(b)
+    try:
+        if n % 2 == 0: raise Fail("Bad", "not " + b.name)
+        return b
+    finally: out("passed", n)
+relay = passed
 def fill(q, n): q.extend(range(n)); return len(q)
 def made(n): return [n, n + 1]
 def fixed(n): return ["f" + str(n), "g"]
@@ -322,6 +361,8 @@ class Life:
         if kind == "DI":
             if r.random() < 0.35:
                 n = self.number(env)
+                if r.random() < 0.3:
+                    return f"grown(made({n[0]}), 2)", f"grown(made({n[1]}), 2)"
                 return f"made({n[0]})", f"made({n[1]})"
             if r.random() < 0.15:
                 return "dynlist[i64]()", "[]"
@@ -403,6 +444,8 @@ class Life:
                         ("DM", '{0}["c"] = {1}', 'live({0})["c"] = live({1}); {1} = MOVED'),
                         ("B", "{0}.items = {1}", "live({0}).items = live({1}); {1} = MOVED")],
                  "B": [("DB", "append({0}, {1})", "live({0}).append(live({1})); {1} = MOVED")]}.get(kind, [])
+        if kind in ("DI", "B") and r.random() < 0.35:                # دالة تأخذه: take (0.25.0)
+            return self.taken(name, kind, env)
         found = [(h, m, p) for k, m, p in homes for h, v in env.items() if v[0] == k and v[1] not in ("frozen", "held") and h != name]
         if found and r.random() < 0.6:
             home, m, p = r.choice(found)
@@ -424,6 +467,29 @@ class Life:
                     Node(f"free({a})", f"live({a}); {a} = DEAD")]
         env.pop(name)
         return [Node(f"free({name})", f"live({name}); {name} = DEAD")]
+
+    def taken(self, name, kind, env):
+        """الاسم يُعطى لدالة معاملها take: تحفظه في قائمة، أو ترجعه، أو تفشل وهو عندها، أو تتركه يُحرَّر."""
+        r, k = self.r, self.r.randint(0, 4)
+        env.pop(name)
+        a = self.name(kind)
+        held = f"HELD = live({name}); {name} = MOVED"
+        shown = [Node(f"print({a})", f"out({a})")]
+        lists = [h for h, v in env.items() if v[0] == {"DI": "DL", "B": "DB"}[kind] and v[1] not in ("frozen", "held")]
+        if lists and r.random() < 0.8:
+            h = r.choice(lists)
+            return [Node(f"print(add_item(&{h}, {name}))", f"{held}; out(add_item(live({h}), HELD))")]
+        if kind == "DI":
+            return [Node(f"{a} = grown({name}, {k})", f"{held}; {a} = grown(HELD, {k})")] + shown
+        call = r.choice(["passed", "relay"])
+        if r.random() < 0.35:
+            return [Node(f"print(eaten({name}, {k}))", f"{held}; out(eaten(HELD, {k}))")]
+        if self.fails and r.random() < 0.5:
+            return [Node(f"{a} = try {call}({name}, {k})", f"{held}; {a} = {call}(HELD, {k})")] + shown
+        if self.inside or r.random() < 0.3:
+            return [Node(f"_ = {call}({name}, {k})", f"{held}\ntry: {call}(HELD, {k})\nexcept Fail: pass")]
+        return [Node(f"{a} = {call}({name}, {k}) iferr:\n    print(err)\n    {a} = bag(\"failed\", dynlist({k}))",
+                     f"{held}\ntry: {a} = {call}(HELD, {k})\nexcept Fail as x: out(x); {a} = bag('failed', [{k}])")] + shown
 
     def fresh(self, env, kind=None):
         """متغير جديد، ومن يحرّره: closure (يُغلَّف بها باقي الكتلة) أو اليد."""
@@ -622,6 +688,17 @@ class Life:
             return [Node(f"{c} = 0", f"{c} = 0"), Node("loop:", "while True:", [body])]
         over = [v for v, k in env.items() if k[0] in ("DI", "DS", "DL", "DB", "LS")]
         inside = self.inner(env)
+        wholes = [v for v, k in env.items() if k[0] in ("B", "C", "R") and k[1] not in ("frozen", "held")]
+        if wholes and r.random() < 0.3:         # القفل على الحقل وحده (0.25.0): المرور على v.items لا يمنع تغيير v.name
+            v, w, t, n = r.choice(wholes), self.name("w"), self.text({}), self.number({})
+            over, other, pother = {"B": [("items", f"{v}.name += {t[0]}", f"{v}.name += {t[1]}")],
+                                   "C": [("b.items", f"append({v}.extra, {t[0]})", f"{v}.extra.append({t[1]})"), ("b.items", f"{v}.b.name += {t[0]}", f"{v}.b.name += {t[1]}"),
+                                         ("extra", f"{v}.b = bag({t[0]}, dynlist({n[0]}))", f"{v}.b = bag({t[1]}, [{n[1]}])")],
+                                   "R": [("rows", f"{v}.cells[1] += {n[0]}", f"{v}.cells[1] += {n[1]}"), ("cells", f"append({v}.rows, {n[0]})", f"{v}.rows.append({n[1]})")]}[env[v][0]][
+                r.randrange({"B": 1, "C": 3, "R": 2}[env[v][0]])]
+            i = self.name("i") if r.random() < 0.5 else None
+            where, pwhere = (f"{i}, {w} in {v}.{over}", f"{i}, {w} in enumerate(list(live({v}).{over}))") if i else (f"{w} in {v}.{over}", f"{w} in list(live({v}).{over})")
+            return [Node(f"loop {where}:", f"for {pwhere}:", [[Node(other, pother), Node(f"print({(i + ', ') if i else ''}{w}, {v})", f"out({(i + ', ') if i else ''}{w}, {v})")]])]
         maps = [v for v, k in env.items() if k[0] == "DM"]
         if maps and r.random() < 0.6:           # loop k, v in m: (0.24.0) القيمة مستعارة، والقاموس للقراءة
             v, k, w, x = r.choice(maps), self.name("k"), self.name("v"), self.name("x")
@@ -650,6 +727,10 @@ class Life:
                 t = self.text(env)
                 after = [Node(f"{w} = {t[0]}\n{w} += \"!\"\nprint({w})", f"{w} = {t[1]} + '!'; out({w})")]
             a, pa = self.part(v) if r.random() < 0.4 else (v, f"live({v})")
+            if r.random() < 0.3:                # loop i, x in q: (0.25.0)
+                k = self.name("i")
+                body.insert(0, Node(f"print({k})", f"out({k})"))
+                return [Node(f"loop {k}, {w} in {a}:", f"for {k}, {w} in enumerate(list({pa})):", [body])] + after
             return [Node(f"loop {w} in {a}:", f"for {w} in list({pa}):", [body])] + after
         return [Node(head, phead, [self.block(inside, r.randint(1, 4), depth + 1, loop=i)])]
 
@@ -881,12 +962,27 @@ class Life:
             found.append((what, "\n".join(lines[:k] + new + lines[k:])))
         for k in range(start, len(lines)):
             line, pad = lines[k], len(lines[k]) - len(lines[k].lstrip())
+            m = re.match(r" *loop (?:\w+, )?\w+ in (([a-z]+_\d+)\.([\w.]+)):$", line)
+            if m:
+                at = " " * (pad + 4)
+                inserted("the whole changed under a loop on its field", k + 1, [at + f"{m[2]} = copy({m[2]})"])
+                inserted("the whole freed under a loop on its field", k + 1, [at + f"free({m[2]})"])
+                inserted("the field changed under its loop", k + 1, [at + f"{m[1]} = copy({m[1]})"])
+                inserted("the field changed under its loop", k + 1, [at + f"swap({m[1]}, 0, 0)"])
             m = re.match(r" *loop (\w+)(, \w+)? in ([a-z]+_\d+)(\[.*\])?:$", line)
+            if m and m[2] and not m[3].startswith("dm_"):
+                inserted("changed under its loop", k + 1, [" " * (pad + 4) + f"free({m[3]})"])
+                m = None
             if m and (m[2] or m[4]):                # حلقة على قاموس بقيمته، أو على جزء: أصلها لا يتغير فيها (0.24.0)
                 at, name = " " * (pad + 4), m[3]
                 for new in [f"free({name})"] + (["{0}[\"zz\"] = dynlist(1)", "remove({0}, \"a\")", "reserve({0}, 9)", "append({1}, 1)", "{1} = dynlist(1)", "{0} = dynmap(\"q\": dynlist(1))"]
                                                 if m[2] else ["remove({0}, 0)", "reverse({0})", "{0} = copy({0})"]):
                     inserted("changed under its loop", k + 1, [at + new.format(name, (m[2] or ", ")[2:])])
+            m = re.search(r"(?:add_item\(&\w+, |grown\(|eaten\(|passed\(|relay\()([a-z]+_\d+)[,)]", line)
+            if m and not line.endswith(":") and not line.strip().startswith(f"{m[1]} ="):
+                inserted("used after a function took it", k + 1, [" " * pad + f"print({m[1]})"])
+                inserted("freed after a function took it", k + 1, [" " * pad + f"free({m[1]})"])
+                put("lent, not given", [line.replace(f"({m[1]}", f"(&{m[1]}") if f"({m[1]}" in line else line.replace(f", {m[1]})", f", &{m[1]})")])
             for m in list(re.finditer(r"([a-z]+_\d+(?:\.\w+)?)\[[^\[\]]*:[^\[\]]*\]", line))[:1]:
                 if not line.strip().startswith(("else", "case")):
                     inserted("a kept part", k, [" " * pad + f"kept_part = {m[0]}", " " * pad + "print(len(kept_part))"])

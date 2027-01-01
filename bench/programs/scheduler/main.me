@@ -1,0 +1,85 @@
+// scheduler: puts tasks that wait for each other in order, and finds the shortest time for all of them.
+//   scheduler [--workers N] <tasks.txt>
+// Without --workers: the earliest start of each task, how late it may be, and the chain that sets the length.
+// With it: who does what, for that many people.
+import fs
+import math
+import os
+import plan
+import tasks
+
+const most_workers = 1000
+
+errors:
+    BadUsage
+    WaitInACircle
+
+func main():
+    code = run(os.args())
+    if code != 0:
+        os.exit(code)
+
+func run(args list[str]) i64:
+    run_command(args) iferr:
+        if err == error.BadUsage:
+            complain("usage: scheduler [--workers N] <tasks.txt>      (N from 1 to " + str(most_workers) + ")")
+            return 2
+        complain("scheduler: " + str(err))
+        return 1
+    return 0
+
+func run_command(args list[str]) error?:
+    workers = 0
+    if len(args) == 3 and args[0] == "--workers":
+        workers = parse(args[1], i64) iferr:
+            workers = 0
+        if workers < 1 or workers > most_workers:
+            return error.BadUsage
+    elif len(args) != 1:
+        return error.BadUsage
+    project = try tasks.read_project(args[len(args) - 1])
+    made = plan.make_plan(project)
+    if made == nil:
+        return error.WaitInACircle(str(join_names(project, plan.find_circle(project), " waits for ", true)))
+    if workers == 0:
+        print_plan(project, made)
+    else:
+        print_turns(project, plan.share_out(project, made, workers))
+
+func print_plan(project tasks.Project, made plan.Plan):
+    print("tasks:", len(project.names))
+    print("shortest time:", made.length)
+    print("critical path:", join_names(project, plan.critical_path(project, made), " -> ", false))
+    print("")
+    print("     start    finish     slack  task")
+    loop task in made.order:
+        start = made.start[task]
+        print(column(start) + column(start + project.durations[task]) + column(plan.slack(made, task)) + "  " + project.names[task])
+
+func print_turns(project tasks.Project, turns list[plan.Turn]):
+    length = 0
+    loop turn in turns:
+        length = math.max_int(length, turn.start + project.durations[turn.task])
+    print("tasks:", len(turns))
+    print("time:", length)
+    print("")
+    print("     start    finish    worker  task")
+    loop turn in turns:
+        print(column(turn.start) + column(turn.start + project.durations[turn.task]) + column(turn.worker) + "  " + project.names[turn.task])
+
+func column(number i64) str:
+    return math.format_int(number, 10, false)
+
+// At most eight names: the message of an error is cut at 256 bytes
+func join_names(project tasks.Project, chain list[i64], between str, closed bool) str:
+    names = dynlist[str]()
+    loop task in chain[:math.min_int(len(chain), 8)]:
+        append(names, project.names[task])
+    if len(chain) > 8:
+        append(names, "...")
+    if closed and len(chain) > 0:
+        append(names, project.names[chain[0]])
+    return join(names, between)
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

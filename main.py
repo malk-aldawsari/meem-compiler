@@ -61,7 +61,7 @@ Usage:
   meem run file.me [options] -- args  what follows "--" are the program's own arguments (os.args)
   meem --check file.me [options]    check the file without running it
   meem build file.me [-o out]       build a standalone executable that runs without Meem or Python
-  meem migrate file.me              rewrite a program of an older version (0.21 or 0.22) in this one's
+  meem migrate file.me              rewrite a program of an older version (0.21 to 0.24) in this one's
                                     syntax, with the files it imports. the original stays in file.me.bak,
                                     and nothing is written unless the result compiles.
                                     --from 0.21 says its version, and --dry-run writes nothing

@@ -1,0 +1,8 @@
+// docs/design-name-in-place.md: two items of one list in one call, refused today even when the two places are two numbers that differ
+func two(a, b &i64):
+    a += b
+
+func main():
+    q = dynlist(1, 2)
+    two(&q[0], &q[1])
+    print(q)

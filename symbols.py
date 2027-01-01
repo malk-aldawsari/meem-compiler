@@ -654,12 +654,7 @@ class Walker:
             members = self.index.structs[owner].members if owner in self.index.structs else self.index.tuples.get(owner, {})
             if node.field_name in members:
                 return members[node.field_name]
-        obj = node.obj_expr
-        entry = (self.lookup(obj.name) if isinstance(obj, VarNode)
-                 else self.field_entry(obj) if isinstance(obj, GetFieldNode) else None)
-        texpr = entry.texpr if entry is not None else None
-        while isinstance(texpr, TypeExpr) and (texpr.optional or texpr.base == "pointer") and texpr.args:
-            texpr = texpr.args[0]
+        entry, texpr = self.written_as(node.obj_expr)
         if not isinstance(texpr, TypeExpr):
             return None
         if texpr.fields is not None:
@@ -667,6 +662,20 @@ class Walker:
         # النوع مكتوب في ملف تعريف الاسم، فيُحَل باسمه فيه
         struct = self.type_in(entry.module, texpr)
         return struct.members.get(node.field_name) if struct is not None and struct.kind == "struct" else None
+
+    def written_as(self, obj):
+        """(رمز الاسم الذي يبدأ عنده الموضع، نوع الموضع كما كُتب): س، وس.حقل، وس[ف] بنوع عنصره (0.25.0)."""
+        if isinstance(obj, IndexNode):
+            entry, texpr = self.written_as(VarNode(obj.var_name, line=obj.line, column=obj.column) if isinstance(obj.var_name, str) else obj.var_name)
+            if not isinstance(texpr, TypeExpr) or texpr.fields is not None or not texpr.args:
+                return entry, None
+            texpr = texpr.args[1] if texpr.base in ("map", "dynmap") and len(texpr.args) > 1 else texpr.args[0]
+        else:
+            entry = self.lookup(obj.name) if isinstance(obj, VarNode) else self.field_entry(obj) if isinstance(obj, GetFieldNode) else None
+            texpr = entry.texpr if entry is not None else None
+        while isinstance(texpr, TypeExpr) and (texpr.optional or texpr.base == "pointer") and texpr.args:
+            texpr = texpr.args[0]
+        return entry, texpr
 
     def type_in(self, module, texpr):
         source = self.index.sources[module.key]

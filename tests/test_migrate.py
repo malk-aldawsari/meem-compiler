@@ -188,6 +188,21 @@ class MigrateTests(unittest.TestCase):
                 code, _out, err = self.meem("migrate", *args)
                 self.assertEqual((code, err[:7]), (1, "error: "))
 
+    def test_a_program_of_0_24_is_left_as_it_is_and_told_what_changed(self):
+        text = 'func read(t str) (f64, error?):\n    return try parse(t, f64)\n\nfunc main():\n    x = read("1.5") iferr:\n        x = 0.0\n    print(x)\n'
+        self.write("app.me", text)
+        for options in ((), ("--from", "0.24")):
+            code, out, err = self.meem("migrate", "app.me", *options)
+            self.assertEqual((code, err), (0, ""), out)
+            self.assertIn("nothing to rewrite", out)
+            self.assertIn("look at app.me, line 2: parse of a fraction refuses nan and inf", out)
+        self.assertEqual(self.read("app.me"), text)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "app.me.bak")))
+        self.write("bad.me", "func main():\n    try print(1)\n    x = 1\n    if x == 1:\n    print(x)\n")
+        code, out, _err = self.meem("migrate", "bad.me")
+        self.assertEqual(code, 2, out)
+        self.assertIn("needs a body", out)
+
 
 if __name__ == "__main__":
     unittest.main()

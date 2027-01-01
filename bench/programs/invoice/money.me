@@ -1,0 +1,74 @@
+// Exact decimal numbers in integers: money in halalas, quantities in thousandths, rates in hundredths of a
+// percent. No fraction (f64) is used anywhere, so there is nothing to lose.
+
+// "149.99" with 2 places gives 14999, and "3" gives 300. nil for anything else, more places included,
+// and for what is above 'largest' (also in the smallest unit)
+pub func parse_decimal(text str, places, largest i64) i64?:
+    point = find_byte(text, ".")
+    if point == nil:
+        point = byte_len(text)
+    elif point + 1 == byte_len(text) or byte_len(text) - point - 1 > places:
+        return nil
+    if point == 0:
+        return nil
+
+    number = 0
+    loop i in range(byte_len(text)):
+        if i != point:
+            digit = byte_at(text, i) - 48
+            if digit < 0 or digit > 9:
+                return nil
+            number = number * 10 + digit
+            if number > largest:
+                return nil
+    written = byte_len(text) - point - 1        // -1 when there is no point
+    loop i in range(places - larger(written, 0)):
+        number *= 10
+    if number > largest:
+        return nil
+    return number
+
+// part / whole of an amount, to the nearest unit, a half upwards: share_of(1050, 1500, 10000) is 158 (157.5)
+pub func share_of(amount, part, whole i64) i64:
+    return (amount * part + whole / 2) / whole
+
+// 123456789 gives "1,234,567.89"
+pub func format_money(halalas i64) str:
+    riyals = str(halalas / 100)
+    text = ""
+    loop i in range(byte_len(riyals)):
+        if i > 0 and (byte_len(riyals) - i) % 3 == 0:
+            text += ","
+        text += byte_slice(riyals, i, i + 1)
+    return text + "." + two_digits(halalas % 100)
+
+// 1500 gives "15%", and 750 gives "7.5%"
+pub func format_rate(rate i64) str:
+    whole = str(rate / 100)
+    part = rate % 100
+    if part == 0:
+        return whole + "%"
+    if part % 10 == 0:
+        return whole + "." + str(part / 10) + "%"
+    return whole + "." + two_digits(part) + "%"
+
+// 2500 gives "2.5"
+pub func format_quantity(thousandths i64) str:
+    text = str(thousandths / 1000)
+    part = str(1000 + thousandths % 1000)
+    end = 4
+    loop end > 1 and byte_at(part, end - 1) == 48:
+        end -= 1
+    if end == 1:
+        return text
+    return text + "." + byte_slice(part, 1, end)
+
+func two_digits(n i64) str:
+    if n < 10:
+        return "0" + str(n)
+    return str(n)
+
+func larger(a, b i64) i64:
+    if a > b:
+        return a
+    return b

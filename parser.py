@@ -69,9 +69,15 @@ MAX_EXPRESSION_DEPTH = 500      # عمق تداخل الأقواس، أو طول
 MAX_BLOCK_DEPTH = 200           # عمق تداخل الكتل (اذا داخل طالما داخل داله ...)
 
 
+class TooManyErrors(Exception):
+    """بلغت أخطاء الصيغة حدها: يكفي ما جُمع."""
+
+
 class Parser:
     def __init__(self, tokens, source_code=""):
         self.tokens = tokens
+        # القوالب المعرَّفة في الملف (enum M[T]، struct P[A, B]): M[(i64, str)].just(...) أنواعٌ لا فهرس (0.25.0)
+        self.generic_names = {b.value for a, b, c in zip(tokens, tokens[1:], tokens[2:]) if a.value in ("enum", "struct") and c.value == "["}
         self.pos = 0
         self.source_code = source_code
         self.errors = []
@@ -200,12 +206,22 @@ class Parser:
             if getattr(inner, "by_ref", False):
                 raise self.error("'&' once: a reference is not a reference again", amp,
                                  hint="write the parameter like this:  q &list[i64]")
-            texpr = TypeExpr(inner.base, inner.args, line=amp.line, column=amp.column,
-                             qualifier=inner.qualifier, function=inner.function, fallible=inner.fallible,
-                             optional=inner.optional, error_set=inner.error_set, fields=inner.fields,
-                             by_ref=True)
+            if getattr(inner, "take", False):
+                raise self.error("'&' and 'take' are not written together", amp, hint="'&T' changes the caller's value, and 'take T' takes it over. write one of them.")
+            texpr = inner.marked(amp.line, amp.column, by_ref=True)
             texpr.ref_column = amp.column
             return texpr
+        tok, after = self.peek(), self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
+        if tok is not None and tok.type == TOKEN_IDENT and tok.value == "take" and after is not None and (
+                after.type == TOKEN_IDENT or after.type == TOKEN_OP and after.value in ("(", "&")):
+            # unit take Unit (0.25.0): كلمة سياقية قبل النوع وحده؛ و«take» نفسها اسم عادي في غير هذا الموضع
+            if not allow_ref:
+                raise self.error("'take T' is only written in a function parameter", tok,
+                                 hint="a parameter 'unit take Unit' takes the value over from the caller. a variable, a field and a return type own what is in them already.")
+            self.consume(TOKEN_IDENT)
+            if self.is_op("&"):
+                raise self.error("'&' and 'take' are not written together", self.peek(), hint="'&T' changes the caller's value, and 'take T' takes it over. write one of them.")
+            return self.parse_type(what, hint).marked(tok.line, tok.column, take=True)
         texpr = self._parse_type_base(what, hint)
         if self.is_punct(OPTIONAL_MARK) and not getattr(texpr, "fallible", False):
             mark = self.consume(TOKEN_PUNCT, OPTIONAL_MARK)
@@ -501,7 +517,7 @@ class Parser:
                     self.consume(TOKEN_PUNCT, ",")
                     continue
                 break
-            if len(texprs) < 2 or not self.is_punct("]"):
+            if len(texprs) < 2 and not (self.only_a_type(save) or qualifier is None and node.name in self.generic_names) or not self.is_punct("]"):
                 self.pos = save
                 return None
             self.consume(TOKEN_PUNCT, "]")
@@ -515,6 +531,17 @@ class Parser:
             return None
         return GenericArgsNode(node.name if qualifier is None else node.field_name, texprs, line=bracket_tok.line,
                                column=bracket_tok.column, qualifier=qualifier)
+
+    def only_a_type(self, start):
+        """هل ما بين start والموضع الحالي نوعٌ لا يكون تعبيراً: فيه ؟، أو فاصلة بين [ ]، أو يبدأ بـdynlist وdynmap؟ M[i64?].just(1) (0.25.0)."""
+        tokens = self.tokens[start:self.pos]
+        inside = 0
+        for tok in tokens:
+            if tok.type == TOKEN_PUNCT and tok.value in "[]":
+                inside += 1 if tok.value == "[" else -1
+            if tok.value == "?" or tok.value == "," and inside:
+                return True
+        return tokens[0].value in ("dynlist", "dynmap")
 
     def parse_type_params(self, example):
         """
@@ -686,6 +713,8 @@ class Parser:
                 if len(self.errors) >= MAX_SYNTAX_ERRORS:
                     break
                 self.synchronize(start)
+            except TooManyErrors:
+                break
         if self.errors:
             failed = CompilationFailed(self.errors)
             failed.statements = statements      # ما سلم منها (0.20.3): --check و--symbols يقرآن منه
@@ -698,26 +727,23 @@ class Parser:
         جسم الكتلة ليس جملاً مستقلة (حقول هيكل، وأعضاء تعداد...)، فقراءته جملاً تُولّد أخطاء
         متتالية لا معنى لها (E0027 بعد E0511 مثلاً). 0.17.1.
         """
-        if self.pos <= start:
-            self.pos = start + 1
-        while self.peek() and self.peek().type != TOKEN_NEWLINE:
-            self.pos += 1
-        save = self.pos
-        while self.peek() and self.peek().type == TOKEN_NEWLINE:
-            self.pos += 1
-        if not (self.peek() and self.peek().type == TOKEN_INDENT):
-            self.pos = save         # لا كتلة بعده: نبقى عند نهاية السطر كما كان
-            return
-        depth = 0
-        while self.peek():
-            kind = self.peek().type
-            self.pos += 1
+        depth, at = 0, start
+        while at < len(self.tokens):            # من أول الجملة، فيُعرف كم كتلة فُتحت فيها قبل موضع الخطأ
+            kind = self.tokens[at].type
             if kind == TOKEN_INDENT:
                 depth += 1
             elif kind == TOKEN_DEDENT:
-                depth -= 1
                 if depth == 0:
-                    return
+                    break                       # نهاية الكتلة التي فيها الجملة
+                depth -= 1
+            at += 1
+            if depth == 0 and at > self.pos and kind in (TOKEN_NEWLINE, TOKEN_DEDENT):
+                ahead = at
+                while ahead < len(self.tokens) and self.tokens[ahead].type == TOKEN_NEWLINE:
+                    ahead += 1
+                if ahead >= len(self.tokens) or self.tokens[ahead].type != TOKEN_INDENT:
+                    break
+        self.pos = max(at, start + 1)
 
     # --------------------------------------------------------------- الجمل
 
@@ -735,6 +761,7 @@ class Parser:
             self.block_depth -= 1
 
     def _parse_block(self, owner_desc):
+        here = self.pos
         self.skip_newlines()
         body = []
         if self.peek() and self.peek().type == TOKEN_INDENT:
@@ -743,14 +770,25 @@ class Parser:
                 if self.peek().type == TOKEN_NEWLINE:
                     self.pos += 1
                     continue
-                stmt = self.parse_statement()
+                start = self.pos
+                try:
+                    stmt = self.parse_statement()
+                except CompilerError as e:
+                    # خطأ الجملة لها وحدها (0.25.0): ما بعدها يُقرأ في كتلته. وكان الخروج إلى أعلى الملف يجعل كل case بعده خطأ
+                    self.errors.append(e)
+                    if len(self.errors) >= MAX_SYNTAX_ERRORS:
+                        raise TooManyErrors() from None
+                    self.synchronize(start)
+                    continue
                 if stmt:
                     body.append(stmt)
             if self.peek() and self.peek().type == TOKEN_DEDENT:
                 self.consume(TOKEN_DEDENT)
         else:
             nxt = self.peek()
-            if nxt is None or nxt.type == TOKEN_DEDENT:
+            if nxt is None or nxt.type == TOKEN_DEDENT or self.pos > here:
+                # سطر جديد بلا مسافة بادئة ليس جسماً (0.25.0): كان يُقبل جسماً بصمت، فتُنفَّذ الجملة داخل الشرط وهي مكتوبة بعده
+                self.pos = here
                 raise self.error(
                     f"{owner_desc} needs a body (a block) after the colon",
                     nxt or self.tokens[-1],
@@ -1026,12 +1064,19 @@ class Parser:
                     payload, sites = [], []
                     if self.is_op("("):
                         self.consume(TOKEN_OP, "(")
-                        payload_hint = f"the payload of the enum member '{member.value}': (field_name type, ...)"
-                        while not self.is_op(")"):
+                        payload_hint = f"the payload of the enum member '{member.value}': (field_name type, ...), and names of one type share it: (name, unit str)"
+                        waiting = []                # (name, unit str): أسماء تأخذ النوع التالي، كالمعاملات (0.25.0)
+                        while not self.is_op(")") or waiting:
                             field_tok = self.name(what="a field name in the enum member's payload", hint=payload_hint)
+                            waiting.append(field_tok)
+                            if self.is_punct(","):
+                                self.consume(TOKEN_PUNCT, ",")
+                                continue
                             field_type = self.parse_type(f"the type of the field '{field_tok.value}'", hint=payload_hint)
-                            payload.append((field_tok.value, field_type))
-                            sites.append((field_tok.line, field_tok.column))
+                            for known in waiting:
+                                payload.append((known.value, field_type if known is field_tok else copy.deepcopy(field_type)))
+                                sites.append((known.line, known.column))
+                            waiting = []
                             if self.is_punct(","):
                                 self.consume(TOKEN_PUNCT, ",")
                             else:

@@ -1,0 +1,16 @@
+struct A:
+    n i64
+    t array[str, 2]
+struct B:
+    a i64 = 0
+    t array[str, 2]
+struct C:
+    a i64 = 0
+    t array[i64, 2]
+    c i64
+struct W:
+    a i64 = 5
+struct D:
+    w array[W, 2]
+func main():
+    print(A(1), D())

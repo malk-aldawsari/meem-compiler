@@ -1,0 +1,25 @@
+struct P[A, B]:
+    a A
+    b B
+enum M[T]:
+    no
+    just(v T)
+func main():
+    a = dynlist[i64?]()
+    b = dynlist[(i64, str)?]()
+    c = dynlist[P[i64, str]?]()
+    c2 = dynlist[P[i64, str?]]()
+    d = P[(i64, str), i64]((1, "a"), 2)
+    e = P[i64?, i64](1, 2)
+    f = M[i64?].just(1)
+    g = M[(i64, str)].just((1, "a"))
+    h = M[dynlist[i64?]].no
+    i P[i64?, i64] = P(1, 2)
+    j M[i64?] = M.just(1)
+    k = dynmap[str, (i64, str)?]()
+    l = M[array[i64, 3]].no
+    m = M[P[i64, array[u8, 3]]].no
+    n = M[dynmap[str, i64]].no
+    o = dynlist[M[dynlist[i64]]?]()
+    p = dynlist[array[dynmap[str, M[i64]?], 2]]()
+    print(a, b, c, c2, d, e, f, g, h, i, j, k, l, m, n, o, p)

@@ -15,7 +15,7 @@ class TypeExpr(str):
       args : وسائط النوع، كل منها TypeExpr أو عدد صحيح (حجم المصفوفة)
     """
     def __new__(cls, base, args=(), line=0, column=0, qualifier=None, function=False, fallible=False, optional=False,
-                error_set=None, fields=None, by_ref=False):
+                error_set=None, fields=None, by_ref=False, take=False):
         if fields is not None:
             # الصف (0.14.0): (خارج عدد64, باقي عدد64) بأسماء حقوله وأنواعها
             text = "(" + ", ".join(f"{n} {a}" for n, a in zip(fields, args)) + ")"
@@ -42,10 +42,16 @@ class TypeExpr(str):
         # 0.20.0 (البند 5): معامل كُتب «&النوع» — يُعدَّل فيظهر تعديله عند المستدعي. نصّ النوع يبقى بلا «&»
         # ليصلح مفتاحاً في جداول الأنواع، والعلامة وحدها تقول إنه مرجع.
         self.by_ref = by_ref
+        self.take = take                # معامل كُتب «take النوع» (0.25.0): قيمته تنتقل إلى الدالة، فتملكها
         self.args = tuple(args)
         self.line = line
         self.column = column
         return self
+
+    def marked(self, line, column, by_ref=False, take=False):
+        """النوع نفسه بعلامة المعامل: &T أو take T."""
+        return TypeExpr(self.base, self.args, line=line, column=column, qualifier=self.qualifier, function=self.function, fallible=self.fallible,
+                        optional=self.optional, error_set=self.error_set, fields=self.fields, by_ref=by_ref, take=take)
 
     def __deepcopy__(self, memo):
         return self         # ثابت لا يتغير: نسخ جسم الدالة لكل نسخة منوَّعة يشترك فيه
@@ -370,6 +376,7 @@ class FuncDefNode(ASTNode):
         self.type_params = type_params or []  # معاملات النوع الصريحة: ["ن", "م", ...]
         # 0.20.0 (البند 5): أسماء المعاملات المكتوبة «&النوع». وما سواها للقراءة فقط.
         self.ref_params = frozenset(n for n, t in (params or ()) if getattr(t, "by_ref", False))
+        self.take_params = frozenset(n for n, t in (params or ()) if getattr(t, "take", False))      # «take النوع»: تملك ما يأتيها (0.25.0)
         self.unsafe = False         # خطر داله: جسمها منطقة خطرة، واستدعاؤها من منطقة خطرة فقط
         # يملؤه المحلل الدلالي للدوال التي ترجع حاوية أو هيكلاً:
         # (أنواع الوسائط) -> النوع الدقيق المُرجَع، ويقرؤه مولّد الكود

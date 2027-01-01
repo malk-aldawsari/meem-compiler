@@ -1,0 +1,99 @@
+// bank: accounts in several units, transfers between them, and taking back.
+//   bank < orders
+// The orders:
+//   open NAME UNIT | close NAME | deposit NAME 10.50 | withdraw NAME 3 | move FROM TO 7.25 | rate USD SAR 3.75
+//   begin ... commit | cancel          what is between them is one step, for 'undo' too
+//   undo | redo | show NAME | report
+// An order that is refused changes nothing, and the rest go on.
+import fs
+import ledger
+import money
+import os
+
+errors:
+    BadOrder
+
+func main():
+    if len(os.args()) > 0:
+        complain("usage: bank < orders")
+        os.exit(2)
+    refused = run() iferr:
+        complain("bank: " + str(err))
+        os.exit(1)
+    if refused > 0:
+        os.exit(1)
+
+func run() (i64, error?):
+    bank = ledger.Ledger()
+    refused = 0
+    number = 0
+    loop:
+        number += 1
+        line = try fs.next_line(fs.stdin())
+        if line == nil:
+            return refused
+        words = split_words(line)
+        if len(words) == 0 or starts_with(words[0], "#"):
+            skip
+        do_line(&bank, words) iferr:
+            print("line " + str(number) + ": refused:", err)
+            refused += 1
+
+func split_words(line str) dynlist[str]:
+    words = dynlist[str]()
+    loop word in split(trim(line), " "):
+        if word != "":
+            append(words, word)
+    return words
+
+func do_line(bank &ledger.Ledger, words list[str]) error?:
+    if words[0] == "report" and len(words) == 1:
+        names = copy(keys(bank.accounts))
+        sort(names)
+        loop name in names:
+            show(name, bank.accounts[name])
+        return
+    if words[0] == "show" and len(words) == 2:
+        if not contains(bank.accounts, words[1]):
+            return error.NoAccount("'" + words[1] + "'")
+        show(words[1], bank.accounts[words[1]])
+        return
+    order = try read_order(words)
+    try ledger.obey(&bank, order)
+
+func show(name str, account ledger.Account):
+    print(name, money.show_amount(account.balance), account.unit)
+
+func read_order(words list[str]) (ledger.Order, error?):
+    match words[0] + " " + str(len(words) - 1):
+        case "open 2":
+            return ledger.Order.open(words[1], words[2])
+        case "close 1":
+            return ledger.Order.close(words[1])
+        case "deposit 2":
+            amount = try money.parse_amount(words[2])
+            return ledger.Order.deposit(words[1], amount)
+        case "withdraw 2":
+            amount = try money.parse_amount(words[2])
+            return ledger.Order.withdraw(words[1], amount)
+        case "move 3":
+            amount = try money.parse_amount(words[3])
+            return ledger.Order.move(words[1], words[2], amount)
+        case "rate 3":
+            rate = try money.parse_rate(words[3])
+            return ledger.Order.rate(words[1], words[2], rate)
+        case "begin 0":
+            return ledger.Order.begin
+        case "commit 0":
+            return ledger.Order.commit
+        case "cancel 0":
+            return ledger.Order.cancel
+        case "undo 0":
+            return ledger.Order.undo
+        case "redo 0":
+            return ledger.Order.redo
+        case _:
+            return error.BadOrder("'" + words[0] + "' with " + str(len(words) - 1) + " words after it")
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

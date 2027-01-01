@@ -53,6 +53,10 @@ def path_of(node):
     """حقول الموضع من متغيره حتى أول فهرس: p.a.b[0].c ← ("a", "b")."""
     fields = []
     while isinstance(node, (GetFieldNode, IndexNode)):
+        if isinstance(node, GetFieldNode) and is_raw(getattr(node.obj_expr, "sem_type", None)):
+            fields = []                 # ما وراء مؤشر ليس في خانة الاسم
+            node = node.obj_expr
+            continue
         if isinstance(node, IndexNode):
             fields = []
             node = node.var_name
@@ -70,7 +74,9 @@ class Lifetime:
         self.params = body.params
         self.blocks = []            # لكل كتلة جارية: ما أُجِّل فيها بـ closure
         self.loops = []             # (عمق الكتل عند دخولها، حالات stop، حالات skip، كم حلقة وmatch حولها وهي معها)
-        self.read_only = []         # (الاسم، لماذا، السطر): ما تمرّ عليه حلقة أو فكّه match، لا يتغير حتى تنتهي
+        # (الاسم، لماذا، السطر، حقوله، نصه): ما تمرّ عليه حلقة أو فكّه match، لا يتغير حتى تنتهي. والقفل على الحقل لا على اسمه كله (0.25.0):
+        # المرور على w.shots لا يمنع w.lost += 1، ويمنع ما هو فيها، وما هي فيه (w كله، و&w)
+        self.read_only = []
         self.borrowed_types = {}
         self.borrowed = {}          # متغير حلقة أو رابط: الاسم الذي هو جزء منه
         self.rounds = []            # أول سطر من كل حلقة تُمرّ مرة ثانية: ما ضاع فيها يُروى بأنه من دورة سابقة
@@ -108,13 +114,14 @@ class Lifetime:
                 again = any(at[2] >= max(first, getattr(node, "line", 0)) for first in self.rounds)
                 self.say("used", node, name, how=at[1], line=at[2], again=again)
 
-    def change(self, state, name, node, free=False):
-        """تعديل أو نقل أو تحرير: ممنوع أثناء حلقة عليه أو match."""
+    def change(self, state, name, node, free=False, place=None):
+        """تعديل أو نقل أو تحرير: ممنوع أثناء حلقة عليه أو match. place: الموضع الذي يتغير، وبلا ذلك الاسم كله."""
         if self.body.types.get(name) == "str":
             return                      # نص لا يتغير في مكانه: الحلقة تمسك ما بدأت به (sem_hold)
-        for held, why, line in self.read_only:
-            if held == name and name is not None:
-                self.say("changes", node, name, why=why, line=line, free=free)
+        path = path_of(place) if place is not None else ()
+        for held, why, line, fields, shown in self.read_only:
+            if held == name and name is not None and all(a == b for a, b in zip(path, fields)):
+                self.say("changes", node, name, why=why, line=line, free=free, held=shown, place=self.check.text(place) if place is not None and is_place(place) else None)
                 return
 
     def give(self, state, node, where, parent=None):
@@ -271,19 +278,23 @@ class Lifetime:
         if not isinstance(place, VarNode):
             self.expr(place, state)
         self.use(state, name, node)
-        self.writes(state, name, node)
+        self.writes(state, name, node, place)
 
-    def writes(self, state, name, node):
+    def writes(self, state, name, node, place):
         """كتابة في الاسم أو في جزء منه."""
         if name in self.borrowed:
             if self.check.dynamic(self.type_of(name)):
                 self.say("item", node, name, owner=self.borrowed[name])
             return
-        self.change(state, name, node)
+        self.change(state, name, node, place=place)
 
     def arguments(self, node, state):
-        for a in node.args:
-            self.expr(a, state)
+        taken = self.check.taken(node)
+        for k, a in enumerate(node.args):
+            if k in taken:
+                self.give(state, a, f"'{node.name}'")       # معامل take: كما تأخذ append عنصرها (0.25.0)
+            else:
+                self.expr(a, state)
 
     def call(self, node, state):
         if getattr(node, "sem_field_args", None) is not None or getattr(node, "sem_tagged_union_ctor", None):
@@ -303,7 +314,7 @@ class Lifetime:
                     self.give(state, a, f"'{self.check.text(first)}'")
                 else:
                     self.expr(a, state)
-            self.writes(state, var, node)
+            self.writes(state, var, node, first)
             return
         if name == "new" and node.args:
             self.give(state, node.args[0], "a slot")
@@ -365,7 +376,7 @@ class Lifetime:
     def last_free(self, stmts, k):
         """free(q) داخل حلقة على q، ثم return في كتلتها: لا دورة بعدها. ولا يُذكر q ولا ما أُخذ منه فيما بقي حتى الخروج."""
         name = self.freed_name(stmts[k])
-        if name is None or not any(held == name for held, _why, _line in self.read_only):
+        if name is None or not any(held[0] == name for held in self.read_only):
             return False
         rest = stmts[k + 1:]
         while rest and self.freed_name(rest[0]) is not None:
@@ -405,15 +416,15 @@ class Lifetime:
             else:
                 self.expr(s.var_name, state)
             self.expr(s.index_expr, state)
-            return self.writes(state, name, s)
+            return self.writes(state, name, s, IndexNode(s.var_name, s.index_expr))
         if isinstance(s, SetFieldNode):
             self.give(state, s.value_expr, f"'{self.check.text(s.obj_expr)}.{s.field_name}'")
             self.expr(s.obj_expr, state)
-            return self.writes(state, root(s.obj_expr)[0], s)
+            return self.writes(state, root(s.obj_expr)[0], s, GetFieldNode(s.obj_expr, s.field_name))
         if isinstance(s, AugAssignNode):
             self.expr(s.target, state)
             self.expr(s.value_expr, state)
-            return self.writes(state, root(s.target)[0], s)
+            return self.writes(state, root(s.target)[0], s, s.target)
         if isinstance(s, DerefAssignNode):
             self.give(state, s.value_expr, "a slot")
             return self.expr(s.target, state)
@@ -507,7 +518,7 @@ class Lifetime:
         if isinstance(node, ListPartNode):
             node = node.base
         saved = dict(self.borrowed), dict(self.borrowed_types)
-        self.read_only.append((owner, why, line))
+        self.read_only.append((owner, why, line, path_of(node), self.check.text(node) if is_place(node) else owner))
         for n, t in names:
             self.borrowed_types[n] = t
             self.borrowed[n] = self.check.text(node) if is_place(node) else None

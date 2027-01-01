@@ -20,15 +20,10 @@
      |         ^
   hint: to change the map go over a copy of its keys:  loop k in keys(n):  and then write  n[k] = ...  . or take a copy:  m = copy(v)
 
-[semantic error E0698] line 23:13 - two names after 'loop' are for a map: its key and its value
-  23 |     loop i, x in [1, 2]:
-     |             ^
-  hint: for the place of an item too, count it:  loop i in range(len(items)):  and then  items[i]
-
-[semantic error E0698] line 25:13 - two names after 'loop' are for a map: its key and its value
+[semantic error E0708] line 25:13 - two names after 'loop' are for a map (its key and its value), and for a list or an array (the place of an item and the item)
   25 |     loop i, y in range(3):
      |             ^
-  hint: for the place of an item too, count it:  loop i in range(len(items)):  and then  items[i]
+  hint: to count the turns of another loop:  i = 0  before it and  i += 1  in it.
 
 [semantic error E0696] line 27:13 - the name 'k' is written twice in the 'loop'
   27 |     loop k, k in n:
@@ -68,5 +63,5 @@
      |             ^
   hint: pick another name for the loop variable.
 
-could not finish: 14 errors found.
+could not finish: 13 errors found.
 --- exit: 2 ---

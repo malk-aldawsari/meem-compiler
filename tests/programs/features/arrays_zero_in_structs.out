@@ -1,0 +1,7 @@
+0 5 [0, 0, 0, 0]
+Hist { name: h0, counts: [1, 2, 0, 0, 0, 0, 0, 0], cells: [Cell { n: 0, on: false }, Cell { n: 0, on: true }], total: 7, more: [[0.0, 0.0], [0.0, 0.0]] } 3
+Hist { name: h1, counts: [0, 3, 0, 0, 0, 0, 0, 0], cells: [Cell { n: 0, on: false }, Cell { n: 0, on: true }], total: 7, more: [[0.0, 0.0], [0.0, 0.0]] } 3
+Hist { name: h2, counts: [0, 2, 1, 0, 0, 0, 0, 0], cells: [Cell { n: 0, on: false }, Cell { n: 0, on: true }], total: 7, more: [[0.0, 0.0], [0.0, 0.0]] } 3
+[9, 0, 0, 0, 0, 0, 0, 0] [Cell { n: 0, on: false }, Cell { n: 0, on: false }] Box[i64] { v: 5, marks: [0, 0, 0] } Box[str] { v: s, marks: [1, 2, 3] }
+[Hist { name: k, counts: [0, 0, 2, 0, 0, 0, 0, 0], cells: [Cell { n: 0, on: false }, Cell { n: 0, on: false }], total: 7, more: [[0.0, 0.0], [0.0, 0.0]] }] [0, 0, 0, 0]
+--- exit: 0 ---

@@ -15,10 +15,10 @@
      |            ^
   hint: did you forget to close the call bracket of 'print', or a comma ',' between the arguments?
 
-[syntax error E0652] line 7:17 - the parameter 'b' has no type
+[syntax error E0015] line 7:5 - nested functions are not supported: a function defined inside the function 'main'
    7 |     func add(a, b) i64:
-     |                 ^
-  hint: names with no type take the type of the parameter after them:  func f(folder, prefix str)
+     |     ^~~~
+  hint: define the function at the top level of the file (outside any function), and pass it what it needs as parameters.
 
 could not finish: 4 errors found.
 --- exit: 2 ---

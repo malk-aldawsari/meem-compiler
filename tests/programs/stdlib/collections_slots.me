@@ -1,0 +1,49 @@
+import collections
+struct Unit:
+    name str
+    hp i64
+    tags dynlist[str]
+func main():
+    units = collections.Slots[Unit]()
+    a = collections.slot_add(&units, Unit("a", 1, dynlist("x")))
+    b = collections.slot_add(&units, Unit("b", 2, dynlist("y")))
+    print(a, b, a == b, collections.slot_len(units))
+    place = collections.slot_find(units, a)
+    if place != nil:
+        print(units.items[place])
+    gone = collections.slot_take(&units, a)
+    again = collections.slot_take(&units, a)
+    print(gone, again, collections.slot_find(units, a), collections.slot_len(units))
+    c = collections.slot_add(&units, Unit("c", 3, dynlist[str]()))
+    print(c, collections.slot_find(units, a), collections.slot_find(units, c), units)
+    loop i, u in units.items:
+        print(i, u.name, collections.slot_handle(units, i))
+    print(collections.slot_find(units, b), collections.slot_find(units, collections.Handle[Unit](-1, 1)), collections.slot_find(units, collections.Handle[Unit](9, 1)))
+    // every answer against a plain map, over many turns
+    kept = dynlist[(collections.Handle[i64], i64)]()
+    nums = collections.Slots[i64]()
+    x = 7
+    living = 0
+    loop turn in range(4000):
+        x = (x * 1103515245 + 12345) % 2147483648
+        if x / 65536 % 3 != 0 or len(kept) == 0:
+            append(kept, (collections.slot_add(&nums, turn), turn))
+            living += 1
+        else:
+            i = x / 65536 % len(kept)
+            h = kept[i][0]
+            out = collections.slot_take(&nums, h)
+            if out != nil:
+                living -= 1
+                if out != kept[i][1]:
+                    print("wrong thing", out, kept[i])
+            if collections.slot_find(nums, h) != nil:
+                print("alive again", h)
+    alive = 0
+    loop pair in kept:
+        at = collections.slot_find(nums, pair[0])
+        if at != nil:
+            alive += 1
+            if nums.items[at] != pair[1] or collections.slot_handle(nums, at) != pair[0]:
+                print("wrong place", pair)
+    print(alive == living, collections.slot_len(nums) == living)

@@ -1,0 +1,92 @@
+// search: finds documents by their words, the best first.
+//   search index <folder> <index-file>
+//   search find [--top N] <index-file> WORD...
+//   search batch [--top N] <index-file>        one query on each line of the standard input
+import fs
+import index
+import math
+import os
+import rank
+import words
+
+const default_top = 10
+
+errors:
+    BadUsage
+
+// A match with the name of its document, for sorting
+struct Hit:
+    points i64
+    name str
+
+func main():
+    code = run(os.args())
+    if code != 0:
+        os.exit(code)
+
+func run(args list[str]) i64:
+    run_command(args) iferr:
+        if err == error.BadUsage:
+            complain("usage: search index <folder> <index-file>")
+            complain("       search find [--top N] <index-file> WORD...")
+            complain("       search batch [--top N] <index-file>")
+            return 2
+        complain("search: " + str(err))
+        return 1
+    return 0
+
+func run_command(args list[str]) error?:
+    if len(args) == 3 and args[0] == "index":
+        return try make_index(args[1], args[2])
+    top = default_top
+    at = 1
+    if len(args) > 3 and args[1] == "--top":
+        top = parse(args[2], i64) iferr:
+            top = 0
+        if top < 1:
+            return error.BadUsage
+        at = 3
+    if len(args) > at + 1 and args[0] == "find":
+        source = try index.load(args[at])
+        query = ""
+        loop word in args[at + 1:]:
+            query += word + " "
+        answer(source, query, top)
+        return
+    if len(args) == at + 1 and args[0] == "batch":
+        return try answer_lines(args[at], top)
+    return error.BadUsage
+
+func make_index(folder, file str) error?:
+    source = index.Index()
+    try index.add_folder(&source, folder, "")
+    loop name in source.skipped:
+        complain("search: not a text, left out: " + name)
+    try index.save(source, file)
+    print("documents:", len(source.documents))
+    print("words:", len(source.postings))
+
+func answer_lines(file str, top i64) error?:
+    source = try index.load(file)
+    loop:
+        line = try fs.next_line(fs.stdin())
+        if line == nil:
+            return
+        answer(source, line, top)
+
+func answer(source index.Index, query str, top i64):
+    hits = dynlist[Hit]()
+    loop match_ in rank.score(source, words.words_of(query)):
+        append(hits, Hit(match_.points, source.documents[match_.document].name))
+    sort_by(hits, better)
+    print(len(hits), "documents for:", trim(query))
+    loop hit in hits[:math.min_int(top, len(hits))]:
+        print("  " + math.format_float(f64(hit.points) / 1000000.0, 4) + "  " + hit.name)
+
+func better(a, b Hit) bool:
+    if a.points != b.points:
+        return a.points > b.points
+    return a.name < b.name
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

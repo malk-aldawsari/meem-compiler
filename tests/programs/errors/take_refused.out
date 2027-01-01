@@ -1,0 +1,24 @@
+--- stderr ---
+
+[semantic error E0707] line 41:9 - the parameter 'a' of 'see' takes the value over, so the argument is not written '&'
+  41 |     see(&u, 1)
+     |         ^
+  hint: remove the '&'. the name is empty after the call; to keep the value give a copy:  copy(...)
+
+[semantic error E0706] line 54:9 - the function 'see' cannot be taken as a value: its parameter 'a' is written 'take Unit'
+  54 |     f = see
+     |         ^~~
+  hint: a function type has parameters for reading only. call the function itself, or take one that reads its parameters.
+
+[semantic error E0706] line 55:25 - the function 'see' cannot be taken as a value: its parameter 'a' is written 'take Unit'
+  55 |     g func(Unit, i64) = see
+     |                         ^~~
+  hint: a function type has parameters for reading only. call the function itself, or take one that reads its parameters.
+
+[semantic error E0699] line 60:17 - q[1:] is read in its place, and is not kept: it is an argument for a list[T], what a 'loop' goes over, or inside copy(...)
+  60 |     print(part(q[1:]), part(q), len(q))
+     |                 ^
+  hint: to keep it take a copy:  copy(q[1:])
+
+could not finish: 4 errors found.
+--- exit: 2 ---

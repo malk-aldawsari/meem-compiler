@@ -1,0 +1,34 @@
+--- stderr ---
+
+[semantic error E0572] line 4:12 - '&' is only written for an argument to a parameter declared '&T'
+   4 |     unit = &q[0]
+     |            ^
+  hint: '&' lends a variable to a function that changes it: func move(p &point) and move(&pt). It is neither a type nor a value, so it is not written in an expression, a variable or a return.
+
+[semantic error E0572] line 9:25 - '&' is only written for an argument to a parameter declared '&T'
+   9 |     unit dynlist[i64] = &q
+     |                         ^
+  hint: '&' lends a variable to a function that changes it: func move(p &point) and move(&pt). It is neither a type nor a value, so it is not written in an expression, a variable or a return.
+
+[semantic error E0572] line 14:12 - '&' is only written for an argument to a parameter declared '&T'
+  14 |     return &q
+     |            ^
+  hint: '&' lends a variable to a function that changes it: func move(p &point) and move(&pt). It is neither a type nor a value, so it is not written in an expression, a variable or a return.
+
+[semantic error E0572] line 18:15 - '&' is only written for an argument to a parameter declared '&T'
+  18 |     loop x in &q:
+     |               ^
+  hint: '&' lends a variable to a function that changes it: func move(p &point) and move(&pt). It is neither a type nor a value, so it is not written in an expression, a variable or a return.
+
+[semantic error E0572] line 23:11 - '&' is only written for an argument to a parameter declared '&T'
+  23 |     match &q:
+     |           ^
+  hint: '&' lends a variable to a function that changes it: func move(p &point) and move(&pt). It is neither a type nor a value, so it is not written in an expression, a variable or a return.
+
+[semantic error E0572] line 29:13 - '&' is only written for an argument to a parameter declared '&T'
+  29 |     pair = (&q[0], 1)
+     |             ^
+  hint: '&' lends a variable to a function that changes it: func move(p &point) and move(&pt). It is neither a type nor a value, so it is not written in an expression, a variable or a return.
+
+could not finish: 6 errors found.
+--- exit: 2 ---

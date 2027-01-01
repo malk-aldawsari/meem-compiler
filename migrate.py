@@ -1,6 +1,6 @@
 # my_compiler/migrate.py
 """
-meem migrate file.me ... [--from 0.21|0.22|0.22.1] [--dry-run]  (0.22.1): ينقل البرنامج إلى صيغة هذا الإصدار في مكانه.
+meem migrate file.me ... [--from 0.21|0.22|0.22.1|0.23|0.24] [--dry-run]  (0.22.1): ينقل البرنامج إلى صيغة هذا الإصدار في مكانه.
 
 المحوّلات نفسها (scripts/migrate_0_23.py، ومعه لما قبله migrate_0_22.py وmigrate_0_22_1.py)، وفوقها ما يلزم من يستعمل الحزمة وحدها:
   * ما يستورده الملف من ملفات المستخدم يُنقل معه: كلها أو لا شيء.
@@ -15,7 +15,11 @@ import sys
 from .modules import EXTENSION, PROJECT_LIB_DIR, stdlib_dir
 from .scripts import migrate_0_22, migrate_0_22_1, migrate_0_23
 
-FROM = ("0.21", "0.22", "0.22.1")
+FROM = ("0.21", "0.22", "0.22.1", "0.23", "0.24")
+# صيغة 0.23 وما بعدها هي صيغة هذا الإصدار: لا يُكتب فيها شيء، ويُقال ما تغيّر معناه بلا خطأ ترجمة
+LIKE_TODAY = ("0.23", "0.24")
+NEW_WORDS = re.compile(r"^\s*pub |\biferr:\s*$|(?:^\s*|=\s*|\breturn )try \w", re.M)
+FRACTION = re.compile(r"\bparse\(.*,\s*f(?:32|64)\)")
 BACKUP = ".bak"
 IMPORT = re.compile(r'^import[ \t]+(?:"([^"\n]+)"|([^\W\d]\w*))', re.M)
 # ما لا يقوله هذا الإصدار إلا لبرنامج كُتب قبل 0.22: الاسم بلا وحدته، والكتابة على list أو map، وfree لما لا يُحرَّر
@@ -85,6 +89,32 @@ def looks_old(files):
     return False
 
 
+def check_today(files, source):
+    """برنامج من 0.23 أو 0.24: رمز الخروج."""
+    left = []
+    for path, text in files:
+        migrate_0_22.OVERLAYS[os.path.realpath(path)] = text.replace("\r\n", "\n")
+    for path, text in files:
+        errors, _program = migrate_0_22.analyzed(path, text.replace("\r\n", "\n"))
+        left += [(path, e) for e in errors if getattr(e, "path", None) in (None, os.path.abspath(path), path)]
+    print(f"written for {source}: the syntax is that of this version, so there is nothing to rewrite")
+    for path, e in left:
+        code = (text_of(files, path).split("\n") + [""] * (e.line or 0))[max(0, (e.line or 1) - 1)].strip()
+        print(f"\n{path}{f':{e.line}' if e.line else ''}: {code}\n  {'[' + e.id + '] ' if getattr(e, 'id', None) else ''}{e.message}" + (f"\n  hint: {e.hint}" if e.hint else ""))
+    for path, text in files:
+        for number, line in enumerate(text.split("\n"), 1):
+            if FRACTION.search(line.split("//")[0]):
+                print(f"look at {path}, line {number}: parse of a fraction refuses nan and inf since 0.25.0. they were accepted before")
+        for name in os.listdir(os.path.dirname(os.path.abspath(path))) if source == "0.23" else ():
+            if name.endswith(EXTENSION) and os.path.isfile(os.path.join(stdlib_dir(), name)) and re.search(rf"^import[ \t]+{re.escape(name[:-len(EXTENSION)])}\b", text, re.M):
+                print(f"look at {path}: import {name[:-len(EXTENSION)]} takes {name} beside it since 0.24.0, and took the standard module before")
+    return 2 if left else 0
+
+
+def text_of(files, path):
+    return next(text for p, text in files if p == path)
+
+
 def convert_all(files, source):
     """({المسار الحقيقي: النص الجديد}، [(المسار، السطر) زادت فيه مسافة]، [(المسار، خطأ لا يحوّله)]). والمستورَد قبل مستورِده فيراه محوَّلاً."""
     done, notes, left = migrate_0_22.OVERLAYS, [], []
@@ -138,6 +168,10 @@ def migrate(paths, source=None, dry=False):
             raise Problem(f"{path} was migrated before (its original is {path + BACKUP}), and a second time would change its output. "
                           f"To run it again, put the original back, or remove {path + BACKUP}")
     migrate_0_22.OVERLAYS.clear()
+    if source in LIKE_TODAY:
+        return check_today(files, source)
+    if source is None and any(NEW_WORDS.search(text) for _path, text in files):
+        return check_today(files, "0.23 or 0.24")
     known, source = source, source or ("0.21" if looks_old(files) else "0.22.1")
     print(f"written for {source}" + ("" if known else " (guessed from its text; to say it yourself:  --from 0.21, --from 0.22 or --from 0.22.1)"))
     if source != "0.21" and not known:
@@ -191,7 +225,7 @@ def main(argv):
             elif arg == "--dry-run":
                 dry = True
             elif arg.startswith("-"):
-                raise Problem(f"migrate does not take '{arg}'. It takes files, --from 0.21 (or 0.22, or 0.22.1), and --dry-run")
+                raise Problem(f"migrate does not take '{arg}'. It takes files, --from {FROM[0]} (or {', '.join(FROM[1:])}), and --dry-run")
             else:
                 paths.append(arg)
             index += 1

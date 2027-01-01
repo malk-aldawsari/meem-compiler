@@ -1,0 +1,11 @@
+func main():
+    loop w in ["nan", "inf", "-inf", "-nan", "+inf", "NaN", "Infinity", "INF", "nan(1)", "1e400", "", "0x1p3", " 1", "-0.0", "0", "1e5", "-2.5"]:
+        n = parse(w, f64) iferr:
+            print("[" + w + "]", err)
+            skip
+        print("[" + w + "]", n)
+    loop w in ["nan", "-inf", "1e39", "0.5"]:
+        n = parse(w, f32) iferr:
+            print(w, err)
+            skip
+        print(w, n)

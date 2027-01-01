@@ -1,0 +1,27 @@
+struct P:
+    a str
+    c char
+enum E:
+    w(t str, c char)
+errors:
+    Bad
+func f() error?:
+    return error.Bad("x\0y")
+func main():
+    t = "a\0b"
+    z = char(0)
+    if z == nil:
+        return
+    print(t)
+    print(z)
+    print(str(z), "|", z, t)
+    print([t], [z], P(t, z), E.w(t, z), {t: 1}, {z: 2}, (t, z), z)
+    w = "a" + str(z) + "b"
+    w += str(z)
+    print(len(w), byte_len(w), w == "a\0b\0", str(z) == "\0", sorted([w, t]))
+    f() iferr:
+        print(err, message(err))
+        print([err])
+    m str? = t
+    print(m, [m])
+    print(join([t, t], str(z)), upper(t), replace(t, "a", str(z)), find(t, "b"), contains(t, str(z)), split(t, str(z)), len(t))

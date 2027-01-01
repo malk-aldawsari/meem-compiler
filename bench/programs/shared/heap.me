@@ -1,0 +1,33 @@
+// A priority queue: the smallest item comes out first. The order is the '<' of the item's type, which a struct
+// has by itself, field by field. The library has no such queue, and no way for a module to take a comparison.
+pub struct Heap[T]:
+    items dynlist[T]
+
+pub func size[T](heap Heap[T]) i64:
+    return len(heap.items)
+
+pub func push[T](heap &Heap[T], item take T):
+    append(heap.items, item)
+    at = len(heap.items) - 1
+    loop at > 0 and heap.items[at] < heap.items[(at - 1) / 2]:
+        swap(heap.items, at, (at - 1) / 2)
+        at = (at - 1) / 2
+
+// The smallest item, or nil when there is none
+pub func pop[T](heap &Heap[T]) T?:
+    count = len(heap.items)
+    if count == 0:
+        return nil
+    swap(heap.items, 0, count - 1)
+    smallest = remove(heap.items, count - 1)
+    at = 0
+    loop:
+        child = 2 * at + 1
+        if child >= count - 1:
+            return smallest
+        if child + 1 < count - 1 and heap.items[child + 1] < heap.items[child]:
+            child += 1
+        if not (heap.items[child] < heap.items[at]):
+            return smallest
+        swap(heap.items, at, child)
+        at = child

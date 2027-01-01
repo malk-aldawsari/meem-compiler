@@ -1,0 +1,47 @@
+// jsonquery: asks a JSON file.
+//   jsonquery <file.json> <query> [count | sum]        query.me tells how a query is written
+// Each value that is found is a line of JSON. With 'count' or 'sum', only how many they are, or their sum.
+import fs
+import json
+import os
+import query
+
+errors:
+    BadUsage
+
+func main():
+    run(os.args()) iferr:
+        if err == error.BadUsage:
+            complain("usage: jsonquery <file.json> <query> [count | sum]")
+            os.exit(2)
+        complain("jsonquery: " + str(err))
+        os.exit(1)
+
+func run(args list[str]) error?:
+    if len(args) < 2 or len(args) > 3:
+        return error.BadUsage
+    goal = query.Goal.show
+    if len(args) == 3:
+        goal = try read_goal(args[2])
+    steps = try query.parse_query(args[1])
+    text = try fs.read_file(args[0])
+    value = try json.parse_json(text)
+    answer = query.Answer(goal)
+    try query.ask(value, steps, &answer)
+    if goal == query.Goal.count:
+        print(answer.count)
+    elif goal == query.Goal.sum and answer.only_whole:
+        print(answer.whole_sum)
+    elif goal == query.Goal.sum:
+        print(answer.real_sum)
+    loop line in answer.lines:
+        print(line)
+
+func read_goal(word str) (query.Goal, error?):
+    loop goal in query.Goal:
+        if str(goal) == word and goal != query.Goal.show:
+            return goal
+    return error.BadUsage
+
+func complain(text str):
+    _ = fs.write_line(fs.stderr(), text)

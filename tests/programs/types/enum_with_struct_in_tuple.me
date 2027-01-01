@@ -1,0 +1,23 @@
+struct Size:
+    width i64
+struct Named:
+    n str
+    s Size
+enum Shape:
+    nothing
+    box(size Size)
+    named(a i64, x Named)
+func two(n i64) (Shape, i64):
+    return Shape.named(n, Named("x" + str(n), Size(n))), n + 1
+func main():
+    pair = (Shape.box(Size(3)), 5)
+    print(pair)
+    a, b = two(7)
+    print(a, b, two(1))
+    q = dynlist[(i64, Shape)]()
+    append(q, (1, Shape.nothing))
+    append(q, (2, a))
+    print(q, q[1] == q[1], q[0] == q[1])
+    m = dynmap[(Shape, str), i64]()
+    m[(Shape.box(Size(1)), "k")] = 4
+    print(m[(Shape.box(Size(1)), "k")])

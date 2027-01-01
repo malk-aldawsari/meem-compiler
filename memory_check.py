@@ -84,7 +84,8 @@ class Summary:
         self.returns_fresh = False
         params = getattr(self.node, "params", None) or []
         self.params = [p[0] for p in params]
-        self.retains = [False] * len(self.params)
+        taken = getattr(self.node, "take_params", ())
+        self.retains = [p in taken for p in self.params]
         self.extern = bool(info.get("extern"))
         if self.extern:
             self.retains = [True] * len(self.params)        # خارجي: تسليم دائم (قرار المالك 6)

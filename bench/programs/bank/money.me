@@ -1,0 +1,46 @@
+// Money as whole hundredths, and rates as whole millionths: no fractions, so nothing is lost on the way.
+
+pub errors:
+    BadAmount
+
+pub const most = 100000000000000                // of hundredths, in one account: with this, no sum leaves 64 bits
+const most_rate = 1000000000                    // of millionths: 1000
+
+pub func parse_amount(text str) (i64, error?):
+    return try parse_scaled(text, 2, most)
+
+pub func parse_rate(text str) (i64, error?):
+    return try parse_scaled(text, 6, most_rate)
+
+// A number above zero, with at most so many digits after the point
+func parse_scaled(text str, places, largest i64) (i64, error?):
+    whole = text
+    part = ""
+    point = find_byte(text, ".")
+    if point != nil:
+        whole = byte_slice(text, 0, point)
+        part = byte_slice(text, point + 1)
+        if part == "" or byte_len(part) > places:
+            return error.BadAmount("'" + text + "' has no digit after the point, or more than " + str(places))
+    digits = whole + part
+    loop byte_len(digits) < byte_len(whole) + places:
+        digits += "0"
+    loop i in range(byte_len(digits)):
+        if byte_at(digits, i) < i64('0') or byte_at(digits, i) > i64('9'):
+            return error.BadAmount("'" + text + "' is no amount")
+    amount = parse(digits, i64) iferr:
+        return error.BadAmount("'" + text + "' is no amount, or too large")
+    if whole == "" or amount == 0 or amount > largest:
+        return error.BadAmount("'" + text + "' is zero or too large")
+    return amount
+
+pub func show_amount(amount i64) str:
+    cents = str(amount % 100)
+    if byte_len(cents) == 1:
+        cents = "0" + cents
+    return str(amount / 100) + "." + cents
+
+// amount * rate, to the nearest hundredth, and a half goes up. In two parts, for the product may leave 64 bits
+pub func convert(amount, rate i64) i64:
+    millions = amount / 1000000
+    return millions * rate + (amount % 1000000 * rate + 500000) / 1000000

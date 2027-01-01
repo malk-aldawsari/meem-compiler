@@ -1,0 +1,10 @@
+struct take:
+    n i64
+func f(take take, b take) i64:
+    return take.n + b.n
+func g(a &take i64):
+    a += 1
+func h(a take &i64):
+    a += 1
+func main():
+    x take i64 = 3

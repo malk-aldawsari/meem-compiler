@@ -45,7 +45,7 @@
      |                                                                             ^~~~~
   hint: the function may change it before or after it is read. split the statement in two.
 
-[semantic error E0608] line 47:39 - 'boxes' changes while a loop goes over it (line 46). change it after that, or go over copy(boxes)
+[semantic error E0608] line 47:39 - 'boxes' changes while a loop goes over 'boxes[0].m' (line 46). change it after that, or go over copy(boxes[0].m)
   47 |         total_items += z + grow_boxes(&boxes)
      |                                       ^~~~~
 

@@ -1,0 +1,43 @@
+struct Unit:
+    hp i64
+    brood dynlist[i64]
+struct W:
+    shots dynlist[i64]
+    lost i64
+    units dynlist[Unit]
+func look(w &W):
+    append(w.shots, 1)
+func a(w &W):
+    loop s in w.shots:
+        append(w.shots, s)
+func b(w &W):
+    loop s in w.shots:
+        print(s)
+        look(&w)
+func c():
+    w = W(dynlist(1), 0, dynlist[Unit]())
+    loop s in w.shots:
+        w = W(dynlist(s), 0, dynlist[Unit]())
+func d(w &W):
+    loop s in w.shots[1:]:
+        w.shots = dynlist(s)
+func e(w &W):
+    loop x in w.units[0].brood:
+        append(w.units[1].brood, x)
+func f(w &W):
+    loop u in w.units:
+        w.units[0].hp = u.hp
+func g():
+    cells = dynlist(Unit(1, dynlist(1)))
+    loop r in cells[0].brood:
+        remove(cells[0].brood, r)
+func h():
+    w = W(dynlist(1), 0, dynlist[Unit]())
+    loop s in w.shots:
+        free(w)
+        print(s)
+func i(w &W):
+    loop s in w.shots:
+        swap(w.shots, 0, s)
+func main():
+    c()

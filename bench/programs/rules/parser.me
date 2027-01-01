@@ -1,0 +1,170 @@
+// Reads the rules:
+//   rule "gold discount"
+//     when tier == "gold" and total >= 1000
+//     then discount = total * 10 / 100
+//          note = "thank you"
+//
+// expression:  and/or,  not,  a comparison,  + and -,  * / and %,  then a value, a name or brackets
+import tokens
+import tree
+
+errors:
+    BadRule
+
+const deepest = 200         // the runner calls itself for each level, and the stack has an end
+
+struct Parser:
+    tokens list[tokens.Token]
+    at i64 = 0
+    open_brackets i64 = 0
+
+pub func parse_rules(source str) (tree.Program, error?):
+    found = try tokens.tokenize(source, 1)
+    parser = Parser(found)
+    program = tree.Program()
+    loop parser.tokens[parser.at].kind != tokens.Kind.end:
+        try parse_rule(&parser, &program)
+    return program
+
+func parse_rule(parser &Parser, program &tree.Program) error?:
+    try expect(&parser, "rule")
+    title = parser.tokens[parser.at]
+    if title.kind != tokens.Kind.text:
+        return wanted(parser, "the title of the rule between quotes")
+    parser.at += 1
+    try expect(&parser, "when")
+    condition = try parse_expression(&parser, &program, 0)
+    try expect(&parser, "then")
+    rule = tree.Rule(title.text, condition)
+    loop len(rule.assignments) == 0 or not at_rule_end(parser):
+        assignment = try parse_assignment(&parser, &program)
+        append(rule.assignments, assignment)
+    append(program.rules, rule)
+
+func at_rule_end(parser Parser) bool:
+    token = parser.tokens[parser.at]
+    return token.kind == tokens.Kind.end or is_word(token, "rule")
+
+func parse_assignment(parser &Parser, program &tree.Program) (tree.Assignment, error?):
+    target = parser.tokens[parser.at]
+    if target.kind != tokens.Kind.name or is_reserved(target.text):
+        return wanted(parser, "a name to give a value to")
+    parser.at += 1
+    try expect(&parser, "=")
+    value = try parse_expression(&parser, &program, 0)
+    return tree.Assignment(tree.slot_of(&program, target.text), value, target.line)
+
+// Reads operators that bind at least as tightly as 'level', and returns the node it made
+func parse_expression(parser &Parser, program &tree.Program, level i64) (i64, error?):
+    left = try parse_operand(&parser, &program)
+    loop:
+        token = parser.tokens[parser.at]
+        operator = operator_of(token)
+        if operator == nil or level_of(operator) < level:
+            return left
+        parser.at += 1
+        right = try parse_expression(&parser, &program, level_of(operator) + 1)
+        next = operator_of(parser.tokens[parser.at])
+        if next != nil and level_of(operator) == comparison_level and level_of(next) == comparison_level:
+            return wanted(parser, "'and' between two comparisons")
+        depth = 1 + deeper(program.nodes[left].depth, program.nodes[right].depth)
+        left = try add_node(&parser, &program, tree.Expression.binary(left, right), token.line, depth)
+        program.nodes[left].operator = operator
+
+func parse_operand(parser &Parser, program &tree.Program) (i64, error?):
+    token = parser.tokens[parser.at]
+    parser.at += 1
+    match token.kind:
+        case tokens.Kind.number:
+            return try add_node(&parser, &program, tree.Expression.number(token.number), token.line, 1)
+        case tokens.Kind.text:
+            return try add_node(&parser, &program, tree.Expression.text(token.text), token.line, 1)
+        case tokens.Kind.name:
+            if token.text == "true" or token.text == "false":
+                return try add_node(&parser, &program, tree.Expression.truth(token.text == "true"), token.line, 1)
+            if token.text == "not":
+                part = try parse_nested(&parser, &program, comparison_level)
+                return try add_node(&parser, &program, tree.Expression.invert(part), token.line, program.nodes[part].depth + 1)
+            if not is_reserved(token.text):
+                slot = tree.slot_of(&program, token.text)
+                return try add_node(&parser, &program, tree.Expression.name(slot), token.line, 1)
+        case tokens.Kind.symbol:
+            if token.text == "-":
+                part = try parse_nested(&parser, &program, tightest_level)
+                return try add_node(&parser, &program, tree.Expression.negate(part), token.line, program.nodes[part].depth + 1)
+            if token.text == "(":
+                inside = try parse_nested(&parser, &program, 0)
+                try expect(&parser, ")")
+                return inside
+        case tokens.Kind.end:
+            _ = token
+    parser.at -= 1
+    return wanted(parser, "a value")
+
+// Brackets, 'not' and '-' inside each other: the parser calls itself for each, so there is a limit here too
+func parse_nested(parser &Parser, program &tree.Program, level i64) (i64, error?):
+    if parser.open_brackets == deepest:
+        return too_deep(parser)
+    parser.open_brackets += 1
+    node = try parse_expression(&parser, &program, level)       // the first error ends the parsing
+    parser.open_brackets -= 1
+    return node
+
+const comparison_level = 2
+const tightest_level = 5
+
+const operators = {
+    "or": tree.Operator.either, "and": tree.Operator.both,
+    "==": tree.Operator.equal, "!=": tree.Operator.not_equal,
+    "<": tree.Operator.less, "<=": tree.Operator.at_most, ">": tree.Operator.more, ">=": tree.Operator.at_least,
+    "+": tree.Operator.add, "-": tree.Operator.subtract,
+    "*": tree.Operator.multiply, "/": tree.Operator.divide, "%": tree.Operator.remainder,
+}
+
+func operator_of(token tokens.Token) tree.Operator?:
+    if token.kind == tokens.Kind.text or not contains(operators, token.text):
+        return nil
+    return operators[token.text]
+
+func level_of(operator tree.Operator) i64:
+    match operator:
+        case tree.Operator.either:
+            return 0
+        case tree.Operator.both:
+            return 1
+        case tree.Operator.add or tree.Operator.subtract:
+            return 3
+        case tree.Operator.multiply or tree.Operator.divide or tree.Operator.remainder:
+            return 4
+        case _:
+            return comparison_level
+
+func add_node(parser &Parser, program &tree.Program, expression tree.Expression, line, depth i64) (i64, error?):
+    if depth > deepest:
+        return too_deep(parser)
+    append(program.nodes, tree.Node(expression, line, depth))
+    return len(program.nodes) - 1
+
+func is_word(token tokens.Token, word str) bool:
+    return token.kind == tokens.Kind.name and token.text == word
+
+func is_reserved(name str) bool:
+    return contains(["rule", "when", "then", "and", "or", "not", "true", "false"], name)
+
+func expect(parser &Parser, text str) error?:
+    token = parser.tokens[parser.at]
+    if token.kind == tokens.Kind.text or token.text != text:
+        return wanted(parser, "'" + text + "'")
+    parser.at += 1
+
+func wanted(parser Parser, what str) error:
+    token = parser.tokens[parser.at]
+    return error.BadRule("line " + str(token.line) + ": expected " + what + " but found '" + token.text + "'")
+
+func too_deep(parser Parser) error:
+    return error.BadRule("line " + str(parser.tokens[parser.at].line) + ": the expression is too deep")
+
+func deeper(a, b i64) i64:
+    if a > b:
+        return a
+    return b

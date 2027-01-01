@@ -1,0 +1,95 @@
+// A CSV reader for RFC 4180: fields between quotes may hold commas, doubled quotes and line breaks.
+//   ali,"Riyadh, north","says ""hi"""   ->   [ali] [Riyadh, north] [says "hi"]
+import fs
+
+errors:
+    BadQuote            // text after a closing quote, or a quote in the middle of a plain field
+    UnclosedQuote       // no closing quote in the next 'most_lines' lines
+
+const comma = 44        // ,
+const quote = 34        // "
+const most_lines = 100  // a record longer than this is a forgotten quote, and not a long text
+
+pub struct Source:
+    reader fs.Reader
+    line i64 = 0        // the number of the last line read
+    start i64 = 0       // the line the last record started on
+    resume i64 = 0      // where the line after 'start' begins in the file, once a record has passed it
+
+// One record, or nil at the end of the file. A damaged record gives an error, and the next call
+// goes on from the line after the one it started on: a forgotten quote does not swallow the file.
+pub func next_record(source &Source) (list[str]?, error?):
+    source.start = source.line + 1
+    line = try next_line(&source)
+    if line == nil:
+        return nil
+    fields = read_fields(&source, line) iferr:
+        try rewind(&source)
+        return err
+    return fields
+
+func read_fields(source &Source, line str) (list[str], error?):
+    text = line
+    fields = dynlist[str]()
+    at = 0
+    loop:
+        if at < byte_len(text) and byte_at(text, at) == quote:
+            end = try find_closing(&source, &text, at + 1)
+            append(fields, replace(byte_slice(text, at + 1, end), "\"\"", "\""))
+            at = end + 1
+            if at < byte_len(text) and byte_at(text, at) != comma:
+                return error.BadQuote
+        else:
+            end = plain_end(text, at)
+            field = byte_slice(text, at, end)
+            if contains(field, "\""):
+                return error.BadQuote
+            append(fields, field)
+            at = end
+        if at == byte_len(text):
+            return fields
+        at += 1         // over the comma
+
+func next_line(source &Source) (str?, error?):
+    source.line += 1
+    return try fs.next_line(source.reader)
+
+// The place of the quote that ends the field. When it is not on this line, the next lines join 'text'
+func find_closing(source &Source, text &str, start i64) (i64, error?):
+    end = closing_quote(text, start)
+    if end != nil:
+        return end
+    if source.line == source.start:
+        position = try fs.position(source.reader)
+        source.resume = position
+    loop source.line < source.start + most_lines:
+        more = try next_line(&source)
+        if more == nil:
+            stop
+        joined = byte_len(text) + 1
+        text += "\n" + more
+        end = closing_quote(text, joined)
+        if end != nil:
+            return end
+    return error.UnclosedQuote
+
+func rewind(source &Source) error?:
+    if source.line == source.start:
+        return
+    source.line = source.start
+    return try fs.seek(source.reader, source.resume)
+
+// A doubled quote is text and does not end the field
+func closing_quote(text str, start i64) i64?:
+    at = find_byte(text, "\"", start)
+    loop at != nil:
+        if at + 1 == byte_len(text) or byte_at(text, at + 1) != quote:
+            return at
+        at = find_byte(text, "\"", at + 2)
+    return nil
+
+func plain_end(text str, start i64) i64:
+    at = find_byte(text, ",", start)
+    if at == nil:
+        return byte_len(text)
+    return at
