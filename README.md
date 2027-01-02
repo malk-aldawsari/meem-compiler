@@ -18,7 +18,7 @@ Linux x86-64, glibc 2.35 or newer. The release archive is self-contained: it
 needs no Python, no LLVM and no C compiler.
 
 ```sh
-V=0.25.0
+V=0.25.1
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz
 curl -LO https://github.com/Malk-Aldawsari/meem-compiler/releases/download/v$V/meem-$V-linux-x86_64.tar.xz.sha256
 sha256sum -c meem-$V-linux-x86_64.tar.xz.sha256
