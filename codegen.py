@@ -3852,6 +3852,8 @@ class CodeGenerator(OwnershipCodegen):
 
             def compute():
                 l_val, l_type = self.eval_expr(node.left)
+                if self.is_aggregate(l_type) and contains_call(node.right):
+                    l_val = self.materialize(l_val, l_type)     # q[0] == remove(q, 0): الأيسر كما كان قبل أن يُحسب الأيمن (0.25.1)
                 r_val, r_type = self.eval_expr(node.right)
                 return self.apply_bin_op(l_val, l_type, r_val, r_type, node.op, node)
             if node.op in ("==", "!=") and (isinstance(node.left, NoneNode) or isinstance(node.right, NoneNode)):

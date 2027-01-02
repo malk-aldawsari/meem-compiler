@@ -1,6 +1,6 @@
 # The Meem reference handbook
 
-**The single source of truth for the language.** It describes **0.25.0** (the tag `v0.25.0`): a list never changes and a `dynlist`
+**The single source of truth for the language.** It describes **0.25.1** (the tag `v0.25.1`): a list never changes and a `dynlist`
 does, what changes has one owner, all memory is freed by itself, and pointers and allocators are written inside `danger`
 ([language/08-memory.md](language/08-memory.md)). What a module holds is written with the module's name.
 Coming from an older version: [migration/0.21-to-0.22.md](migration/0.21-to-0.22.md), then [migration/0.22-to-0.23.md](migration/0.22-to-0.23.md).

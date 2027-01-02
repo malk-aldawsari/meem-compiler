@@ -256,6 +256,9 @@ class Append(Builtin):
         elem_type = list_type[1]
         v_val, v_type = cg.eval_expr(node.args[1])
         v_val = cg.coerce(v_val, v_type, elem_type, node)
+        if cg.is_aggregate(elem_type) and not cg.is_fresh(node.args[1]):
+            # append(q, q[i]): الهيكل والمصفوفة والصف يُمرَّر بموضعه، والنمو يحرّر المخزن الذي هو فيه قبل أن يُنسخ منه (0.25.1)
+            v_val = cg.materialize(v_val, elem_type)
         elem_llvm_ty = get_llvm_type(elem_type)
         b = cg.builder
 
